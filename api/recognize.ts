@@ -8,7 +8,7 @@ import { Redis } from '@upstash/redis';
 // it as an ES module, where Node won't guess extensions (TypeScript and Vite both
 // map .js back to the .ts source).
 import { TOOLS } from '../src/data/tools.js';
-import { RECOGNIZABLE_TOOLS, UI_EXAMPLES, checkGuess, isOwnExample, locateUncertain, type RecognitionKind, type RecognizableTool } from '../src/data/recognitionSchema.js';
+import { RECOGNIZABLE_TOOLS, UI_EXAMPLES, checkGuess, isOwnExample, locateUncertain, withFigure, type RecognitionKind, type RecognizableTool } from '../src/data/recognitionSchema.js';
 
 /**
  * Reads one math/science problem out of a photo and transcribes it as plain
@@ -71,6 +71,7 @@ function toolGuess(t: RecognizableTool) {
 
 const RecognizeResult = z.object({
   text: z.string(),
+  figure: z.string(),
   notMath: z.boolean(),
   uncertain: z.array(UncertainBit),
   structured: z.union([...RECOGNIZABLE_TOOLS.map(toolGuess), z.null()]),
@@ -85,13 +86,14 @@ function systemPrompt(kind: RecognitionKind | undefined): string {
   return `You read one math or science problem from a photo (handwritten, printed or a screenshot) for UJI, a homework whiteboard for students. You transcribe the problem, pick the UJI tool that solves it and fill in that tool's fields. You never solve it, hint at the answer or comment on it: the tool does the math, and the student sees what you read and which tool you picked before anything opens.
 
 How to fill in the response:
-- "text": the problem on one line of plain text, the way a student would type it: ^ for powers, sqrt() for roots, / for fractions, - for minus. Keep numbers, variables, letters and units exactly as shown (but write a spelled-out number like "seven" as 7), keep a word problem's wording, and don't correct the student's work. When the question depends on a figure, add after it, in the same plain style, what the figure shows that the question needs: the values marked on it (m∠T = 98°, BC = 18) and where each labeled point sits (W is the midpoint of RT). Only what is drawn or written there, never something worked out. If the photo has several problems, read only one: the one that's circled or marked, otherwise the first complete one.
+- "text": the problem on one line of plain text, the way a student would type it: ^ for powers, sqrt() for roots, / for fractions, - for minus. Keep numbers, variables, letters and units exactly as shown (but write a spelled-out number like "seven" as 7), keep a word problem's wording, and don't correct the student's work. If the photo has several problems, read only one: the one that's circled or marked, otherwise the first complete one. When the photo is only a figure with no question, "text" just names the shape ("Triangle RST").
+- "figure": everything written or marked on the problem's figure, as short facts separated by periods: every value (each angle at its corner, like m∠T = 98°; lengths and expressions on segments, like BC = 18 or WU = 2x + 3) and where each labeled point sits (W is the midpoint of RT when the problem or a tick mark says so, otherwise W is on RT). Give every value on the figure, even ones the question doesn't seem to need, because the tool reads its numbers from here; a value that isn't in "text" or "figure" is thrown away. Only what is drawn or written there, never something worked out, and never a description of the picture ("a vertical line on the left"). Look closely at which side each labeled point sits on: a point is on a side when that side's line passes through it, between its two corners. Empty when there's no figure. Example: "m∠T = 98°. m∠S = 41°. m∠R = 41°. W is on RT. U is on RS. V is on ST."
 - Read only the problem itself. Ignore app or website interface around it (buttons, menus, labels, instructions) and faded placeholder or example text inside input boxes. A screenshot of an app, UJI included, whose only math is that kind of example text has no problem in it; UJI's own grey examples look like "${UI_EXAMPLES.importAny}".
-- "notMath": true only when the photo shows no math or science problem at all; "text" is then empty.
+- "notMath": true only when the photo shows no math or science problem at all; "text" and "figure" are then empty.
 - "uncertain": one entry per character or short group of characters you can't make out (a 5 that might be an S), in reading order, with "snippet" copied exactly from "text" and "note" giving the other reading. Nothing else goes here, such as doubts about which problem to read. Empty when you can read everything.
 - "structured": the tool for this problem with its fields filled in, whenever one of the tools below fits and the problem gives the values it needs. null only when no tool fits (a proof, a 3D solid, a graph to read, a topic not listed) or the values can't be read — never force a problem into the nearest tool.
 
-Picking the tool: go by what the problem asks you to find, using each tool's description below. A right triangle with an acute angle given or asked for is "trig"; one with only sides is "pythag"; its area is "area". Two points are "slopeFromPoints" when only the slope is asked for, "pointSlope" when the line's equation is. A triangle whose side midpoints are joined (a midsegment, or a triangle "formed by connecting the midpoints") is "midsegment", even when it asks for an angle or a perimeter.
+Picking the tool: go by what the problem asks you to find, using each tool's description below. A right triangle with an acute angle given or asked for is "trig"; one with only sides is "pythag"; its area is "area". Two points are "slopeFromPoints" when only the slope is asked for, "pointSlope" when the line's equation is. A triangle whose side midpoints are joined (a midsegment, or a triangle "formed by connecting the midpoints") is "midsegment", even when it asks for an angle or a perimeter. So is the figure that always comes with those problems even when nothing says "midpoint": a triangle with one labeled point on each side, those three points joined into an inner triangle. When no question is shown, still fill in "midsegment" with everything the figure gives and leave "find" empty: the student picks what to find.
 
 Filling the fields: follow each field's description and leave a field empty when the problem doesn't give it (like the side or angle it asks you to find, or an optional box such as a term number or an extra side). Every number must appear in the problem, written plainly (4, -2.5, 3/4) without units unless the field is for a unit; never calculate one. Deciding which field a given value belongs in is part of reading, not solving. For a right triangle with lettered corners — say the right angle is at C, angle A = 30° and AC = 8 — the side joining the right angle to the angle you're using is adjacent (AC), the other side touching the right angle is opposite (BC), and the side not touching the right angle is the hypotenuse (AB). In "trig" the angle you use is the one given, or the one asked for when none is given. In "midsegment" every field is a letter or a value read off the problem or its figure: tri is the big triangle's corners in the order the problem names it (RST), each midpoint field holds the letter sitting halfway along the side its description names (for RST, mid1 is on ST), and each angle, side or midsegment value goes in the field for where it is marked. Say the figure shows W halfway along RT, U halfway along RS and V halfway along ST: then tri = RST, mid1 = V, mid2 = W, mid3 = U.
 
@@ -141,7 +143,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const completion = await openai().chat.completions.parse({
-      model: 'gpt-5-nano',
+      // RECOGNIZE_MODEL swaps the reader without a code change: gpt-5-mini reads
+      // lettered figures (which side a point is on) much more reliably than nano.
+      model: process.env.RECOGNIZE_MODEL || 'gpt-5-nano',
       // gpt-5 models reason before answering, and that counts against
       // max_completion_tokens: at the default effort it can use up the whole
       // budget and leave no answer at all. Low effort is plenty for reading.
@@ -153,7 +157,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           role: 'user',
           content: [
             { type: 'text', text: 'Read the problem in this photo.' },
-            { type: 'image_url', image_url: { url: image } },
+            // Full resolution: letters on a figure are small, and which side a point sits on is the whole problem.
+            { type: 'image_url', image_url: { url: image, detail: 'high' } },
           ],
         },
       ],
@@ -168,7 +173,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // A screenshot of UJI's own import window or backpack: the only "problem" is its grey example text.
     const notMath = parsed.notMath || isOwnExample(parsed.text);
-    const text = notMath ? '' : parsed.text.trim();
+    // The student sees, edits and routes one reading: the words, then the figure's facts.
+    const text = notMath ? '' : withFigure(parsed.text, parsed.figure);
     res.status(200).json({
       text,
       notMath,

@@ -16,7 +16,9 @@ function solve(inputs: Inputs): SolvedView {
   if (r.kind === 'error') return { ok: false, error: r.message, field: r.field };
   const n = r.names;
   const T = triName(n);
+  const mids = `${n.m[2]}, ${n.m[0]} and ${n.m[1]}`;
   const base = {
+    caption: `Takes ${mids} as the midpoints of their sides. Figures are often not to scale: the letters decide, not the picture.`,
     ok: true as const,
     answer: r.answer,
     answerPlain: r.answerPlain,
@@ -30,7 +32,6 @@ function solve(inputs: Inputs): SolvedView {
     const given = [0, 1, 2].filter((i) => r.given[i]).map((i) => `∠${n.v[i]} ${numText(r.angles[i])}°`);
     return {
       ...base,
-      caption: 'Figures are often not to scale. The letters decide, not the picture.',
       details: [
         { label: 'Midpoints', value: where },
         ...(known

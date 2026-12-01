@@ -327,6 +327,23 @@ export function handPickedInputs(type: WindowType, text: string): Record<string,
   return free.length === 1 ? { ...blank, [free[0]]: text } : blank;
 }
 
+/**
+ * The whole reading: the problem's words, then what its figure shows ("m∠T =
+ * 98°, W is on RT"). Figure values live only in the picture, so without this
+ * checkGuess would treat them as made up and clear them. Facts the text
+ * already says aren't repeated.
+ */
+export function withFigure(text: string, figure: string | undefined): string {
+  const t = text.trim();
+  const facts = (figure ?? '')
+    .split(/(?<=[.;])\s+|\s*;\s*|\n+/)
+    .map((f) => f.trim().replace(/[.;]+$/, ''))
+    .filter((f) => f && !t.includes(f));
+  if (!facts.length) return t;
+  const tail = `${facts.join('. ')}.`;
+  return t ? `${t}${/[.?!:]$/.test(t) ? '' : '.'} ${tail}` : tail;
+}
+
 const MAX_UNSURE = 8;
 
 /**

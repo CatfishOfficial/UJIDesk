@@ -160,9 +160,21 @@ const FIND = String.raw`(?:[Ff]ind|[Ww]hat\s+is|[Cc]alculate|[Dd]etermine|[Gg]iv
  */
 function detectMidsegment(t: string): Record<string, string> | null {
   const s = t.replace(/[−–]/g, '-').replace(/º/g, '°');
-  if (!/[Mm]id-?segment|[Mm]idpoints?|[Mm]edial/.test(s)) return null;
   // The midpoint of (2, 3) and (4, 7) is coordinates, not a triangle.
   if (/\(\s*-?\d/.test(s)) return null;
+  const keyword = /[Mm]id-?segment|[Mm]idpoints?|[Mm]edial/.test(s);
+
+  // The figure on its own, read off a photo with no question: "W is on RT, U is on RS, V is on ST".
+  const onSides: { mid: string; side: string }[] = [];
+  for (const m of s.matchAll(/\b([A-Z])\s+(?:is\s+|lies\s+)?on\s+(?:side\s+|segment\s+)?([A-Z]{2})\b/g)) onSides.push({ mid: m[1], side: m[2] });
+  for (const m of s.matchAll(/\b((?:[A-Z]\s*,\s*)*[A-Z])\s*,?\s*and\s+([A-Z])\s+(?:are|lie)\s+on\s+(?:(?:the\s+)?sides\s+)?((?:[A-Z]{2}\s*,\s*)*[A-Z]{2})\s*,?\s*and\s+([A-Z]{2})\b/g)) {
+    const ms = [...m[1].split(/\s*,\s*/), m[2]];
+    const ss = [...m[3].split(/\s*,\s*/), m[4]];
+    if (ms.length === ss.length) ms.forEach((mid, i) => onSides.push({ mid, side: ss[i] }));
+  }
+  // That figure is the midsegment one: a point on each of three different sides.
+  const figure = new Set(onSides.map((p) => [...p.side].sort().join(''))).size === 3 && new Set(onSides.map((p) => p.mid)).size === 3;
+  if (!keyword && !figure) return null;
 
   // Which midpoint is on which side.
   const pairs: { mid: string; side: string }[] = [];
@@ -178,6 +190,7 @@ function detectMidsegment(t: string): Record<string, string> | null {
   for (const m of s.matchAll(/midpoint\s+of\s+(?:side\s+|segment\s+)?([A-Z]{2})\s+is\s+([A-Z])\b/g)) pairs.push({ mid: m[2], side: m[1] });
   // "… and U of RS": the rest of a list that started with "W is the midpoint of RT".
   if (pairs.length) for (const m of s.matchAll(/,\s*(?:and\s+)?([A-Z])\s+(?:of|on)\s+([A-Z]{2})\b/g)) pairs.push({ mid: m[1], side: m[2] });
+  if (!pairs.length && figure) pairs.push(...onSides);
 
   // The big triangle: the one whose sides have the midpoints.
   const named = [...s.matchAll(/(?:[Tt]riangle\s+|△\s*|Δ\s*)([A-Z]{3})\b/g)].map((m) => m[1]);
