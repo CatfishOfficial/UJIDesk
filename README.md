@@ -85,6 +85,12 @@ Optional, email and password, for students 13 and up. Settings → Account signs
 
 Multiplayer, and the game-side ideas: fish dress-up, room decor, Lucky River Casino, Ikae and the wider points economy. The board deliberately stays one screen; there is no infinite canvas.
 
+### Add later, when accounts
+
+Ideas that only make sense once reads can be tied to a signed-in student (today the reader only knows an IP address):
+
+- **Automatic careful reads.** After a quick read, check whether it fed a tool cleanly. Escalate to the careful reader by itself when it didn't: the read failed, nothing recognized the problem, the tool's guess can't be solved (blank values, an unplaced letter), or the guess and the reader's own written reading disagree (the same figure read two ways). Every escalation costs a pricier read, so it wants a per-account budget rather than the per-IP rate limit, which a whole classroom behind one school network shares. Until then, "Not right? Read it more carefully" is the manual version.
+
 ## Art direction (development placeholders)
 
 - **Objects and tools** use a pixel-art icon set in the fish's style: 16×16 sprites with a dark 1px outline and flat colors with one light and one dark shade. Each icon is a small draw function in `components/ui/pixel-icons/PixelIcon.tsx` (lines, shaded boxes, discs, balls), outlined automatically and always drawn at whole-number scales (16/32/48/64px). In dev, open `/?icons` for a contact sheet.
