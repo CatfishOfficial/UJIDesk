@@ -144,6 +144,9 @@ ${toolMenu()}
 ${expected ? `\nThe student opened this from "${expected.type}" (expects: ${expected.label.toLowerCase()}), but match whatever the photo actually shows, even if it's a different tool — they may have photographed something else.` : ''}`;
 }
 
+// Send each line as soon as it's written, instead of holding the reply until the end.
+export const config = { supportsResponseStreaming: true };
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Use POST.' });
@@ -180,48 +183,81 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  try {
-    const t = TIERS[tier];
-    const completion = await openai().chat.completions.parse(
-      {
-        model: t.model,
-        reasoning_effort: t.effort,
-        max_completion_tokens: t.maxTokens,
-        messages: [
-          { role: 'system', content: systemPrompt(kind) },
-          {
-            role: 'user',
-            content: [
-              { type: 'text', text: t.ask },
-              // Full resolution: letters on a figure are small, and which side a point sits on is the whole problem.
-              { type: 'image_url', image_url: { url: image, detail: 'high' } },
-            ],
-          },
-        ],
-        response_format: zodResponseFormat(RecognizeResult, 'recognition'),
-      },
-      { timeout: t.timeout },
-    );
+  // From here on the reply streams as one JSON object per line (NDJSON): the
+  // reading as the model writes it ({ type: 'partial', text }), then the
+  // result ({ type: 'done', … }) or a failure ({ type: 'error', error }). The
+  // status is already sent by then, so failures travel as a line, not a code.
+  res.status(200);
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('X-Accel-Buffering', 'no');
+  const send = (line: object) => res.write(`${JSON.stringify(line)}\n`);
+  const fail = () => {
+    send({ type: 'error', error: "Couldn't read that photo. Try typing it instead.", tier });
+    res.end();
+  };
 
+  const t = TIERS[tier];
+  const stream = openai().chat.completions.stream(
+    {
+      model: t.model,
+      reasoning_effort: t.effort,
+      max_completion_tokens: t.maxTokens,
+      messages: [
+        { role: 'system', content: systemPrompt(kind) },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: t.ask },
+            // Full resolution: letters on a figure are small, and which side a point sits on is the whole problem.
+            { type: 'image_url', image_url: { url: image, detail: 'high' } },
+          ],
+        },
+      ],
+      response_format: zodResponseFormat(RecognizeResult, 'recognition'),
+    },
+    { timeout: t.timeout },
+  );
+  // A student who closes the import window stops paying for the rest of the read.
+  res.on('close', () => {
+    if (!res.writableEnded) stream.abort();
+  });
+
+  // The words come first in the response, then the figure's facts: show both as they arrive.
+  let shown = '';
+  let lastSent = 0;
+  stream.on('content.delta', ({ parsed }) => {
+    const p = parsed as { text?: unknown; figure?: unknown } | null;
+    if (!p || typeof p.text !== 'string') return;
+    const now = withFigure(p.text, typeof p.figure === 'string' ? p.figure : '');
+    // A few updates a second is smooth enough, without resending the whole reading per token.
+    if (now === shown || Date.now() - lastSent < 60) return;
+    shown = now;
+    lastSent = Date.now();
+    send({ type: 'partial', text: now });
+  });
+
+  try {
+    const completion = await stream.finalChatCompletion();
     const parsed = completion.choices[0]?.message.parsed;
-    if (!parsed) {
-      res.status(502).json({ error: "Couldn't read that photo. Try typing it instead." });
-      return;
-    }
+    if (!parsed) return fail();
 
     // A screenshot of UJI's own import window or backpack: the only "problem" is its grey example text.
     const notMath = parsed.notMath || isOwnExample(parsed.text);
     // The student sees, edits and routes one reading: the words, then the figure's facts.
     const text = notMath ? '' : withFigure(parsed.text, parsed.figure);
-    res.status(200).json({
+    send({
+      type: 'done',
       text,
       tier,
       notMath,
       uncertain: locateUncertain(text, parsed.uncertain),
       structured: notMath || !parsed.structured ? null : checkGuess(parsed.structured.type, parsed.structured.inputs, text),
     });
+    res.end();
   } catch (err) {
+    if (res.writableEnded || res.destroyed) return;
     console.error('recognize failed', err);
-    res.status(502).json({ error: "Couldn't read that photo. Try typing it instead." });
+    fail();
   }
 }

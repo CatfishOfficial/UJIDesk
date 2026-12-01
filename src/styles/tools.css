@@ -4314,3 +4314,27 @@ p.problem-error {
 .recog-retry .field-error {
   margin: 0;
 }
+
+/* Import: the reading as the model writes it */
+.recog-live .recog-reading-line {
+  margin: 0;
+}
+.recog-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--accent);
+  animation: recog-caret 1s steps(1) infinite;
+}
+@keyframes recog-caret {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recog-caret {
+    animation: none;
+  }
+}

@@ -5,6 +5,7 @@ import { HandCircle } from '../../ui/HandDrawn';
 import { TOOL_ICONS } from '../../ui/icons';
 import { RECOGNIZABLE_BY_KIND, RECOGNIZABLE_TOOLS, UI_EXAMPLES, checkGuess, handPickedInputs, type RecognitionKind, type RecognitionTier, type StructuredGuess, type UncertainSpan } from '../../../data/recognitionSchema';
 import { TOOLS } from '../../../data/tools';
+import { readReply } from './readReply';
 
 export type { RecognitionKind };
 
@@ -90,6 +91,8 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
   /** The reader behind what's on screen; null before any photo has been read. */
   const [tier, setTier] = useState<RecognitionTier | null>(null);
   const [retryError, setRetryError] = useState<string | null>(null);
+  /** The reading so far, as the model writes it; replaced by the finished one. */
+  const [liveText, setLiveText] = useState('');
   const [uncertain, setUncertain] = useState<UncertainSpan[]>([]);
   const [structured, setStructured] = useState<StructuredGuess | null>(null);
   /** Nothing recognized the problem, so the student picks the tool. */
@@ -140,6 +143,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
    */
   const recognizeImage = async (dataUrl: string, want: RecognitionTier = 'quick') => {
     setReading(want);
+    setLiveText('');
     setRetryError(null);
     if (want === 'quick') {
       setReadError(null);
@@ -156,8 +160,11 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image: dataUrl, kind, tier: want }),
       });
-      const data = await res.json();
-      if (!res.ok) {
+      // The reading shows up as the model writes it; the final result replaces it below.
+      const reply = await readReply(res, setLiveText);
+      const ok = reply.ok;
+      const data = reply.data as { error?: string; notMath?: boolean; text?: unknown; uncertain?: unknown; structured?: { type: unknown; inputs: unknown } | null };
+      if (!ok) {
         fail(data?.error || (want === 'careful' ? "The careful read didn't work. Fix the reading by hand below." : "Couldn't read that photo. Type it in below."));
         if (want === 'quick') setTier('quick');
         return;
@@ -180,6 +187,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
       if (want === 'quick') setTier('quick');
     } finally {
       setReading(false);
+      setLiveText('');
     }
   };
 
@@ -345,6 +353,16 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
               <Loader2 size={14} className="spin" aria-hidden="true" />{' '}
               {reading === 'careful' ? 'Reading it again, more carefully. This one takes a little longer…' : 'Reading your photo…'}
             </p>
+          )}
+          {reading && liveText && (
+            // Not announced word by word to screen readers; the finished reading lands in the text box below.
+            <div className="recog-reading recog-live" aria-hidden="true">
+              <span className="tag">Reading so far</span>
+              <p className="recog-reading-line">
+                {liveText}
+                <span className="recog-caret" />
+              </p>
+            </div>
           )}
           {!reading && readError && (
             <p className="recog-honest">
