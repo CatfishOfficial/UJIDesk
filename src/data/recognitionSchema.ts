@@ -328,8 +328,8 @@ export function handPickedInputs(type: WindowType, text: string): Record<string,
 }
 
 /**
- * How hard the reader looks. "quick" is the cheap model every photo starts
- * with; "careful" is a stronger, pricier model the student can ask for when the
+ * How hard the reader looks. "quick" is the low-effort read every photo starts
+ * with; "careful" thinks much longer (and costs more), for the student to ask for when the
  * quick read got something wrong. Anything else a client sends counts as quick.
  */
 export type RecognitionTier = 'quick' | 'careful';

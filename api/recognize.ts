@@ -40,13 +40,14 @@ const carefulLimit = hasRedis
   : null;
 
 /**
- * Every photo is read by the cheap model first. "Read it more carefully" sends
+ * Every photo is read by the quick tier first. "Read it more carefully" sends
  * the same photo to a stronger one with more room to think. Both models can be
  * swapped with environment variables, no code change.
  */
 const TIERS: Record<RecognitionTier, { model: string; effort: 'low' | 'medium'; maxTokens: number; timeout: number; ask: string }> = {
   quick: {
-    model: process.env.RECOGNIZE_MODEL || 'gpt-5-nano',
+    // gpt-5-mini, not nano: nano kept misplacing lettered points on figures (which side W is on).
+    model: process.env.RECOGNIZE_MODEL || 'gpt-5-mini',
     // gpt-5 models reason before answering, and that counts against
     // max_completion_tokens: at the default effort it can use up the whole
     // budget and leave no answer at all. Low effort is plenty for most reading.

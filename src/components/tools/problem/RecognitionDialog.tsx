@@ -134,7 +134,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
   }, []);
 
   /**
-   * Every photo starts with the quick (cheap) reader. "Read it more carefully"
+   * Every photo starts with the quick reader. "Read it more carefully"
    * sends the same photo to the careful one; until that comes back, the quick
    * reading stays on screen, so a failed retry loses nothing.
    */
@@ -390,10 +390,10 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
               </div>
             </div>
           )}
-          {/* The cheap reader goes first; when it misreads, the student can ask for the stronger one, once per photo. */}
+          {/* The quick reader goes first; when it misreads, the student can ask for a careful one, once per photo. */}
           {image && !reading && tier === 'quick' && (
             <div className="recog-retry">
-              <button type="button" className="btn btn-sm" onClick={() => void recognizeImage(image, 'careful')} title="Sends the same photo to a stronger reader. It takes a little longer.">
+              <button type="button" className="btn btn-sm" onClick={() => void recognizeImage(image, 'careful')} title="Reads the same photo again, thinking it through much more. It takes a little longer.">
                 <Sparkles size={14} aria-hidden="true" /> Not right? Read it more carefully
               </button>
               {retryError && <p className="field-error">{retryError}</p>}
