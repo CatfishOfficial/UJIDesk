@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkGuess, withFigure } from './recognitionSchema';
+import { checkGuess, readTier, withFigure } from './recognitionSchema';
 import { detectProblem } from '../math/detect';
 import { solveMidsegment } from '../math/midsegment';
 
@@ -32,6 +32,11 @@ describe('figure facts in the reading', () => {
   it('a calculated number is still caught: it is in neither the words nor the figure', () => {
     const reading = withFigure(QUESTION, 'm∠T = 98°. W is on RT. U is on RS. V is on ST.');
     expect(checkGuess('midsegment', GUESS, reading)?.inputs).toMatchObject({ ang3: '98', ang1: '', ang2: '' });
+  });
+
+  it('only an explicit request gets the careful (pricier) reader', () => {
+    expect(readTier('careful')).toBe('careful');
+    for (const other of ['quick', undefined, null, 'CAREFUL', 'gpt-5', 1, {}]) expect(readTier(other)).toBe('quick');
   });
 
   it('joins neatly and never repeats a fact', () => {

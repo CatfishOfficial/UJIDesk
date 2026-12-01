@@ -8,7 +8,7 @@ import { Redis } from '@upstash/redis';
 // it as an ES module, where Node won't guess extensions (TypeScript and Vite both
 // map .js back to the .ts source).
 import { TOOLS } from '../src/data/tools.js';
-import { RECOGNIZABLE_TOOLS, UI_EXAMPLES, checkGuess, isOwnExample, locateUncertain, withFigure, type RecognitionKind, type RecognizableTool } from '../src/data/recognitionSchema.js';
+import { RECOGNIZABLE_TOOLS, UI_EXAMPLES, checkGuess, isOwnExample, locateUncertain, readTier, withFigure, type RecognitionKind, type RecognitionTier, type RecognizableTool } from '../src/data/recognitionSchema.js';
 
 /**
  * Reads one math/science problem out of a photo and transcribes it as plain
@@ -23,7 +23,8 @@ import { RECOGNIZABLE_TOOLS, UI_EXAMPLES, checkGuess, isOwnExample, locateUncert
 // it's constructed without a key, which at module scope would crash every
 // request instead of answering with the friendly "not set up yet" error.
 let client: OpenAI | null = null;
-const openai = () => (client ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 25_000, maxRetries: 1 }));
+// Timeouts are set per tier on each request (a careful read can take longer).
+const openai = () => (client ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 1 }));
 
 // Rate limiting needs a store that outlives any one function instance — plain
 // in-memory counters don't work here since Vercel can route requests to any
@@ -33,6 +34,46 @@ const hasRedis = !!(process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_RES
 const ratelimit = hasRedis
   ? new Ratelimit({ redis: Redis.fromEnv(), limiter: Ratelimit.slidingWindow(20, '10 m'), prefix: 'recognize' })
   : null;
+// Careful reads cost several times more, so they get a tighter limit of their own on top.
+const carefulLimit = hasRedis
+  ? new Ratelimit({ redis: Redis.fromEnv(), limiter: Ratelimit.slidingWindow(6, '10 m'), prefix: 'recognize-careful' })
+  : null;
+
+/**
+ * Every photo is read by the cheap model first. "Read it more carefully" sends
+ * the same photo to a stronger one with more room to think. Both models can be
+ * swapped with environment variables, no code change.
+ */
+const TIERS: Record<RecognitionTier, { model: string; effort: 'low' | 'medium'; maxTokens: number; timeout: number; ask: string }> = {
+  quick: {
+    model: process.env.RECOGNIZE_MODEL || 'gpt-5-nano',
+    // gpt-5 models reason before answering, and that counts against
+    // max_completion_tokens: at the default effort it can use up the whole
+    // budget and leave no answer at all. Low effort is plenty for most reading.
+    effort: 'low',
+    maxTokens: 4000,
+    timeout: 25_000,
+    ask: 'Read the problem in this photo.',
+  },
+  careful: {
+    model: process.env.RECOGNIZE_MODEL_CAREFUL || 'gpt-5-mini',
+    effort: 'medium',
+    maxTokens: 12000,
+    timeout: 50_000,
+    ask: 'Read the problem in this photo. A quicker reader already tried and got something wrong, so take your time: read every label and value on the figure, check exactly which side each labeled point sits on, and fill in every field the problem gives.',
+  },
+};
+
+async function underLimit(limiter: Ratelimit | null, ip: string): Promise<boolean> {
+  if (!limiter) return true;
+  try {
+    return (await limiter.limit(ip)).success;
+  } catch (err) {
+    // Fails open here too: a Redis hiccup shouldn't take the reader down with it.
+    console.error('rate limit check failed', err);
+    return true;
+  }
+}
 
 /** Optional: set ALLOWED_ORIGIN to this site's own deployed URL to stop other sites from calling this endpoint directly with your key. Unset = no check. */
 function originAllowed(req: VercelRequest): boolean {
@@ -115,21 +156,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(500).json({ error: "The server isn't set up to read photos yet (missing API key)." });
     return;
   }
-  if (ratelimit) {
-    let allowed = true;
-    try {
-      allowed = (await ratelimit.limit(clientIp(req))).success;
-    } catch (err) {
-      // Fails open here too: a Redis hiccup shouldn't take the reader down with it.
-      console.error('rate limit check failed', err);
-    }
-    if (!allowed) {
-      res.status(429).json({ error: "That's a lot of photos at once — give it a minute and try again." });
-      return;
-    }
+  const ip = clientIp(req);
+  if (!(await underLimit(ratelimit, ip))) {
+    res.status(429).json({ error: "That's a lot of photos at once — give it a minute and try again." });
+    return;
   }
 
-  const { image, kind } = (req.body ?? {}) as { image?: string; kind?: RecognitionKind };
+  const { image, kind, tier: rawTier } = (req.body ?? {}) as { image?: string; kind?: RecognitionKind; tier?: unknown };
+  const tier = readTier(rawTier);
+  if (tier === 'careful' && !(await underLimit(carefulLimit, ip))) {
+    res.status(429).json({ error: "That's a lot of careful reads at once. Give it a few minutes, or fix the reading by hand below.", tier });
+    return;
+  }
   if (!image || typeof image !== 'string' || !image.startsWith('data:image/')) {
     res.status(400).json({ error: 'No image to read.' });
     return;
@@ -142,28 +180,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const completion = await openai().chat.completions.parse({
-      // RECOGNIZE_MODEL swaps the reader without a code change: gpt-5-mini reads
-      // lettered figures (which side a point is on) much more reliably than nano.
-      model: process.env.RECOGNIZE_MODEL || 'gpt-5-nano',
-      // gpt-5 models reason before answering, and that counts against
-      // max_completion_tokens: at the default effort it can use up the whole
-      // budget and leave no answer at all. Low effort is plenty for reading.
-      reasoning_effort: 'low',
-      max_completion_tokens: 4000,
-      messages: [
-        { role: 'system', content: systemPrompt(kind) },
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: 'Read the problem in this photo.' },
-            // Full resolution: letters on a figure are small, and which side a point sits on is the whole problem.
-            { type: 'image_url', image_url: { url: image, detail: 'high' } },
-          ],
-        },
-      ],
-      response_format: zodResponseFormat(RecognizeResult, 'recognition'),
-    });
+    const t = TIERS[tier];
+    const completion = await openai().chat.completions.parse(
+      {
+        model: t.model,
+        reasoning_effort: t.effort,
+        max_completion_tokens: t.maxTokens,
+        messages: [
+          { role: 'system', content: systemPrompt(kind) },
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: t.ask },
+              // Full resolution: letters on a figure are small, and which side a point sits on is the whole problem.
+              { type: 'image_url', image_url: { url: image, detail: 'high' } },
+            ],
+          },
+        ],
+        response_format: zodResponseFormat(RecognizeResult, 'recognition'),
+      },
+      { timeout: t.timeout },
+    );
 
     const parsed = completion.choices[0]?.message.parsed;
     if (!parsed) {
@@ -177,6 +214,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const text = notMath ? '' : withFigure(parsed.text, parsed.figure);
     res.status(200).json({
       text,
+      tier,
       notMath,
       uncertain: locateUncertain(text, parsed.uncertain),
       structured: notMath || !parsed.structured ? null : checkGuess(parsed.structured.type, parsed.structured.inputs, text),

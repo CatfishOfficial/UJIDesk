@@ -328,6 +328,14 @@ export function handPickedInputs(type: WindowType, text: string): Record<string,
 }
 
 /**
+ * How hard the reader looks. "quick" is the cheap model every photo starts
+ * with; "careful" is a stronger, pricier model the student can ask for when the
+ * quick read got something wrong. Anything else a client sends counts as quick.
+ */
+export type RecognitionTier = 'quick' | 'careful';
+export const readTier = (t: unknown): RecognitionTier => (t === 'careful' ? 'careful' : 'quick');
+
+/**
  * The whole reading: the problem's words, then what its figure shows ("m∠T =
  * 98°, W is on RT"). Figure values live only in the picture, so without this
  * checkGuess would treat them as made up and clear them. Facts the text

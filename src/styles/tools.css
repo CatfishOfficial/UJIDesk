@@ -4303,3 +4303,14 @@ p.problem-error {
 .mid-letters .field {
   text-transform: uppercase;
 }
+
+/* Import: ask the stronger reader when the quick one got it wrong */
+.recog-retry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.recog-retry .field-error {
+  margin: 0;
+}

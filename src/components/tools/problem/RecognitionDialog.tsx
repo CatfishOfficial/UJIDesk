@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, X, ArrowLeft, Info, Loader2 } from 'lucide-react';
+import { Camera, X, ArrowLeft, Info, Loader2, Sparkles } from 'lucide-react';
 import { PixelIcon } from '../../ui/pixel-icons/PixelIcon';
 import { HandCircle } from '../../ui/HandDrawn';
 import { TOOL_ICONS } from '../../ui/icons';
-import { RECOGNIZABLE_BY_KIND, RECOGNIZABLE_TOOLS, UI_EXAMPLES, checkGuess, handPickedInputs, type RecognitionKind, type StructuredGuess, type UncertainSpan } from '../../../data/recognitionSchema';
+import { RECOGNIZABLE_BY_KIND, RECOGNIZABLE_TOOLS, UI_EXAMPLES, checkGuess, handPickedInputs, type RecognitionKind, type RecognitionTier, type StructuredGuess, type UncertainSpan } from '../../../data/recognitionSchema';
 import { TOOLS } from '../../../data/tools';
 
 export type { RecognitionKind };
@@ -84,8 +84,12 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
   const [text, setText] = useState('');
   /** The reader's own text, which the circled bits point into; `text` is the student's editable copy. */
   const [readText, setReadText] = useState('');
-  const [reading, setReading] = useState(false);
+  /** Which reader is working right now, or false when none is. */
+  const [reading, setReading] = useState<RecognitionTier | false>(false);
   const [readError, setReadError] = useState<string | null>(null);
+  /** The reader behind what's on screen; null before any photo has been read. */
+  const [tier, setTier] = useState<RecognitionTier | null>(null);
+  const [retryError, setRetryError] = useState<string | null>(null);
   const [uncertain, setUncertain] = useState<UncertainSpan[]>([]);
   const [structured, setStructured] = useState<StructuredGuess | null>(null);
   /** Nothing recognized the problem, so the student picks the tool. */
@@ -129,36 +133,51 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
     if (initialImage) void loadImage(initialImage);
   }, []);
 
-  const recognizeImage = async (dataUrl: string) => {
-    setReading(true);
-    setReadError(null);
-    setReadText('');
-    setUncertain([]);
-    setStructured(null);
-    setUnplaced(false);
+  /**
+   * Every photo starts with the quick (cheap) reader. "Read it more carefully"
+   * sends the same photo to the careful one; until that comes back, the quick
+   * reading stays on screen, so a failed retry loses nothing.
+   */
+  const recognizeImage = async (dataUrl: string, want: RecognitionTier = 'quick') => {
+    setReading(want);
+    setRetryError(null);
+    if (want === 'quick') {
+      setReadError(null);
+      setReadText('');
+      setUncertain([]);
+      setStructured(null);
+      setUnplaced(false);
+      setTier(null);
+    }
+    const fail = (message: string) => (want === 'careful' ? setRetryError(message) : setReadError(message));
     try {
       const res = await fetch('/api/recognize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: dataUrl, kind }),
+        body: JSON.stringify({ image: dataUrl, kind, tier: want }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setReadError(data?.error || "Couldn't read that photo. Type it in below.");
+        fail(data?.error || (want === 'careful' ? "The careful read didn't work. Fix the reading by hand below." : "Couldn't read that photo. Type it in below."));
+        if (want === 'quick') setTier('quick');
         return;
       }
+      setTier(want);
       if (data.notMath) {
         setReadError("That doesn't look like a problem UJI knows. Type it in below.");
         return;
       }
       const read = typeof data.text === 'string' ? data.text : '';
+      setReadError(null);
+      setUnplaced(false);
       setText(read);
       setReadText(read);
       setUncertain(Array.isArray(data.uncertain) ? data.uncertain : []);
       // Checked again here, against this build's tools: an older or newer server can't open a tool wrong.
       setStructured(data.structured ? checkGuess(data.structured.type, data.structured.inputs, read) : null);
     } catch {
-      setReadError("Couldn't reach the reader. Type it in below.");
+      fail("Couldn't reach the reader. Type it in below.");
+      if (want === 'quick') setTier('quick');
     } finally {
       setReading(false);
     }
@@ -322,8 +341,9 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
         >
           {image && <img className="recog-image" src={image} alt="The problem you brought in" />}
           {reading && (
-            <p className="recog-honest">
-              <Loader2 size={14} className="spin" aria-hidden="true" /> Reading your photo…
+            <p className="recog-honest" aria-live="polite">
+              <Loader2 size={14} className="spin" aria-hidden="true" />{' '}
+              {reading === 'careful' ? 'Reading it again, more carefully. This one takes a little longer…' : 'Reading your photo…'}
             </p>
           )}
           {!reading && readError && (
@@ -355,7 +375,10 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
           )}
           {!reading && structured && (
             <div className="recog-reading">
-              <span className="tag tag-accent">Looks like: {TOOLS[structured.type]?.title ?? structured.type}</span>
+              <span className="tag tag-accent">
+                Looks like: {TOOLS[structured.type]?.title ?? structured.type}
+                {tier === 'careful' ? ' (read carefully)' : ''}
+              </span>
               <p className="muted small">{describeGuess(structured)}</p>
               <div className="recog-row">
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => onUse({ text, structured })}>
@@ -365,6 +388,15 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
                   Let me check the text instead
                 </button>
               </div>
+            </div>
+          )}
+          {/* The cheap reader goes first; when it misreads, the student can ask for the stronger one, once per photo. */}
+          {image && !reading && tier === 'quick' && (
+            <div className="recog-retry">
+              <button type="button" className="btn btn-sm" onClick={() => void recognizeImage(image, 'careful')} title="Sends the same photo to a stronger reader. It takes a little longer.">
+                <Sparkles size={14} aria-hidden="true" /> Not right? Read it more carefully
+              </button>
+              {retryError && <p className="field-error">{retryError}</p>}
             </div>
           )}
           <label className="field-label" htmlFor="recog-text">
