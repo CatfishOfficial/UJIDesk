@@ -322,20 +322,25 @@ export function MidsegmentFigure({
   sideLabels = [],
   segLabels = [],
   ask,
+  shade,
 }: {
   v: [string, string, string];
   m: [string, string, string];
   /** Angles in degrees at each corner, for the shape. */
   angles: [number, number, number];
   angleLabels?: (Label | null)[];
+  /** Side lengths, drawn as dimension lines spanning the whole side so a value can't look like it belongs to half of it. */
   sideLabels?: (Label | null)[];
   segLabels?: (Label | null)[];
   /** An angle (one or three letters) or a segment (two letters) to mark. */
   ask?: string;
+  /** A triangle (three letters) to highlight, like the one whose perimeter is asked for. */
+  shade?: string;
 }) {
   const W = 280;
-  const H = 178;
-  const PAD = 26;
+  const H = 190;
+  // Dimension lines sit outside the triangle, so leave them room.
+  const PAD = sideLabels.some(Boolean) ? 44 : 26;
   const rad = (d: number) => (d * Math.PI) / 180;
   // Corner 0 and 1 on a level base, corner 2 above (law of sines for its distance from corner 0).
   const b = Math.sin(rad(angles[1])) / Math.sin(rad(angles[2]));
@@ -362,6 +367,10 @@ export function MidsegmentFigure({
     const mi = m.indexOf(c);
     return mi >= 0 ? M[mi] : null;
   };
+
+  const shadeLetters = (shade ?? '').toUpperCase().replace(/[^A-Z]/g, '');
+  const shadePts = shadeLetters.length === 3 ? [...shadeLetters].map(at) : null;
+  const shaded = shadePts?.every(Boolean) ? (shadePts as Pt2[]) : null;
 
   let mark: ReactNode = null;
   const letters = (ask ?? '').toUpperCase().replace(/[^A-Z]/g, '');
@@ -405,6 +414,7 @@ export function MidsegmentFigure({
     <svg className="fig fig-mid" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Triangle ${v.join('')} with midpoints ${m.join(', ')} joined`}>
       <polygon points={P.map((p) => p.join(',')).join(' ')} className="fig-shape" />
       <polygon points={M.map((p) => p.join(',')).join(' ')} className="fig-medial" />
+      {shaded && <polygon points={shaded.map((p) => p.join(',')).join(' ')} className="fig-shade" />}
       {mark}
       {M.map((p, i) => (
         <circle key={`d${i}`} cx={p[0]} cy={p[1]} r={3} className="fig-dot" />
@@ -424,10 +434,27 @@ export function MidsegmentFigure({
       })}
       {sideLabels.map((l, i) => {
         if (!l) return null;
+        // A dimension line: parallel to the side, outside it, corner to corner, the value in a gap in the middle.
         const [a, c] = ends(i);
-        const p: Pt2 = [P[a][0] + (P[c][0] - P[a][0]) * 0.26, P[a][1] + (P[c][1] - P[a][1]) * 0.26];
-        const q = along(p, sub2(M[i], G), 13);
-        return <Tag key={`s${i}`} x={q[0]} y={q[1]} label={l} />;
+        const d = unit2(sub2(P[c], P[a]));
+        let nrm: Pt2 = [-d[1], d[0]];
+        if ((M[i][0] - G[0]) * nrm[0] + (M[i][1] - G[1]) * nrm[1] < 0) nrm = [-nrm[0], -nrm[1]];
+        const A = along(P[a], nrm, 30);
+        const C = along(P[c], nrm, 30);
+        const mid: Pt2 = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2];
+        const half = Math.min(Math.hypot(C[0] - A[0], C[1] - A[1]) / 2 - 8, l.text.length * 3.8 + 7);
+        const g1 = along(mid, [-d[0], -d[1]], half);
+        const g2 = along(mid, d, half);
+        const tick = (p: Pt2) => <line x1={p[0] - nrm[0] * 5} y1={p[1] - nrm[1] * 5} x2={p[0] + nrm[0] * 5} y2={p[1] + nrm[1] * 5} className="fig-dim" />;
+        return (
+          <g key={`s${i}`}>
+            <line x1={A[0]} y1={A[1]} x2={g1[0]} y2={g1[1]} className="fig-dim" />
+            <line x1={g2[0]} y1={g2[1]} x2={C[0]} y2={C[1]} className="fig-dim" />
+            {tick(A)}
+            {tick(C)}
+            <Tag x={mid[0]} y={mid[1]} label={l} />
+          </g>
+        );
       })}
       {segLabels.map((l, i) => {
         if (!l) return null;

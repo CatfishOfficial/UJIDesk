@@ -93,6 +93,8 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
   const [retryError, setRetryError] = useState<string | null>(null);
   /** The reading so far, as the model writes it; replaced by the finished one. */
   const [liveText, setLiveText] = useState('');
+  /** A short line on what the model is thinking about, while it thinks. */
+  const [thinking, setThinking] = useState('');
   const [uncertain, setUncertain] = useState<UncertainSpan[]>([]);
   const [structured, setStructured] = useState<StructuredGuess | null>(null);
   /** Nothing recognized the problem, so the student picks the tool. */
@@ -144,6 +146,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
   const recognizeImage = async (dataUrl: string, want: RecognitionTier = 'quick') => {
     setReading(want);
     setLiveText('');
+    setThinking('');
     setRetryError(null);
     if (want === 'quick') {
       setReadError(null);
@@ -161,7 +164,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
         body: JSON.stringify({ image: dataUrl, kind, tier: want }),
       });
       // The reading shows up as the model writes it; the final result replaces it below.
-      const reply = await readReply(res, setLiveText);
+      const reply = await readReply(res, setLiveText, setThinking);
       const ok = reply.ok;
       const data = reply.data as { error?: string; notMath?: boolean; text?: unknown; uncertain?: unknown; structured?: { type: unknown; inputs: unknown } | null };
       if (!ok) {
@@ -188,6 +191,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
     } finally {
       setReading(false);
       setLiveText('');
+      setThinking('');
     }
   };
 
@@ -352,6 +356,11 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
             <p className="recog-honest" aria-live="polite">
               <Loader2 size={14} className="spin" aria-hidden="true" />{' '}
               {reading === 'careful' ? 'Reading it again, more carefully. This one takes a little longer…' : 'Reading your photo…'}
+            </p>
+          )}
+          {reading && thinking && !liveText && (
+            <p className="recog-thinking" aria-live="polite">
+              {thinking.replace(/[.…]+$/, '')}…
             </p>
           )}
           {reading && liveText && (

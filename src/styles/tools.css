@@ -4317,7 +4317,11 @@ p.problem-error {
 
 /* Import: the reading as the model writes it */
 .recog-live .recog-reading-line {
-  margin: 0;
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .recog-caret {
   display: inline-block;
@@ -4337,4 +4341,25 @@ p.problem-error {
   .recog-caret {
     animation: none;
   }
+}
+
+/* Midsegments: side lengths as dimension lines, and a triangle being asked about */
+.fig-dim {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+}
+.fig-shade {
+  fill: color-mix(in srgb, var(--accent) 22%, transparent);
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+  stroke-linejoin: round;
+}
+
+/* Import: what the reader is thinking about, one line, while it thinks */
+.recog-thinking {
+  margin: -2px 0 6px 20px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--ink-3);
 }

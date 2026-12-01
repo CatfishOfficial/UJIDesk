@@ -352,6 +352,62 @@ export function withFigure(text: string, figure: string | undefined): string {
   return t ? `${t}${/[.?!:]$/.test(t) ? '' : '.'} ${tail}` : tail;
 }
 
+/**
+ * A JSON string value that may still be arriving: decodes from just after the
+ * opening quote up to the closing one, or to wherever the text stops (an escape
+ * cut off midway waits for the rest). `end` is just past the closing quote.
+ */
+function partialString(json: string, from: number): { value: string; end: number | null } {
+  let out = '';
+  const ESC: Record<string, string> = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' };
+  for (let i = from; i < json.length; i++) {
+    const c = json[i];
+    if (c === '"') return { value: out, end: i + 1 };
+    if (c !== '\\') {
+      out += c;
+      continue;
+    }
+    const e = json[i + 1];
+    if (e === undefined) break;
+    if (e === 'u') {
+      const hex = json.slice(i + 2, i + 6);
+      if (!/^[0-9a-fA-F]{4}$/.test(hex)) break;
+      out += String.fromCharCode(parseInt(hex, 16));
+      i += 5;
+    } else {
+      out += ESC[e] ?? e;
+      i += 1;
+    }
+  }
+  return { value: out, end: null };
+}
+
+/**
+ * The reading so far, from the reader's reply while it's still being written:
+ * its "text" and then its "figure" (they come first, in that order), read out
+ * of JSON that may stop anywhere.
+ */
+export function partialReading(json: string): { text: string; figure: string } {
+  const t = /^\s*\{\s*"text"\s*:\s*"/.exec(json);
+  if (!t) return { text: '', figure: '' };
+  const text = partialString(json, t[0].length);
+  if (text.end === null) return { text: text.value, figure: '' };
+  const f = /^\s*,\s*"figure"\s*:\s*"/.exec(json.slice(text.end));
+  return { text: text.value, figure: f ? partialString(json, text.end + f[0].length).value : '' };
+}
+
+/**
+ * One short line for "what it's thinking": the model's own heading for the
+ * step it's on (summaries open with "**Checking the labels**"), else its
+ * latest sentence, trimmed to fit.
+ */
+export function thinkingLine(summary: string): string {
+  const headings = [...summary.matchAll(/\*\*([^*\n]+?)\*\*/g)].map((m) => m[1].trim()).filter(Boolean);
+  const raw = headings.length ? headings[headings.length - 1] : (summary.replace(/\*\*/g, '').trim().split(/(?<=[.!?])\s+/).filter(Boolean).pop() ?? '');
+  const line = raw.replace(/\s+/g, ' ').trim();
+  return line.length > 90 ? `${line.slice(0, 89).replace(/\s+\S*$/, '')}…` : line;
+}
+
 const MAX_UNSURE = 8;
 
 /**

@@ -133,7 +133,8 @@ function MidInputs({ inputs, setInput, invalidField, firstRef }: { inputs: Input
         angleLabels={mode === 'angles' ? [0, 1, 2].map((i) => (typed(`ang${i + 1}`) ? { text: `${typed(`ang${i + 1}`).replace(/°$/, '')}°` } : null)) : []}
         sideLabels={mode === 'lengths' ? [0, 1, 2].map((i) => (typed(`side${i + 1}`) ? { text: typed(`side${i + 1}`) } : null)) : []}
         segLabels={mode === 'lengths' ? [0, 1, 2].map((i) => (typed(`seg${i + 1}`) ? { text: typed(`seg${i + 1}`) } : null)) : []}
-        ask={ask.length <= 3 ? ask : undefined}
+        ask={mode === 'angles' ? (ask.length <= 3 ? ask : undefined) : ask.length === 2 ? ask : undefined}
+        shade={mode === 'lengths' && ask.length === 3 ? ask : undefined}
       />
       {mode === 'angles' ? (
         <div className="num-grid num-grid-tight">

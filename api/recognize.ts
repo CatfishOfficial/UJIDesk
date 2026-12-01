@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import OpenAI from 'openai';
-import { zodResponseFormat } from 'openai/helpers/zod';
+import { zodTextFormat } from 'openai/helpers/zod';
 import { z } from 'zod/v4';
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
@@ -8,7 +8,7 @@ import { Redis } from '@upstash/redis';
 // it as an ES module, where Node won't guess extensions (TypeScript and Vite both
 // map .js back to the .ts source).
 import { TOOLS } from '../src/data/tools.js';
-import { RECOGNIZABLE_TOOLS, UI_EXAMPLES, checkGuess, isOwnExample, locateUncertain, readTier, withFigure, type RecognitionKind, type RecognitionTier, type RecognizableTool } from '../src/data/recognitionSchema.js';
+import { RECOGNIZABLE_TOOLS, UI_EXAMPLES, checkGuess, isOwnExample, locateUncertain, partialReading, readTier, thinkingLine, withFigure, type RecognitionKind, type RecognitionTier, type RecognizableTool } from '../src/data/recognitionSchema.js';
 
 /**
  * Reads one math/science problem out of a photo and transcribes it as plain
@@ -44,26 +44,41 @@ const carefulLimit = hasRedis
  * the same photo to a stronger one with more room to think. Both models can be
  * swapped with environment variables, no code change.
  */
-const TIERS: Record<RecognitionTier, { model: string; effort: 'low' | 'medium'; maxTokens: number; timeout: number; ask: string }> = {
+type Effort = 'minimal' | 'low' | 'medium' | 'high';
+const EFFORTS: readonly Effort[] = ['minimal', 'low', 'medium', 'high'];
+const effortFrom = (v: string | undefined, fallback: Effort): Effort => (EFFORTS.includes(v as Effort) ? (v as Effort) : fallback);
+
+const TIERS: Record<RecognitionTier, { model: string; effort: Effort; maxTokens: number; timeout: number; ask: string }> = {
   quick: {
     // gpt-5-mini, not nano: nano kept misplacing lettered points on figures (which side W is on).
     model: process.env.RECOGNIZE_MODEL || 'gpt-5-mini',
-    // gpt-5 models reason before answering, and that counts against
-    // max_completion_tokens: at the default effort it can use up the whole
-    // budget and leave no answer at all. Low effort is plenty for most reading.
-    effort: 'low',
+    // Most of a read's wait is the model thinking before it writes anything, so
+    // the first read barely thinks at all. Reasoning also counts against
+    // max_output_tokens. When this misreads, the careful read thinks it through.
+    effort: effortFrom(process.env.RECOGNIZE_EFFORT, 'minimal'),
     maxTokens: 4000,
     timeout: 25_000,
     ask: 'Read the problem in this photo.',
   },
   careful: {
     model: process.env.RECOGNIZE_MODEL_CAREFUL || 'gpt-5-mini',
-    effort: 'medium',
+    effort: effortFrom(process.env.RECOGNIZE_EFFORT_CAREFUL, 'medium'),
     maxTokens: 12000,
     timeout: 50_000,
     ask: 'Read the problem in this photo. A quicker reader already tried and got something wrong, so take your time: read every label and value on the figure, check exactly which side each labeled point sits on, and fill in every field the problem gives.',
   },
 };
+
+/**
+ * Reasoning summaries (the "what it's thinking" lines) need a verified OpenAI
+ * organization; without one, OpenAI refuses any request asking for them. The
+ * first refusal switches them off for as long as this instance stays warm.
+ */
+let summariesRefused = false;
+function isSummaryRefusal(err: unknown): boolean {
+  const e = err as { status?: number; message?: string } | null;
+  return e?.status === 400 && /summar|verif/i.test(e.message ?? '');
+}
 
 async function underLimit(limiter: Ratelimit | null, ip: string): Promise<boolean> {
   if (!limiter) return true;
@@ -184,7 +199,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   // From here on the reply streams as one JSON object per line (NDJSON): the
-  // reading as the model writes it ({ type: 'partial', text }), then the
+  // reading as the model writes it ({ type: 'partial', text }) and one-line
+  // notes on what it's thinking ({ type: 'thinking', text }), then the
   // result ({ type: 'done', … }) or a failure ({ type: 'error', error }). The
   // status is already sent by then, so failures travel as a line, not a code.
   res.status(200);
@@ -198,48 +214,83 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   };
 
   const t = TIERS[tier];
-  const stream = openai().chat.completions.stream(
-    {
-      model: t.model,
-      reasoning_effort: t.effort,
-      max_completion_tokens: t.maxTokens,
-      messages: [
-        { role: 'system', content: systemPrompt(kind) },
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: t.ask },
-            // Full resolution: letters on a figure are small, and which side a point sits on is the whole problem.
-            { type: 'image_url', image_url: { url: image, detail: 'high' } },
-          ],
-        },
-      ],
-      response_format: zodResponseFormat(RecognizeResult, 'recognition'),
-    },
-    { timeout: t.timeout },
-  );
+  let current: { abort: () => void } | null = null;
   // A student who closes the import window stops paying for the rest of the read.
   res.on('close', () => {
-    if (!res.writableEnded) stream.abort();
+    if (!res.writableEnded) current?.abort();
   });
 
-  // The words come first in the response, then the figure's facts: show both as they arrive.
   let shown = '';
   let lastSent = 0;
-  stream.on('content.delta', ({ parsed }) => {
-    const p = parsed as { text?: unknown; figure?: unknown } | null;
-    if (!p || typeof p.text !== 'string') return;
-    const now = withFigure(p.text, typeof p.figure === 'string' ? p.figure : '');
-    // A few updates a second is smooth enough, without resending the whole reading per token.
-    if (now === shown || Date.now() - lastSent < 60) return;
-    shown = now;
-    lastSent = Date.now();
-    send({ type: 'partial', text: now });
-  });
+  let thinking = '';
+  let sentAny = false;
+  /** One read through the Responses API, streaming the reading and what the model is thinking. */
+  const read = (withSummaries: boolean) => {
+    const stream = openai().responses.stream(
+      {
+        model: t.model,
+        // Photos of homework aren't kept on OpenAI's side after the read.
+        store: false,
+        reasoning: { effort: t.effort, ...(withSummaries ? { summary: 'auto' as const } : {}) },
+        max_output_tokens: t.maxTokens,
+        instructions: systemPrompt(kind),
+        input: [
+          {
+            role: 'user',
+            content: [
+              { type: 'input_text', text: t.ask },
+              // Full resolution: letters on a figure are small, and which side a point sits on is the whole problem.
+              { type: 'input_image', image_url: image, detail: 'high' },
+            ],
+          },
+        ],
+        text: { format: zodTextFormat(RecognizeResult, 'recognition') },
+      },
+      { timeout: t.timeout },
+    );
+    current = stream;
+    // What it's thinking: the model's own short summaries of its reasoning, one line at a time.
+    let summary = '';
+    stream.on('response.reasoning_summary_part.added', () => {
+      summary = '';
+    });
+    stream.on('response.reasoning_summary_text.delta', (e) => {
+      summary += e.delta;
+      const line = thinkingLine(summary);
+      if (line && line !== thinking) {
+        thinking = line;
+        sentAny = true;
+        send({ type: 'thinking', text: line });
+      }
+    });
+    // The words come first in the response, then the figure's facts: show both as they arrive.
+    let raw = '';
+    stream.on('response.output_text.delta', (e) => {
+      raw += e.delta;
+      const p = partialReading(raw);
+      const now = withFigure(p.text, p.figure);
+      // A few updates a second is smooth enough, without resending the whole reading per token.
+      if (!now || now === shown || Date.now() - lastSent < 60) return;
+      shown = now;
+      lastSent = Date.now();
+      sentAny = true;
+      send({ type: 'partial', text: now });
+    });
+    return stream.finalResponse();
+  };
 
   try {
-    const completion = await stream.finalChatCompletion();
-    const parsed = completion.choices[0]?.message.parsed;
+    let response;
+    try {
+      response = await read(!summariesRefused);
+    } catch (err) {
+      // Reasoning summaries need a verified OpenAI organization. Without one, read without them from now on.
+      if (summariesRefused || sentAny || !isSummaryRefusal(err)) throw err;
+      summariesRefused = true;
+      console.warn('reasoning summaries refused; reading without them', err);
+      response = await read(false);
+    }
+    const parsed = response.output_parsed;
     if (!parsed) return fail();
 
     // A screenshot of UJI's own import window or backpack: the only "problem" is its grey example text.
