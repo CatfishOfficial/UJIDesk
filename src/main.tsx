@@ -13,9 +13,11 @@ import './styles/workspace.css';
 import './styles/tools.css';
 import App from './App';
 import { IconSheet } from './dev/IconSheet';
+import { registerServiceWorker } from './pwa/register';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {import.meta.env.DEV && location.search.includes('icons') ? <IconSheet /> : <App />}
   </StrictMode>,
 );
+registerServiceWorker();

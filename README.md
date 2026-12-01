@@ -15,6 +15,8 @@ npm run build      # type-check + production build into dist/
 
 Everything is saved to `localStorage` first (the live board under `uji.workspace`, saved desks under `uji.desks`), so UJI works without an account. Optional email-and-password accounts (Supabase, for students 13 and up) back it all up and sync it between devices; see *Accounts* below. The one server-side piece is `api/recognize.ts` (a Vercel serverless function) for reading photos of problems — it needs `OPENAI_API_KEY` set on the host; without it, everything still works except that one reader, which just fails over to typing the problem in by hand. `npm run dev` alone won't exercise it (no function runtime) — use `vercel dev`, or test against a deployed preview.
 
+**Install it as an app:** UJI has a web app manifest and a service worker, so Edge and Chrome offer to install it (the install icon in the address bar, or the browser menu → Apps / Install). It then opens in its own window from the Start menu or dock, and opens offline too: built copies keep every file they need, and the board is in `localStorage` anyway. Only the photo reader and account sync need a connection. The worker (`src/pwa/sw.js`) is only registered in builds, so `npm run dev` never caches anything; try it with `npm run build && npx vite preview`. The PNG icons in `public/icons/` are drawn from the two SVGs beside them.
+
 Shortcuts: **Ctrl/⌘ K** opens Math tools search in the backpack · **Ctrl/⌘ B** toggles the backpack · **Esc** closes the backpack or leaves Draw mode · window title bars take **arrow keys** to move and **Shift+arrows** to resize · with the backpack button focused, **arrow keys** hop it between corners.
 
 ## What works
@@ -96,7 +98,13 @@ api/
   recognize.ts             Serverless function (Vercel): the only thing holding the OpenAI
                            key. Reads a photo, transcribes it, optionally names a tool/fields
                            — re-checked against the real registry before being trusted
+public/
+  manifest.webmanifest     Install details: name, colors, icons (icons/: SVG sources + PNGs)
 src/
+  pwa/
+    sw.js                  Service worker: opens offline; its file list and version are
+                           filled in at build time by vite.config.ts (tested in sw.test.ts)
+    register.ts            Registers it, in built copies only
   math/                    Pure TypeScript, no React. All deterministic, all tested.
     rational.ts            Exact bigint fractions; parses ints, decimals, fractions
     linear.ts              Safe linear-equation parser → Ax + By = C (friendly errors)
