@@ -163,7 +163,7 @@ function MidInputs({ inputs, setInput, invalidField, firstRef }: { inputs: Input
       )}
       <p className="muted small geo-hint">
         {mode === 'angles'
-          ? 'Type each midpoint’s letter under its side, two or three corner angles, and the angle to find (like RWU).'
+          ? 'Type each midpoint’s letter under its side, two or three corner angles (numbers, or expressions like 2x + 5), and the angle to find (like RWU), or x.'
           : 'Lengths can be numbers or expressions like 2x + 3. Find a segment, x, or a triangle’s perimeter.'}
       </p>
     </div>

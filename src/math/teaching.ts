@@ -311,7 +311,7 @@ export function guideMidsegment(r: Extract<MidResult, { kind: 'angle' | 'length'
     { term: `inner triangle (△${innerName(n)})`, meaning: 'the three midsegments together, also called the medial triangle' },
   ];
   if (r.kind === 'angle') {
-    const at = r.what.kind === 'vertex' ? null : r.what.at;
+    const at = !r.what || r.what.kind === 'vertex' ? null : r.what.at;
     const known = r.given.filter(Boolean).length >= 2;
     const deg = (i: number) => `${numText(r.angles[i])}°`;
     // Around a midpoint the three angles fill the side, a straight line; at a corner, the triangle's angles add to 180°.
@@ -322,9 +322,10 @@ export function guideMidsegment(r: Extract<MidResult, { kind: 'angle' | 'length'
           ? `△${T}'s angles should add up to 180°: ${deg(0)} + ${deg(1)} + ${deg(2)} = 180°.`
           : 'Corresponding angles look alike in the figure: the same size, opening the same way.';
     return {
-      goal: `Find ∠${r.answerPlain.replace(/^∠| = .*$/g, '')} in △${T}, whose midpoints are ${mids}.`,
+      goal: r.what ? `Find ∠${r.answerPlain.replace(/^∠| = .*$/g, '')} in △${T}, whose midpoints are ${mids}.` : `Find ${r.variable} from the angles of △${T}.`,
       idea: 'Joining the midpoints of two sides makes a **midsegment**, and the **midsegment theorem** says it’s **parallel to the third side** (and half as long). A side of the triangle crossing two parallel lines makes **corresponding angles**, which are equal, so the angles at the midpoints copy the triangle’s own corners. The three midsegments cut the triangle into four smaller copies of itself.',
       plan: [
+        ...(r.x ? [`Add the three angle expressions, set the total to 180°, and solve for ${r.variable}; then put it back in.`] : []),
         ...(r.filled !== null ? ['Fill in the missing corner: a triangle’s angles add up to 180°.'] : []),
         'Find the midsegment that makes the angle, and the side it’s parallel to (the side it doesn’t touch).',
         'Match the angle to the corner of the big triangle in the same position: corresponding angles are equal.',

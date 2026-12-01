@@ -33,7 +33,7 @@ const len = (extra: Record<string, string>) => {
 describe('midsegment angles', () => {
   it('∠RWU copies ∠T: WU is parallel to ST, so they are corresponding angles', () => {
     const r = angle('m∠RWU');
-    expect(r.what.kind).toBe('corr');
+    expect(r.what?.kind).toBe('corr');
     expect(r.answerPlain).toBe('∠RWU = 98°');
     expect(r.steps.map((s) => s.eq).join(' | ')).toMatch(/WU ∥ ST.*∠RWU = ∠RTS/);
     // Written backwards it is the same angle, matched the same way round.
@@ -42,7 +42,7 @@ describe('midsegment angles', () => {
 
   it('names every kind of angle in the figure', () => {
     expect(angle('TVW').value.toString()).toBe('41'); // WV ∥ RS, so ∠TVW = ∠S
-    expect(angle('UWV').what.kind).toBe('medial');
+    expect(angle('UWV').what?.kind).toBe('medial');
     expect(angle('UWV').value.toString()).toBe('41'); // the inner angle at W is ∠S's copy
     expect(angle('W').value.toString()).toBe('41');
     expect(angle('U').value.toString()).toBe('98');

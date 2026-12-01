@@ -1,7 +1,7 @@
 import { Rational } from './rational';
 import { fmtR, fmtTerms, type Markup } from './markup';
 import { checkNumber } from './surd';
-import { coef, degree, evalPolyExact, fmtPoly, parsePoly, scalePoly, subPoly, type Poly } from './poly';
+import { addPoly, coef, degree, evalPolyExact, fmtPoly, parsePoly, scalePoly, subPoly, type Poly } from './poly';
 import type { Step } from './steps';
 import type { CheckResult, LessonDecision } from './lessons';
 import { calcNum } from './calcExpr';
@@ -244,7 +244,12 @@ export interface MidAngleResult {
   filled: number | null;
   /** The angle as asked: three letters (RWU), or a corner's one letter. */
   asked: string;
-  what: AngleWhat;
+  /** The angle asked for; null when the question is just x. */
+  what: AngleWhat | null;
+  /** Set when the corners were typed with x: the unknown, its value, and each corner's expression. */
+  variable: string | null;
+  x: Rational | null;
+  exprs: (Poly | null)[];
   value: Rational;
   steps: Step[];
   answer: Markup;
@@ -280,24 +285,61 @@ export function solveMidsegment(inputs: Inputs): MidResult {
   return inputs.mode === 'lengths' ? solveLengths(inputs, names.names) : solveAngles(inputs, names.names);
 }
 
+/** The corner angles as typed: numbers, or expressions in x that the 180° sum solves. */
+export interface AngleReading {
+  /** Each corner's value in degrees, null when not given. With x, all three. */
+  got: (Rational | null)[];
+  /** What was typed, when it uses x. */
+  exprs: (Poly | null)[];
+  variable: string | null;
+  x: Rational | null;
+}
+
+export function readAngles(inputs: Inputs, v: readonly string[]): ({ ok: true } & AngleReading) | { ok: false; message: string; field: string } {
+  const exprs: (Poly | null)[] = [];
+  let variable: string | null = null;
+  for (let i = 0; i < 3; i++) {
+    const field = `ang${i + 1}`;
+    const r = readLen((inputs[field] ?? '').replace(/°|deg(rees)?/gi, ''), `∠${v[i]}`, field);
+    if (!r.ok) return { ok: false, message: `∠${v[i]} should be degrees, like 41, or an expression like 2x + 5.`, field };
+    if (r.variable) {
+      if (variable && variable !== r.variable) return { ok: false, message: `Use one letter for the unknown (${variable} or ${r.variable}, not both).`, field };
+      variable = r.variable;
+    }
+    exprs.push(r.len?.expr ?? null);
+  }
+  let x: Rational | null = null;
+  if (variable) {
+    const blank = exprs.findIndex((e) => !e);
+    if (blank >= 0) return { ok: false, message: `To find ${variable}, give all three angles: they add up to 180°.`, field: `ang${blank + 1}` };
+    const sum = (exprs as Poly[]).reduce((s, e) => addPoly(s, e), [Rational.ZERO] as Poly);
+    const eq = subPoly(sum, [ONE80]);
+    if (degree(eq) !== 1) return { ok: false, message: `The ${variable}'s cancel out, so these can't add up to 180° for any ${variable}. Check the expressions.`, field: 'ang3' };
+    x = coef(eq, 0).neg().div(coef(eq, 1));
+  }
+  const got = exprs.map((e) => (e ? (degree(e) === 1 ? evalPolyExact(e, x!) : coef(e, 0)) : null));
+  for (let i = 0; i < 3; i++) {
+    const a = got[i];
+    if (a && (a.sign() <= 0 || a.sub(ONE80).sign() >= 0))
+      return { ok: false, message: x ? `With ${variable} = ${numText(x)}, ∠${v[i]} comes out to ${degP(a)}, but an angle of a triangle is between 0° and 180°.` : `∠${v[i]} has to be between 0° and 180°.`, field: `ang${i + 1}` };
+  }
+  return { ok: true, got, exprs: exprs.map((e) => (e && degree(e) === 1 ? e : null)), variable, x };
+}
+
 function solveAngles(inputs: Inputs, n: MidNames): MidResult {
   const { v } = n;
-  const got: (Rational | null)[] = [];
-  for (let i = 0; i < 3; i++) {
-    const t = (inputs[`ang${i + 1}`] ?? '').replace(/°|deg(rees)?/gi, '').trim();
-    if (!t) {
-      got.push(null);
-      continue;
-    }
-    const r = Rational.parse(t);
-    if (!r) return { kind: 'error', message: `∠${v[i]} should be a number of degrees, like 41.`, field: `ang${i + 1}` };
-    if (r.sign() <= 0 || r.sub(ONE80).sign() >= 0) return { kind: 'error', message: `∠${v[i]} has to be between 0° and 180°.`, field: `ang${i + 1}` };
-    got.push(r);
-  }
-  const asked = readAngleName(inputs.find);
-  if (!asked) return { kind: 'error', message: 'Which angle should it find? Type it like RWU.', field: 'find' };
-  const what = classifyAngle(n, asked);
-  if ('error' in what) return { kind: 'error', message: what.error, field: what.field };
+  const read = readAngles(inputs, v);
+  if (!read.ok) return { kind: 'error', message: read.message, field: read.field };
+  const { got, x, variable } = read;
+  // "Find x": just the unknown, from the 180° sum.
+  const findRaw = (inputs.find ?? '').trim();
+  const wantX = /^[a-z]$/.test(findRaw) || (!!variable && /^(find\s+)?(the\s+value\s+of\s+)?[a-z]$/i.test(findRaw) && findRaw.slice(-1) === variable);
+  if (wantX && !x) return { kind: 'error', message: "There's no x in these angles. Type an angle to find instead, like RWU.", field: 'find' };
+  const asked = wantX ? '' : readAngleName(inputs.find);
+  if (!asked && !wantX) return { kind: 'error', message: 'Which angle should it find? Type it like RWU.', field: 'find' };
+  const classified = wantX ? null : classifyAngle(n, asked);
+  if (classified && 'error' in classified) return { kind: 'error', message: classified.error, field: classified.field };
+  const what = classified as AngleWhat | null;
 
   const given = got.map(Boolean) as Tri<boolean>;
   const count = given.filter(Boolean).length;
@@ -308,20 +350,36 @@ function solveAngles(inputs: Inputs, n: MidNames): MidResult {
 
   // Complete the triangle when two corners are known (one step, only if it's needed).
   const angles = got.map((a) => a ?? (count === 2 ? ONE80.sub(total) : null)) as (Rational | null)[];
-  const missingNeed = needs(what).find((i) => !given[i]);
+  const missingNeed = what ? needs(what).find((i) => !given[i]) : undefined;
   if (missingNeed !== undefined && count < 2) {
-    const want = what.kind === 'medial' ? 'two of the triangle’s angles' : `∠${v[missingNeed]} (or the other two angles)`;
+    const want = what?.kind === 'medial' ? 'two of the triangle’s angles' : `∠${v[missingNeed]} (or the other two angles)`;
     return { kind: 'error', message: `This one needs ${want}.`, field: `ang${missingNeed + 1}` };
   }
   const filled = missingNeed !== undefined ? missingNeed : null;
   const A = angles.map((a) => a ?? Rational.ZERO) as Tri<Rational>;
 
   const steps: Step[] = [];
+  if (x && variable) {
+    // The corners in x add up to 180°: that equation gives x, and x gives the corners.
+    const exprs = read.exprs;
+    const terms = [0, 1, 2].map((i) => (exprs[i] ? `(${fmtPoly(exprs[i]!, variable)})` : numM(A[i])));
+    const sum = [0, 1, 2].reduce((s, i) => addPoly(s, exprs[i] ?? [A[i]]), [Rational.ZERO] as Poly);
+    steps.push({
+      id: 'xsum',
+      title: `The angles of △${triName(n)} add up to 180°, so add the expressions and solve`,
+      eq: `${terms.join(' + ')} = 180  →  ${fmtPoly(sum, variable)} = 180  →  ${variable} = ${numM(x)}`,
+      lesson: 'x',
+    });
+    const subs = [0, 1, 2]
+      .filter((i) => exprs[i])
+      .map((i) => `∠${v[i]} = ${fmtTerms([{ coef: coef(exprs[i]!, 1), v: `(${numM(x)})` }, { coef: coef(exprs[i]!, 0) }])} = ${deg(A[i])}`);
+    steps.push({ id: 'xsub', title: `Put ${variable} = ${numText(x)} back in for each angle`, eq: subs.join(',  '), lesson: what ? 'xsub' : 'x' });
+  }
   if (filled !== null) {
     const [p, q] = [0, 1, 2].filter((x) => x !== filled);
     steps.push({ id: 'sum', title: `The angles of △${triName(n)} add up to 180°`, eq: `∠${v[filled]} = 180° - ${deg(A[p])} - ${deg(A[q])} = ${deg(A[filled])}`, lesson: 'sum' });
   }
-  const shown = asked.length === 3 ? asked : what.kind === 'medial' ? angleNameFor(n, what) : asked;
+  const shown = !what || asked.length === 3 ? asked : what.kind === 'medial' ? angleNameFor(n, what) : asked;
   const corrSteps = (c: Corr, sfx = '') => {
     steps.push({
       id: `parallel${sfx}`,
@@ -337,8 +395,10 @@ function solveAngles(inputs: Inputs, n: MidNames): MidResult {
     });
   };
 
-  let value: Rational;
-  switch (what.kind) {
+  let value: Rational = x ?? Rational.ZERO;
+  switch (what?.kind) {
+    case undefined:
+      break;
     case 'vertex': {
       value = A[what.at];
       if (asked.length === 3) {
@@ -407,10 +467,13 @@ function solveAngles(inputs: Inputs, n: MidNames): MidResult {
     filled,
     asked,
     what,
+    variable,
+    x,
+    exprs: read.exprs,
     value,
     steps,
-    answer: `∠${shown} = ${deg(value)}`,
-    answerPlain: `∠${shown} = ${degP(value)}`,
+    answer: what ? `∠${shown} = ${deg(value)}` : `${variable} = ${numM(value)}`,
+    answerPlain: what ? `∠${shown} = ${degP(value)}` : `${variable} = ${numText(value)}`,
   };
 }
 
@@ -754,7 +817,47 @@ function angleLesson(r: MidAngleResult): LessonDecision[] {
     ];
   };
 
+  // Corners written with x: solve for x from the 180° sum, then put it back in.
+  if (r.x && r.variable) {
+    const xv = r.variable;
+    const xs = r.x;
+    const terms = [0, 1, 2].map((i) => (r.exprs[i] ? `(${fmtPoly(r.exprs[i]!, xv)})` : numM(A[i])));
+    const sum = [0, 1, 2].reduce((s, i) => addPoly(s, r.exprs[i] ?? [A[i]]), [Rational.ZERO] as Poly);
+    const a1 = coef(sum, 1);
+    const rhs = ONE80.sub(coef(sum, 0));
+    out.push({
+      id: 'x',
+      teach: `The three angles of △${T} add up to **180°**. Add the expressions, set the total equal to 180, and solve for ${xv}.`,
+      why: `${toPlainLin(sum, xv)} = 180, so ${toPlainLin([Rational.ZERO, a1], xv)} = ${numText(rhs)} and ${xv} = ${numText(xs)}.`,
+      answer: numText(xs).replace('−', '-'),
+      prompt: `Solve for $${xv}$.`,
+      context: `${terms.join(' + ')} = 180`,
+      input: { kind: 'number', label: xv },
+      helper: 'calculator',
+      calc: a1.isOne() ? undefined : `${calcNum(rhs)} ÷ ${calcNum(a1)}`,
+      hints: [`Collect the ${xv} terms and the plain numbers: ${toPlainLin(sum, xv)} = 180.`],
+      after: `${xv} = ${numM(xs)}`,
+      check: (raw) => lengthCheck(raw, xs, [[ONE80, `That’s the total. Solve the equation for ${xv}.`]]),
+    });
+    // The corner the rest of the lesson leans on, when it was written with x.
+    const lean = r.what ? needs(r.what).find((i) => r.exprs[i]) : undefined;
+    if (lean !== undefined)
+      out.push({
+        id: 'xsub',
+        teach: `Now put ${xv} = ${numText(xs)} back into ∠${v[lean]}'s expression to get the angle itself.`,
+        why: `∠${v[lean]} = ${toPlainLin(r.exprs[lean]!, xv)} with ${xv} = ${numText(xs)}, which is ${degP(A[lean])}.`,
+        answer: numText(A[lean]),
+        prompt: `What is $∠${v[lean]}$?`,
+        context: `∠${v[lean]} = ${fmtPoly(r.exprs[lean]!, xv)}`,
+        input: { kind: 'number', label: `∠${v[lean]}` },
+        helper: 'calculator',
+        hints: [`Replace ${xv} with ${numText(xs)}, then work it out.`],
+        after: `∠${v[lean]} = ${deg(A[lean])}`,
+        check: (raw) => angleCheck(raw, A[lean], [[xs, `That’s ${xv}. Put it into the expression for the angle.`]]),
+      });
+  }
   const w = r.what;
+  if (!w) return out;
   const asked = r.answer.replace(/ = .*$/, '').replace('∠', '');
   switch (w.kind) {
     case 'vertex': {
@@ -981,10 +1084,9 @@ const toPlainLin = (p: Poly, v: string) =>
 /** Angles to draw the triangle with: the real ones when they're known, else a friendly default. */
 export function figureAngles(inputs: Inputs): Tri<number> {
   const fallback: Tri<number> = [62, 54, 64];
-  const a = [1, 2, 3].map((i) => {
-    const r = Rational.parse((inputs[`ang${i}`] ?? '').replace(/°/g, ''));
-    return r && r.sign() > 0 ? r.toNumber() : null;
-  });
+  // The same reading the solver uses, so angles written with x are drawn once x is known.
+  const read = readAngles(inputs, ['A', 'B', 'C']);
+  const a = read.ok ? read.got.map((r) => (r ? r.toNumber() : null)) : [null, null, null];
   const known = a.filter((x): x is number => x !== null);
   let out: number[] | null = null;
   if (known.length === 3) out = a as number[];

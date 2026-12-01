@@ -220,12 +220,13 @@ function detectMidsegment(t: string): Record<string, string> | null {
   }
 
   let gotAngle = false;
-  for (const m of s.matchAll(/(?:m\s*)?(?:∠\s*|\b[Aa]ngle\s+)([A-Z]{1,3})\s*(?:=|is|measures)\s*(\d+(?:\.\d+)?)/g)) {
+  // Corner angles: 41, 41°, or an expression like 2x + 5.
+  for (const m of s.matchAll(new RegExp(String.raw`(?:m\s*)?(?:∠\s*|\b[Aa]ngle\s+)([A-Z]{1,3})\s*(?:=|is|measures)\s*(${LIN})`, 'g'))) {
     const name = m[1];
     const corner = name.length === 1 ? name : name.length === 3 && [...name].every((c) => tri.includes(c)) ? name[1] : '';
     const i = corner && tri ? tri.indexOf(corner) : -1;
     if (i >= 0) {
-      out[`ang${i + 1}`] = m[2];
+      out[`ang${i + 1}`] = m[2].trim().replace(/\s+/g, ' ');
       gotAngle = true;
     }
   }
@@ -248,7 +249,8 @@ function detectMidsegment(t: string): Record<string, string> | null {
   else if (perimeter) out.find = `perimeter ${perimeter}`;
   else if (variable) out.find = variable;
   else if (segment) out.find = segment;
-  out.mode = angle || (!gotLength && !perimeter && !variable && !segment && gotAngle) ? 'angles' : 'lengths';
+  // Angles only (even when it asks for x, from the angles) is the angles side; any length makes it lengths.
+  out.mode = angle || (gotAngle && !gotLength) || (!gotLength && !perimeter && !variable && !segment && gotAngle) ? 'angles' : 'lengths';
   const useful = out.mode === 'angles' ? gotAngle || !!angle : gotLength;
   return useful && (tri || pairs.length) ? out : null;
 }
