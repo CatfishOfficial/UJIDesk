@@ -17,6 +17,7 @@ export type ProblemType =
   | 'pythag'
   | 'area'
   | 'trig'
+  | 'midsegment'
   | 'stats'
   | 'sequences';
 
@@ -145,6 +146,100 @@ function detectLabeledRightTriangle(t: string): DetectedProblem | null {
   return Object.values(out).filter(Boolean).length >= 2 ? { type: 'pythag', inputs: out } : null;
 }
 
+// A length as typed: 18, 4.5, 2x + 3, x - 7 (one lowercase letter for the unknown).
+const LIN_TERM = String.raw`(?:\d*\.?\d+(?:\/\d+)?[a-z](?![a-z])|\d*\.?\d+(?:\/\d+)?|[a-z](?![a-z]))`;
+const LIN = String.raw`-?\s*${LIN_TERM}(?:\s*[-+]\s*${LIN_TERM})*`;
+const FIND = String.raw`(?:[Ff]ind|[Ww]hat\s+is|[Cc]alculate|[Dd]etermine|[Gg]ive)\s+(?:the\s+)?`;
+
+/**
+ * Triangles with their side midpoints joined: "D and E are the midpoints of AB
+ * and AC, BC = 18. Find DE." or "U, V and W are the midpoints of RS, ST and RT,
+ * m∠T = 98°, m∠S = 41°. Find m∠RWU." The letters say where everything is, so
+ * the values land in the tool's fields by name: corner angles, sides and
+ * midsegments, indexed by the corner across from them.
+ */
+function detectMidsegment(t: string): Record<string, string> | null {
+  const s = t.replace(/[−–]/g, '-').replace(/º/g, '°');
+  if (!/[Mm]id-?segment|[Mm]idpoints?|[Mm]edial/.test(s)) return null;
+  // The midpoint of (2, 3) and (4, 7) is coordinates, not a triangle.
+  if (/\(\s*-?\d/.test(s)) return null;
+
+  // Which midpoint is on which side.
+  const pairs: { mid: string; side: string }[] = [];
+  const list = (x: string) => x.split(/\s*,\s*/).map((p) => p.trim()).filter(Boolean);
+  const zip = (mids: string[], sides: string[]) => {
+    if (mids.length === sides.length) mids.forEach((mid, i) => pairs.push({ mid, side: sides[i] }));
+  };
+  for (const m of s.matchAll(/\b((?:[A-Z]\s*,\s*)*[A-Z])\s*,?\s*and\s+([A-Z])\s+are\s+(?:the\s+)?midpoints\s+of\s+(?:(?:the\s+)?sides\s+)?((?:[A-Z]{2}\s*,\s*)*[A-Z]{2})\s*,?\s*and\s+([A-Z]{2})\b/g))
+    zip([...list(m[1]), m[2]], [...list(m[3]), m[4]]);
+  for (const m of s.matchAll(/midpoints\s+of\s+(?:(?:the\s+)?sides\s+)?((?:[A-Z]{2}\s*,\s*)*[A-Z]{2})\s*,?\s*and\s+([A-Z]{2})\s+are\s+((?:[A-Z]\s*,\s*)*[A-Z])\s*,?\s*and\s+([A-Z])\b/g))
+    zip([...list(m[3]), m[4]], [...list(m[1]), m[2]]);
+  for (const m of s.matchAll(/\b([A-Z])\s+is\s+(?:the\s+)?midpoint\s+of\s+(?:side\s+|segment\s+)?([A-Z]{2})\b/g)) pairs.push({ mid: m[1], side: m[2] });
+  for (const m of s.matchAll(/midpoint\s+of\s+(?:side\s+|segment\s+)?([A-Z]{2})\s+is\s+([A-Z])\b/g)) pairs.push({ mid: m[2], side: m[1] });
+  // "… and U of RS": the rest of a list that started with "W is the midpoint of RT".
+  if (pairs.length) for (const m of s.matchAll(/,\s*(?:and\s+)?([A-Z])\s+(?:of|on)\s+([A-Z]{2})\b/g)) pairs.push({ mid: m[1], side: m[2] });
+
+  // The big triangle: the one whose sides have the midpoints.
+  const named = [...s.matchAll(/(?:[Tt]riangle\s+|△\s*|Δ\s*)([A-Z]{3})\b/g)].map((m) => m[1]);
+  const big = /[Mm]id(?:points?|segments?)\s+of\s+(?:the\s+)?(?:sides?\s+of\s+)?(?:triangle\s+|△\s*|Δ\s*)([A-Z]{3})\b/.exec(s)?.[1];
+  const midLetters = new Set(pairs.map((p) => p.mid));
+  const sideLetters = [...new Set(pairs.flatMap((p) => [...p.side]))];
+  let tri =
+    big ??
+    named.find((nm) => sideLetters.every((c) => nm.includes(c)) && ![...nm].some((c) => midLetters.has(c))) ??
+    (sideLetters.length === 3 ? sideLetters.join('') : '');
+  if (!tri) {
+    const segLetters = [...new Set([...s.matchAll(/\b([A-Z]{2})\s*(?:=|is)\s*\d/g)].flatMap((m) => [...m[1]]).filter((c) => !midLetters.has(c)))];
+    tri = sideLetters.length && segLetters.length ? [...new Set([...sideLetters, ...segLetters])].join('') : '';
+    if (tri.length !== 3) tri = '';
+  }
+
+  const out: Record<string, string> = { mode: 'angles', tri, mid1: '', mid2: '', mid3: '', ang1: '', ang2: '', ang3: '', side1: '', side2: '', side3: '', seg1: '', seg2: '', seg3: '', find: '' };
+  /** The corner across from a side, by its two letters: −1 if it isn't a side. */
+  const across = (side: string) => (tri && side.length === 2 && [...side].every((c) => tri.includes(c)) && side[0] !== side[1] ? [...tri].findIndex((c) => !side.includes(c)) : -1);
+  const midIndex: Record<string, number> = {};
+  for (const p of pairs) {
+    const i = across(p.side);
+    if (i >= 0 && !tri.includes(p.mid)) {
+      out[`mid${i + 1}`] = p.mid;
+      midIndex[p.mid] = i;
+    }
+  }
+
+  let gotAngle = false;
+  for (const m of s.matchAll(/(?:m\s*)?(?:∠\s*|\b[Aa]ngle\s+)([A-Z]{1,3})\s*(?:=|is|measures)\s*(\d+(?:\.\d+)?)/g)) {
+    const name = m[1];
+    const corner = name.length === 1 ? name : name.length === 3 && [...name].every((c) => tri.includes(c)) ? name[1] : '';
+    const i = corner && tri ? tri.indexOf(corner) : -1;
+    if (i >= 0) {
+      out[`ang${i + 1}`] = m[2];
+      gotAngle = true;
+    }
+  }
+  let gotLength = false;
+  for (const m of s.matchAll(new RegExp(String.raw`\b([A-Z]{2})\s*(?:=|is)\s*(${LIN})`, 'g'))) {
+    const [a, b] = m[1];
+    const value = m[2].trim().replace(/\s+/g, ' ');
+    const i = across(m[1]);
+    if (i >= 0) out[`side${i + 1}`] = value;
+    else if (a in midIndex && b in midIndex && a !== b) out[`seg${3 - midIndex[a] - midIndex[b] + 1}`] = value;
+    else continue;
+    gotLength = true;
+  }
+
+  const angle = new RegExp(String.raw`${FIND}(?:measure\s+of\s+)?(?:m\s*)?(?:∠\s*|angle\s+)([A-Z]{1,3})\b`).exec(s)?.[1];
+  const perimeter = /perimeter\s+of\s+(?:triangle\s+|△\s*|Δ\s*)?([A-Z]{3})\b/.exec(s)?.[1];
+  const variable = /(?:[Ff]ind|[Ss]olve\s+for|value\s+of)\s+(?:the\s+value\s+of\s+)?([a-z])\b(?!\s*[a-z])/.exec(s)?.[1];
+  const segment = new RegExp(String.raw`${FIND}(?:length\s+of\s+)?(?:segment\s+)?([A-Z]{2})\b`).exec(s)?.[1];
+  if (angle) out.find = angle;
+  else if (perimeter) out.find = `perimeter ${perimeter}`;
+  else if (variable) out.find = variable;
+  else if (segment) out.find = segment;
+  out.mode = angle || (!gotLength && !perimeter && !variable && !segment && gotAngle) ? 'angles' : 'lengths';
+  const useful = out.mode === 'angles' ? gotAngle || !!angle : gotLength;
+  return useful && (tri || pairs.length) ? out : null;
+}
+
 function detectPointSlope(t: string): Record<string, string> | null {
   const s = t.toLowerCase().replace(/[−–]/g, '-');
   // "Point-slope", or the equation of a line through two points (just its slope is slopeFromPoints).
@@ -189,6 +284,10 @@ export function detectProblem(text: string): DetectedProblem | null {
     const l = parseNumberList(body);
     if (l.ok && l.values.length >= 3) return { type: 'sequences', inputs: { terms: l.values.map(String).join(', '), n: nth ? nth[1] ?? nth[2] ?? nth[3] ?? nth[4] : '' } };
   }
+
+  // Before the right-triangle and area checks: these mention angles, degrees and perimeters too.
+  const mid = detectMidsegment(t);
+  if (mid) return { type: 'midsegment', inputs: mid };
 
   const labeled = detectLabeledRightTriangle(t);
   if (labeled) return labeled;

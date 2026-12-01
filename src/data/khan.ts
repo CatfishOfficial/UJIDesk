@@ -91,6 +91,16 @@ export const KHAN = {
   geometric: [
     K('video', 'Intro to geometric sequences', 'https://www.khanacademy.org/math/algebra2/x2-2-sequences/x2-2-2-geometric-sequences/v/geometric-sequences'),
   ],
+  midsegment: [
+    K('video', 'Exploring medial triangles', 'https://www.khanacademy.org/math/geometry-tx/x790e3ac3e338c450:similarity-in-triangles/x790e3ac3e338c450:special-segments-in-triangles/v/exploring-medial-triangles'),
+    K('article', 'Angles of a triangle (review)', 'https://www.khanacademy.org/math/8th-grade-illustrative-math/unit-1-rigid-transformations-and-congruence/lesson-15-adding-the-angles-in-a-triangle/a/triangle-angles-review'),
+  ],
+  midsegmentAngles: [
+    K('video', 'Exploring medial triangles', 'https://www.khanacademy.org/math/geometry-tx/x790e3ac3e338c450:similarity-in-triangles/x790e3ac3e338c450:special-segments-in-triangles/v/exploring-medial-triangles'),
+    K('video', 'Angles formed between transversals and parallel lines', 'https://www.khanacademy.org/math/geometry-home/geometry-angles/old-angles/v/angles-formed-between-transversals-and-parallel-lines'),
+    K('article', 'Angles of a triangle (review)', 'https://www.khanacademy.org/math/8th-grade-illustrative-math/unit-1-rigid-transformations-and-congruence/lesson-15-adding-the-angles-in-a-triangle/a/triangle-angles-review'),
+    K('practice', 'Finding angle measures using triangles', 'https://www.khanacademy.org/math/geometry/hs-geo-foundations/hs-geo-polygons/e/angles_2'),
+  ],
   decay: [
     K('video', 'Writing nuclear equations for alpha, beta & gamma decay', 'https://en.khanacademy.org/science/physics/quantum-physics/in-in-nuclei/v/alpha-beta-and-gamma-decay'),
     K('video', 'Types of decay (incl. positron emission)', 'https://www.khanacademy.org/science/in-in-class-12th-physics-india/nuclei/in-in-nuclear-physics/v/types-of-decay'),

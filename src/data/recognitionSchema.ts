@@ -8,7 +8,7 @@ import { TOOLS } from './tools.js';
  * the model's prompt and response schema, and to validate whatever it comes back
  * with). Keeping it dependency-free is what makes that second import safe.
  */
-export type RecognitionKind = 'equation' | 'points' | 'any' | 'nuclear' | 'electron' | 'pointSlope' | 'system' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'list' | 'sequence';
+export type RecognitionKind = 'equation' | 'points' | 'any' | 'nuclear' | 'electron' | 'pointSlope' | 'system' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'list' | 'sequence';
 
 export interface RecognizableField {
   /** Short name for the review step ("Base 1: 4"). */
@@ -173,6 +173,31 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
       opp: num('Opposite', 'The side across from angle A: with lettered corners, the side that touches the right angle but not A. Empty if not given.'),
       adj: num('Adjacent', 'The side between angle A and the right angle: with lettered corners, the side joining those two corners. Empty if not given.'),
       hyp: num('Hypotenuse', 'The side across from the right angle: with lettered corners, the side that doesn\'t touch it. Empty if not given.'),
+    },
+  },
+  {
+    type: 'midsegment',
+    kind: 'midsegment',
+    label: 'The triangle and its midpoints',
+    placeholder: 'D and E are midpoints of AB and AC, BC = 18',
+    example: 'In triangle ABC, D and E are the midpoints of AB and AC. BC = 18. Find DE.',
+    when: 'A triangle with the midpoints of its sides joined (a midsegment, or an inner triangle "formed by connecting the midpoints"): an angle at a midpoint or in the inner triangle, a midsegment or side (half or double, or x in their expressions), or a perimeter. It wins over "trig" and "area" whenever midpoints are joined.',
+    spec: {
+      mode: { label: 'Finding', hint: '"angles" when the question asks for an angle measure; "lengths" when it asks for a length, x in a length expression, or a perimeter.', options: ['angles', 'lengths'] },
+      tri: { label: 'Big triangle', hint: 'The three corner letters of the big triangle (the one whose sides have the midpoints), in the order the problem names it, e.g. RST. Empty if its corners are unlabeled.' },
+      mid1: { label: 'Midpoint of side 2–3', hint: 'The letter at the midpoint of the side joining the 2nd and 3rd letters of tri (for RST: the midpoint of ST). Read it from the problem or the figure. Empty if unlabeled.' },
+      mid2: { label: 'Midpoint of side 1–3', hint: 'The letter at the midpoint of the side joining the 1st and 3rd letters of tri (for RST: the midpoint of RT). Empty if unlabeled.' },
+      mid3: { label: 'Midpoint of side 1–2', hint: 'The letter at the midpoint of the side joining the 1st and 2nd letters of tri (for RST: the midpoint of RS). Empty if unlabeled.' },
+      ang1: num('Angle at corner 1', 'The big triangle\'s angle at the 1st letter of tri (∠R for RST), in degrees, no ° sign. Empty if not given.'),
+      ang2: num('Angle at corner 2', 'The big triangle\'s angle at the 2nd letter of tri (∠S for RST), in degrees, no ° sign. Empty if not given.'),
+      ang3: num('Angle at corner 3', 'The big triangle\'s angle at the 3rd letter of tri (∠T for RST), in degrees, no ° sign. Empty if not given.'),
+      side1: { label: 'Side 2–3', hint: 'Length of the big triangle\'s side joining the 2nd and 3rd letters of tri (ST for RST): a number, or an expression in x exactly as written (3x - 1). Empty if not given.' },
+      side2: { label: 'Side 1–3', hint: 'Length of the side joining the 1st and 3rd letters of tri (RT for RST): a number or an expression in x as written. Empty if not given.' },
+      side3: { label: 'Side 1–2', hint: 'Length of the side joining the 1st and 2nd letters of tri (RS for RST): a number or an expression in x as written. Empty if not given.' },
+      seg1: { label: 'Midsegment ∥ side 2–3', hint: 'Length of the midsegment parallel to side 2–3, the one joining mid2 and mid3: a number or an expression in x as written. Empty if not given.' },
+      seg2: { label: 'Midsegment ∥ side 1–3', hint: 'Length of the midsegment parallel to side 1–3, the one joining mid1 and mid3: a number or an expression in x as written. Empty if not given.' },
+      seg3: { label: 'Midsegment ∥ side 1–2', hint: 'Length of the midsegment parallel to side 1–2, the one joining mid1 and mid2: a number or an expression in x as written. Empty if not given.' },
+      find: { label: 'Find', hint: 'What the question asks for, in the problem\'s own letters: an angle\'s three letters without ∠ (RWU), a segment\'s two letters (DE), x, or a triangle\'s three letters for its perimeter (UVW). Empty if it doesn\'t say.' },
     },
   },
   {

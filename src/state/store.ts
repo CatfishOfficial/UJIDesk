@@ -537,6 +537,7 @@ export const SOLVER_TYPES: WindowType[] = [
   'pythag',
   'area',
   'trig',
+  'midsegment',
   'stats',
   'sequences',
   'nuclearDecay',

@@ -479,6 +479,24 @@ const DRAW = {
     c.px(5, 11, 'R');
     c.px(4, 10, 'R');
   },
+  midsegment: (c: Canvas) => {
+    // A purple triangle with its midpoints joined: the inner (medial) triangle stays paper-pale.
+    for (let y = 2; y <= 13; y++) {
+      const half = Math.round(((y - 2) * 6.5) / 11);
+      for (let x = 8 - half; x <= 7 + half; x++) c.px(x, y, y === 13 ? 'V' : x <= 8 - half ? 'i' : 'v');
+    }
+    for (let y = 8; y <= 12; y++) {
+      const half = Math.round(((12 - y) * 3) / 4);
+      for (let x = 8 - half; x <= 7 + half; x++) c.px(x, y, 'u');
+    }
+    c.hline(5, 10, 7, 'Y');
+    c.line(5, 7, 7, 12, 'Y');
+    c.line(10, 7, 8, 12, 'Y');
+    c.px(5, 7, 'r');
+    c.px(10, 7, 'r');
+    c.px(7, 13, 'r');
+    c.px(8, 13, 'r');
+  },
   stats: (c: Canvas) => {
     c.box(2, 8, 4, 13, GREEN);
     c.box(6, 3, 8, 13, BLUE);

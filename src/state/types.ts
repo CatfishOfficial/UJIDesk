@@ -24,6 +24,7 @@ export type WindowType =
   | 'pythag'
   | 'area'
   | 'trig'
+  | 'midsegment'
   | 'stats'
   | 'sequences';
 

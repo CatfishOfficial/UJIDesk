@@ -296,3 +296,146 @@ export function PointPlot({ points, note }: { points: [number, number][]; note?:
     </svg>
   );
 }
+
+type Pt2 = [number, number];
+const sub2 = (a: Pt2, b: Pt2): Pt2 => [a[0] - b[0], a[1] - b[1]];
+const unit2 = (a: Pt2): Pt2 => {
+  const l = Math.hypot(a[0], a[1]) || 1;
+  return [a[0] / l, a[1] / l];
+};
+const along = (p: Pt2, dir: Pt2, d: number): Pt2 => {
+  const u = unit2(dir);
+  return [p[0] + u[0] * d, p[1] + u[1] * d];
+};
+
+/**
+ * A triangle with its three midpoints joined, lettered the way the problem
+ * letters it. Mid i sits on the side across from corner i. Drawn from the real
+ * angles when they're known (so a 98° corner looks like one), and the angle or
+ * segment being asked for is marked in the accent.
+ */
+export function MidsegmentFigure({
+  v,
+  m,
+  angles,
+  angleLabels = [],
+  sideLabels = [],
+  segLabels = [],
+  ask,
+}: {
+  v: [string, string, string];
+  m: [string, string, string];
+  /** Angles in degrees at each corner, for the shape. */
+  angles: [number, number, number];
+  angleLabels?: (Label | null)[];
+  sideLabels?: (Label | null)[];
+  segLabels?: (Label | null)[];
+  /** An angle (one or three letters) or a segment (two letters) to mark. */
+  ask?: string;
+}) {
+  const W = 280;
+  const H = 178;
+  const PAD = 26;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  // Corner 0 and 1 on a level base, corner 2 above (law of sines for its distance from corner 0).
+  const b = Math.sin(rad(angles[1])) / Math.sin(rad(angles[2]));
+  const raw: Pt2[] = [
+    [0, 0],
+    [1, 0],
+    [b * Math.cos(rad(angles[0])), -b * Math.sin(rad(angles[0]))],
+  ];
+  const xs = raw.map((p) => p[0]);
+  const ys = raw.map((p) => p[1]);
+  const scale = Math.min((W - 2 * PAD) / (Math.max(...xs) - Math.min(...xs)), (H - 2 * PAD) / (Math.max(...ys) - Math.min(...ys)));
+  const ox = (W - (Math.max(...xs) - Math.min(...xs)) * scale) / 2 - Math.min(...xs) * scale;
+  const oy = (H - (Math.max(...ys) - Math.min(...ys)) * scale) / 2 - Math.min(...ys) * scale;
+  const P = raw.map(([x, y]) => [ox + x * scale, oy + y * scale] as Pt2);
+  const ends = (i: number): [number, number] => (i === 0 ? [1, 2] : i === 1 ? [0, 2] : [0, 1]);
+  const M = [0, 1, 2].map((i) => {
+    const [a, c] = ends(i);
+    return [(P[a][0] + P[c][0]) / 2, (P[a][1] + P[c][1]) / 2] as Pt2;
+  });
+  const G: Pt2 = [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3];
+  const at = (c: string): Pt2 | null => {
+    const vi = v.indexOf(c);
+    if (vi >= 0) return P[vi];
+    const mi = m.indexOf(c);
+    return mi >= 0 ? M[mi] : null;
+  };
+
+  let mark: ReactNode = null;
+  const letters = (ask ?? '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (letters.length === 2) {
+    const [a, c] = [at(letters[0]), at(letters[1])];
+    if (a && c) mark = <line x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} className="fig-ask" />;
+  } else if (letters.length === 1 || letters.length === 3) {
+    let rays: [string, string, string] | null = null;
+    if (letters.length === 3) rays = [letters[0], letters[1], letters[2]];
+    else {
+      const vi = v.indexOf(letters);
+      const mi = m.indexOf(letters);
+      if (vi >= 0) rays = [v[(vi + 1) % 3], letters, v[(vi + 2) % 3]];
+      else if (mi >= 0) rays = [m[(mi + 1) % 3], letters, m[(mi + 2) % 3]];
+    }
+    const pts = rays?.map(at);
+    if (pts && pts.every(Boolean)) {
+      const [X, Y, Z] = pts as Pt2[];
+      const t1 = Math.atan2(X[1] - Y[1], X[0] - Y[0]);
+      let diff = Math.atan2(Z[1] - Y[1], Z[0] - Y[0]) - t1;
+      while (diff <= -Math.PI) diff += 2 * Math.PI;
+      while (diff > Math.PI) diff -= 2 * Math.PI;
+      // A straight angle opens away from the triangle's middle.
+      if (Math.abs(Math.abs(diff) - Math.PI) < 1e-6) {
+        const toward = Math.atan2(G[1] - Y[1], G[0] - Y[0]) - t1;
+        diff = Math.sin(toward) > 0 ? -Math.PI : Math.PI;
+      }
+      const r = 15;
+      const t2 = t1 + diff;
+      const mid = t1 + diff / 2;
+      mark = (
+        <>
+          <path d={`M ${Y[0] + r * Math.cos(t1)} ${Y[1] + r * Math.sin(t1)} A ${r} ${r} 0 0 ${diff > 0 ? 1 : 0} ${Y[0] + r * Math.cos(t2)} ${Y[1] + r * Math.sin(t2)}`} className="fig-arc is-unknown" />
+          <Tag x={Y[0] + 26 * Math.cos(mid)} y={Y[1] + 26 * Math.sin(mid)} label={{ text: '?', unknown: true }} />
+        </>
+      );
+    }
+  }
+
+  return (
+    <svg className="fig fig-mid" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Triangle ${v.join('')} with midpoints ${m.join(', ')} joined`}>
+      <polygon points={P.map((p) => p.join(',')).join(' ')} className="fig-shape" />
+      <polygon points={M.map((p) => p.join(',')).join(' ')} className="fig-medial" />
+      {mark}
+      {M.map((p, i) => (
+        <circle key={`d${i}`} cx={p[0]} cy={p[1]} r={3} className="fig-dot" />
+      ))}
+      {P.map((p, i) => {
+        const q = along(p, sub2(p, G), 12);
+        return <Tag key={`v${i}`} x={q[0]} y={q[1]} label={{ text: v[i] }} />;
+      })}
+      {M.map((p, i) => {
+        const q = along(p, sub2(p, G), 12);
+        return <Tag key={`m${i}`} x={q[0]} y={q[1]} label={{ text: m[i] }} />;
+      })}
+      {angleLabels.map((l, i) => {
+        if (!l) return null;
+        const q = along(P[i], sub2(G, P[i]), 27);
+        return <Tag key={`a${i}`} x={q[0]} y={q[1]} label={l} />;
+      })}
+      {sideLabels.map((l, i) => {
+        if (!l) return null;
+        const [a, c] = ends(i);
+        const p: Pt2 = [P[a][0] + (P[c][0] - P[a][0]) * 0.26, P[a][1] + (P[c][1] - P[a][1]) * 0.26];
+        const q = along(p, sub2(M[i], G), 13);
+        return <Tag key={`s${i}`} x={q[0]} y={q[1]} label={l} />;
+      })}
+      {segLabels.map((l, i) => {
+        if (!l) return null;
+        const [a, c] = ends(i);
+        const p: Pt2 = [(M[a][0] + M[c][0]) / 2, (M[a][1] + M[c][1]) / 2];
+        const q = along(p, sub2(P[i], p), 11);
+        return <Tag key={`g${i}`} x={q[0]} y={q[1]} label={l} />;
+      })}
+    </svg>
+  );
+}

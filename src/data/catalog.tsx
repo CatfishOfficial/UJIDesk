@@ -39,6 +39,7 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('pythag', 'Geometry', { name: 'Pythagorean', keywords: ['hypotenuse', 'right triangle', 'legs'] }),
   tool('area', 'Geometry', { keywords: ['perimeter', 'circumference', 'circle', 'rectangle', 'triangle', 'trapezoid'] }),
   tool('trig', 'Geometry', { name: 'Triangle trig', keywords: ['sohcahtoa', 'sine', 'cosine', 'tangent', 'angle'] }),
+  tool('midsegment', 'Geometry', { name: 'Midsegments', keywords: ['midpoint', 'midsegment', 'medial triangle', 'parallel', 'corresponding angles', 'triangle angles'] }),
   tool('calculator', 'Instruments'),
   tool('graph', 'Instruments', { name: 'Graph paper' }),
   tool('ruler', 'Instruments'),
@@ -264,6 +265,15 @@ export const MATH_CATALOG: CatalogItem[] = [
     category: 'Trigonometry',
     keywords: ['sohcahtoa', 'sine', 'cosine', 'tangent', 'inverse'],
     opens: 'trig',
+  },
+  {
+    id: 'midsegment',
+    name: 'Triangle midsegments',
+    description: 'Midpoints of a triangle’s sides, joined: half the parallel side, solving for x, perimeters, and every angle at a midpoint.',
+    icon: icon('midsegment'),
+    category: 'Geometry',
+    keywords: ['midpoint', 'midsegment', 'medial triangle', 'parallel', 'corresponding angles', 'half'],
+    opens: 'midsegment',
   },
   {
     id: 'stats',

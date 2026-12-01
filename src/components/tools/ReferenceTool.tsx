@@ -78,6 +78,8 @@ const TOPICS: { id: string; name: string; items: Formula[] }[] = [
       { name: 'Triangle area', m: 'A = {1/2}bh' },
       { name: 'Trapezoid area', m: 'A = {1/2}(b_1 + b_2)h' },
       { name: 'SOH CAH TOA', m: 'sin θ = {opp/hyp},  cos θ = {adj/hyp},  tan θ = {opp/adj}', keywords: 'trig trigonometry' },
+      { name: 'Midsegment theorem', m: 'DE ∥ BC,   DE = {1/2}BC', note: 'D and E are the midpoints of AB and AC.', keywords: 'midpoint midsegment medial triangle parallel' },
+      { name: 'Triangle angle sum', m: '∠A + ∠B + ∠C = 180°', keywords: 'angles interior' },
     ],
   },
 ];

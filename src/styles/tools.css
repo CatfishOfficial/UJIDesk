@@ -4279,3 +4279,27 @@ p.problem-error {
 .pt-config-link:hover {
   color: var(--accent-ink);
 }
+
+/* Triangle midsegments: the inner triangle, and whatever is being asked for */
+.fig-medial {
+  fill: color-mix(in srgb, var(--surface, #fff) 55%, transparent);
+  stroke: var(--ink-2);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.fig-ask {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.fig-mid {
+  max-width: 330px;
+}
+.mid-letters {
+  display: grid;
+  grid-template-columns: 1.3fr repeat(3, 1fr);
+  gap: 8px;
+}
+.mid-letters .field {
+  text-transform: uppercase;
+}

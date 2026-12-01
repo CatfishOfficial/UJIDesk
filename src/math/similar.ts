@@ -32,6 +32,7 @@ export const PRACTICE_TOPIC: Partial<Record<ProblemType, ChallengeTopic>> = {
   pythag: 'pythag',
   area: 'area',
   trig: 'trig',
+  midsegment: 'midsegment',
   stats: 'stats',
   sequences: 'sequences',
 };
@@ -86,6 +87,13 @@ export function similarProblem(type: ProblemType, current: Inputs, seed = Math.f
         (s) => (byAngle ? !!s.angle : s.want === 'A'),
       );
       return { angle: spec.angle ?? '', opp: spec.opp ?? '', adj: spec.adj ?? '', hyp: spec.hyp ?? '' };
+    }
+    case 'midsegment': {
+      const mode = current.mode === 'lengths' ? 'lengths' : 'angles';
+      return until(
+        () => TOPICS.midsegment.generate(r, 'regular'),
+        (s) => s.mode === mode && differs(s),
+      );
     }
     case 'stats':
       return fresh(() => TOPICS.stats.generate(r, 'regular'));

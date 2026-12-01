@@ -4,6 +4,7 @@ import { TOOLS } from './tools';
 import { SHAPES, UNITS } from '../math/geometry';
 import { DECAY } from '../science/decay';
 import { detectProblem } from '../math/detect';
+import { MID_MODES } from '../math/midsegment';
 
 const tool = (type: string) => RECOGNIZABLE_TOOLS.find((t) => t.type === type)!;
 
@@ -21,6 +22,16 @@ describe('the photo reader’s field guide', () => {
     expect(tool('area').spec.unit.options).toEqual([...UNITS]);
     expect(tool('nuclearDecay').spec.type.options).toEqual(Object.keys(DECAY));
     expect(tool('pointSlope').spec.mode.options).toEqual(['slope', 'points']);
+    expect(tool('midsegment').spec.mode.options).toEqual([...MID_MODES]);
+  });
+
+  it('takes a midsegment guess read off a figure, letters and all', () => {
+    const reading = 'Triangle UVW is formed by connecting the midpoints of the sides of triangle RST. Find the measure of ∠RWU. m∠T = 98°, m∠S = 41°, m∠R = 41°. W is the midpoint of RT, U is the midpoint of RS, V is the midpoint of ST.';
+    const g = checkGuess('midsegment', { mode: 'angles', tri: 'RST', mid1: 'V', mid2: 'W', mid3: 'U', ang1: '41', ang2: '41', ang3: '98', find: 'RWU' }, reading);
+    expect(g?.inputs).toMatchObject({ tri: 'RST', mid1: 'V', mid2: 'W', mid3: 'U', ang3: '98', find: 'RWU', side1: '', seg1: '' });
+    // An angle the reader worked out instead of reading goes; a mode it made up sinks the guess.
+    expect(checkGuess('midsegment', { mode: 'angles', tri: 'RST', ang1: '41', ang2: '41', ang3: '98', find: 'RWU' }, 'm∠R = 41°, m∠S = 41°. Find ∠RWU')?.inputs.ang3).toBe('');
+    expect(checkGuess('midsegment', { mode: 'both', tri: 'RST', ang1: '41' })).toBeNull();
   });
 
   it('starts each tool on one of its own choices (or blank)', () => {

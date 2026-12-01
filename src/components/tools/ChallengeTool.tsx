@@ -22,7 +22,8 @@ import { parsePointsInput, solveSlopeFromPoints } from '../../math/slopeFromPoin
 import { solveStandardToSlope } from '../../math/standardToSlope';
 import { detectProblem } from '../../math/detect';
 import { TOPICS, type NewTopic } from '../../math/challengeTopics';
-import { DotPlot, PointPlot, RightTriangle, ShapeFigure, TermStrip, type ShapeKind } from './figures';
+import { DotPlot, MidsegmentFigure, PointPlot, RightTriangle, ShapeFigure, TermStrip, type ShapeKind } from './figures';
+import { figureAngles, readAngleName, readNames } from '../../math/midsegment';
 import { Rational } from '../../math/rational';
 import { SHAPES } from '../../math/geometry';
 import { SIDE_NAME, type TrigSide } from '../../math/trig';
@@ -79,6 +80,7 @@ const DETECTED_TOPIC: Partial<Record<string, NewTopic>> = {
   pythag: 'pythag',
   area: 'area',
   trig: 'trig',
+  midsegment: 'midsegment',
   stats: 'stats',
   sequences: 'sequences',
 };
@@ -490,6 +492,25 @@ function ChallengeFigure({ problem }: { problem: ChallengeProblem }) {
         if (def) {
           const labels = Object.fromEntries(def.fields.map((f) => [f.key, s[f.key] ? `${s[f.key]}${s.unit ? ` ${s.unit}` : ''}` : '']));
           fig = <ShapeFigure shape={s.shape as ShapeKind} labels={labels} />;
+        }
+        break;
+      }
+      case 'midsegment': {
+        const names = readNames(s);
+        if (names.ok) {
+          const { v, m } = names.names;
+          const lab = (k: string) => (s[k] ? { text: s.mode === 'angles' ? `${s[k]}°` : s[k] } : null);
+          fig = (
+            <MidsegmentFigure
+              v={v}
+              m={m}
+              angles={figureAngles(s)}
+              angleLabels={s.mode === 'angles' ? ['ang1', 'ang2', 'ang3'].map(lab) : []}
+              sideLabels={s.mode === 'lengths' ? ['side1', 'side2', 'side3'].map(lab) : []}
+              segLabels={s.mode === 'lengths' ? ['seg1', 'seg2', 'seg3'].map(lab) : []}
+              ask={s.mode === 'angles' ? readAngleName(s.find) : s.find.length === 2 ? s.find : undefined}
+            />
+          );
         }
         break;
       }

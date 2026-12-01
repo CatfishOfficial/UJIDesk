@@ -254,6 +254,14 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
   pythag: problemTool('pythag', 'Pythagorean theorem', 'The missing side of a right triangle, or check if it is one.', 'a² + b² = c², since roughly 500 BC.', { a: '', b: '', c: '' }, { w: 440, h: 600 }),
   area: problemTool('area', 'Area & perimeter', 'Rectangles, triangles, trapezoids, circles, with units.', 'How much paint, and how much tape.', { shape: 'rectangle', unit: '', l: '', w: '', s: '', b: '', h: '', s1: '', s2: '', b1: '', b2: '', r: '', d: '' }, { w: 460, h: 620 }),
   trig: problemTool('trig', 'Right-triangle trig', 'SOH CAH TOA: missing sides and angles.', 'Some Old Horse Caught Another Horse Taking Oats Away.', { angle: '', opp: '', adj: '', hyp: '' }, { w: 460, h: 640 }),
+  midsegment: problemTool(
+    'midsegment',
+    'Triangle midsegments',
+    'Midpoints joined: parallel, half as long, and the angles they copy.',
+    'Connect the dots halfway. Get a tiny triangle with big opinions.',
+    { mode: 'angles', tri: '', mid1: '', mid2: '', mid3: '', ang1: '', ang2: '', ang3: '', side1: '', side2: '', side3: '', seg1: '', seg2: '', seg3: '', find: '' },
+    { w: 480, h: 680 },
+  ),
   stats: problemTool('stats', 'Mean, median, mode', 'Summary statistics for a list of numbers.', 'Three kinds of average walk into a bar. They disagree.', { list: '' }),
   sequences: problemTool('sequences', 'Sequences & series', 'Arithmetic and geometric: next term, nth term, sums.', 'Spot the pattern before it spots you.', { terms: '', n: '' }),
 };

@@ -26,6 +26,7 @@ const SHORT: Record<string, string> = {
   pythag: 'Pythagorean theorem',
   area: 'Area & perimeter',
   trig: 'Right-triangle trig',
+  midsegment: 'Triangle midsegments',
   stats: 'Mean, median, mode',
   sequences: 'Sequences & series',
 };

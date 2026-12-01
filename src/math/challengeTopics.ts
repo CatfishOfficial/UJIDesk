@@ -11,13 +11,14 @@ import { measureValue, solveArea, solvePythag, SHAPES, type Shape } from './geom
 import { SIDE_NAME, solveTrig, type TrigSide } from './trig';
 import { solveStats } from './stats';
 import { aSub, solveSequence } from './sequences';
+import { angleNameFor, MID_EMPTY, numText, readNames, segName, sideName, solveMidsegment, type AngleWhat, type MidNames } from './midsegment';
 
 /**
  * Practice topics for the newer tools. Each problem is stored as the same
  * inputs its tool takes (a "spec"), so checking reuses the real solver and
  * a student's own problem works exactly like a generated one.
  */
-export type NewTopic = 'pointSlope' | 'systems' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'stats' | 'sequences';
+export type NewTopic = 'pointSlope' | 'systems' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'stats' | 'sequences';
 export type Spec = Record<string, string>;
 type Difficulty = 'gentle' | 'regular' | 'spicy';
 
@@ -408,6 +409,92 @@ const trig: TopicDef = {
   },
 };
 
+// ─── Midsegments ────────────────────────────────────────────────────
+
+const MID_LETTERS: [string, string][] = [
+  ['ABC', 'DEF'],
+  ['RST', 'UVW'],
+  ['PQR', 'LMN'],
+  ['JKL', 'XYZ'],
+  ['XYZ', 'PQR'],
+  ['DEF', 'JKL'],
+];
+const linText = (a: number, b: number) => `${a === 1 ? '' : a}x${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`}`;
+const midNamesOf = (s: Spec) => (readNames(s) as { ok: true; names: MidNames }).names;
+
+const midsegment: TopicDef = {
+  label: 'Midsegments',
+  generate: (r, d) => {
+    const [tri, pool] = pick(r, MID_LETTERS);
+    const m = [...pool];
+    for (let i = m.length - 1; i > 0; i--) {
+      const j = int(r, 0, i);
+      [m[i], m[j]] = [m[j], m[i]];
+    }
+    const base: Spec = { ...MID_EMPTY, tri, mid1: m[0], mid2: m[1], mid3: m[2] };
+    const n = midNamesOf(base);
+    const i = int(r, 0, 2);
+    if ((d === 'gentle' && r() < 0.6) || (d === 'regular' && r() < 0.35)) {
+      if (r() < 0.5) return { ...base, mode: 'lengths', [`side${i + 1}`]: String(2 * int(r, 4, 24)), find: segName(n, i) };
+      return { ...base, mode: 'lengths', [`seg${i + 1}`]: String(int(r, 3, 20)), find: sideName(n, i) };
+    }
+    if (d === 'spicy' && r() < 0.45) {
+      const x = int(r, 2, 9);
+      const a = int(r, 1, 4);
+      const b = int(r, 1, 9);
+      const c = 2 * a + pick(r, [1, 2, 3]);
+      const e = 2 * (a * x + b) - c * x;
+      return { ...base, mode: 'lengths', [`side${i + 1}`]: linText(c, e), [`seg${i + 1}`]: linText(a, b), find: pick(r, ['x', segName(n, i), sideName(n, i)]) };
+    }
+    let A: number[];
+    for (;;) {
+      A = [int(r, 30, 95), int(r, 30, 95)];
+      A.push(180 - A[0] - A[1]);
+      if (A[2] >= 25) break;
+    }
+    const e = pick(r, [(i + 1) % 3, (i + 2) % 3]);
+    const o = 3 - i - e;
+    const what: AngleWhat = d === 'spicy' ? (r() < 0.5 ? { kind: 'medial', at: i } : { kind: 'supp', at: i, end: e }) : { kind: 'corr', at: i, end: e, other: o };
+    const hide = d === 'gentle' ? -1 : int(r, -1, 2);
+    const out: Spec = { ...base, mode: 'angles', find: angleNameFor(n, what) };
+    A.forEach((a, k) => (out[`ang${k + 1}`] = k === hide ? '' : String(a)));
+    return out;
+  },
+  prompt: (s) => {
+    const n = midNamesOf(s);
+    const order = [2, 0, 1];
+    const text = `${order.map((i) => n.m[i]).join(', ').replace(/, (?=[^,]*$)/, ' and ')} are the midpoints of ${order.map((i) => sideName(n, i)).join(', ').replace(/, (?=[^,]*$)/, ' and ')}. Find ${s.mode === 'angles' ? `∠${s.find}` : s.find}:`;
+    const vals =
+      s.mode === 'angles'
+        ? [0, 1, 2].filter((i) => s[`ang${i + 1}`]).map((i) => `∠${n.v[i]} = ${s[`ang${i + 1}`]}°`)
+        : [0, 1, 2].flatMap((i) => [s[`side${i + 1}`] && `${sideName(n, i)} = ${s[`side${i + 1}`]}`, s[`seg${i + 1}`] && `${segName(n, i)} = ${s[`seg${i + 1}`]}`]).filter(Boolean);
+    return { text, math: vals.join(',  ') };
+  },
+  fields: (s) => [{ key: 'x', label: s.mode === 'angles' ? `∠${s.find}` : s.find || 'x' }],
+  check: (s, a) => {
+    const r = solveMidsegment(s);
+    if (r.kind === 'error') return {};
+    const v = numeric(a.x ?? '', r.value.toNumber(), 2);
+    if (!v.ok && !v.note && r.kind === 'angle' && checkNumber(a.x ?? '', 180 - r.value.toNumber()) === 'exact') v.note = 'That’s its neighbour on the straight line.';
+    if (!v.ok && !v.note && r.kind === 'length' && r.want.kind !== 'x' && r.x && checkNumber(a.x ?? '', r.x.toNumber()) === 'exact') v.note = 'That’s x. Put it back in for the length.';
+    return { x: v };
+  },
+  hints: (s) => {
+    const r = solveMidsegment(s);
+    if (r.kind === 'error') return [];
+    const key = r.steps[Math.max(0, r.steps.length - 2)];
+    return [
+      r.kind === 'angle' ? 'A midsegment is parallel to the side it doesn’t touch, and corresponding angles are equal.' : 'A midsegment is half the side it’s parallel to.',
+      `${key.title}: $${key.eq}$.`,
+      `Answer: $${r.answer}$.`,
+    ];
+  },
+  answers: (s) => {
+    const r = solveMidsegment(s);
+    return r.kind === 'error' ? {} : { x: numText(r.value).replace('−', '-') };
+  },
+};
+
 // ─── Statistics ─────────────────────────────────────────────────────
 
 const stats: TopicDef = {
@@ -481,5 +568,5 @@ const sequences: TopicDef = {
   },
 };
 
-export const TOPICS: Record<NewTopic, TopicDef> = { pointSlope, systems, quadratic, factoring, pythag, area, trig, stats, sequences };
+export const TOPICS: Record<NewTopic, TopicDef> = { pointSlope, systems, quadratic, factoring, pythag, area, trig, midsegment, stats, sequences };
 export const NEW_TOPICS = Object.keys(TOPICS) as NewTopic[];

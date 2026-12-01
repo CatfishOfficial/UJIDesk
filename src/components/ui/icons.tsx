@@ -25,6 +25,7 @@ const TOOL_XP: Record<WindowType, PixelIconName> = {
   pythag: 'pythag',
   area: 'area',
   trig: 'trig',
+  midsegment: 'midsegment',
   stats: 'stats',
   sequences: 'sums',
 };

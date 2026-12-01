@@ -187,6 +187,7 @@ export const SUBJECT_STICKERS: { topic: string; icon: PixelIconName; name: strin
   { topic: 'pythag', icon: 'pythag', name: 'Pythagorean', description: 'a² + b² = c², and a little triangle pride.' },
   { topic: 'area', icon: 'area', name: 'Area', description: 'Measured the inside. Respected the edges.' },
   { topic: 'trig', icon: 'trig', name: 'Trig', description: 'SOH CAH TOA, officially certified.' },
+  { topic: 'midsegment', icon: 'midsegment', name: 'Midsegments', description: 'Met halfway, twice. Ended up parallel.' },
   { topic: 'stats', icon: 'stats', name: 'Statistics', description: 'Mean, median, mode, and a very calm range.' },
   { topic: 'sequences', icon: 'sums', name: 'Sequences', description: 'Saw the pattern coming from a mile off.' },
 ];

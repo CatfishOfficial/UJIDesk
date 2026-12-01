@@ -12,6 +12,7 @@ import type { AreaResult, PythagResult, Shape } from './geometry';
 import type { TrigResult } from './trig';
 import type { StatsResult } from './stats';
 import type { SeqResult } from './sequences';
+import { innerName, numText, segName, sideName, triName, type MidResult } from './midsegment';
 
 /**
  * The teaching wrapped around a lesson, following the usual classroom arc:
@@ -297,6 +298,61 @@ export function guideSequence(r: Extract<SeqResult, { kind: 'arithmetic' | 'geom
     watch: ['From the first term to term n is n − 1 steps, not n.', arith ? 'Subtract later minus earlier.' : 'Divide later by earlier.'],
     check: `Put n = 1, 2 and 3 into the formula: it should give ${first}.`,
     khan: arith ? KHAN.arithmetic : KHAN.geometric,
+  };
+}
+
+export function guideMidsegment(r: Extract<MidResult, { kind: 'angle' | 'length' }>): LessonGuide {
+  const n = r.names;
+  const T = triName(n);
+  const mids = `${n.m[2]}, ${n.m[0]} and ${n.m[1]}`;
+  const vocab = [
+    { term: 'midpoint', meaning: 'the point halfway along a side' },
+    { term: 'midsegment', meaning: 'a segment joining the midpoints of two sides' },
+    { term: `inner triangle (△${innerName(n)})`, meaning: 'the three midsegments together, also called the medial triangle' },
+  ];
+  if (r.kind === 'angle') {
+    const at = r.what.kind === 'vertex' ? null : r.what.at;
+    const known = r.given.filter(Boolean).length >= 2;
+    const deg = (i: number) => `${numText(r.angles[i])}°`;
+    // Around a midpoint the three angles fill the side, a straight line; at a corner, the triangle's angles add to 180°.
+    const check =
+      at !== null && known
+        ? `Along ${sideName(n, at)}, the three angles at ${n.m[at]} should add up to 180°: ${deg((at + 2) % 3)} + ${deg(at)} + ${deg((at + 1) % 3)} = 180°. And the inner triangle's angles are △${T}'s own: ∠${n.v[0]}, ∠${n.v[1]} and ∠${n.v[2]}, each at the midpoint across from its corner.`
+        : known
+          ? `△${T}'s angles should add up to 180°: ${deg(0)} + ${deg(1)} + ${deg(2)} = 180°.`
+          : 'Corresponding angles look alike in the figure: the same size, opening the same way.';
+    return {
+      goal: `Find ∠${r.answerPlain.replace(/^∠| = .*$/g, '')} in △${T}, whose midpoints are ${mids}.`,
+      idea: 'Joining the midpoints of two sides makes a **midsegment**, and the **midsegment theorem** says it’s **parallel to the third side** (and half as long). A side of the triangle crossing two parallel lines makes **corresponding angles**, which are equal, so the angles at the midpoints copy the triangle’s own corners. The three midsegments cut the triangle into four smaller copies of itself.',
+      plan: [
+        ...(r.filled !== null ? ['Fill in the missing corner: a triangle’s angles add up to 180°.'] : []),
+        'Find the midsegment that makes the angle, and the side it’s parallel to (the side it doesn’t touch).',
+        'Match the angle to the corner of the big triangle in the same position: corresponding angles are equal.',
+        'If the angle is the inner one or its neighbour, use the straight side: angles along it add up to 180°.',
+      ],
+      vocab: [...vocab, { term: 'corresponding angles', meaning: 'angles in the same position where one line crosses two parallel lines; equal' }],
+      watch: ['A midsegment is parallel to the side it doesn’t touch.', 'Corresponding angles are equal; angles side by side on a straight line add to 180°.', 'Figures are often not to scale: trust the midpoints, not how the picture looks.'],
+      check,
+      khan: KHAN.midsegmentAngles,
+    };
+  }
+  const w = r.want;
+  const focus = r.from ?? (w.kind === 'side' || w.kind === 'seg' || w.kind === 'half' ? w.i : 0);
+  const s = r.sides[focus];
+  return {
+    goal: `Find ${w.kind === 'x' ? r.wantName : w.kind === 'perimeter' ? `the perimeter of △${w.name}` : r.wantName} in △${T}, whose midpoints are ${mids}.`,
+    idea: 'Joining the midpoints of two sides makes a **midsegment**. The **midsegment theorem** says it’s parallel to the third side and exactly **half as long**, because it only reaches halfway across. So halve a side to get its midsegment, and double a midsegment to get its side.',
+    plan: [
+      'Pair each midsegment with the side it’s parallel to: the one it doesn’t touch.',
+      ...(r.x ? [`Set side = 2 × midsegment and solve for ${r.variable}.`, `Put ${r.variable} back in to get the lengths.`] : ['Midsegment = ½ × side, or side = 2 × midsegment.']),
+      ...(w.kind === 'perimeter' ? ['Add the sides for the perimeter; the inner triangle’s is half the big one’s.'] : []),
+    ],
+    vocab,
+    watch: ['Double the midsegment to get the side, not the other way around.', ...(r.x ? [`The question usually wants a length, so don’t stop at ${r.variable}.`] : []), 'The midsegment never touches the side it’s parallel to.'],
+    check: s
+      ? `${segName(n, focus)} should be exactly half of ${sideName(n, focus)}: ${numText(s.mul(Rational.of(1, 2)))} × 2 = ${numText(s)}.`
+      : 'Every midsegment should come out half of the side it’s parallel to.',
+    khan: KHAN.midsegment,
   };
 }
 

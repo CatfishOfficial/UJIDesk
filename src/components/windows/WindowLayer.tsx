@@ -27,6 +27,7 @@ import { FactoringTool } from '../tools/FactoringTool';
 import { PythagTool } from '../tools/PythagTool';
 import { AreaTool } from '../tools/AreaTool';
 import { TrigTool } from '../tools/TrigTool';
+import { MidsegmentTool } from '../tools/MidsegmentTool';
 import { StatsTool } from '../tools/StatsTool';
 import { SequencesTool } from '../tools/SequencesTool';
 
@@ -78,6 +79,8 @@ function body(win: Win): ReactNode {
       return <AreaTool winId={win.id} />;
     case 'trig':
       return <TrigTool winId={win.id} />;
+    case 'midsegment':
+      return <MidsegmentTool winId={win.id} />;
     case 'stats':
       return <StatsTool winId={win.id} />;
     case 'sequences':

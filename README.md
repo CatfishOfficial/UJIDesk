@@ -1,6 +1,6 @@
 # UJI Workspace: web interface prototype
 
-A whiteboard math workspace: floating, reusable tools you pull out of a backpack, eleven problem instruments that do real, exact math (with Lesson mode and practice for each), three practice calculators, saved desks, and a little science. Optional delight is kept small and out of the way.
+A whiteboard math workspace: floating, reusable tools you pull out of a backpack, twelve problem instruments that do real, exact math (with Lesson mode and practice for each), three practice calculators, saved desks, and a little science. Optional delight is kept small and out of the way.
 
 > The math is clean. The teaching feels human. Never hold the answer hostage.
 
@@ -37,12 +37,13 @@ Shortcuts: **Ctrl/⌘ K** opens Math tools search in the backpack · **Ctrl/⌘ 
 | **Pythagorean theorem**: either leg or the hypotenuse, exact roots (√74, 5√2) and decimals, the longest-side check, or all three sides to test for a right triangle; a live diagram drawn to scale | Working |
 | **Area & perimeter**: rectangle, square, triangle, parallelogram, trapezoid and circle (radius or diameter), with units; circles stay exact in π (25π cm² ≈ 78.54 cm²); the shape is drawn with your measurements on it | Working |
 | **Right-triangle trig**: an angle and a side, or two sides; SOH CAH TOA picks the ratio, inverse trig finds angles, the Pythagorean theorem finds the third side; a labelled diagram, both acute angles | Working |
+| **Triangle midsegments**: every point keeps the problem's own letters (triangle RST, midpoints U, V, W), and a live diagram is drawn from the real angles. **Angles:** any angle in the figure, by name (∠RWU, ∠UWV, ∠W): corresponding angles where a midsegment runs parallel to a side, the inner (medial) triangle's angles, linear pairs, and a missing corner from the 180° sum. **Lengths:** half or double, x in expressions (DE = 2x + 3, BC = 5x − 4), half a side (AD), and perimeters of the big, inner or corner triangles. Friendly errors for a median (not drawn), an unplaced midpoint or angles that don't add up | Working |
 | **Mean, median, mode** (plus range): exact means (repeating ones shown rounded with the exact fraction alongside), even-count medians, ties for mode or no mode; a dot plot with the mean and median marked | Working |
 | **Sequences & series**: arithmetic or geometric from three or more terms; common difference or ratio, the explicit formula, next term, any nth term, the sum of n terms, and the infinite sum when \|r\| < 1; a term strip showing the step | Working |
 | Reusable instruments: Solve → Next problem keeps the previous answer visible, recent history, re-solve from history, edited-since-solved notice | Working |
 | **Lesson mode** for every problem tool, built on the usual classroom arc: an intro (the goal, the big idea, words to know, the plan, common slip-ups, and a Khan Academy video for anyone who'd rather watch first), then one decision at a time with a short explanation before each question and the reason after each answer (so the finished lesson reads as a worked solution), then a wrap-up: what you did, how to check the answer, **Another like this** (a fresh problem of the same kind), **Try it on your own** (a Challenge set on the topic), and Khan Academy videos, articles and practice. Also: specific corrective feedback, equivalent approaches accepted (e.g. subtracting in the other order), progressive hints, "Show me this step", optional calculator helper opened beside the work | Working |
 | Cheat ↔ Lesson preserves the problem, the result, and lesson progress; each worked step has a **why?** link into the matching lesson step | Working |
-| **Challenge** (from the menu only): generated sets for any of the eleven topics, one topic per set (topic × difficulty × length), or bring your own problem of any recognised type (checked by the same solver), unlimited attempts, hints ending in the answer, skip with no penalty, modest **tokens** (10 for a first-try answer; your own problems earn none, so they can't be farmed), summary, then a subtle "What next?". **No cheating mid-set:** while a set is running (even minimized), both solvers show a "paused for practice" card, the bag's type-a-problem box disappears, and solver slots are paused. Calculator, graph paper, scratch paper and formulas stay usable. Closing a set ends it, with no undo | Working |
+| **Challenge** (from the menu only): generated sets for any of the twelve topics, one topic per set (topic × difficulty × length), or bring your own problem of any recognised type (checked by the same solver), unlimited attempts, hints ending in the answer, skip with no penalty, modest **tokens** (10 for a first-try answer; your own problems earn none, so they can't be farmed), summary, then a subtle "What next?". **No cheating mid-set:** while a set is running (even minimized), both solvers show a "paused for practice" card, the bag's type-a-problem box disappears, and solver slots are paused. Calculator, graph paper, scratch paper and formulas stay usable. Closing a set ends it, with no undo | Working |
 | Calculator: safe parser (no `eval`), keyboard + keypad, tape, exact fraction toggle, model picker using the shared inventory pattern | Working |
 | **Graphing calculator** (practice model, unbranded): home screen with history, Ans and ENTRY, MODE (Normal/Sci, Float/Fix 0–9, Radian/Degree, Connected/Dot), Y= (seven functions), WINDOW, ZOOM (In, Out, ZDecimal, ZSquare, ZStandard, ZTrig), GRAPH on a 95 × 63 pixel screen, TRACE (arrows, jump to a typed X, ENTER re-centres), TABLE and TBLSET, MATH (▶Frac, ▶Dec, ³, ³√) and NUM (abs, iPart, fPart, int). It keeps the habits worth practising: radians by default, (−) is not −, an operator first means Ans, ERR:SYNTAX with Quit/Goto. Keys it doesn't model (STAT, APPS, VARS…) say so under the screen | Working |
 | **Exam calculator**: a two-line scientific like the ones allowed on tests, with a stacked n/d fraction key (6 ÷ 1⁄2 = 12), answers kept as fractions until f◂▸d, its own (−) key, 2nd functions, degrees by default | Working |
@@ -104,12 +105,12 @@ src/
     slopeFromPoints.ts     Solver + worked steps + bonus line
     lessons.ts             Lesson decisions (prompt, check → specific feedback, hints)
     challenge.ts           Seeded problem generator, checker, hints, tokens per answer
-    detect.ts              Routes typed text to a tool (all eleven problem types, decay too)
+    detect.ts              Routes typed text to a tool (all twelve problem types, decay too)
     markup.ts              Tiny math markup ({a/b}, x_1, x^2, √{2}, ±, "text") → nodes / plain text
     poly.ts                Exact one-variable polynomials: parse, add, multiply, format
     surd.ts                Exact square roots (5√2), forgiving number reading for answers
     pointSlope.ts, systems.ts, quadratic.ts, factoring.ts, geometry.ts (Pythagorean,
-    area), trig.ts, stats.ts, sequences.ts
+    area), trig.ts, midsegment.ts, stats.ts, sequences.ts
                            One solver + steps + lesson builder per tool
     challengeTopics.ts     Practice generators/checkers/hints for the newer topics
     calcExpr.ts            Numbers formatted as calculator input for key guides
