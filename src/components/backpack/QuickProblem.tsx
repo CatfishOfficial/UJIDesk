@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { CornerDownLeft } from 'lucide-react';
-import { useWorkspace } from '../../state/store';
+import { launchProblem } from '../../state/problems';
 import { useUI } from '../../state/ui';
 import { detectProblem, extractPoints, type DetectedProblem } from '../../math/detect';
 import { LayoutGrid } from 'lucide-react';
@@ -38,9 +38,6 @@ const SHORT: Record<string, string> = {
  * already open, the problem loads into it instead of opening another window.
  */
 export function QuickProblem({ onImport, paused }: { onImport: () => void; paused?: boolean }) {
-  const openWindow = useWorkspace((s) => s.openWindow);
-  const restore = useWorkspace((s) => s.restore);
-  const updateData = useWorkspace((s) => s.updateData);
   const setBackpack = useUI((s) => s.setBackpack);
   const [text, setText] = useState('');
   const [unsure, setUnsure] = useState(false);
@@ -48,13 +45,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
   const detected = useMemo(() => detectProblem(text), [text]);
 
   const launch = (type: WindowType, inputs?: Record<string, string>) => {
-    const existing = Object.values(useWorkspace.getState().windows)
-      .filter((w) => w.type === type)
-      .sort((a, b) => b.z - a.z)[0];
-    if (existing) {
-      if (inputs) updateData(existing.id, { inputs, autoSolve: true });
-      restore(existing.id);
-    } else openWindow(type, { data: inputs ? { inputs, autoSolve: true } : undefined });
+    launchProblem(type, inputs);
     setText('');
     setBackpack(false);
   };

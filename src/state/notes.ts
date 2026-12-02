@@ -22,6 +22,11 @@ export interface SavedNote {
   text: string;
   strokes: PadStroke[];
   size: { w: number; h: number };
+  /**
+   * Parts of the saved page this version of UJI doesn't know about (added by a
+   * newer one), kept as they were so saving here never drops them.
+   */
+  extra?: Record<string, unknown>;
 }
 
 /** What a scratchpad hands over to be saved. */

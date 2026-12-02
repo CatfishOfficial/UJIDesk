@@ -52,10 +52,10 @@ interface DeskRow {
   updated_at: string;
 }
 
-interface NoteRow {
+export interface NoteRow {
   id: string;
   name: string;
-  body: { text?: string; strokes?: PadStroke[]; size?: { w: number; h: number } } | null;
+  body: ({ text?: string; strokes?: PadStroke[]; size?: { w: number; h: number } } & Record<string, unknown>) | null;
   created_at: string;
   updated_at: string;
 }
@@ -116,20 +116,29 @@ const toDeskRow = (userId: string, d: SavedDesk) => ({
   updated_at: new Date(d.updatedAt).toISOString(),
 });
 
-const toNote = (r: NoteRow): SavedNote => ({
-  id: r.id,
-  name: r.name,
-  text: r.body?.text ?? '',
-  strokes: r.body?.strokes ?? [],
-  size: r.body?.size ?? { w: 380, h: 300 },
-  createdAt: Date.parse(r.created_at),
-  updatedAt: Date.parse(r.updated_at),
-});
-const toNoteRow = (userId: string, n: SavedNote) => ({
+/**
+ * A note's body may hold more than this version knows (a newer UJI adds parts of
+ * a page, like code): those ride along in `extra`, so syncing from an older copy
+ * of the app never strips them.
+ */
+export const toNote = (r: NoteRow): SavedNote => {
+  const { text, strokes, size, ...rest } = r.body ?? {};
+  return {
+    id: r.id,
+    name: r.name,
+    text: text ?? '',
+    strokes: strokes ?? [],
+    size: size ?? { w: 380, h: 300 },
+    ...(Object.keys(rest).length ? { extra: rest } : {}),
+    createdAt: Date.parse(r.created_at),
+    updatedAt: Date.parse(r.updated_at),
+  };
+};
+export const toNoteRow = (userId: string, n: SavedNote) => ({
   user_id: userId,
   id: n.id,
   name: n.name,
-  body: { text: n.text, strokes: n.strokes, size: n.size },
+  body: { ...n.extra, text: n.text, strokes: n.strokes, size: n.size },
   created_at: new Date(n.createdAt).toISOString(),
   updated_at: new Date(n.updatedAt).toISOString(),
 });

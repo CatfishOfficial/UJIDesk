@@ -3,12 +3,11 @@ import { ChevronDown, Delete } from 'lucide-react';
 import { useWindowData, useWorkspace, uid } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { currentScale } from '../../state/scale';
-import { evaluate, formatNumber, parseExpression, type AngleMode } from '../../math/expression';
-import { parseLinearExpression } from '../../math/linear';
+import type { AngleMode } from '../../math/expression';
+import { compute } from '../../math/calcCompute';
 import { InventoryGrid } from '../ui/InventoryGrid';
 import { CALCULATOR_MODELS } from '../../data/catalog';
 import { MathView } from '../ui/MathView';
-import { fmtR } from '../../math/markup';
 import { ExamCalc } from './calc/ExamCalc';
 import { useCalcGuide } from './calc/useCalcGuide';
 import { calcModelOf, type CalcModel } from './calc/guide';
@@ -88,19 +87,6 @@ const KEYS: Key[] = [
   { id: 'eq', label: '=', act: 'eval', kind: 'eq', aria: 'equals' },
 ];
 
-/** Tries exact rational arithmetic first; falls back to floating point. */
-function compute(expr: string, angle: AngleMode = 'deg'): { value: string; exact: string | null } | { error: string } {
-  try {
-    const node = parseExpression(expr);
-    const v = evaluate(node, 0, angle);
-    let exact: string | null = null;
-    const lin = parseLinearExpression(expr.replace(/%/g, '/100'));
-    if (lin.ok && lin.value.x.isZero() && lin.value.y.isZero() && !lin.value.c.isInteger()) exact = fmtR(lin.value.c);
-    return { value: formatNumber(v), exact };
-  } catch (e) {
-    return { error: (e as Error).message };
-  }
-}
 
 export function CalculatorTool({ winId }: { winId: string }) {
   const [data, update] = useWindowData<CalcData>(winId);

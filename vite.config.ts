@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { shouldPrecache } from './src/pwa/precache';
 
 /**
  * Builds the service worker (src/pwa/sw.js) with the files the installed app
@@ -29,7 +30,7 @@ function serviceWorker(): Plugin {
       const version = createHash('sha256').update(template);
       const files: string[] = [];
       const keep = (name: string, contents: string | Uint8Array) => {
-        if (name.endsWith('.map') || name.endsWith('.woff')) return;
+        if (!shouldPrecache(name)) return;
         files.push(name === 'index.html' ? '/' : `/${name}`);
         version.update(name).update(contents);
       };
