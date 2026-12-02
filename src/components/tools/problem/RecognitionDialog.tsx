@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, X, ArrowLeft, Info, Loader2, Sparkles } from 'lucide-react';
+import { Camera, X, ArrowLeft, ArrowRight, Info, Loader2, Sparkles } from 'lucide-react';
 import { PixelIcon } from '../../ui/pixel-icons/PixelIcon';
 import { HandCircle } from '../../ui/HandDrawn';
 import { TOOL_ICONS } from '../../ui/icons';
@@ -106,6 +106,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
   const textRef = useRef<HTMLInputElement>(null);
   const firstRef = useRef<HTMLButtonElement>(null);
   const pickRef = useRef<HTMLDivElement>(null);
+  const openRef = useRef<HTMLButtonElement>(null);
 
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -113,9 +114,14 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
   };
   useEffect(() => stopCamera, []);
   useEffect(() => {
-    if (stage === 'review') textRef.current?.focus();
     if (stage === 'source') firstRef.current?.focus();
   }, [stage]);
+  // In review there's one way forward: the tool the reader picked, or the text box when it picked none.
+  useEffect(() => {
+    if (stage !== 'review' || reading) return;
+    if (structured) openRef.current?.focus();
+    else textRef.current?.focus();
+  }, [stage, reading, structured]);
   useEffect(() => {
     if (unplaced) pickRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [unplaced]);
@@ -149,6 +155,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
     setThinking('');
     setRetryError(null);
     if (want === 'quick') {
+      setText('');
       setReadError(null);
       setReadText('');
       setUncertain([]);
@@ -197,8 +204,22 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
     }
   };
 
+  /** A new problem starts clean: nothing from the last photo or typing carries over. */
+  const fresh = () => {
+    setText('');
+    setReadText('');
+    setUncertain([]);
+    setStructured(null);
+    setUnplaced(false);
+    setReadError(null);
+    setRetryError(null);
+    setTier(null);
+    setImage(null);
+  };
+
   const loadImage = async (url: string) => {
     setError(null);
+    fresh();
     setStage('review');
     try {
       const resized = await resizeDataUrl(url);
@@ -261,6 +282,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
         }
         if (item.types.includes('text/plain')) {
           const t = await (await item.getType('text/plain')).text();
+          fresh();
           setText(t.trim());
           setStage('review');
           return;
@@ -313,7 +335,14 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
           <button type="button" className="recog-source" onClick={pasteFromClipboard}>
             <PixelIcon name="clipboard" size={30} /> <span>Paste a screenshot</span>
           </button>
-          <button type="button" className="recog-source" onClick={() => setStage('review')}>
+          <button
+            type="button"
+            className="recog-source"
+            onClick={() => {
+              fresh();
+              setStage('review');
+            }}
+          >
             <PixelIcon name="keyboard" size={30} /> <span>Paste or type text</span>
           </button>
           <input
@@ -411,11 +440,11 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
               {structured.setup && <p className="small recog-setup">{structured.setup}</p>}
               <p className="muted small">{describeGuess(structured)}</p>
               <div className="recog-row">
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => onUse({ text, structured })}>
-                  Use this
+                <button ref={openRef} type="button" className="btn btn-primary" onClick={() => onUse({ text, structured })}>
+                  Open in {TOOLS[structured.type]?.title ?? 'the tool'} <ArrowRight size={15} aria-hidden="true" />
                 </button>
                 <button type="button" className="btn btn-quiet btn-sm" onClick={() => setStructured(null)}>
-                  Let me check the text instead
+                  Fix it by hand instead
                 </button>
               </div>
             </div>
@@ -429,31 +458,34 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
               {retryError && <p className="field-error">{retryError}</p>}
             </div>
           )}
-          <label className="field-label" htmlFor="recog-text">
-            {copyFor(kind).label}
-          </label>
-          <input
-            id="recog-text"
-            ref={textRef}
-            className="field field-math"
-            value={text}
-            placeholder={copyFor(kind).placeholder}
-            onChange={(e) => {
-              setText(e.target.value);
-              setStructured(null);
-              setUnplaced(false);
-            }}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          {error && <p className="field-error">{error}</p>}
-          <div className="recog-row">
-            <span style={{ flex: 1 }} />
-            <button type="submit" className="btn btn-primary" disabled={!text.trim()}>
-              Use this problem
-            </button>
-          </div>
-          {unplaced && (
+          {!reading && !structured && (
+            <>
+              <label className="field-label" htmlFor="recog-text">
+                {copyFor(kind).label}
+              </label>
+              <input
+                id="recog-text"
+                ref={textRef}
+                className="field field-math"
+                value={text}
+                placeholder={copyFor(kind).placeholder}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setUnplaced(false);
+                }}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              {error && <p className="field-error">{error}</p>}
+              <div className="recog-row">
+                <span style={{ flex: 1 }} />
+                <button type="submit" className="btn btn-primary" disabled={!text.trim()}>
+                  Use this problem
+                </button>
+              </div>
+            </>
+          )}
+          {!reading && !structured && unplaced && (
             <div ref={pickRef} className="recog-pick" role="group" aria-label="Pick a tool for this problem">
               <p className="hand quick-unsure">Not sure which tool that is. Pick one:</p>
               <div className="quick-tools recog-pick-tools">
