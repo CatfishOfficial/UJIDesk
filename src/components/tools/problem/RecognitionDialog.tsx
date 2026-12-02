@@ -166,7 +166,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
       // The reading shows up as the model writes it; the final result replaces it below.
       const reply = await readReply(res, setLiveText, setThinking);
       const ok = reply.ok;
-      const data = reply.data as { error?: string; notMath?: boolean; text?: unknown; uncertain?: unknown; structured?: { type: unknown; inputs: unknown } | null };
+      const data = reply.data as { error?: string; notMath?: boolean; text?: unknown; uncertain?: unknown; structured?: { type: unknown; inputs: unknown; setup?: unknown } | null };
       if (!ok) {
         fail(data?.error || (want === 'careful' ? "The careful read didn't work. Fix the reading by hand below." : "Couldn't read that photo. Type it in below."));
         if (want === 'quick') setTier('quick');
@@ -184,7 +184,9 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
       setReadText(read);
       setUncertain(Array.isArray(data.uncertain) ? data.uncertain : []);
       // Checked again here, against this build's tools: an older or newer server can't open a tool wrong.
-      setStructured(data.structured ? checkGuess(data.structured.type, data.structured.inputs, read) : null);
+      const guess = data.structured ? checkGuess(data.structured.type, data.structured.inputs, read) : null;
+      const setup = typeof data.structured?.setup === 'string' ? data.structured.setup.trim() : '';
+      setStructured(guess && setup ? { ...guess, setup } : guess);
     } catch {
       fail("Couldn't reach the reader. Type it in below.");
       if (want === 'quick') setTier('quick');
@@ -406,6 +408,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
                 Looks like: {TOOLS[structured.type]?.title ?? structured.type}
                 {tier === 'careful' ? ' (read carefully)' : ''}
               </span>
+              {structured.setup && <p className="small recog-setup">{structured.setup}</p>}
               <p className="muted small">{describeGuess(structured)}</p>
               <div className="recog-row">
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => onUse({ text, structured })}>

@@ -81,6 +81,27 @@ describe('checkGuess', () => {
     expect(checkGuess('pythag', { a: '3', b: '4', c: '' }, 'a right triangle')).toBeNull();
   });
 
+  it('lets a word problem be set up, but still not solved', () => {
+    const ladder = 'A ladder is placed against a wall. The foot of the ladder is 3 feet away from the wall and the top of the ladder touches the wall at a point 15 feet off the ground. What is the slope of the ladder?';
+    // Its foot at (0, 0): a 0 the story implies, not one the reader made up.
+    expect(checkGuess('slopeFromPoints', { x1: '0', y1: '0', x2: '3', y2: '15' }, ladder)?.inputs).toEqual({ x1: '0', y1: '0', x2: '3', y2: '15' });
+    // But a slope it worked out (5) is still thrown away.
+    expect(checkGuess('pointSlope', { mode: 'slope', x1: '0', y1: '0', m: '5', x2: '', y2: '' }, ladder)?.inputs.m).toBe('');
+    // A fee plus a rate per mile, a percent and "twice": the story's own numbers, in the tool's form.
+    expect(checkGuess('pointSlope', { mode: 'slope', x1: '0', y1: '25', m: '0.15', x2: '', y2: '' }, 'A taxi charges $25 plus $0.15 per mile. Write an equation for the cost.')?.inputs).toMatchObject({ x1: '0', y1: '25', m: '0.15' });
+    expect(checkGuess('pointSlope', { mode: 'slope', x1: '0', y1: '200', m: '0.08', x2: '', y2: '' }, 'You start with $200 and earn 8% interest each year as a simple rate.')?.inputs.m).toBe('0.08');
+    expect(checkGuess('systems', { eq1: 'x + y = 30', eq2: 'x = 2y' }, 'Two numbers add to 30. One is twice the other. Find them.')?.inputs).toEqual({ eq1: 'x + y = 30', eq2: 'x = 2y' });
+    // The 2 in x^2 is the form, not a value.
+    expect(checkGuess('quadratic', { eq: 'x^2 + 3x = 40' }, 'A rectangle is 3 cm longer than it is wide. Its area is 40 cm². Find the width.')?.inputs.eq).toBe('x^2 + 3x = 40');
+    expect(checkGuess('quadratic', { eq: 'x(x + 3) = 40' }, 'A rectangle is 3 m longer than it is wide, with area 40 square meters.')?.inputs.eq).toBe('x(x + 3) = 40');
+    // A sequence written out from its start and step; one that doesn't follow the story goes.
+    const seats = 'A theater has 20 seats in the first row and 2 more seats in each row after that. How many seats are in row 15?';
+    expect(checkGuess('sequences', { terms: '20, 22, 24', n: '15' }, seats)?.inputs).toEqual({ terms: '20, 22, 24', n: '15' });
+    expect(checkGuess('sequences', { terms: '20, 23, 26', n: '15' }, seats)?.inputs.terms).toBe('');
+    expect(checkGuess('sequences', { terms: '5, 10, 20', n: '6' }, 'A culture starts with 5 cells and doubles every hour. How many after the 6th hour?')?.inputs.terms).toBe('5, 10, 20');
+    expect(checkGuess('sequences', { terms: '1000, 1050, 1102.5', n: '' }, 'A town of 1000 people grows 5% each year.')?.inputs.terms).toBe('1000, 1050, 1102.5');
+  });
+
   it('refuses a guess with nothing to solve', () => {
     expect(checkGuess('area', { shape: 'circle', unit: 'cm' })).toBeNull();
     expect(checkGuess('stats', { list: '   ' })).toBeNull();

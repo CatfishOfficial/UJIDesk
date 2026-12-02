@@ -45,6 +45,8 @@ export interface UncertainSpan {
 export interface StructuredGuess {
   type: WindowType;
   inputs: Record<string, string>;
+  /** For a word problem: how the reader turned the story into the tool's numbers, shown to the student with the guess. */
+  setup?: string;
 }
 
 function fieldsOf(type: WindowType): string[] {
@@ -71,7 +73,7 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The two points',
     placeholder: '(2, 3) and (4, 7)',
     example: '(2, 3) and (4, 7)',
-    when: 'Two points, when the question asks only for the slope, not for the line\'s equation.',
+    when: 'Two points, when the question asks only for the slope, not for the line\'s equation. Also a slope, steepness, grade or rate of change in a story (a ladder, ramp, roof or hill; a value at two times), set up as two points.',
     spec: {
       x1: num('x₁', 'x of the first point.'),
       y1: num('y₁', 'y of the first point.'),
@@ -85,7 +87,7 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The point and slope',
     placeholder: '(2, 3), slope 4',
     example: '(2, 3), slope 4',
-    when: 'Writing the equation of a line: through a point with a given slope (mode "slope"), or through two points (mode "points", e.g. "write the equation of the line through (1, 2) and (3, 8)").',
+    when: 'Writing the equation of a line: through a point with a given slope (mode "slope"), or through two points (mode "points", e.g. "write the equation of the line through (1, 2) and (3, 8)"). Also a story with a starting amount and a steady rate (a fee plus a cost per mile), as the point (0, start) with the rate as the slope, and a story giving two moments, as two points.',
     spec: {
       mode: { label: 'Given', hint: '"slope" when the problem gives one point and a slope; "points" when it gives two points (the line through them).', options: ['slope', 'points'] },
       x1: num('x₁', 'x of the (first) point.'),
@@ -101,7 +103,7 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The two equations',
     placeholder: '2x + 3y = 12, x − y = 1',
     example: '2x + 3y = 12, x - y = 1',
-    when: 'Two linear equations in x and y to solve together.',
+    when: 'Two linear equations in x and y to solve together. Also a story with two unknowns and two facts about them (tickets, coins, ages, two numbers), written as two equations.',
     spec: {
       eq1: { label: 'Equation 1', hint: 'The first equation in x and y (e.g. 2x + 3y = 12).' },
       eq2: { label: 'Equation 2', hint: 'The second equation in x and y (e.g. x - y = 1).' },
@@ -113,7 +115,7 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The equation',
     placeholder: 'x² − 5x + 6 = 0',
     example: 'x^2 - 5x + 6 = 0',
-    when: 'A quadratic equation (an x² term and an = sign) to solve: its roots, zeros or solutions.',
+    when: 'A quadratic equation (an x² term and an = sign) to solve: its roots, zeros or solutions. Also a story that leads to one (a rectangle with x in both sides and a given area, a height formula set to a value), written as that equation.',
     spec: { eq: { label: 'Equation', hint: 'The quadratic equation to solve, with an = sign and ^ for powers (e.g. x^2 - 5x + 6 = 0).' } },
   },
   {
@@ -131,7 +133,7 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The sides',
     placeholder: 'legs 3 and 4',
     example: 'legs 5 and 12',
-    when: 'A right triangle where only sides matter: a missing side, or whether three lengths make a right triangle. No angle besides the right angle is given or asked for.',
+    when: 'A right triangle where only sides matter: a missing side, or whether three lengths make a right triangle. No angle besides the right angle is given or asked for. Stories too: a ladder against a wall, a rectangle\'s diagonal, walking north then east.',
     spec: {
       a: num('Leg a', 'One leg: a side touching the right angle. Empty if it is the side to find.'),
       b: num('Leg b', 'The other leg. Empty if it is the side to find.'),
@@ -144,7 +146,7 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The shape and sizes',
     placeholder: 'circle with radius 5 cm',
     example: 'area of a rectangle 6 by 4 cm',
-    when: 'The area, perimeter or circumference of a rectangle, square, triangle, parallelogram, trapezoid or circle, including a right triangle\'s area.',
+    when: 'The area, perimeter or circumference of a rectangle, square, triangle, parallelogram, trapezoid or circle, including a right triangle\'s area, and in stories (a garden, room, pool or pizza).',
     spec: {
       shape: { label: 'Shape', hint: 'Which shape the problem is about.', options: ['rectangle', 'square', 'triangle', 'parallelogram', 'trapezoid', 'circle'] },
       unit: { label: 'Units', hint: 'The length unit given, or empty if none is.', options: ['', 'mm', 'cm', 'm', 'km', 'in', 'ft', 'yd', 'mi'] },
@@ -167,7 +169,7 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The angle and side',
     placeholder: 'angle 35°, hypotenuse 10',
     example: 'angle 35 degrees, hypotenuse 10',
-    when: 'A right triangle with an acute angle given or asked for: a side from an angle and a side, or an angle from two sides (SOH CAH TOA).',
+    when: 'A right triangle with an acute angle given or asked for: a side from an angle and a side, or an angle from two sides (SOH CAH TOA). Stories too: angles of elevation and depression, ramps, ladders and shadows.',
     spec: {
       angle: num('Angle A', 'Angle A: the acute angle the problem gives, in degrees, no ° sign. Empty when the problem asks for the angle; then A is the angle it asks for. opp and adj are named from A.'),
       opp: num('Opposite', 'The side across from angle A: with lettered corners, the side that touches the right angle but not A. Empty if not given.'),
@@ -233,7 +235,7 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The numbers',
     placeholder: '3, 7, 7, 2, 9',
     example: 'mean of 3, 7, 7, 2, 9',
-    when: 'The mean, median, mode or range of a list of numbers.',
+    when: 'The mean, median, mode or range of a list of numbers, including data given in a story.',
     spec: { list: { label: 'Numbers', hint: 'All the data values, comma-separated (e.g. 3, 7, 7, 2, 9).' } },
   },
   {
@@ -242,9 +244,9 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The terms',
     placeholder: '3, 7, 11, 15, …',
     example: '3, 7, 11, 15, …',
-    when: 'An arithmetic or geometric sequence: the next term, the nth term, or a sum.',
+    when: 'An arithmetic or geometric sequence: the next term, the nth term, or a sum. Also a story that starts at a value and adds or multiplies by the same amount each step (2 more seats each row, doubling every hour), written as its first terms.',
     spec: {
-      terms: { label: 'Terms', hint: 'The given terms in order, comma-separated (e.g. 3, 7, 11, 15).' },
+      terms: { label: 'Terms', hint: 'The given terms in order, comma-separated (e.g. 3, 7, 11, 15). For a story, the first three written out from its start and step (20 seats, 2 more each row: 20, 22, 24).' },
       n: { label: 'Find term', hint: 'Only a term number the problem names, as a whole number (10 for "the 10th term", 12 for "a12"). Empty for "the next term", a sum, or anything else — never count terms to work one out.' },
     },
   },
@@ -315,6 +317,57 @@ function numbersIn(text: string): Set<string> {
   return new Set((plain.match(/\d*\.?\d+/g) ?? []).map((n) => String(Number(n))));
 }
 
+const canon = (n: number) => String(Number(n.toFixed(10)));
+
+/** Number words a story uses for a factor: "twice" is 2, "half" is 1/2 (or 0.5). */
+const WORD_FACTORS: [RegExp, string[]][] = [
+  [/\b(?:twice|doubles?|doubled|doubling)\b/i, ['2']],
+  [/\b(?:triples?|tripled|tripling)\b/i, ['3']],
+  [/\b(?:half|halves|halved|halving)\b/i, ['2', '0.5']],
+  [/\b(?:thirds?)\b/i, ['3']],
+  [/\b(?:quarters?)\b/i, ['4', '0.25']],
+  [/\b(?:dozens?)\b/i, ['12']],
+];
+
+/**
+ * The numbers a reader may put in a tool's fields for this reading: every number
+ * it states, plus what setting a story up legitimately adds. 0 and 1 (a ladder's
+ * foot at (0, 0), x + y with its 1s), a number word's value (twice → 2), and a
+ * percent as a decimal (15% → 0.15, and the 100 of 15/100).
+ */
+function allowedNumbers(reading: string): Set<string> {
+  const seen = numbersIn(reading);
+  seen.add('0');
+  seen.add('1');
+  for (const [re, ns] of WORD_FACTORS) if (re.test(reading)) ns.forEach((n) => seen.add(n));
+  for (const m of reading.matchAll(/(\d*\.?\d+)\s*(?:%|percent\b)/gi)) {
+    seen.add(canon(Number(m[1]) / 100));
+    seen.add('100');
+  }
+  return seen;
+}
+
+/** A field's numbers, leaving out exponents: the 2 in x^2 is part of the form, not a value read or made up. */
+const fieldNumbers = (v: string) => numbersIn(v.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, '').replace(/\^\s*\d+/g, ''));
+
+/**
+ * A sequence's first terms written out from a start and a step the story states
+ * ("20 seats in the first row, 2 more in each row" → 20, 22, 24; "5 cells, doubling" →
+ * 5, 10, 20; "grows 5% a year"). The one bit of arithmetic a reader may do.
+ */
+function termsFromStory(v: string, seen: Set<string>): boolean {
+  const xs = v.split(/\s*,\s*/).map(Number);
+  if (xs.length < 3 || xs.some((x) => !Number.isFinite(x))) return false;
+  const has = (n: number) => seen.has(canon(Math.abs(n)));
+  if (!has(xs[0])) return false;
+  const d = xs[1] - xs[0];
+  if (d !== 0 && has(d) && xs.every((x, i) => i === 0 || Math.abs(x - xs[i - 1] - d) < 1e-9)) return true;
+  if (xs[0] === 0) return false;
+  const r = xs[1] / xs[0];
+  const geometric = xs.every((x, i) => i === 0 || Math.abs(x - xs[i - 1] * r) < 1e-9 * Math.max(1, Math.abs(x)));
+  return geometric && r !== 1 && (has(r) || has(r - 1) || has(1 - r) || has(1 / r));
+}
+
 /**
  * Checks a reader's tool guess against the real registry before anything trusts
  * it: a known tool, only that tool's own fields, and every field present, blank
@@ -330,13 +383,14 @@ export function checkGuess(type: unknown, inputs: unknown, reading?: string): St
   const tool = RECOGNIZABLE_TOOLS.find((t) => t.type === type);
   if (!tool || !inputs || typeof inputs !== 'object') return null;
   const given = inputs as Record<string, unknown>;
-  const seen = reading === undefined ? null : numbersIn(reading);
+  const seen = reading === undefined ? null : allowedNumbers(reading);
   const out: Record<string, string> = {};
   for (const f of tool.fields) {
     const v = typeof given[f] === 'string' ? (given[f] as string).trim() : '';
     const options = tool.spec[f].options;
     if (options && !options.includes(v)) return null;
-    out[f] = !options && seen && [...numbersIn(v)].some((n) => !seen.has(n)) ? '' : v;
+    const madeUp = !options && seen && [...fieldNumbers(v)].some((n) => !seen.has(n)) && !(tool.type === 'sequences' && f === 'terms' && termsFromStory(v, seen));
+    out[f] = madeUp ? '' : v;
   }
   // A shape or mode with no numbers to go with it isn't a problem yet.
   return tool.fields.some((f) => !tool.spec[f].options && out[f]) ? { type: tool.type, inputs: out } : null;
