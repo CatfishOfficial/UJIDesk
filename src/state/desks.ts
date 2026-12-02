@@ -189,3 +189,19 @@ export function deleteDesk(id: string) {
     },
   });
 }
+
+/** Deletes every saved desk, with Undo (the terminal's "purge desks"). The board in front of you stays. */
+export function deleteAllDesks(): number {
+  const desks = useDesks.getState().desks;
+  if (!desks.length) return 0;
+  commit([]);
+  useWorkspace.getState().setDeskId(null);
+  useUI.getState().toast(`Deleted ${desks.length} saved desk${desks.length === 1 ? '' : 's'}.`, {
+    label: 'Undo',
+    run: () => {
+      const kept = useDesks.getState().desks;
+      commit([...desks.filter((d) => !kept.some((k) => k.id === d.id)), ...kept].sort((a, b) => b.updatedAt - a.updatedAt));
+    },
+  });
+  return desks.length;
+}

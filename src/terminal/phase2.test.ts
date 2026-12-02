@@ -106,6 +106,25 @@ describe('desks', () => {
   });
 });
 
+describe('purge desks', () => {
+  it('deletes every saved desk, only after the tier-3 phrase', async () => {
+    const desks = [
+      { id: 'd1', name: 'Algebra', updatedAt: 1, windows: 2, current: true },
+      { id: 'd2', name: 'Bio', updatedAt: 0, windows: 1, current: false },
+    ];
+    const { eng, desk: d, out } = desk({ deskList: desks });
+    expect(await confirmRun(eng, 'purge desks', TIER_PHRASES[2])).toBe(1);
+    expect(called(d, 'desk.removeAll')).toHaveLength(0);
+    expect(await confirmRun(eng, 'purge desks', TIER_PHRASES[3])).toBe(0);
+    expect(called(d, 'desk.removeAll')).toHaveLength(1);
+    expect(out()).toContain('all 2 saved desks (Algebra, Bio)');
+    expect(out()).toContain('✓ Deleted 2 saved desks.');
+    d.deskList = [];
+    await eng.run('purge desks');
+    expect(out()).toContain('There are no saved desks.');
+  });
+});
+
 describe('notes', () => {
   const notes = [
     { id: 'n1', name: 'Primes', text: '', code: '# Primes\nfor n in range(10):\n    print(n)' },

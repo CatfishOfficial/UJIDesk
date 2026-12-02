@@ -98,6 +98,7 @@ export function fakeDesk(over: Partial<FakeDesk> = {}): FakeDesk {
       rename: rec('desk.rename'),
       duplicate: rec('desk.duplicate'),
       remove: rec('desk.remove'),
+      removeAll: () => (calls.push(['desk.removeAll']), d.deskList.length),
     },
     reopenTerminal: rec('reopenTerminal'),
     noteOps: { open: rec('note.open', 'pad-win'), rename: rec('note.rename'), duplicate: rec('note.duplicate'), remove: rec('note.remove') },

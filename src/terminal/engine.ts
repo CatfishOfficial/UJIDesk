@@ -870,13 +870,24 @@ export function createEngine(opts: EngineOptions): Engine {
     {
       name: 'purge',
       group: 'shell',
-      usage: 'purge <history|aliases|config|all>',
-      summary: 'Clear the terminal’s saved data',
-      complete: () => ['history', 'aliases', 'config', 'all'],
+      usage: 'purge <history|aliases|config|all|desks>',
+      summary: 'Clear the terminal’s saved data (or every saved desk)',
+      details: ['purge all clears the terminal’s own data: history, aliases and config.', 'purge desks deletes every saved desk (the board in front of you stays; the toast has Undo).'],
+      complete: () => ['history', 'aliases', 'config', 'all', 'desks'],
       async run(ctx) {
         const target = ctx.argv[0];
         const targets = ['config', 'history', 'aliases'];
-        if (!target) return void ctx.print('Usage: purge config | purge history | purge aliases | purge all', 'err');
+        if (!target) {
+          ctx.print('Usage: purge config | purge history | purge aliases | purge all | purge desks', 'err');
+          return 1;
+        }
+        if (target === 'desks') {
+          const desks = env.desks();
+          if (!desks.length) return void ctx.print('There are no saved desks.', 'dim');
+          if (!(await ctx.confirm(3, `This will delete all ${desks.length} saved desk${desks.length === 1 ? '' : 's'} (${desks.slice(0, 4).map((d) => d.name).join(', ')}${desks.length > 4 ? ', …' : ''}), here and in your account. The board in front of you stays.`))) return 1;
+          const n = env.deskOps.removeAll();
+          return void ctx.print(`✓ Deleted ${n} saved desk${n === 1 ? '' : 's'}. (The toast has Undo.)`, 'ok');
+        }
         if (target === 'all') {
           if (!(await ctx.confirm(3, `This will permanently delete ALL saved data for this console (${targets.join(', ')}) and reset everything to defaults.`))) return 1;
           saved.history = [];
@@ -887,7 +898,7 @@ export function createEngine(opts: EngineOptions): Engine {
           return void ctx.print('✓ Everything purged. Fresh start.', 'ok');
         }
         if (!targets.includes(target)) {
-          ctx.print(`"${target}" isn't a purge target. Try one of: ${[...targets, 'all'].join(', ')}`, 'err');
+          ctx.print(`"${target}" isn't a purge target. Try one of: ${[...targets, 'all', 'desks'].join(', ')}`, 'err');
           return 1;
         }
         if (!(await ctx.confirm(target === 'config' ? 1 : 2, `This will permanently delete your saved ${target} and reset it to defaults.`))) return 1;

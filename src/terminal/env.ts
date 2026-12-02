@@ -99,6 +99,8 @@ export interface DeskEnv {
     duplicate(id: string): void;
     /** With an Undo toast. */
     remove(id: string): void;
+    /** Every saved desk, with one Undo toast. Returns how many. */
+    removeAll(): number;
   };
   /** Opens the Terminal again (after a desk switch replaced every window). */
   reopenTerminal(): void;

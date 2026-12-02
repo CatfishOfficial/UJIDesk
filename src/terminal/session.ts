@@ -12,7 +12,7 @@ import { accountCommands } from './commands/account';
 import { askAI } from './ask';
 import { python } from '../python/runtime';
 import { deleteNote, duplicateNote, openNote, renameNote, useNotes } from '../state/notes';
-import { deleteDesk, duplicateDesk, newDesk, openDesk, renameDesk, saveDesk, saveDeskAsNew, useDesks } from '../state/desks';
+import { deleteAllDesks, deleteDesk, duplicateDesk, newDesk, openDesk, renameDesk, saveDesk, saveDeskAsNew, useDesks } from '../state/desks';
 import { useAccount } from '../state/account';
 import { signOutAndClear, syncNow } from '../state/sync';
 import { feedbackReady, loadFeedback, sendFeedback } from '../state/feedback';
@@ -156,6 +156,7 @@ const env: DeskEnv = {
     rename: renameDesk,
     duplicate: duplicateDesk,
     remove: deleteDesk,
+    removeAll: deleteAllDesks,
   },
   reopenTerminal: () => openTerminal(),
 

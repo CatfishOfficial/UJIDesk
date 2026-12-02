@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 // Window placement reads the screen size; a plain object is enough here.
 (globalThis as { window?: unknown }).window ??= { innerWidth: 1280, innerHeight: 800, setTimeout, clearTimeout };
 import { useWorkspace } from './store';
-import { deleteDesk, newDesk, openDesk, saveDesk, setDeskStorage, useDesks, type SavedDesk } from './desks';
+import { deleteAllDesks, deleteDesk, newDesk, openDesk, saveDesk, saveDeskAsNew, setDeskStorage, useDesks, type SavedDesk } from './desks';
 import { useUI } from './ui';
 
 let saved: SavedDesk[] = [];
@@ -48,5 +48,24 @@ describe('desks', () => {
     expect(Object.keys(useWorkspace.getState().windows)).toHaveLength(1);
     useUI.getState().toasts.at(-1)?.action?.run();
     expect(saved.map((x) => x.id)).toEqual([d.id]);
+  });
+
+  it('deletes every desk at once (purge desks), with one undo that keeps desks made since', () => {
+    addWindow();
+    const a = saveDesk('A');
+    const b = saveDeskAsNew('B');
+    expect(deleteAllDesks()).toBe(2);
+    expect(saved).toHaveLength(0);
+    expect(useWorkspace.getState().deskId).toBe(null);
+    expect(Object.keys(useWorkspace.getState().windows)).toHaveLength(1);
+    const undo = useUI.getState().toasts.at(-1)?.action;
+    const c = saveDeskAsNew('C');
+    undo?.run();
+    expect(saved.map((x) => x.id).sort()).toEqual([a.id, b.id, c.id].sort());
+    expect(deleteAllDesks()).toBe(3);
+    useWorkspace.setState({ deskId: null });
+    saved = [];
+    useDesks.setState({ desks: [] });
+    expect(deleteAllDesks()).toBe(0);
   });
 });
