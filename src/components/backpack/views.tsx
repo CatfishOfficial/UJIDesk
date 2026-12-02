@@ -69,6 +69,15 @@ export function HomeView({ compact, nudged, onImport }: { compact: boolean; nudg
 
   return (
     <>
+      {/* BETA ONLY: the way into tester feedback, first thing in the bag (see src/state/feedback.ts). */}
+      <button type="button" className="bag-resume bag-feedback" onClick={() => setBackpack(true, 'feedback')}>
+        <MessageSquareText size={16} />
+        <span className="bag-resume-text">
+          <span className="muted small">UJI is in beta</span>
+          <span className="bag-feedback-label">Send feedback or read what others said</span>
+        </span>
+        <ChevronRight size={15} />
+      </button>
       {!problemOpen && (
         <h2 className="bag-hello">
           {nudged ? (
@@ -157,15 +166,6 @@ export function HomeView({ compact, nudged, onImport }: { compact: boolean; nudg
         {compact ? 'Tap to place.' : 'Click to place, or drag onto the board.'} Taking things out never empties the bag.
         {!compact && ' Drag the backpack itself to move it.'}
       </p>
-      {/* BETA ONLY: the way into tester feedback (see src/state/feedback.ts). */}
-      <button type="button" className="bag-resume bag-feedback" onClick={() => setBackpack(true, 'feedback')}>
-        <MessageSquareText size={16} />
-        <span className="bag-resume-text">
-          <span className="muted small">UJI is in beta</span>
-          <span className="bag-feedback-label">Send feedback or read what others said</span>
-        </span>
-        <ChevronRight size={15} />
-      </button>
     </>
   );
 }

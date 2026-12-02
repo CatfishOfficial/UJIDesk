@@ -2231,7 +2231,7 @@ button.arcade-card.is-ready:hover {
 
 /* ── BETA ONLY: tester feedback (see src/state/feedback.ts) ── */
 .bag-feedback {
-  margin: 12px 0 0;
+  margin: 0 0 12px;
 }
 .bag-feedback-label {
   font-size: 13.5px;
