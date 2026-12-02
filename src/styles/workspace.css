@@ -2228,3 +2228,75 @@ button.arcade-card.is-ready:hover {
 .arrange-hint {
   margin: 2px 0 2px;
 }
+
+/* ── BETA ONLY: tester feedback (see src/state/feedback.ts) ── */
+.bag-feedback {
+  margin: 12px 0 0;
+}
+.bag-feedback-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.feedback-back {
+  align-self: flex-start;
+  margin: -4px 0 -4px -6px;
+}
+.feedback-beta {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 3px;
+}
+.feedback-input {
+  height: auto;
+  min-height: 110px;
+  padding: 8px 10px;
+  line-height: 1.45;
+  resize: vertical;
+}
+.feedback-count {
+  align-self: flex-end;
+  margin-top: -6px;
+  font-variant-numeric: tabular-nums;
+}
+.bag-view .feedback-status {
+  min-height: 1.4em;
+  margin: -4px 0 0;
+}
+.feedback-status.is-error {
+  color: var(--coral);
+}
+.feedback-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.feedback-entries {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.feedback-entry {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.feedback-body {
+  margin: 0 0 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}

@@ -75,6 +75,10 @@ Optional, email and password, for students 13 and up. Settings → Account signs
 - **Email confirmation is off**, so accounts work immediately. The only email sent is the forgot-password link, which needs an email service with your own domain before real students can rely on it.
 - **Tokens are still trusted from the browser,** as before accounts: fine while they only buy fishing tickets, but anything social built on them should award them server-side.
 
+## Beta feedback (remove before launch)
+
+A "Send feedback" card at the bottom of the backpack's Home opens a page where testers write feedback and read everyone's, no account needed. It's stored in the same Supabase project, in the `beta_feedback` table from `supabase/migrations/0003_beta_feedback.sql` (run it once in the SQL editor; until then the page says feedback isn't switched on yet). Anyone with the site can add and read feedback; edits and deletes happen only in the Supabase dashboard. To remove it, delete every piece marked `BETA ONLY` in the source (`grep -rn "BETA ONLY" src supabase`), that migration, and this section, then `drop table public.beta_feedback;`.
+
 ## What is mocked (and says so in the UI)
 
 - **Fish roster.** Five joke fish plus six clearly named placeholders (`placeholder: true` in `data/fish.tsx`) waiting for the real roster. The bowl starts empty; fish come from da Ship.

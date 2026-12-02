@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ChevronRight, Clock, LayoutGrid, Undo2 } from 'lucide-react';
+import { ChevronRight, Clock, LayoutGrid, MessageSquareText, Undo2 } from 'lucide-react';
 import { SOLVER_TYPES, useWorkspace, usePracticeLock } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { MATH_CATALOG, BACKPACK_ITEMS, type BackpackItem } from '../../data/catalog';
@@ -157,6 +157,15 @@ export function HomeView({ compact, nudged, onImport }: { compact: boolean; nudg
         {compact ? 'Tap to place.' : 'Click to place, or drag onto the board.'} Taking things out never empties the bag.
         {!compact && ' Drag the backpack itself to move it.'}
       </p>
+      {/* BETA ONLY: the way into tester feedback (see src/state/feedback.ts). */}
+      <button type="button" className="bag-resume bag-feedback" onClick={() => setBackpack(true, 'feedback')}>
+        <MessageSquareText size={16} />
+        <span className="bag-resume-text">
+          <span className="muted small">UJI is in beta</span>
+          <span className="bag-feedback-label">Send feedback or read what others said</span>
+        </span>
+        <ChevronRight size={15} />
+      </button>
     </>
   );
 }
