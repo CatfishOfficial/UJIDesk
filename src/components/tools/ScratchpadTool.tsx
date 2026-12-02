@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Eraser, FolderOpen, PenLine, Save, Type, Trash2 } from 'lucide-react';
+import { Check, Code2, Eraser, FolderOpen, PenLine, Save, Type, Trash2 } from 'lucide-react';
+import { PadCode, PadCodeActions } from './code/PadCode';
 import { useWindowData, useWorkspace, uid } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { pageIsEmpty, samePage, saveNote, useNotes, type PadStroke } from '../../state/notes';
@@ -9,8 +10,10 @@ import { lastId, seal, undoEntry } from '../../state/history';
 interface PadData extends Record<string, unknown> {
   text: string;
   strokes: PadStroke[];
-  mode: 'type' | 'pen' | 'eraser';
+  mode: 'type' | 'pen' | 'eraser' | 'code';
   color?: string;
+  /** Python, written in Code mode (the lined page keeps its text and ink meanwhile). */
+  code?: string;
   /** The saved note this page was opened from or last saved to (see state/notes.ts). */
   noteId?: string;
 }
@@ -29,6 +32,7 @@ export function ScratchpadTool({ winId }: { winId: string }) {
   const color = data.color ?? 'graphite';
   const strokes = data.strokes ?? [];
   const text = data.text ?? '';
+  const code = data.code ?? '';
 
   // A fresh pad is ready to type in, without the browser scrolling anything to show it.
   useEffect(() => {
@@ -79,16 +83,17 @@ export function ScratchpadTool({ winId }: { winId: string }) {
 
   const setMode = (next: PadData['mode']) => {
     update({ mode: next }, { record: false });
-    if (next !== 'type' && document.activeElement === textRef.current) keysToPage();
+    if (next !== 'type' && next !== 'code' && document.activeElement === textRef.current) keysToPage();
   };
 
+  // Clearing clears what's showing: the code in Code mode, the page otherwise.
   const clear = () => {
-    update({ text: '', strokes: [] }, { merge: false });
+    update(mode === 'code' ? { code: '' } : { text: '', strokes: [] }, { merge: false });
     const step = lastId();
-    toast('Page cleared.', { label: 'Undo', run: () => undoEntry(step) });
+    toast(mode === 'code' ? 'Code cleared.' : 'Page cleared.', { label: 'Undo', run: () => undoEntry(step) });
   };
 
-  const page = { text, strokes };
+  const page = { text, strokes, code };
   const saved = !!note && samePage(note, page);
   const save = () => {
     const el = surface.current;
@@ -112,7 +117,11 @@ export function ScratchpadTool({ winId }: { winId: string }) {
           <button type="button" aria-pressed={mode === 'eraser'} onClick={() => setMode('eraser')} title="Erase sketches" aria-label="Eraser">
             <Eraser size={14} />
           </button>
+          <button type="button" aria-pressed={mode === 'code'} onClick={() => setMode('code')} title="Write and run Python" aria-label="Code">
+            <Code2 size={14} />
+          </button>
         </div>
+        {mode === 'code' && <PadCodeActions winId={winId} code={code} name={note?.name} />}
         {mode === 'pen' && (
           <div className="ink-swatches" role="radiogroup" aria-label="Ink color">
             {['graphite', 'periwinkle', 'coral', 'green'].map((c) => (
@@ -154,11 +163,20 @@ export function ScratchpadTool({ winId }: { winId: string }) {
         <button type="button" className="btn btn-quiet btn-sm btn-icon" onClick={() => setBackpack(true, 'notes')} aria-label="Saved notes" title="Saved notes">
           <FolderOpen size={14} />
         </button>
-        <button type="button" className="btn btn-quiet btn-sm btn-icon" onClick={clear} disabled={!data.text && !strokes.length} aria-label="Clear this page" title="Clear page (you can undo)">
+        <button
+          type="button"
+          className="btn btn-quiet btn-sm btn-icon"
+          onClick={clear}
+          disabled={mode === 'code' ? !code : !data.text && !strokes.length}
+          aria-label={mode === 'code' ? 'Clear the code' : 'Clear this page'}
+          title={mode === 'code' ? 'Clear code (you can undo)' : 'Clear page (you can undo)'}
+        >
           <Trash2 size={14} />
         </button>
       </div>
+      {mode === 'code' && <PadCode winId={winId} code={code} name={note?.name} onChange={(c) => update({ code: c })} />}
       <div
+        hidden={mode === 'code'}
         ref={surface}
         className={`pad-surface mode-${mode}`}
         // Focusable by script while sketching (not by Tab), so the keyboard can rest on the page.

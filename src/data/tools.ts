@@ -108,7 +108,7 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     min: { w: 240, h: 200 },
     resizable: true,
     initialData: () => ({ text: '', strokes: [], mode: 'type' }),
-    hasContent: (d) => nonEmpty(d.text) || hasArray(d.strokes),
+    hasContent: (d) => nonEmpty(d.text) || hasArray(d.strokes) || nonEmpty(d.code),
   },
   sticky: {
     type: 'sticky',

@@ -123,12 +123,19 @@ const toDeskRow = (userId: string, d: SavedDesk) => ({
  */
 export const toNote = (r: NoteRow): SavedNote => {
   const { text, strokes, size, ...rest } = r.body ?? {};
+  // Python scripts are known; code in some other language (a newer UJI's) stays in extra, untouched.
+  const script = typeof rest.code === 'string' && rest.code && (rest.lang ?? 'python') === 'python';
+  if (script) {
+    delete rest.code;
+    delete rest.lang;
+  }
   return {
     id: r.id,
     name: r.name,
     text: text ?? '',
     strokes: strokes ?? [],
     size: size ?? { w: 380, h: 300 },
+    ...(script ? { code: r.body!.code as string, lang: 'python' as const } : {}),
     ...(Object.keys(rest).length ? { extra: rest } : {}),
     createdAt: Date.parse(r.created_at),
     updatedAt: Date.parse(r.updated_at),
@@ -138,7 +145,7 @@ export const toNoteRow = (userId: string, n: SavedNote) => ({
   user_id: userId,
   id: n.id,
   name: n.name,
-  body: { ...n.extra, text: n.text, strokes: n.strokes, size: n.size },
+  body: { ...n.extra, text: n.text, strokes: n.strokes, size: n.size, ...(n.code ? { code: n.code, lang: n.lang ?? 'python' } : {}) },
   created_at: new Date(n.createdAt).toISOString(),
   updated_at: new Date(n.updatedAt).toISOString(),
 });

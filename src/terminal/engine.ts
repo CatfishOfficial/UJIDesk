@@ -123,11 +123,48 @@ export function createEngine(opts: EngineOptions): Engine {
     snap = { lines, state };
     for (const fn of listeners) fn();
   };
+  /** The last line, while a program is still writing it (no newline yet). */
+  let openLine: number | null = null;
   const emit = (line: Omit<OutputLine, 'id'>) => {
+    openLine = null;
     const spans = line.spans.map((s) => (s.text.length > LINE_MAX ? { ...s, text: `${s.text.slice(0, LINE_MAX)}…` } : s));
     lines = [...lines, { ...line, spans, id: seq++ }];
     if (lines.length > SCROLLBACK) lines = lines.slice(lines.length - SCROLLBACK);
     changed();
+  };
+  /** Streamed output (Python's prints): text joins the open line until a newline closes it. */
+  const write = (text: string, style?: Style) => {
+    const parts = text.split('\n');
+    parts.forEach((part, i) => {
+      if (part) {
+        const last = lines[lines.length - 1];
+        if (openLine !== null && last?.id === openLine) {
+          const spans = [...last.spans];
+          const tail = spans[spans.length - 1];
+          if (tail && tail.style === style && tail.text.length + part.length <= LINE_MAX) spans[spans.length - 1] = { ...tail, text: tail.text + part };
+          else spans.push({ text: part, style });
+          lines = [...lines.slice(0, -1), { ...last, spans }];
+          changed();
+        } else {
+          emit({ spans: [{ text: part, style }] });
+          openLine = lines[lines.length - 1].id;
+        }
+      }
+      if (i < parts.length - 1) {
+        // A newline: an empty line if nothing was open, and the open one is done.
+        if (openLine === null && !part) emit({ spans: [{ text: '', style }] });
+        openLine = null;
+      }
+    });
+  };
+  /** Takes back the unfinished line (a program's input prompt), so the answer can be echoed on it. */
+  const takePartial = (): string => {
+    const last = lines[lines.length - 1];
+    if (openLine === null || last?.id !== openLine) return '';
+    openLine = null;
+    lines = lines.slice(0, -1);
+    changed();
+    return last.spans.map((s) => s.text).join('');
   };
   const print = (text = '', style?: Style) => {
     for (const part of String(text).split('\n')) emit({ spans: [{ text: part, style }] });
@@ -300,6 +337,8 @@ export function createEngine(opts: EngineOptions): Engine {
       env,
       print,
       printSpans,
+      write,
+      takePartial,
       table,
       readLine: (o = {}) => ask({ ...o, signal }),
       confirm: (tier, what) => confirm(tier, what, signal),

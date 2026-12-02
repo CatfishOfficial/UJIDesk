@@ -22,6 +22,9 @@ export interface SavedNote {
   text: string;
   strokes: PadStroke[];
   size: { w: number; h: number };
+  /** A Python script written in the pad's Code mode. */
+  code?: string;
+  lang?: 'python';
   /**
    * Parts of the saved page this version of UJI doesn't know about (added by a
    * newer one), kept as they were so saving here never drops them.
@@ -34,6 +37,7 @@ export interface PadPage {
   text: string;
   strokes: PadStroke[];
   size: { w: number; h: number };
+  code?: string;
   /** The note this pad was opened from or last saved to, if any. */
   noteId?: string;
 }
@@ -77,38 +81,56 @@ export function replaceNotes(notes: SavedNote[]) {
   commit(notes);
 }
 
-export const pageIsEmpty = (p: { text: string; strokes: PadStroke[] }) => !p.text.trim() && !p.strokes.length;
+export const pageIsEmpty = (p: { text: string; strokes: PadStroke[]; code?: string }) => !p.text.trim() && !p.strokes.length && !p.code?.trim();
 
 /** Whether a pad still matches the note it's linked to. Ink is only ever added, erased or cleared, so stroke ids tell. */
-export function samePage(note: Pick<SavedNote, 'text' | 'strokes'>, pad: { text: string; strokes: PadStroke[] }): boolean {
-  return note.text === pad.text && note.strokes.length === pad.strokes.length && note.strokes.every((s, i) => s.id === pad.strokes[i].id);
+export function samePage(note: Pick<SavedNote, 'text' | 'strokes' | 'code'>, pad: { text: string; strokes: PadStroke[]; code?: string }): boolean {
+  return note.text === pad.text && (note.code ?? '') === (pad.code ?? '') && note.strokes.length === pad.strokes.length && note.strokes.every((s, i) => s.id === pad.strokes[i].id);
 }
 
-/** A new note's name: its first line of text, or "Doodle 3" (the first free number) for a page of sketches. */
-export function nameFor(text: string, notes: SavedNote[] = useNotes.getState().notes): string {
-  const first = text
-    .split('\n')
-    .map((l) => l.trim())
-    .find(Boolean);
-  if (first) return first.length > 40 ? `${first.slice(0, 39).trimEnd()}…` : first;
+const firstOf = (lines: string[]) => lines.map((l) => l.trim()).find(Boolean);
+const clip = (s: string) => (s.length > 40 ? `${s.slice(0, 39).trimEnd()}…` : s);
+const freeNumber = (base: string, notes: SavedNote[]) => {
   const taken = new Set(notes.map((n) => n.name));
-  for (let i = 1; ; i++) if (!taken.has(`Doodle ${i}`)) return `Doodle ${i}`;
+  for (let i = 1; ; i++) if (!taken.has(`${base} ${i}`)) return `${base} ${i}`;
+};
+
+/**
+ * A new note's name: its first line of text, or for a script, its first # comment
+ * or def; else "Doodle 3" / "Script 3" (the first free number).
+ */
+export function nameFor(text: string, notes: SavedNote[] = useNotes.getState().notes, code = ''): string {
+  const first = firstOf(text.split('\n'));
+  if (first) return clip(first);
+  if (code.trim()) {
+    const lines = code.split('\n');
+    const comment = firstOf(lines.filter((l) => /^\s*#(?!!)/.test(l)).map((l) => l.replace(/^\s*#+\s*/, '')).filter((l) => !/^(-\*-|coding[:=])/.test(l)));
+    const def = lines.map((l) => /^\s*(?:def|class)\s+([A-Za-z_]\w*)/.exec(l)?.[1]).find(Boolean);
+    const name = comment || def;
+    return name ? clip(name) : freeNumber('Script', notes);
+  }
+  return freeNumber('Doodle', notes);
 }
 
 /** Whether a note matches a search, by name or anything written on it. */
 export function noteMatches(note: SavedNote, query: string): boolean {
   const q = query.trim().toLowerCase();
-  return !q || note.name.toLowerCase().includes(q) || note.text.toLowerCase().includes(q);
+  return !q || note.name.toLowerCase().includes(q) || note.text.toLowerCase().includes(q) || !!note.code?.toLowerCase().includes(q);
 }
+
+/** Whether a note is a script (has code), which the Terminal can run by name. */
+export const isScript = (n: Pick<SavedNote, 'code'>) => !!n.code?.trim();
 
 /** Saves a page into the note it came from, or as a new one. Newest first, like the list shows. */
 export function saveNote(page: PadPage): SavedNote {
   const notes = useNotes.getState().notes;
   const now = Date.now();
   const existing = page.noteId ? notes.find((n) => n.id === page.noteId) : undefined;
-  const note: SavedNote = existing
-    ? { ...existing, text: page.text, strokes: page.strokes, size: page.size, updatedAt: now }
-    : { id: uid('note'), name: nameFor(page.text, notes), createdAt: now, updatedAt: now, text: page.text, strokes: page.strokes, size: page.size };
+  const code = page.code?.trim() ? { code: page.code, lang: 'python' as const } : {};
+  const base = existing ? (({ code: _c, lang: _l, ...rest }) => rest)(existing) : null;
+  const note: SavedNote = base
+    ? { ...base, text: page.text, strokes: page.strokes, size: page.size, ...code, updatedAt: now }
+    : { id: uid('note'), name: nameFor(page.text, notes, page.code), createdAt: now, updatedAt: now, text: page.text, strokes: page.strokes, size: page.size, ...code };
   commit([note, ...notes.filter((n) => n.id !== note.id)]);
   return note;
 }
@@ -123,9 +145,9 @@ export function openNote(id: string): string | null {
     ws.restore(showing.id);
     return showing.id;
   }
-  // A page of only sketches opens ready to keep sketching.
-  const mode = !note.text.trim() && note.strokes.length ? 'pen' : 'type';
-  return ws.openWindow('scratchpad', { data: { text: note.text, strokes: note.strokes, noteId: note.id, mode } });
+  // A script opens in Code mode; a page of only sketches opens ready to keep sketching.
+  const mode = isScript(note) ? 'code' : !note.text.trim() && note.strokes.length ? 'pen' : 'type';
+  return ws.openWindow('scratchpad', { data: { text: note.text, strokes: note.strokes, noteId: note.id, mode, ...(note.code ? { code: note.code } : {}) } });
 }
 
 export function renameNote(id: string, name: string) {

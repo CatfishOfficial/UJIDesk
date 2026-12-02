@@ -31,5 +31,20 @@ describe('saved notes', () => {
   it('aren’t made from a blank page', () => {
     expect(pageIsEmpty({ text: '  \n ', strokes: [] })).toBe(true);
     expect(pageIsEmpty({ text: '', strokes: [stroke('a')] })).toBe(false);
+    expect(pageIsEmpty({ text: '', strokes: [], code: ' \n' })).toBe(true);
+    expect(pageIsEmpty({ text: '', strokes: [], code: 'print(1)' })).toBe(false);
+  });
+
+  it('carry scripts: named from a comment or def, matched and compared by code', () => {
+    expect(nameFor('', [], '#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n# Prime finder\nprint(2)')).toBe('Prime finder');
+    expect(nameFor('', [], '# Prime finder\nprint(2)')).toBe('Prime finder');
+    expect(nameFor('', [], 'import math\ndef area(r):\n  return r*r')).toBe('area');
+    expect(nameFor('', [note({ name: 'Script 1' })], 'print(1)')).toBe('Script 2');
+    expect(nameFor('My notes', [], 'print(1)')).toBe('My notes');
+    const s = note({ code: 'for i in range(3):\n  print(i)' });
+    expect(noteMatches(s, 'range')).toBe(true);
+    expect(samePage(s, { text: '', strokes: [], code: s.code })).toBe(true);
+    expect(samePage(s, { text: '', strokes: [], code: 'print(1)' })).toBe(false);
+    expect(samePage(note({}), { text: '', strokes: [] })).toBe(true);
   });
 });

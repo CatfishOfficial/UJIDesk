@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { Copy, FilePlus2, MoreHorizontal, Pencil, Search, Trash2 } from 'lucide-react';
 import { useWorkspace } from '../../state/store';
 import { useUI } from '../../state/ui';
-import { deleteNote, duplicateNote, noteMatches, openNote, renameNote, useNotes, type SavedNote } from '../../state/notes';
+import { deleteNote, duplicateNote, isScript, noteMatches, openNote, renameNote, useNotes, type SavedNote } from '../../state/notes';
 import { INKS, freehandPath } from '../drawing/ink';
 import { ContextMenu, MenuItem, MenuSeparator } from '../ui/ContextMenu';
 import { ago } from './DesksView';
@@ -18,9 +18,17 @@ const MARGIN = 34;
  */
 function NoteThumb({ note }: { note: SavedNote }) {
   const id = useId();
+  const paths = useMemo(() => (note.strokes ?? []).map((s) => ({ id: s.id, d: freehandPath(s.pts, 3.2), fill: INKS[s.color] ?? INKS.graphite })), [note.strokes]);
+  // A script shows its first lines, the way the editor does.
+  if (isScript(note)) {
+    return (
+      <div className="note-thumb note-thumb-code" aria-hidden="true">
+        <pre>{note.code!.split('\n').slice(0, 14).join('\n')}</pre>
+      </div>
+    );
+  }
   const w = Math.max(200, note.size?.w ?? 380);
   const h = Math.round(w * 0.75);
-  const paths = useMemo(() => (note.strokes ?? []).map((s) => ({ id: s.id, d: freehandPath(s.pts, 3.2), fill: INKS[s.color] ?? INKS.graphite })), [note.strokes]);
   return (
     <svg className="note-thumb" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMin slice" aria-hidden="true">
       <defs>
@@ -47,6 +55,10 @@ function NoteThumb({ note }: { note: SavedNote }) {
 function contents(n: SavedNote): string {
   const lines = n.text.split('\n').filter((l) => l.trim()).length;
   const parts: string[] = [];
+  if (isScript(n)) {
+    const code = n.code!.split('\n').filter((l) => l.trim()).length;
+    parts.push(`${code} line${code === 1 ? '' : 's'} of Python`);
+  }
   if (lines) parts.push(`${lines} line${lines === 1 ? '' : 's'}`);
   if (n.strokes.length) parts.push(n.strokes.length === 1 ? 'a sketch' : 'sketches');
   return parts.join(', ') || 'empty';

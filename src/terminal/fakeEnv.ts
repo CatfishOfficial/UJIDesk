@@ -1,6 +1,7 @@
 import { createEngine, type Engine } from './engine';
 import type { DeskEnv, Openable, WinInfo } from './env';
 import type { Settings, WindowType } from '../state/types';
+import { fakePython } from '../python/fakeWorker';
 
 /**
  * A pretend desk for tests: records what commands ask for, and holds a few
@@ -75,6 +76,8 @@ export function fakeDesk(over: Partial<FakeDesk> = {}): FakeDesk {
     download: rec('download'),
     sendToGraph: rec('sendToGraph'),
     launchProblem: rec('launchProblem', 'solver-win'),
+    python: fakePython().runtime,
+    notes: () => [],
     ...over,
   };
   return d;

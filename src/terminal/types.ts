@@ -64,6 +64,10 @@ export interface CommandContext {
   env: DeskEnv;
   print(text?: string, style?: Style): void;
   printSpans(spans: Span[], opts?: { pre?: boolean }): void;
+  /** Streamed text (a program's output): it joins the unfinished line until a newline ends it. */
+  write(text: string, style?: Style): void;
+  /** Removes the unfinished line and returns its text (a program's input() prompt). */
+  takePartial(): string;
   /** Rows of columns, padded to line up. */
   table(rows: string[][], opts?: { head?: boolean; styles?: (Style | undefined)[] }): void;
   readLine(opts?: { prompt?: string; mask?: boolean }): Promise<string | null>;

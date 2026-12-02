@@ -4,6 +4,9 @@ import { deskCommands } from './commands/desk';
 import { toolCommands } from './commands/tools';
 import { problemCommands } from './commands/problems';
 import { funCommands } from './commands/fun';
+import { pythonCommands } from './commands/python';
+import { python } from '../python/runtime';
+import { useNotes } from '../state/notes';
 import { useWorkspace, isPracticeRunning, SOLVER_TYPES } from '../state/store';
 import { useUI } from '../state/ui';
 import { redo, undo } from '../state/history';
@@ -128,6 +131,8 @@ const env: DeskEnv = {
   },
   sendToGraph: (text) => sendToGraph(selfId ?? '', text),
   launchProblem: (type, inputs) => launchProblem(type, inputs, { near: selfId ?? undefined }),
+  python,
+  notes: () => useNotes.getState().notes.map((n) => ({ id: n.id, name: n.name, text: n.text, code: n.code })),
 };
 
 const storage = {
@@ -155,7 +160,7 @@ export function terminal(winId?: string): Engine {
   if (winId) selfId = winId;
   if (!engine) {
     engine = createEngine({ env, storage });
-    engine.register([...deskCommands, ...toolCommands, ...problemCommands, ...funCommands]);
+    engine.register([...deskCommands, ...toolCommands, ...problemCommands, ...pythonCommands, ...funCommands]);
   }
   if (!welcomed) {
     welcomed = true;

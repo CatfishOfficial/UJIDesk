@@ -15,11 +15,19 @@ describe('notes going to and from the account', () => {
     expect(toNoteRow('u1', n).body).toEqual({ text: 'x = 2', strokes: [], size: { w: 400, h: 300 } });
   });
 
-  it('keeps parts of a page it doesn’t know about (a newer UJI’s code), so re-saving never drops them', () => {
-    const n = toNote(row({ text: '', strokes: [], size: { w: 400, h: 300 }, code: 'print("hi")', lang: 'python' }));
-    expect(n.extra).toEqual({ code: 'print("hi")', lang: 'python' });
+  it('keeps parts of a page it doesn’t know about, so re-saving never drops them', () => {
+    const n = toNote(row({ text: '', strokes: [], size: { w: 400, h: 300 }, tables: [1, 2], code: 'x', lang: 'lua' }));
+    expect(n.extra).toEqual({ tables: [1, 2], code: 'x', lang: 'lua' });
+    expect(n.code).toBeUndefined();
     const back = toNoteRow('u1', { ...n, text: 'edited here' }).body;
-    expect(back).toEqual({ code: 'print("hi")', lang: 'python', text: 'edited here', strokes: [], size: { w: 400, h: 300 } });
+    expect(back).toEqual({ tables: [1, 2], code: 'x', lang: 'lua', text: 'edited here', strokes: [], size: { w: 400, h: 300 } });
+  });
+
+  it('round-trips a Python script', () => {
+    const n = toNote(row({ text: '', strokes: [], size: { w: 400, h: 300 }, code: 'print("hi")', lang: 'python' }));
+    expect(n).toMatchObject({ code: 'print("hi")', lang: 'python' });
+    expect(n.extra).toBeUndefined();
+    expect(toNoteRow('u1', n).body).toEqual({ text: '', strokes: [], size: { w: 400, h: 300 }, code: 'print("hi")', lang: 'python' });
   });
 
   it('fills in an empty body', () => {

@@ -1,5 +1,14 @@
 import type { AssistMode, Settings, WindowType } from '../state/types';
 import type { BagView } from '../state/ui';
+import type { PythonRuntime } from '../python/runtime';
+
+/** A saved note, as commands see it (scripts are notes with code). */
+export interface NoteInfo {
+  id: string;
+  name: string;
+  text: string;
+  code?: string;
+}
 
 /** A window as commands see it. */
 export interface WinInfo {
@@ -70,4 +79,7 @@ export interface DeskEnv {
   download(name: string, text: string): void;
   sendToGraph(text: string): void;
   launchProblem(type: WindowType, inputs?: Record<string, string>): string;
+  /** The app's one Python (src/python/runtime.ts). */
+  python: Pick<PythonRuntime, 'run' | 'repl' | 'restart' | 'ensure' | 'getState' | 'busyWith'>;
+  notes(): NoteInfo[];
 }
