@@ -93,6 +93,8 @@ export interface Command {
   raw?: boolean | 'line';
   /** Left out of help (listed by sudohelp). */
   hidden?: boolean;
+  /** Left out of sudohelp too: an easter egg to stumble on. */
+  secret?: boolean;
   /** Paused while a Challenge set is running, the same as the solvers. */
   practice?: 'block';
   /** Suggestions for the argument being typed (Tab). */

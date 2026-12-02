@@ -35,6 +35,9 @@ describe('the terminal engine', () => {
     expect(out()).toContain('Repeat a command (or chain) n times');
     await eng.run('sudohelp');
     expect(out()).toContain('Hidden commands');
+    // The exit nags are easter eggs: in neither list.
+    expect(out()).not.toMatch(/^\s+(quit|leave|bye|shutdown|end)\s/m);
+    expect(out()).toMatch(/^\s+sudoconfig\s/m);
   });
 
   it('chains: ; always goes on, && stops at the first failure', async () => {

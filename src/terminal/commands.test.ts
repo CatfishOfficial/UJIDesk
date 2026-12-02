@@ -139,7 +139,7 @@ describe('tool commands', () => {
   });
 
   it('the jokes still work', async () => {
-    const { eng, out } = desk();
+    const { eng, out, desk: d } = desk();
     await eng.run('desmos');
     await eng.run('sudo');
     await eng.run('cowsay moo');
@@ -147,6 +147,7 @@ describe('tool commands', () => {
     expect(out()).toContain('superuser did');
     expect(out()).toContain('< moo >');
     await eng.run('settings');
-    expect(out()).toContain("awwww that's cute");
+    expect(out()).not.toContain('awwww');
+    expect(d.calls).toContainEqual(['openSettings']);
   });
 });

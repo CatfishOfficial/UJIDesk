@@ -589,7 +589,7 @@ export function createEngine(opts: EngineOptions): Engine {
       summary: 'Hidden commands',
       run(ctx) {
         ctx.print('Hidden commands (not listed in help):', 'dim');
-        rows([...commands].filter(([n, c]) => c.hidden && n === c.name).map(([, c]) => [c.name, c.summary]));
+        rows([...commands].filter(([n, c]) => c.hidden && !c.secret && n === c.name).map(([, c]) => [c.name, c.summary]));
       },
     },
     { name: 'clear', aliases: ['cls'], group: 'shell', summary: 'Clear the terminal', run: () => engine.clear() },
@@ -609,6 +609,7 @@ export function createEngine(opts: EngineOptions): Engine {
         name,
         group: 'shell',
         hidden: true,
+        secret: true,
         summary: 'its exit',
         async run(ctx) {
           notExit++;
@@ -898,8 +899,7 @@ export function createEngine(opts: EngineOptions): Engine {
       name: 'settings',
       group: 'settings',
       summary: 'Open the desk’s Settings',
-      run(ctx) {
-        ctx.print("awwww that's cute");
+      run() {
         env.openSettings();
       },
     },

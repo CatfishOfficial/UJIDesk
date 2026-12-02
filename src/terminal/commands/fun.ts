@@ -15,7 +15,6 @@ const HINTS = [
   'math class flashbacks? try solving something.',
   'exclamation marks are more useful than you would think.',
   'some commands only answer to sudo.',
-  'try asking for the settings. see what happens.',
 ];
 
 /** UJI Core's cow: words wrapped at 38, then the bubble, then the cow. */
