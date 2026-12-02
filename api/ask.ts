@@ -1,0 +1,109 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import OpenAI from 'openai';
+// .js endings: Vercel runs these files as plain ES modules (see api/recognize.ts).
+import { clientIp, limiter, originAllowed, underLimit } from './_lib.js';
+import { ASK_MAX_CHARS, ASK_MODEL, type AskLine } from '../src/data/ai.js';
+
+/**
+ * The Terminal's `ai` command: one question in, a short plain-text answer
+ * streamed back. Always the cheapest model (ASK_MODEL, gpt-5-nano) at minimal
+ * reasoning, with a capped reply. Every question goes through OpenAI's
+ * (free) moderation check first, since students type whatever they like.
+ * Nothing is kept on OpenAI's side (store: false), and nothing is logged here.
+ */
+
+let client: OpenAI | null = null;
+const openai = () => (client ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 1, timeout: 45_000 }));
+
+// Per-IP: a burst of questions, then a wait (api/_lib.ts; fails open until Redis is connected).
+const ratelimit = limiter(15, '10 m', 'ask');
+const daily = limiter(100, '24 h', 'ask-day');
+
+const MAX_TOKENS = 900;
+
+const INSTRUCTIONS = `You are the AI in the terminal of UJI Desk, a study desk app used by high school students.
+Answer the question directly and briefly: a few short paragraphs at most, unless asked for more.
+Your answer is shown as plain text in a terminal: no Markdown (no **bold**, # headings, tables or LaTeX). Write math inline in plain characters, like x^2 + 3x = 10 or sqrt(2). A short list can use "- " at the start of lines. Code goes as plain lines, indented by 4 spaces.
+Keep it school-appropriate. If asked about something harmful, decline briefly and suggest a trusted adult or resource when it's about safety.
+If asked what you are: the AI in UJI Desk's terminal (a small GPT model from OpenAI).`;
+
+export const config = { supportsResponseStreaming: true };
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== 'POST') {
+    res.status(405).json({ error: 'Use POST.' });
+    return;
+  }
+  if (!originAllowed(req)) {
+    res.status(403).json({ error: 'Not allowed from this origin.' });
+    return;
+  }
+  if (!process.env.OPENAI_API_KEY) {
+    res.status(500).json({ error: "The AI isn't set up on this server yet (missing API key)." });
+    return;
+  }
+  const ip = clientIp(req);
+  if (!(await underLimit(ratelimit, ip))) {
+    res.status(429).json({ error: "That's a lot of questions at once. Give it a few minutes." });
+    return;
+  }
+  if (!(await underLimit(daily, ip))) {
+    res.status(429).json({ error: "That's today's questions used up. Try again tomorrow." });
+    return;
+  }
+
+  const { prompt } = (req.body ?? {}) as { prompt?: unknown };
+  const question = typeof prompt === 'string' ? prompt.trim() : '';
+  if (!question) {
+    res.status(400).json({ error: 'Ask something: ai <your question>' });
+    return;
+  }
+  if (question.length > ASK_MAX_CHARS) {
+    res.status(413).json({ error: `That's too long: keep it under ${ASK_MAX_CHARS} characters.` });
+    return;
+  }
+
+  try {
+    const mod = await openai().moderations.create({ model: 'omni-moderation-latest', input: question });
+    if (mod.results.some((r) => r.flagged)) {
+      res.status(400).json({ error: "The AI won't answer that one. If something's wrong, talk to a teacher, counselor or someone you trust." });
+      return;
+    }
+  } catch (err) {
+    // Fails closed: students' questions don't go out unchecked.
+    console.error('moderation failed', err);
+    res.status(503).json({ error: "The AI couldn't check that question just now. Try again in a moment." });
+    return;
+  }
+
+  res.status(200);
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('X-Accel-Buffering', 'no');
+  const send = (line: AskLine) => res.write(`${JSON.stringify(line)}\n`);
+
+  const stream = openai().responses.stream({
+    model: ASK_MODEL,
+    store: false,
+    reasoning: { effort: 'minimal' },
+    max_output_tokens: MAX_TOKENS,
+    instructions: INSTRUCTIONS,
+    input: question,
+  });
+  // Ctrl+C in the terminal stops paying for the rest of the answer.
+  res.on('close', () => {
+    if (!res.writableEnded) stream.abort();
+  });
+  stream.on('response.output_text.delta', (e) => send({ type: 'text', text: e.delta }));
+
+  try {
+    const final = await stream.finalResponse();
+    send({ type: 'done', cut: final.status === 'incomplete' });
+    res.end();
+  } catch (err) {
+    if (res.writableEnded || res.destroyed) return;
+    console.error('ask failed', err);
+    send({ type: 'error', error: "The AI didn't answer. Try again in a moment." });
+    res.end();
+  }
+}

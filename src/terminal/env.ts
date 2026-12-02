@@ -1,6 +1,7 @@
 import type { AssistMode, Settings, WindowType } from '../state/types';
 import type { BagView } from '../state/ui';
 import type { PythonRuntime } from '../python/runtime';
+import type { AskResult } from './ask';
 
 /** A saved note, as commands see it (scripts are notes with code). */
 export interface NoteInfo {
@@ -82,4 +83,6 @@ export interface DeskEnv {
   /** The app's one Python (src/python/runtime.ts). */
   python: Pick<PythonRuntime, 'run' | 'repl' | 'restart' | 'ensure' | 'getState' | 'busyWith'>;
   notes(): NoteInfo[];
+  /** Asks the AI (api/ask.ts), streaming its answer to onText. */
+  ask(prompt: string, opts: { signal: AbortSignal; onText: (t: string) => void }): Promise<AskResult>;
 }

@@ -11,5 +11,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["**/*.ts", "../src/data/recognitionSchema.ts", "../src/data/tools.ts", "../src/state/types.ts"]
+  "include": ["**/*.ts", "../src/data/ai.ts", "../src/data/recognitionSchema.ts", "../src/data/tools.ts", "../src/state/types.ts"]
 }

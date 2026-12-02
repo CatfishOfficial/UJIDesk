@@ -78,6 +78,7 @@ export function fakeDesk(over: Partial<FakeDesk> = {}): FakeDesk {
     launchProblem: rec('launchProblem', 'solver-win'),
     python: fakePython().runtime,
     notes: () => [],
+    ask: async () => ({ ok: false, error: 'no AI in tests' }),
     ...over,
   };
   return d;

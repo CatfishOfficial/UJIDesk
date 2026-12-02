@@ -2,11 +2,10 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import OpenAI from 'openai';
 import { zodTextFormat } from 'openai/helpers/zod';
 import { z } from 'zod/v4';
-import { Ratelimit } from '@upstash/ratelimit';
-import { Redis } from '@upstash/redis';
 // The .js endings are load-bearing: Vercel compiles each file on its own and runs
 // it as an ES module, where Node won't guess extensions (TypeScript and Vite both
 // map .js back to the .ts source).
+import { clientIp, limiter, originAllowed, underLimit } from './_lib.js';
 import { TOOLS } from '../src/data/tools.js';
 import { RECOGNIZABLE_TOOLS, UI_EXAMPLES, isOwnExample, locateUncertain, partialReading, readTier, settleGuess, thinkingLine, withFigure, type RecognitionKind, type RecognitionTier, type RecognizableTool } from '../src/data/recognitionSchema.js';
 
@@ -25,19 +24,10 @@ import { RECOGNIZABLE_TOOLS, UI_EXAMPLES, isOwnExample, locateUncertain, partial
 let client: OpenAI | null = null;
 // Timeouts are set per tier on each request (a careful read can take longer).
 const openai = () => (client ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 1 }));
-
-// Rate limiting needs a store that outlives any one function instance — plain
-// in-memory counters don't work here since Vercel can route requests to any
-// warm (or cold) instance. Optional by design: until a Redis integration is
-// connected (see README), this fails open rather than blocking every request.
-const hasRedis = !!(process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL);
-const ratelimit = hasRedis
-  ? new Ratelimit({ redis: Redis.fromEnv(), limiter: Ratelimit.slidingWindow(20, '10 m'), prefix: 'recognize' })
-  : null;
+// Per-IP limits (see api/_lib.ts; they fail open until Redis is connected).
+const ratelimit = limiter(20, '10 m', 'recognize');
 // Careful reads cost several times more, so they get a tighter limit of their own on top.
-const carefulLimit = hasRedis
-  ? new Ratelimit({ redis: Redis.fromEnv(), limiter: Ratelimit.slidingWindow(6, '10 m'), prefix: 'recognize-careful' })
-  : null;
+const carefulLimit = limiter(6, '10 m', 'recognize-careful');
 
 /**
  * Every photo is read by the quick tier first. "Read it more carefully" sends
@@ -80,30 +70,6 @@ function isSummaryRefusal(err: unknown): boolean {
   return e?.status === 400 && /summar|verif/i.test(e.message ?? '');
 }
 
-async function underLimit(limiter: Ratelimit | null, ip: string): Promise<boolean> {
-  if (!limiter) return true;
-  try {
-    return (await limiter.limit(ip)).success;
-  } catch (err) {
-    // Fails open here too: a Redis hiccup shouldn't take the reader down with it.
-    console.error('rate limit check failed', err);
-    return true;
-  }
-}
-
-/** Optional: set ALLOWED_ORIGIN to this site's own deployed URL to stop other sites from calling this endpoint directly with your key. Unset = no check. */
-function originAllowed(req: VercelRequest): boolean {
-  const allowed = process.env.ALLOWED_ORIGIN;
-  if (!allowed) return true;
-  const origin = req.headers.origin;
-  return typeof origin === 'string' && origin === allowed;
-}
-
-function clientIp(req: VercelRequest): string {
-  const fwd = req.headers['x-forwarded-for'];
-  const first = Array.isArray(fwd) ? fwd[0] : fwd?.split(',')[0];
-  return first?.trim() || (req.headers['x-real-ip'] as string) || 'unknown';
-}
 
 // Quoted rather than indexed: the model copies the unsure characters and
 // locateUncertain finds them, since models can't count string positions.

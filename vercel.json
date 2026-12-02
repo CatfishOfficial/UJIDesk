@@ -1,6 +1,7 @@
 {
   "functions": {
-    "api/recognize.ts": { "maxDuration": 60 }
+    "api/recognize.ts": { "maxDuration": 60 },
+    "api/ask.ts": { "maxDuration": 60 }
   },
   "headers": [
     {
