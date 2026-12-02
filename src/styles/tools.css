@@ -4408,3 +4408,10 @@ p.problem-error {
   border-left: 2px solid var(--accent-soft);
   color: var(--ink-2);
 }
+.recog-unsure {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 2px;
+  color: var(--coral);
+}

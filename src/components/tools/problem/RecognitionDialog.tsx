@@ -3,7 +3,8 @@ import { Camera, X, ArrowLeft, ArrowRight, Info, Loader2, Sparkles } from 'lucid
 import { PixelIcon } from '../../ui/pixel-icons/PixelIcon';
 import { HandCircle } from '../../ui/HandDrawn';
 import { TOOL_ICONS } from '../../ui/icons';
-import { RECOGNIZABLE_BY_KIND, RECOGNIZABLE_TOOLS, UI_EXAMPLES, checkGuess, handPickedInputs, type RecognitionKind, type RecognitionTier, type StructuredGuess, type UncertainSpan } from '../../../data/recognitionSchema';
+import { RECOGNIZABLE_BY_KIND, RECOGNIZABLE_TOOLS, UI_EXAMPLES, handPickedInputs, settleGuess, type RecognitionKind, type RecognitionTier, type StructuredGuess, type UncertainSpan } from '../../../data/recognitionSchema';
+import { useUI } from '../../../state/ui';
 import { TOOLS } from '../../../data/tools';
 import { readReply } from './readReply';
 
@@ -54,6 +55,13 @@ function describeGuess(guess: StructuredGuess): string {
     .join('  ·  ');
 }
 
+/** The fields a guess couldn't be sure of, by their labels: "y₁ and x₂". */
+function listLabels(guess: StructuredGuess): string {
+  const spec = RECOGNIZABLE_TOOLS.find((t) => t.type === guess.type)?.spec ?? {};
+  const names = (guess.unsure ?? []).map((f) => spec[f]?.label ?? f);
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? '';
+}
+
 /** Shrinks and re-encodes an image (any data: or blob: URL) before it's uploaded. */
 async function resizeDataUrl(src: string, maxEdge = 1024): Promise<string> {
   const img = new Image();
@@ -74,10 +82,12 @@ async function resizeDataUrl(src: string, maxEdge = 1024): Promise<string> {
 
 /**
  * Problem import with an honest review step. A photo is sent to a reader (see
- * api/recognize.ts) that only transcribes the problem — it never solves it —
- * and the student always confirms (and can freely edit) before anything is
- * solved. A low-confidence or failed read just means more typing; it never
- * blocks the tool.
+ * api/recognize.ts) that only transcribes the problem — it never solves it.
+ * When it's sure of every number, the tool opens straight away with what it
+ * read in its fields, ready to fix there. When anything is in doubt (no tool
+ * guess, an unclear character, a number the check threw away), the student
+ * confirms or edits it here first. A failed read just means more typing; it
+ * never blocks the tool.
  */
 export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props) {
   const [stage, setStage] = useState<Stage>(initialImage ? 'review' : 'source');
@@ -173,7 +183,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
       // The reading shows up as the model writes it; the final result replaces it below.
       const reply = await readReply(res, setLiveText, setThinking);
       const ok = reply.ok;
-      const data = reply.data as { error?: string; notMath?: boolean; text?: unknown; uncertain?: unknown; structured?: { type: unknown; inputs: unknown; setup?: unknown } | null };
+      const data = reply.data as { error?: string; notMath?: boolean; text?: unknown; uncertain?: unknown; structured?: unknown };
       if (!ok) {
         fail(data?.error || (want === 'careful' ? "The careful read didn't work. Fix the reading by hand below." : "Couldn't read that photo. Type it in below."));
         if (want === 'quick') setTier('quick');
@@ -185,15 +195,20 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
         return;
       }
       const read = typeof data.text === 'string' ? data.text : '';
+      const unclear: UncertainSpan[] = Array.isArray(data.uncertain) ? data.uncertain : [];
+      // Checked again here, against this build's tools: an older or newer server can't open a tool wrong.
+      const { guess, sure } = data.structured ? settleGuess(data.structured, read, unclear.length) : { guess: null, sure: false };
+      // Sure of every number: straight into the tool, where what it read sits in the fields, ready to fix.
+      if (guess && sure && onUse({ text: read, structured: guess })) {
+        if (guess.setup) useUI.getState().toast(`From your photo: ${guess.setup}`);
+        return;
+      }
       setReadError(null);
       setUnplaced(false);
       setText(read);
       setReadText(read);
-      setUncertain(Array.isArray(data.uncertain) ? data.uncertain : []);
-      // Checked again here, against this build's tools: an older or newer server can't open a tool wrong.
-      const guess = data.structured ? checkGuess(data.structured.type, data.structured.inputs, read) : null;
-      const setup = typeof data.structured?.setup === 'string' ? data.structured.setup.trim() : '';
-      setStructured(guess && setup ? { ...guess, setup } : guess);
+      setUncertain(unclear);
+      setStructured(guess);
     } catch {
       fail("Couldn't reach the reader. Type it in below.");
       if (want === 'quick') setTier('quick');
@@ -357,8 +372,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
             }}
           />
           <p className="recog-honest">
-            <Info size={14} aria-hidden="true" /> A photo is sent to a reader to transcribe the problem. You'll always see — and can fix — what it
-            read before anything is solved.
+            <Info size={14} aria-hidden="true" /> A photo is sent to a reader to transcribe the problem. When it's sure of every number, the tool opens with what it read, ready to fix; when it isn't, you check it here first.
           </p>
         </div>
       )}
@@ -439,6 +453,11 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
               </span>
               {structured.setup && <p className="small recog-setup">{structured.setup}</p>}
               <p className="muted small">{describeGuess(structured)}</p>
+              {structured.unsure?.length ? (
+                <p className="small recog-unsure">
+                  <Info size={13} aria-hidden="true" /> Couldn't be sure of {listLabels(structured)}. Fill {structured.unsure.length === 1 ? 'it' : 'them'} in once it opens.
+                </p>
+              ) : null}
               <div className="recog-row">
                 <button ref={openRef} type="button" className="btn btn-primary" onClick={() => onUse({ text, structured })}>
                   Open in {TOOLS[structured.type]?.title ?? 'the tool'} <ArrowRight size={15} aria-hidden="true" />

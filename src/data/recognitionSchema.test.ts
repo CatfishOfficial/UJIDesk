@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RECOGNIZABLE_TOOLS, checkGuess, handPickedInputs, isOwnExample, locateUncertain } from './recognitionSchema';
+import { RECOGNIZABLE_TOOLS, checkGuess, handPickedInputs, isOwnExample, locateUncertain, settleGuess } from './recognitionSchema';
 import { TOOLS } from './tools';
 import { SHAPES, UNITS } from '../math/geometry';
 import { DECAY } from '../science/decay';
@@ -106,6 +106,42 @@ describe('checkGuess', () => {
     expect(checkGuess('area', { shape: 'circle', unit: 'cm' })).toBeNull();
     expect(checkGuess('stats', { list: '   ' })).toBeNull();
     expect(checkGuess('stats', null)).toBeNull();
+  });
+});
+
+describe('settleGuess: open the tool straight away, or check first', () => {
+  const ladder = 'A ladder is placed against a wall. The foot of the ladder is 3 feet away from the wall and the top touches it 15 feet up. What is the slope of the ladder?';
+  const guess = { type: 'slopeFromPoints', inputs: { x1: '0', y1: '0', x2: '3', y2: '15' }, setup: ' The ladder runs from (0, 0) to (3, 15). ' };
+
+  it('is sure when every number checks out and nothing in the reading is unclear', () => {
+    const s = settleGuess(guess, ladder, 0);
+    expect(s.sure).toBe(true);
+    expect(s.guess).toEqual({ type: 'slopeFromPoints', inputs: { x1: '0', y1: '0', x2: '3', y2: '15' }, setup: 'The ladder runs from (0, 0) to (3, 15).' });
+  });
+
+  it('asks first when a character in the reading is unclear', () => {
+    expect(settleGuess(guess, ladder, 1).sure).toBe(false);
+  });
+
+  it('asks first, naming the field, when a number had to be thrown away', () => {
+    const s = settleGuess({ ...guess, inputs: { ...guess.inputs, y2: '16' } }, ladder, 0);
+    expect(s.sure).toBe(false);
+    expect(s.guess?.inputs.y2).toBe('');
+    expect(s.guess?.unsure).toEqual(['y2']);
+    // The browser re-settles what the server sent: the server's doubts carry over, even though the field already reads blank.
+    expect(settleGuess(s.guess, ladder, 0)).toMatchObject({ sure: false, guess: { unsure: ['y2'] } });
+  });
+
+  it('a field the reader left blank on purpose (the unknown) is no doubt', () => {
+    const s = settleGuess({ type: 'pythag', inputs: { a: '6', b: '', c: '10' } }, 'A 10 ft ladder leans on a wall with its foot 6 ft out. How high does it reach?', 0);
+    expect(s).toEqual({ sure: true, guess: { type: 'pythag', inputs: { a: '6', b: '', c: '10' } } });
+  });
+
+  it('no guess, or nothing worth opening, is never sure', () => {
+    expect(settleGuess(null, ladder, 0)).toEqual({ guess: null, sure: false });
+    expect(settleGuess({ type: 'notATool', inputs: {} }, ladder, 0)).toEqual({ guess: null, sure: false });
+    // Doubts about fields the tool doesn't have are ignored.
+    expect(settleGuess({ ...guess, unsure: ['zz', 7] }, ladder, 0).sure).toBe(true);
   });
 });
 

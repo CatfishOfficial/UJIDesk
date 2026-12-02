@@ -8,7 +8,7 @@ import { Redis } from '@upstash/redis';
 // it as an ES module, where Node won't guess extensions (TypeScript and Vite both
 // map .js back to the .ts source).
 import { TOOLS } from '../src/data/tools.js';
-import { RECOGNIZABLE_TOOLS, UI_EXAMPLES, checkGuess, isOwnExample, locateUncertain, partialReading, readTier, thinkingLine, withFigure, type RecognitionKind, type RecognitionTier, type RecognizableTool } from '../src/data/recognitionSchema.js';
+import { RECOGNIZABLE_TOOLS, UI_EXAMPLES, isOwnExample, locateUncertain, partialReading, readTier, settleGuess, thinkingLine, withFigure, type RecognitionKind, type RecognitionTier, type RecognizableTool } from '../src/data/recognitionSchema.js';
 
 /**
  * Reads one math/science problem out of a photo and transcribes it as plain
@@ -171,12 +171,6 @@ ${toolMenu()}
 ${expected ? `\nThe student opened this from "${expected.type}" (expects: ${expected.label.toLowerCase()}), but match whatever the photo actually shows, even if it's a different tool — they may have photographed something else.` : ''}`;
 }
 
-/** The reader's note on how it set a word problem up, kept with the guess it explains. */
-function withSetup<T extends object>(guess: T | null, setup: string): (T & { setup?: string }) | null {
-  const note = setup.trim();
-  return guess && note ? { ...guess, setup: note } : guess;
-}
-
 // Send each line as soon as it's written, instead of holding the reply until the end.
 export const config = { supportsResponseStreaming: true };
 
@@ -315,13 +309,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const notMath = parsed.notMath || isOwnExample(parsed.text);
     // The student sees, edits and routes one reading: the words, then the figure's facts.
     const text = notMath ? '' : withFigure(parsed.text, parsed.figure);
+    const uncertain = locateUncertain(text, parsed.uncertain);
     send({
       type: 'done',
       text,
       tier,
       notMath,
-      uncertain: locateUncertain(text, parsed.uncertain),
-      structured: notMath || !parsed.structured ? null : withSetup(checkGuess(parsed.structured.type, parsed.structured.inputs, text), parsed.setup),
+      uncertain,
+      // Checked, with the setup note and any field whose number was thrown away (the window asks about those).
+      structured: notMath || !parsed.structured ? null : settleGuess({ ...parsed.structured, setup: parsed.setup }, text, uncertain.length).guess,
     });
     res.end();
   } catch (err) {

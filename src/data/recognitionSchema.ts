@@ -47,6 +47,8 @@ export interface StructuredGuess {
   inputs: Record<string, string>;
   /** For a word problem: how the reader turned the story into the tool's numbers, shown to the student with the guess. */
   setup?: string;
+  /** Fields whose number the reader gave but the check threw away (worked out or made up): the student fills these in. */
+  unsure?: string[];
 }
 
 function fieldsOf(type: WindowType): string[] {
@@ -394,6 +396,27 @@ export function checkGuess(type: unknown, inputs: unknown, reading?: string): St
   }
   // A shape or mode with no numbers to go with it isn't a problem yet.
   return tool.fields.some((f) => !tool.spec[f].options && out[f]) ? { type: tool.type, inputs: out } : null;
+}
+
+/**
+ * The reader's finished guess, as the import window gets it: re-checked against
+ * this build's tools, with the reader's setup note, and every field it can't be
+ * sure of (a number the reader gave that the check threw away as worked out or
+ * made up). `sure` means nothing is in doubt: a guess, no unclear characters in
+ * the reading, and no field emptied. Then the tool can open straight away;
+ * otherwise the student checks the guess first.
+ */
+export function settleGuess(raw: unknown, reading: string, unclear: number): { guess: StructuredGuess | null; sure: boolean } {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as { type?: unknown; inputs?: unknown; setup?: unknown; unsure?: unknown };
+  const checked = checkGuess(r.type, r.inputs, reading);
+  if (!checked) return { guess: null, sure: false };
+  const given = (r.inputs && typeof r.inputs === 'object' ? r.inputs : {}) as Record<string, unknown>;
+  const emptied = Object.keys(checked.inputs).filter((f) => !checked.inputs[f] && typeof given[f] === 'string' && (given[f] as string).trim());
+  const earlier = Array.isArray(r.unsure) ? r.unsure.filter((f): f is string => typeof f === 'string' && f in checked.inputs) : [];
+  const unsure = [...new Set([...earlier, ...emptied])];
+  const setup = typeof r.setup === 'string' ? r.setup.trim() : '';
+  const guess: StructuredGuess = { ...checked, ...(setup ? { setup } : {}), ...(unsure.length ? { unsure } : {}) };
+  return { guess, sure: !unsure.length && unclear === 0 };
 }
 
 /**

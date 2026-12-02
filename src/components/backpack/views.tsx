@@ -416,7 +416,7 @@ export function SettingsView() {
       <div className="inv-group-name">About this prototype</div>
       <ul className="about-list small">
         <li>Everything is saved in this browser. Signing in also keeps it in your account, for any device.</li>
-        <li>Photos are read by an AI reader that only transcribes; you check what it read before anything is solved.</li>
+        <li>Photos are read by an AI reader that only transcribes. When it's sure of every number the tool opens with what it read, ready to fix; when it isn't, you check it first.</li>
         <li>Most fish are placeholders; the real roster is coming.</li>
       </ul>
     </div>
