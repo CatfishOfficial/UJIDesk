@@ -9,11 +9,9 @@ import { InventoryGrid } from '../ui/InventoryGrid';
 import { CALCULATOR_MODELS } from '../../data/catalog';
 import { MathView } from '../ui/MathView';
 import { fmtR } from '../../math/markup';
-import { GraphingCalc } from './calc/GraphingCalc';
 import { ExamCalc } from './calc/ExamCalc';
 import { useCalcGuide } from './calc/useCalcGuide';
-import type { CalcModel } from './calc/guide';
-import type { GState } from './calc/graphingEngine';
+import { calcModelOf, type CalcModel } from './calc/guide';
 import type { EState } from './calc/examEngine';
 
 interface TapeEntry {
@@ -30,8 +28,7 @@ interface CalcData extends Record<string, unknown> {
   exact?: boolean;
   /** Scientific model: angles in degrees (default) or radians. */
   angle?: AngleMode;
-  /** Graphing and exam models keep their own device state. */
-  g?: GState;
+  /** The exam model keeps its own device state. */
   e?: EState;
 }
 
@@ -39,7 +36,6 @@ interface CalcData extends Record<string, unknown> {
 const MODEL_SIZE: Record<CalcModel, { w: number; h: number }> = {
   basic: { w: 300, h: 460 },
   scientific: { w: 320, h: 610 },
-  graphing: { w: 350, h: 760 },
   exam: { w: 320, h: 600 },
 };
 
@@ -117,11 +113,14 @@ export function CalculatorTool({ winId }: { winId: string }) {
   const toast = useUI((s) => s.toast);
   const expr = data.expr ?? '';
   const tape = data.tape ?? [];
-  const scientific = data.model === 'scientific';
-  const model = (data.model ?? 'basic') as CalcModel;
+  const model = calcModelOf(data.model);
+  const scientific = model === 'scientific';
   const angle: AngleMode = data.angle ?? 'deg';
   const win = useWorkspace((s) => s.windows[winId]);
   const setRect = useWorkspace((s) => s.setRect);
+  useEffect(() => {
+    if (data.model === 'graphing') update({ model: 'scientific', g: undefined });
+  }, [data.model]);
 
   const chooseModel = (id: CalcModel) => {
     update({ model: id });
@@ -130,7 +129,7 @@ export function CalculatorTool({ winId }: { winId: string }) {
     if (win) setRect(winId, { w: Math.max(win.w, size.w), h: Math.max(win.h, Math.min(size.h, window.innerHeight / currentScale() - 40)) });
     setPicking(false);
   };
-  const deviceAngle = model === 'graphing' ? (data.g?.angle ?? 'rad') : model === 'exam' ? (data.e?.angle ?? 'deg') : angle;
+  const deviceAngle = model === 'exam' ? (data.e?.angle ?? 'deg') : angle;
   const guide = useCalcGuide(winId, model, deviceAngle, chooseModel, model === 'scientific' ? () => update({ angle: 'deg' }) : undefined);
 
   const preview = useMemo(() => {
@@ -197,10 +196,10 @@ export function CalculatorTool({ winId }: { winId: string }) {
     <div className="calc">
       <div className="calc-top">
         <button type="button" className="btn btn-quiet btn-sm" onClick={() => setPicking(!picking)} aria-expanded={picking}>
-          {CALCULATOR_MODELS.find((m) => m.id === (data.model ?? 'basic'))?.name ?? 'Basic'} <ChevronDown size={13} />
+          {CALCULATOR_MODELS.find((m) => m.id === model)?.name ?? 'Basic'} <ChevronDown size={13} />
         </button>
         <span className="muted small">
-          {model === 'graphing' ? 'Practice model' : model === 'exam' ? 'Two-line, test style' : (
+          {model === 'exam' ? 'Two-line, test style' : (
             <>
               {scientific && <strong className="calc-angle">{angle.toUpperCase()} · </strong>}
               {data.exact ? 'exact' : 'decimal'}
@@ -215,7 +214,7 @@ export function CalculatorTool({ winId }: { winId: string }) {
             items={CALCULATOR_MODELS}
             variant="cards"
             label="Calculator models"
-            selectedId={data.model ?? 'basic'}
+            selectedId={model}
             autoFocus
             onActivate={(m) => {
               if (m.status === 'planned') {
@@ -226,8 +225,6 @@ export function CalculatorTool({ winId }: { winId: string }) {
             }}
           />
         </div>
-      ) : model === 'graphing' ? (
-        <GraphingCalc winId={winId} guide={guide} />
       ) : model === 'exam' ? (
         <ExamCalc winId={winId} guide={guide} />
       ) : (

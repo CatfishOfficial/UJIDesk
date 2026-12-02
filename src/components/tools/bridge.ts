@@ -3,16 +3,31 @@ import { useUI } from '../../state/ui';
 import { currentScale } from '../../state/scale';
 import type { WindowType } from '../../state/types';
 import { clearedForGuide } from './calc/clear';
+import { calcModelOf } from './calc/guide';
+import type { LineStyle } from './graph/types';
 
 /** Graph line colors: muted, distinguishable, never neon. */
 export const GRAPH_COLORS = ['#6d74cf', '#cf6b52', '#4f8f6c', '#b0883a', '#8a5fb0', '#3f8aa6'];
 
 export interface GraphEquation {
   id: string;
+  /** What the student typed, as plain text (the math field reads and writes it). */
   text: string;
   color: string;
   visible: boolean;
+  /** Marked points sent along by a tool, shown with their coordinates. */
   points?: [number, number][];
+  kind?: 'expr' | 'note' | 'table' | 'folder';
+  style?: LineStyle;
+  slider?: { min?: string; max?: string; step?: string };
+  table?: { cols: { name: string; cells: string[] }[] };
+  /** t or θ range for parametric and polar curves. */
+  domain?: { min?: string; max?: string };
+  /** A label drawn beside points. */
+  label?: string;
+  /** The folder row this one sits in. */
+  folder?: string;
+  collapsed?: boolean;
 }
 
 /**
@@ -62,7 +77,7 @@ export function openHelper(fromWindowId: string, type: WindowType, calc?: string
   if (type === 'calculator' && calc) {
     const win = useWorkspace.getState().windows[id];
     // Key by key the first time on a model; after that, just what to work out, with the keys on request.
-    const model = String(win?.data.model ?? 'basic');
+    const model = calcModelOf(win?.data.model);
     const expanded = !useWorkspace.getState().guideSeen.includes(model);
     // The strip needs room; grow the window once rather than squeezing the keypad.
     if (win && !win.data.guide && !win.maximized) {

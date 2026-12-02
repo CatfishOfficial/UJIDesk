@@ -48,11 +48,10 @@ Shortcuts: **Ctrl/⌘ K** opens Math tools search in the backpack · **Ctrl/⌘ 
 | Cheat ↔ Lesson preserves the problem, the result, and lesson progress; each worked step has a **why?** link into the matching lesson step | Working |
 | **Challenge** (from the menu only): generated sets for any of the thirteen topics, one topic per set (topic × difficulty × length), or bring your own problem of any recognised type (checked by the same solver), unlimited attempts, hints ending in the answer, skip with no penalty, modest **tokens** (10 for a first-try answer; your own problems earn none, so they can't be farmed), summary, then a subtle "What next?". **No cheating mid-set:** while a set is running (even minimized), both solvers show a "paused for practice" card, the bag's type-a-problem box disappears, and solver slots are paused. Calculator, graph paper, scratch paper and formulas stay usable. Closing a set ends it, with no undo | Working |
 | Calculator: safe parser (no `eval`), keyboard + keypad, tape, exact fraction toggle, model picker using the shared inventory pattern | Working |
-| **Graphing calculator** (practice model, unbranded): home screen with history, Ans and ENTRY, MODE (Normal/Sci, Float/Fix 0–9, Radian/Degree, Connected/Dot), Y= (seven functions), WINDOW, ZOOM (In, Out, ZDecimal, ZSquare, ZStandard, ZTrig), GRAPH on a 95 × 63 pixel screen, TRACE (arrows, jump to a typed X, ENTER re-centres), TABLE and TBLSET, MATH (▶Frac, ▶Dec, ³, ³√) and NUM (abs, iPart, fPart, int). It keeps the habits worth practising: radians by default, (−) is not −, an operator first means Ans, ERR:SYNTAX with Quit/Goto. Keys it doesn't model (STAT, APPS, VARS…) say so under the screen | Working |
 | **Exam calculator**: a two-line scientific like the ones allowed on tests, with a stacked n/d fraction key (6 ÷ 1⁄2 = 12), answers kept as fractions until f◂▸d, its own (−) key, 2nd functions, degrees by default | Working |
-| **Lesson key guides**: when a lesson step offers the calculator, it opens (or reuses) your calculator and lights up the keys to press on *that* model: (−) on the graphing and exam models, 2nd chords for √ and π, = vs ENTER. It warns when the calculator is in radians for a degrees problem, and offers a better model when yours can't do it | Working |
+| **Lesson key guides**: when a lesson step offers the calculator, it opens (or reuses) your calculator and lights up the keys to press on *that* model: (−) on the exam model, 2nd chords for √ and π, = vs ENTER. It warns when the calculator is in radians for a degrees problem, and offers a better model when yours can't do it | Working |
 | **Desks** (saved workspaces): save the whole board (windows and their contents, ink, stickers, help style) as a named desk, switch between desks, start a fresh desk, rename, duplicate, delete with undo. Switching always keeps the board you leave, so nothing is lost. Each desk shows a little map of its windows | Working |
-| Graph: `y = …`, `x = c`, and any linear equation; pan, wheel/pinch zoom, adaptive grid, multiple colored equations, points from the slope tool | Working |
+| **Graph** (replaces the old graphing calculator): equations typed as real math (a live math field: `/` makes a fraction, `^` an exponent, `sqrt` a radical, plus an optional on-screen keypad); `y = f(x)`, `x = g(y)`, any implicit curve (circles, ellipses, hyperbolas, `sin(xy) = 0.5`), inequalities with shading (dashed edges when strict), polar `r = f(θ)`, parametric `(cos t, sin t)`, points and lists of points, piecewise `{x < 0: −x, x}` and restrictions `{−2 < x < 3}`; functions `f(x) = …` and calls with `f'(x)`, `d/dx`, `∑`, `∏` and `∫`; sliders for any undefined letter (range, step, play), draggable points tied to sliders, tables that plot and feed regressions (`y_1 ~ a x_1 + b` with r²); points of interest (roots, peaks, intercepts, where curves meet) and trace; per-line color, dash, thickness, opacity, labels; notes and folders; degrees/radians, π axis labels, polar grid, typed ranges, zoom to fit, copy as a picture, undo/redo. **Explain this curve** says what a curve is in plain words (slope and intercepts, vertex and roots, circle centre and radius, period…), with Khan links, and **Open in a solver** sends a line or parabola to the matching tool, already filled in (hidden during a Challenge set) | Working |
 | Scratchpad (type or sketch, multiple instances), sticky notes (multiple, 4 papers), formula sheet (searchable), timer/stopwatch (survives reload), ruler | Working |
 | **Saved notes**: Save in a scratchpad keeps the whole page (text and sketches) as a named note (its first line, or "Doodle 3"); the toolbar shows which note a pad is and a dot for unsaved changes. The backpack's **Notes** tab is a searchable grid of miniatures drawn like the real page (lined paper, text wrapped where it was written, ink on top), with open (focusing a pad already showing it), rename, duplicate and delete with undo. Syncs with accounts once `supabase/migrations/0002_notes.sql` has run | Working |
 | **Periodic table:** all 118 elements in the standard layout (f-block rows below), colored by category; search, highlight a category, arrow-key navigation; click to pin an element for atomic number, mass ([brackets] for the longest-lived isotope), category, period/group/block and electron configuration (Aufbau with the usual exceptions; predicted for Z ≥ 104). "Electrons" (or clicking the configuration) opens the electron configuration solver, and "Decay it" sends the element to the decay tool | Working |
@@ -119,7 +118,10 @@ src/
   math/                    Pure TypeScript, no React. All deterministic, all tested.
     rational.ts            Exact bigint fractions; parses ints, decimals, fractions
     linear.ts              Safe linear-equation parser → Ax + By = C (friendly errors)
-    expression.ts          Float expression parser/evaluator for calculator + graph
+    expression.ts          Float expression parser/evaluator for the calculators and tools
+    graph/                 The graph engine: parse.ts (text → AST), compile.ts (AST → closures, no eval),
+                           program.ts (lines, sliders, tables, dependencies), analyze.ts (points of interest),
+                           conics.ts, regression.ts, explain.ts (Explain this curve)
     standardToSlope.ts     Solver + worked steps (vertical/horizontal/degenerate)
     slopeFromPoints.ts     Solver + worked steps + bonus line
     lessons.ts             Lesson decisions (prompt, check → specific feedback, hints)
@@ -190,9 +192,10 @@ src/
     tools/problem/fields.tsx     Shared inputs for problem tools (expression, number, point, segmented)
     tools/problem/KhanLinks.tsx  Khan Academy links (video / article / practice), new tab
     tools/figures.tsx            Right triangle, shapes, dot plot, term strip (theme-aware SVG)
-    tools/calc/                  Calculator models: graphingEngine.ts + GraphingCalc.tsx,
-                                 examEngine.ts + ExamCalc.tsx (pure reducers, tested),
+    tools/calc/                  Calculator models: examEngine.ts + ExamCalc.tsx (pure reducer, tested),
                                  guide.ts + useCalcGuide.tsx (lesson key highlighting)
+    tools/graph/                 Graph paper: render.ts (canvas drawing, adaptive and implicit sampling),
+                                 GraphCanvas, ExpressionRow, CurveCard, mathfield/ (live math field + keypad)
     backpack/DesksView.tsx       Desks: save, switch, rename, duplicate, delete
     drawing/                     Board ink layer, capture surface, toolbar, shape assist
 ```

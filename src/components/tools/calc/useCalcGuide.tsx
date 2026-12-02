@@ -23,7 +23,7 @@ export interface GuideState {
 /** How long "Done" stays before it fades away. */
 const DONE_FOR_MS = 5000;
 
-const MODEL_NAME: Record<CalcModel, string> = { basic: 'Basic', scientific: 'Scientific', graphing: 'Graphing', exam: 'Exam' };
+const MODEL_NAME: Record<CalcModel, string> = { basic: 'Basic', scientific: 'Scientific', exam: 'Exam' };
 const TRIG = /sin|cos|tan/;
 
 /**
@@ -104,9 +104,11 @@ export function useCalcGuide(winId: string, model: CalcModel, angle: 'deg' | 'ra
         {res && !res.ok && (
           <p className="calc-guide-note">
             The {MODEL_NAME[model]} model can't do {res.needs}.{' '}
-            <button type="button" className="link-btn" onClick={() => onSwitchModel(model === 'basic' ? 'scientific' : 'graphing')}>
-              Switch to {model === 'basic' ? 'Scientific' : 'Graphing'}
-            </button>
+            {model !== 'scientific' && (
+              <button type="button" className="link-btn" onClick={() => onSwitchModel('scientific')}>
+                Switch to Scientific
+              </button>
+            )}
           </p>
         )}
         {needsDeg && !done && (
@@ -150,9 +152,11 @@ export function useCalcGuide(winId: string, model: CalcModel, angle: 'deg' | 'ra
         {res && !res.ok ? (
           <p className="calc-guide-note">
             The {MODEL_NAME[model]} model can't do {res.needs}.{' '}
-            <button type="button" className="link-btn" onClick={() => onSwitchModel(model === 'basic' ? 'scientific' : 'graphing')}>
-              Switch to {model === 'basic' ? 'Scientific' : 'Graphing'}
-            </button>
+            {model !== 'scientific' && (
+              <button type="button" className="link-btn" onClick={() => onSwitchModel('scientific')}>
+                Switch to Scientific
+              </button>
+            )}
           </p>
         ) : (
           <>

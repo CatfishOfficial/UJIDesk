@@ -575,13 +575,6 @@ const DRAW = {
     calcBody(c, DARK, 'm');
     for (const x of [4, 6, 8, 10]) c.px(x, 6, 'n');
   },
-  calcGraphing: (c: Canvas) => {
-    c.box(4, 0, 11, 15, DARK);
-    c.rect(5, 1, 10, 6, 'L');
-    for (const [x, y] of [[5, 5], [6, 4], [7, 3], [8, 3], [9, 4], [10, 2]]) c.px(x, y, 'k');
-    for (const y of [8, 10, 12, 14]) for (const x of [5, 7, 9]) c.px(x, y, 'm');
-    for (const y of [8, 10, 12]) c.px(10, y, 'o');
-  },
   calcExam: (c: Canvas) => {
     calcBody(c, METAL, 'b');
     c.disc(12, 12, 3.2, 'g');

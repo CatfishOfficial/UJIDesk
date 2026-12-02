@@ -42,7 +42,7 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('midsegment', 'Geometry', { name: 'Midsegments', keywords: ['midpoint', 'midsegment', 'medial triangle', 'parallel', 'corresponding angles', 'triangle angles'] }),
   tool('isosceles', 'Geometry', { name: 'Isosceles', keywords: ['isosceles', 'equilateral', 'base angles', 'legs', 'vertex angle', 'congruent sides', 'congruent angles', 'tick marks'] }),
   tool('calculator', 'Instruments'),
-  tool('graph', 'Instruments', { name: 'Graph paper' }),
+  tool('graph', 'Instruments', { name: 'Graph paper', keywords: ['graphing calculator', 'desmos', 'plot', 'circle', 'inequality', 'table', 'slider', 'polar', 'parametric'] }),
   tool('ruler', 'Instruments'),
   tool('timer', 'Instruments'),
   tool('periodicTable', 'Science', { keywords: ['chemistry', 'elements', 'electron configuration'] }),
@@ -57,16 +57,6 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
     category: 'Science',
     keywords: ['sin', 'cos', 'tan', 'log', 'trig'],
     action: { kind: 'open', type: 'calculator', data: { model: 'scientific' } },
-  },
-  {
-    id: 'graphCalc',
-    name: 'Graphing calculator',
-    description: 'Practice the menus of a classroom graphing calculator.',
-    tip: 'Y= to it. ENTER at your own risk.',
-    icon: X('calcGraphing', 34),
-    category: 'Instruments',
-    keywords: ['graphing calculator', 'trace', 'table', 'zoom', 'window'],
-    action: { kind: 'open', type: 'calculator', data: { model: 'graphing' } },
   },
   {
     id: 'examCalc',
@@ -123,10 +113,10 @@ export const MATH_CATALOG: CatalogItem[] = [
   {
     id: 'graph',
     name: 'Graph paper',
-    description: 'Plot lines and curves; pan and zoom.',
+    description: 'Graph anything: curves, circles, inequalities, sliders, tables and regressions.',
     icon: icon('graph'),
     category: 'Graphing',
-    keywords: ['plot', 'function', 'axes', 'coordinate plane'],
+    keywords: ['plot', 'function', 'axes', 'coordinate plane', 'graphing calculator', 'desmos', 'circle', 'inequality', 'table', 'slider', 'polar', 'parametric', 'regression', 'trace', 'zoom'],
     opens: 'graph',
   },
   {
@@ -137,16 +127,6 @@ export const MATH_CATALOG: CatalogItem[] = [
     category: 'Instruments',
     keywords: ['arithmetic', 'compute'],
     opens: 'calculator',
-  },
-  {
-    id: 'graphCalc',
-    name: 'Graphing calculator',
-    description: 'Practice a classroom graphing calculator: Y=, WINDOW, ZOOM, TRACE, TABLE, MODE and MATH.',
-    icon: X('calcGraphing'),
-    category: 'Instruments',
-    keywords: ['trace', 'table', 'zoom', 'window', 'ti'],
-    opens: 'calculator',
-    data: { model: 'graphing' },
   },
   {
     id: 'examCalc',
@@ -309,6 +289,5 @@ export const MATH_CATALOG: CatalogItem[] = [
 export const CALCULATOR_MODELS: InventoryItem[] = [
   { id: 'basic', name: 'Basic', description: 'Four functions, roots, percent, and a tape.', icon: X('calculator'), category: 'Models' },
   { id: 'scientific', name: 'Scientific', description: 'Trig (degrees or radians), inverses, logs, powers, factorials, ×10ⁿ and Ans.', icon: X('calcScientific'), category: 'Models' },
-  { id: 'graphing', name: 'Graphing', description: 'Practice a classroom graphing calculator: MODE, Y=, WINDOW, ZOOM, GRAPH, TRACE, TABLE and MATH.', icon: X('calcGraphing'), category: 'Models' },
   { id: 'exam', name: 'Exam practice', description: 'A two-line scientific like the ones allowed on tests: n/d fractions, f◂▸d, and its own (−) key.', icon: X('calcExam'), category: 'Models' },
 ];

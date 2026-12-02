@@ -1,309 +1,1047 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, EyeOff, Home, Minus, Plus, X } from 'lucide-react';
-import { useWindowData, uid } from '../../state/store';
-import { evaluate, formatNumber, parseGraphable, type GraphFunction, type GraphVertical } from '../../math/expression';
-import { GRAPH_COLORS, type GraphEquation } from './bridge';
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Calculator,
+  FolderPlus,
+  Home,
+  ImageDown,
+  Keyboard,
+  Minus,
+  Plus,
+  Redo2,
+  Scan,
+  Settings2,
+  StickyNote,
+  Table2,
+  Undo2,
+  X,
+} from "lucide-react";
+import { useWindowData, useWorkspace, uid } from "../../state/store";
+import { useUI } from "../../state/ui";
+import { runProgram, type LineSpec, type Plot } from "../../math/graph/program";
+import { explainPlot, type SolverOffer } from "../../math/graph/explain";
+import { GRAPH_COLORS, type GraphEquation } from "./bridge";
+import { GraphCanvas, zoomView, type CanvasApi } from "./graph/GraphCanvas";
+import { ExpressionRow, sliderRange, sliderText } from "./graph/ExpressionRow";
+import { CurveCard } from "./graph/CurveCard";
+import { Keypad } from "./graph/mathfield/Keypad";
+import type { FieldApi } from "./graph/mathfield/MathField";
+import { bounds, niceStep, sy, type Layer, type View } from "./graph/render";
+import {
+  DEFAULT_SETTINGS,
+  DEFAULT_STYLE,
+  DEFAULT_VIEW,
+  type GraphSettings,
+} from "./graph/types";
+
+/**
+ * Graph paper that does what a graphing calculator does, and then some:
+ * equations typed as real math, circles and inequalities, sliders, tables and
+ * regressions, points of interest, and a plain-words explanation of any curve.
+ */
 
 interface GraphData extends Record<string, unknown> {
   equations: GraphEquation[];
-  view: { cx: number; cy: number; scale: number };
+  view: View;
+  settings?: Partial<GraphSettings>;
 }
 
-const DEFAULT_VIEW = { cx: 0, cy: 0, scale: 32 };
-
-function niceStep(scale: number): number {
-  const target = 36 / scale; // aim for ~36px between grid lines
-  const pow = Math.pow(10, Math.floor(Math.log10(target)));
-  for (const m of [1, 2, 5, 10]) if (m * pow >= target) return m * pow;
-  return 10 * pow;
-}
-
-function tryParse(text: string): GraphFunction | GraphVertical | { error: string } {
-  try {
-    return parseGraphable(text);
-  } catch (e) {
-    return { error: (e as Error).message };
-  }
-}
+const plottable = (e: GraphEquation) =>
+  (e.kind ?? "expr") === "expr" || e.kind === "table";
 
 export function GraphTool({ winId }: { winId: string }) {
   const [data, update] = useWindowData<GraphData>(winId);
   const equations = data.equations ?? [];
   const view = data.view ?? DEFAULT_VIEW;
-  const boxRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 400, h: 300 });
-  const [draft, setDraft] = useState('');
-  const [draftError, setDraftError] = useState<string | null>(null);
-  const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
-  const [liveView, setLiveView] = useState<GraphData['view'] | null>(null);
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const gesture = useRef<{ start: GraphData['view']; cur: GraphData['view']; dist?: number; mid?: { x: number; y: number } } | null>(null);
-
-  const v = liveView ?? view;
-
-  useEffect(() => {
-    const el = boxRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const toPx = (x: number, y: number) => ({ px: size.w / 2 + (x - v.cx) * v.scale, py: size.h / 2 - (y - v.cy) * v.scale });
-  const toWorld = (px: number, py: number) => ({ x: v.cx + (px - size.w / 2) / v.scale, y: v.cy - (py - size.h / 2) / v.scale });
-
-  const parsed = useMemo(() => equations.map((e) => ({ eq: e, p: tryParse(e.text) })), [equations]);
-
-  const grid = useMemo(() => {
-    const step = niceStep(v.scale);
-    const left = v.cx - size.w / 2 / v.scale;
-    const right = v.cx + size.w / 2 / v.scale;
-    const bottom = v.cy - size.h / 2 / v.scale;
-    const top = v.cy + size.h / 2 / v.scale;
-    const xs: number[] = [];
-    const ys: number[] = [];
-    for (let x = Math.ceil(left / step) * step; x <= right; x += step) xs.push(+x.toFixed(10));
-    for (let y = Math.ceil(bottom / step) * step; y <= top; y += step) ys.push(+y.toFixed(10));
-    return { step, xs, ys, left, right };
-  }, [v, size]);
-
-  const paths = useMemo(
-    () =>
-      parsed.map(({ eq, p }) => {
-        if (!eq.visible || 'error' in p) return null;
-        if (p.kind === 'vertical') {
-          const { px } = toPx(p.x, 0);
-          return `M${px},0 L${px},${size.h}`;
-        }
-        let d = '';
-        let pen = false;
-        let prevY = 0;
-        for (let px = -2; px <= size.w + 2; px += 2) {
-          const x = v.cx + (px - size.w / 2) / v.scale;
-          const y = evaluate(p.node, x);
-          const py = size.h / 2 - (y - v.cy) * v.scale;
-          if (!Number.isFinite(py) || Math.abs(py) > size.h * 20 || (pen && Math.abs(py - prevY) > size.h * 2)) {
-            pen = false;
-            continue;
-          }
-          d += `${pen ? 'L' : 'M'}${px.toFixed(1)},${py.toFixed(1)}`;
-          pen = true;
-          prevY = py;
-        }
-        return d;
-      }),
-    [parsed, v, size],
+  const settings: GraphSettings = { ...DEFAULT_SETTINGS, ...data.settings };
+  const toast = useUI((s) => s.toast);
+  const challenge = useWorkspace((s) =>
+    Object.values(s.windows).some(
+      (w) => w.type === "challenge" && w.data.phase === "playing",
+    ),
   );
 
-  const commitView = (next: GraphData['view']) => {
-    setLiveView(null);
-    update({ view: next });
+  const [live, setLive] = useState<GraphEquation[] | null>(null);
+  const eqs = live ?? equations;
+  const [selected, setSelected] = useState<string | null>(null);
+  const [cardFor, setCardFor] = useState<string | null>(null);
+  const [playing, setPlaying] = useState<Set<string>>(new Set());
+  const [panel, setPanel] = useState<"settings" | "add" | null>(null);
+  const [drop, setDrop] = useState<{ id: string; at: number } | null>(null);
+  const [, setHistoryTick] = useState(0);
+  const fields = useRef(new Map<string, FieldApi>());
+  const ghostId = useRef(uid("eq"));
+  const pendingFocus = useRef<string | null>(null);
+  const undoStack = useRef<GraphEquation[][]>([]);
+  const redoStack = useRef<GraphEquation[][]>([]);
+  const lastMerge = useRef<{ key: string; at: number } | null>(null);
+  const canvas = useRef<CanvasApi>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // ─── History ───
+  const commit = (next: GraphEquation[], mergeKey?: string) => {
+    const now = Date.now();
+    const merge =
+      mergeKey &&
+      lastMerge.current?.key === mergeKey &&
+      now - lastMerge.current.at < 1500;
+    if (!merge) {
+      undoStack.current.push(equations);
+      if (undoStack.current.length > 120) undoStack.current.shift();
+      redoStack.current = [];
+    }
+    lastMerge.current = mergeKey ? { key: mergeKey, at: now } : null;
+    setLive(null);
+    update({ equations: next });
+    setHistoryTick((t) => t + 1);
+  };
+  const undo = () => {
+    const prev = undoStack.current.pop();
+    if (!prev) return;
+    redoStack.current.push(equations);
+    lastMerge.current = null;
+    update({ equations: prev });
+    setHistoryTick((t) => t + 1);
+  };
+  const redo = () => {
+    const next = redoStack.current.pop();
+    if (!next) return;
+    undoStack.current.push(equations);
+    lastMerge.current = null;
+    update({ equations: next });
+    setHistoryTick((t) => t + 1);
   };
 
-  const zoomAt = (factor: number, px = size.w / 2, py = size.h / 2, base = v) => zoomAtBase(base, factor, px, py, size.w, size.h);
+  // ─── The math ───
+  const lines = useMemo<LineSpec[]>(
+    () =>
+      eqs.map((e) => ({
+        id: e.id,
+        text: e.text,
+        kind: e.kind,
+        table: e.table,
+        domain: e.domain,
+      })),
+    [eqs],
+  );
+  const results = useMemo(
+    () => runProgram(lines, { deg: settings.deg }),
+    [lines, settings.deg],
+  );
+  const resultOf = useMemo(
+    () => new Map(eqs.map((e, i) => [e.id, results[i]])),
+    [eqs, results],
+  );
+  const folders = useMemo(
+    () => new Map(eqs.filter((e) => e.kind === "folder").map((f) => [f.id, f])),
+    [eqs],
+  );
+  const hiddenByFolder = (e: GraphEquation) =>
+    !!e.folder && folders.get(e.folder)?.visible === false;
 
-  // Wheel needs a non-passive listener to prevent page zoom/scroll.
+  const layers = useMemo<Layer[]>(
+    () =>
+      eqs.flatMap((e, i) => {
+        if (!plottable(e) || !e.visible || hiddenByFolder(e)) return [];
+        const plots: Plot[] = [
+          ...(results[i]?.plots ?? []),
+          ...(e.points ?? []).map(
+            ([x, y]) => ({ type: "point", x, y }) as Plot,
+          ),
+        ];
+        if (!plots.length) return [];
+        const s = { ...DEFAULT_STYLE, ...e.style };
+        return [
+          {
+            id: e.id,
+            plots,
+            style: {
+              color: e.color,
+              width: s.width,
+              dash: s.dash,
+              opacity: s.opacity,
+              fillOpacity: s.fill,
+              point: s.point,
+              label: e.label,
+              coords: s.coords || !!e.points?.length,
+            },
+          },
+        ];
+      }),
+    [eqs, results],
+  );
+
+  // ─── Rows ───
+  const nextColor = () =>
+    GRAPH_COLORS[eqs.filter(plottable).length % GRAPH_COLORS.length];
+  const newEq = (patch: Partial<GraphEquation> = {}): GraphEquation => ({
+    id: uid("eq"),
+    text: "",
+    color: nextColor(),
+    visible: true,
+    ...patch,
+  });
+  const patchEq = (
+    id: string,
+    patch: Partial<GraphEquation>,
+    mergeKey?: string,
+  ) =>
+    commit(
+      eqs.map((e) => (e.id === id ? { ...e, ...patch } : e)),
+      mergeKey,
+    );
+  const focusRow = (id: string) => (pendingFocus.current = id);
   useEffect(() => {
-    const el = boxRef.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const r = el.getBoundingClientRect();
-      const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
-      update((d) => ({ view: zoomAtBase(d.view ?? DEFAULT_VIEW, factor, e.clientX - r.left, e.clientY - r.top, r.width, r.height) }));
+    if (!pendingFocus.current) return;
+    const f = fields.current.get(pendingFocus.current);
+    if (f) {
+      f.focus();
+      pendingFocus.current = null;
+    }
+  });
+
+  const insertAfter = (id: string | null, rows: GraphEquation[]) => {
+    const at = id ? eqs.findIndex((e) => e.id === id) + 1 : eqs.length;
+    const folder = id ? eqs.find((e) => e.id === id)?.folder : undefined;
+    const placed = rows.map((r) => ({
+      ...r,
+      folder: r.folder ?? (r.kind === "folder" ? undefined : folder),
+    }));
+    commit([...eqs.slice(0, at), ...placed, ...eqs.slice(at)]);
+  };
+
+  const remove = (id: string) => {
+    const idx = eqs.findIndex((e) => e.id === id);
+    const prev = eqs
+      .slice(0, idx)
+      .reverse()
+      .find((e) => (e.kind ?? "expr") === "expr");
+    commit(
+      eqs
+        .filter((e) => e.id !== id)
+        .map((e) => (e.folder === id ? { ...e, folder: undefined } : e)),
+    );
+    if (selected === id) setSelected(null);
+    focusRow(prev?.id ?? ghostId.current);
+  };
+
+  const navRows = eqs.filter(
+    (e) =>
+      (e.kind ?? "expr") === "expr" &&
+      !(e.folder && folders.get(e.folder)?.collapsed),
+  );
+  const nav = (id: string, dir: "up" | "down") => {
+    const ids = [...navRows.map((e) => e.id), ghostId.current];
+    const at = ids.indexOf(id);
+    const to = ids[at + (dir === "up" ? -1 : 1)];
+    if (to) fields.current.get(to)?.focus();
+  };
+
+  const addSliders = (names: string[], beforeId: string) => {
+    const at = eqs.findIndex((e) => e.id === beforeId);
+    const rows = names.map((n) => newEq({ text: `${n} = 1` }));
+    const i = at < 0 ? eqs.length : at;
+    commit([...eqs.slice(0, i), ...rows, ...eqs.slice(i)]);
+  };
+
+  const setSliderText = (
+    base: GraphEquation[],
+    id: string,
+    name: string,
+    v: number,
+  ) =>
+    base.map((e) =>
+      e.id === id
+        ? { ...e, text: `${name} = ${sliderText(v, sliderRange(e, v).step)}` }
+        : e,
+    );
+
+  const slide = (id: string, value: number, done: boolean) => {
+    const r = resultOf.get(id);
+    if (!r?.slider) return;
+    const next = setSliderText(eqs, id, r.slider.name, value);
+    if (done) commit(next);
+    else setLive(next);
+  };
+
+  // Playing sliders sweep from low to high and around again; the store hears about it when they stop.
+  const liveRef = useRef(eqs);
+  liveRef.current = eqs;
+  const resultsRef = useRef(resultOf);
+  resultsRef.current = resultOf;
+  useEffect(() => {
+    if (!playing.size) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      let next = liveRef.current;
+      for (const id of playing) {
+        const e = next.find((q) => q.id === id);
+        const r = resultsRef.current.get(id);
+        if (!e || !r?.slider) continue;
+        const { min, max } = sliderRange(e, r.slider.value);
+        let v = r.slider.value + ((max - min) * dt) / 6;
+        if (v > max) v = min;
+        next = next.map((q) =>
+          q.id === id
+            ? { ...q, text: `${r.slider!.name} = ${+v.toFixed(3)}` }
+            : q,
+        );
+      }
+      setLive(next);
+      raf = requestAnimationFrame(tick);
     };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, []);
-
-  const local = (e: React.PointerEvent) => {
-    const r = boxRef.current!.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing]);
+  const togglePlay = (id: string) => {
+    const n = new Set(playing);
+    if (n.has(id)) {
+      n.delete(id);
+      if (!n.size && live)
+        commit(
+          live.map((e) => (e.id === id ? { ...e, text: tidySlider(e) } : e)),
+        );
+    } else n.add(id);
+    setPlaying(n);
+  };
+  const tidySlider = (e: GraphEquation) => {
+    const r = resultOf.get(e.id);
+    return r?.slider
+      ? `${r.slider.name} = ${sliderText(r.slider.value, sliderRange(e, r.slider.value).step)}`
+      : e.text;
   };
 
-  const onPointerDown = (e: React.PointerEvent) => {
+  // Dragging a point moves the sliders its coordinates come from.
+  const dragPoint = (
+    _layer: string,
+    drag: { x?: string; y?: string },
+    wx: number,
+    wy: number,
+    done: boolean,
+  ) => {
+    let next = eqs;
+    for (const [axis, value] of [
+      [drag.x, wx],
+      [drag.y, wy],
+    ] as [string | undefined, number][]) {
+      if (!axis) continue;
+      const row = eqs.find((e) => resultOf.get(e.id)?.slider?.name === axis);
+      if (!row) continue;
+      const step =
+        Number(row.slider?.step) ||
+        niceStep(axis === drag.x ? view.scale : sy(view), 6).step / 10;
+      next = next.map((e) =>
+        e.id === row.id
+          ? { ...e, text: `${axis} = ${sliderText(value, step)}` }
+          : e,
+      );
+    }
+    if (done) commit(next);
+    else setLive(next);
+  };
+
+  // ─── Reordering ───
+  const startDrag = (id: string, e: React.PointerEvent) => {
     e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    pointers.current.set(e.pointerId, local(e));
-    const cur = gesture.current?.cur ?? v;
-    gesture.current = { start: cur, cur };
-    if (pointers.current.size === 2) {
-      const [a, b] = [...pointers.current.values()];
-      gesture.current = { start: cur, cur, dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
-    }
+    const rows = () =>
+      [
+        ...(listRef.current?.querySelectorAll<HTMLElement>("[data-row]") ?? []),
+      ].filter((r) => r.dataset.row !== ghostId.current);
+    const indexAt = (y: number) => {
+      const rs = rows();
+      for (let i = 0; i < rs.length; i++) {
+        const b = rs[i].getBoundingClientRect();
+        if (y < b.top + b.height / 2) return i;
+      }
+      return rs.length;
+    };
+    const move = (ev: PointerEvent) => setDrop({ id, at: indexAt(ev.clientY) });
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setDrop(null);
+      const shown = rows().map((r) => r.dataset.row!);
+      const at = indexAt(ev.clientY);
+      reorder(id, shown, at);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  const reorder = (id: string, shown: string[], at: number) => {
+    const moving = eqs.find((e) => e.id === id);
+    if (!moving) return;
+    // A folder brings its lines along.
+    const group =
+      moving.kind === "folder"
+        ? eqs.filter((e) => e.id === id || e.folder === id)
+        : [moving];
+    const groupIds = new Set(group.map((g) => g.id));
+    const before =
+      shown[at - 1] && !groupIds.has(shown[at - 1]) ? shown[at - 1] : null;
+    const rest = eqs.filter((e) => !groupIds.has(e.id));
+    const prev = before ? rest.find((e) => e.id === before) : null;
+    // Dropped under a folder (or one of its lines): it joins that folder.
+    const folder =
+      moving.kind === "folder"
+        ? undefined
+        : prev?.kind === "folder"
+          ? prev.collapsed
+            ? undefined
+            : prev.id
+          : prev?.folder;
+    let idx = prev ? rest.indexOf(prev) + 1 : 0;
+    // Dropping right below a collapsed folder goes after its hidden lines.
+    if (prev?.kind === "folder" && prev.collapsed)
+      while (rest[idx]?.folder === prev.id) idx++;
+    const placed = group.map((g) =>
+      g.id === id && g.kind !== "folder" ? { ...g, folder } : g,
+    );
+    const next = [...rest.slice(0, idx), ...placed, ...rest.slice(idx)];
+    if (next.some((e, i) => e !== eqs[i])) commit(next);
   };
 
-  const onPointerMove = (e: React.PointerEvent) => {
-    const p = local(e);
-    const w = toWorld(p.x, p.y);
-    setHover(w);
-    const prev = pointers.current.get(e.pointerId);
-    if (!prev || !gesture.current) return;
-    pointers.current.set(e.pointerId, p);
-    const g = gesture.current;
-    if (pointers.current.size >= 2 && g.dist && g.mid) {
-      const [a, b] = [...pointers.current.values()];
-      g.cur = zoomAt(Math.hypot(a.x - b.x, a.y - b.y) / g.dist, g.mid.x, g.mid.y, g.start);
-    } else {
-      g.cur = { ...g.cur, cx: g.cur.cx - (p.x - prev.x) / g.cur.scale, cy: g.cur.cy + (p.y - prev.y) / g.cur.scale };
-    }
-    setLiveView(g.cur);
+  // ─── View ───
+  const setView = (v: View) => update({ view: v });
+  const size = () => canvas.current?.size() ?? { w: 400, h: 300 };
+  const zoomBy = (k: number) => {
+    const { w, h } = size();
+    setView(zoomView(view, k, w / 2, h / 2, w, h));
   };
-
-  const onPointerUp = (e: React.PointerEvent) => {
-    pointers.current.delete(e.pointerId);
-    if (pointers.current.size === 0) {
-      const g = gesture.current;
-      gesture.current = null;
-      if (g && g.cur !== g.start) commitView(g.cur);
-      else setLiveView(null);
+  const fit = () => {
+    const { w, h } = size();
+    const b = bounds({ w, h, view });
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (const l of layers) {
+      for (const p of l.plots) {
+        if (p.type === "point") {
+          xs.push(p.x);
+          ys.push(p.y);
+        } else if (p.type === "fx") {
+          for (let k = 0; k <= 200; k++) {
+            const x = b.xmin + ((b.xmax - b.xmin) * k) / 200;
+            const y = p.f(x);
+            if (Number.isFinite(y)) ys.push(y);
+          }
+          xs.push(b.xmin, b.xmax);
+        }
+      }
     }
-  };
-
-  const addEquation = () => {
-    const text = draft.trim();
-    if (!text) return;
-    const p = tryParse(text);
-    if ('error' in p) {
-      setDraftError(p.error);
+    if (!xs.length || !ys.length) {
+      setView(DEFAULT_VIEW);
       return;
     }
-    update({ equations: [...equations, { id: uid('eq'), text, color: GRAPH_COLORS[equations.length % GRAPH_COLORS.length], visible: true }] });
-    setDraft('');
-    setDraftError(null);
+    // Ignore the wild tails near asymptotes.
+    ys.sort((a, c) => a - c);
+    const lo = ys[Math.floor(ys.length * 0.04)];
+    const hi = ys[Math.ceil(ys.length * 0.96) - 1];
+    const xmin = Math.min(...xs);
+    const xmax = Math.max(...xs);
+    setRanges(xmin, xmax, lo, hi, 0.12);
+  };
+  const setRanges = (
+    xmin: number,
+    xmax: number,
+    ymin: number,
+    ymax: number,
+    pad = 0,
+  ) => {
+    const { w, h } = size();
+    let dx = xmax - xmin || 2;
+    let dy = ymax - ymin || 2;
+    xmin -= dx * pad;
+    xmax += dx * pad;
+    ymin -= dy * pad;
+    ymax += dy * pad;
+    dx = xmax - xmin;
+    dy = ymax - ymin;
+    const scale = w / dx;
+    const scaleY = h / dy;
+    const next: View = { cx: (xmin + xmax) / 2, cy: (ymin + ymax) / 2, scale };
+    if (Math.abs(scaleY / scale - 1) > 0.01) next.sy = scaleY;
+    setView(next);
   };
 
-  const axisX = Math.min(Math.max(toPx(0, 0).py, 0), size.h); // y pixel of the x-axis
-  const axisY = Math.min(Math.max(toPx(0, 0).px, 0), size.w);
-  const labelFmt = (n: number) => formatNumber(n);
+  const copyImage = async () => {
+    const c = canvas.current?.canvas();
+    if (!c) return;
+    const blob = await new Promise<Blob | null>((res) =>
+      c.toBlob(res, "image/png"),
+    );
+    if (!blob) return;
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": blob }),
+      ]);
+      toast("Graph copied as a picture.");
+    } catch {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "graph.png";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      toast("Saved the graph as a picture.");
+    }
+  };
+
+  const setSetting = (patch: Partial<GraphSettings>) =>
+    update({ settings: { ...data.settings, ...patch } });
+
+  // ─── Explain ───
+  const explanation = useMemo(() => {
+    if (!cardFor) return null;
+    const layer = layers.find((l) => l.id === cardFor);
+    const plot =
+      layer?.plots.find((p) => p.type !== "point") ?? layer?.plots[0];
+    return plot ? explainPlot(plot) : null;
+  }, [cardFor, layers]);
+  const meets = useMemo(() => {
+    if (!explanation?.linear) return [];
+    return layers
+      .filter(
+        (l) =>
+          l.id !== cardFor &&
+          l.plots.length === 1 &&
+          (l.plots[0].type === "fx" || l.plots[0].type === "fy"),
+      )
+      .map((l) => ({
+        id: l.id,
+        text: eqs.find((e) => e.id === l.id)?.text ?? "",
+        linear: explainPlot(l.plots[0])?.linear,
+      }))
+      .filter(
+        (m): m is { id: string; text: string; linear: string } => !!m.linear,
+      );
+  }, [explanation, layers]);
+  const openSolver = (o: SolverOffer) =>
+    useWorkspace
+      .getState()
+      .openWindow(o.type, {
+        near: winId,
+        data: { inputs: o.inputs, autoSolve: true },
+      });
+
+  // Ctrl+Z / Ctrl+Y anywhere in the graph, except inside plain text boxes that have their own undo.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const t = e.target as HTMLElement;
+    if (
+      (t.tagName === "INPUT" || t.tagName === "TEXTAREA") &&
+      !t.classList.contains("mf-input")
+    )
+      return;
+    const k = e.key.toLowerCase();
+    if (k === "z" && !e.shiftKey) {
+      e.preventDefault();
+      undo();
+    } else if (k === "y" || (k === "z" && e.shiftKey)) {
+      e.preventDefault();
+      redo();
+    }
+  };
+
+  const ghost: GraphEquation = {
+    id: ghostId.current,
+    text: "",
+    color: nextColor(),
+    visible: true,
+  };
+  const visibleRows = eqs.filter(
+    (e) => !(e.folder && folders.get(e.folder)?.collapsed),
+  );
+  let n = 0;
+  const label = `Graph of ${
+    layers
+      .map((l) => eqs.find((e) => e.id === l.id)?.text)
+      .filter(Boolean)
+      .join(", ") || "nothing yet"
+  }`;
 
   return (
-    <div className="graph">
-      <div
-        ref={boxRef}
-        className="graph-canvas"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onPointerLeave={() => setHover(null)}
-        role="img"
-        aria-label={`Graph of ${equations.filter((e) => e.visible).map((e) => e.text).join(', ') || 'nothing yet'}`}
-      >
-        <svg width={size.w} height={size.h} aria-hidden="true">
-          {grid.xs.map((x) => {
-            const { px } = toPx(x, 0);
-            const major = Math.abs(Math.round(x / grid.step) % 5) === 0;
-            return <line key={`x${x}`} x1={px} x2={px} y1={0} y2={size.h} className={major ? 'g-major' : 'g-minor'} />;
-          })}
-          {grid.ys.map((y) => {
-            const { py } = toPx(0, y);
-            const major = Math.abs(Math.round(y / grid.step) % 5) === 0;
-            return <line key={`y${y}`} y1={py} y2={py} x1={0} x2={size.w} className={major ? 'g-major' : 'g-minor'} />;
-          })}
-          <line x1={0} x2={size.w} y1={toPx(0, 0).py} y2={toPx(0, 0).py} className="g-axis" />
-          <line y1={0} y2={size.h} x1={toPx(0, 0).px} x2={toPx(0, 0).px} className="g-axis" />
-          {grid.xs.map((x) =>
-            x === 0 || Math.abs(Math.round(x / grid.step)) % 2 ? null : (
-              <text key={`lx${x}`} x={toPx(x, 0).px} y={Math.min(axisX + 13, size.h - 4)} className="g-label" textAnchor="middle">
-                {labelFmt(x)}
-              </text>
-            ),
-          )}
-          {grid.ys.map((y) =>
-            y === 0 || Math.abs(Math.round(y / grid.step)) % 2 ? null : (
-              <text key={`ly${y}`} x={Math.max(axisY - 5, 22)} y={toPx(0, y).py + 3.5} className="g-label" textAnchor="end">
-                {labelFmt(y)}
-              </text>
-            ),
-          )}
-          {paths.map((d, i) => d && <path key={parsed[i].eq.id} d={d} stroke={parsed[i].eq.color} className="g-curve" />)}
-          {equations.map(
-            (e) =>
-              e.visible &&
-              e.points?.map(([x, y], i) => {
-                const { px, py } = toPx(x, y);
-                return (
-                  <g key={`${e.id}-p${i}`}>
-                    <circle cx={px} cy={py} r={4.5} fill="var(--surface)" stroke={e.color} strokeWidth={2.2} />
-                    <text x={px + 8} y={py - 8} className="g-point-label">
-                      ({labelFmt(x)}, {labelFmt(y)})
-                    </text>
-                  </g>
-                );
-              }),
-          )}
-        </svg>
-        {hover && (
-          <div className="graph-readout" aria-hidden="true">
-            x {formatNumber(+hover.x.toFixed(2))}, y {formatNumber(+hover.y.toFixed(2))}
-          </div>
-        )}
-        <div className="graph-zoom">
-          <button type="button" className="btn btn-sm btn-icon" onClick={() => commitView(zoomAt(1.4))} aria-label="Zoom in">
-            <Plus size={14} />
-          </button>
-          <button type="button" className="btn btn-sm btn-icon" onClick={() => commitView(zoomAt(1 / 1.4))} aria-label="Zoom out">
-            <Minus size={14} />
-          </button>
-          <button type="button" className="btn btn-sm btn-icon" onClick={() => commitView(DEFAULT_VIEW)} aria-label="Reset view">
-            <Home size={13} />
-          </button>
-        </div>
-      </div>
-
-      <div className="graph-list">
-        {parsed.map(({ eq, p }) => (
-          <div key={eq.id} className={`graph-eq ${eq.visible ? '' : 'is-hidden'}`}>
+    <div className="gp" onKeyDown={onKeyDown}>
+      <div className="gp-side">
+        <div className="gp-toolbar">
+          <div className="gp-add-wrap">
             <button
               type="button"
-              className="graph-swatch"
-              style={{ '--c': eq.color } as React.CSSProperties}
-              onClick={() => update({ equations: equations.map((e) => (e.id === eq.id ? { ...e, visible: !e.visible } : e)) })}
-              aria-label={eq.visible ? `Hide ${eq.text}` : `Show ${eq.text}`}
-              aria-pressed={eq.visible}
+              className="btn btn-sm btn-icon"
+              onClick={() => setPanel(panel === "add" ? null : "add")}
+              aria-label="Add"
+              aria-expanded={panel === "add"}
+              title="Add a line, note, table or folder"
             >
-              {eq.visible ? <Eye size={12} /> : <EyeOff size={12} />}
+              <Plus size={15} />
             </button>
-            <span className="graph-eq-text">{eq.text}</span>
-            {'error' in p && <span className="graph-eq-err" title={p.error}>can't plot</span>}
-            <button type="button" className="btn btn-quiet btn-sm btn-icon" onClick={() => update({ equations: equations.filter((e) => e.id !== eq.id) })} aria-label={`Remove ${eq.text}`}>
-              <X size={13} />
+            {panel === "add" && (
+              <div className="gp-popover gp-add-menu" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => (
+                    setPanel(null),
+                    focusRow(ghostId.current),
+                    fields.current.get(ghostId.current)?.focus()
+                  )}
+                >
+                  <Calculator size={14} /> Expression
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => (
+                    setPanel(null),
+                    insertAfter(null, [newEq({ kind: "note" })])
+                  )}
+                >
+                  <StickyNote size={14} /> Note
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setPanel(null);
+                    const k = eqs.filter((e) => e.kind === "table").length + 1;
+                    insertAfter(null, [
+                      newEq({
+                        kind: "table",
+                        table: {
+                          cols: [
+                            { name: `x_${k}`, cells: [] },
+                            { name: `y_${k}`, cells: [] },
+                          ],
+                        },
+                      }),
+                    ]);
+                  }}
+                >
+                  <Table2 size={14} /> Table
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => (
+                    setPanel(null),
+                    insertAfter(null, [
+                      newEq({ kind: "folder", text: "Folder" }),
+                    ])
+                  )}
+                >
+                  <FolderPlus size={14} /> Folder
+                </button>
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className="btn btn-quiet btn-sm btn-icon"
+            onClick={undo}
+            disabled={!undoStack.current.length}
+            aria-label="Undo"
+            title="Undo (Ctrl+Z)"
+          >
+            <Undo2 size={14} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-quiet btn-sm btn-icon"
+            onClick={redo}
+            disabled={!redoStack.current.length}
+            aria-label="Redo"
+            title="Redo (Ctrl+Y)"
+          >
+            <Redo2 size={14} />
+          </button>
+          <span className="gp-toolbar-gap" />
+          <button
+            type="button"
+            className={`btn btn-quiet btn-sm btn-icon ${settings.keypad ? "is-on" : ""}`}
+            onClick={() => setSetting({ keypad: !settings.keypad })}
+            aria-label="Math keypad"
+            aria-pressed={settings.keypad}
+            title="Math keypad"
+          >
+            <Keyboard size={15} />
+          </button>
+          {eqs.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-quiet btn-sm"
+              onClick={() => {
+                commit([]);
+                setSelected(null);
+                toast("Cleared the graph.", { label: "Undo", run: undo });
+              }}
+              title="Remove everything"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        <div className="gp-list" ref={listRef}>
+          {/* The empty row at the end shares the list with the real rows and is keyed by the id its line will get, so typing into it keeps focus when it becomes a real row. */}
+          {[
+            ...visibleRows.map((e) => {
+              const r = resultOf.get(e.id);
+              if ((e.kind ?? "expr") !== "folder") n++;
+              const idx = n;
+              return (
+                <div
+                  key={e.id}
+                  className={
+                    drop &&
+                    drop.at ===
+                      visibleRows
+                        .filter((x) => x.id !== ghostId.current)
+                        .indexOf(e)
+                      ? "gp-drop-before"
+                      : ""
+                  }
+                >
+                  <ExpressionRow
+                    eq={e}
+                    result={r}
+                    n={idx}
+                    selected={selected === e.id}
+                    inFolder={!!e.folder}
+                    hiddenByFolder={hiddenByFolder(e)}
+                    playing={playing.has(e.id)}
+                    canExplain={!!r?.plots.length && !r.slider}
+                    fieldRef={(api) =>
+                      api
+                        ? fields.current.set(e.id, api)
+                        : fields.current.delete(e.id)
+                    }
+                    onText={(text) => patchEq(e.id, { text }, `text-${e.id}`)}
+                    onPatch={(patch, key) => patchEq(e.id, patch, key)}
+                    onRemove={() => remove(e.id)}
+                    onDuplicate={() =>
+                      insertAfter(e.id, [
+                        { ...e, id: uid("eq"), color: nextColor() },
+                      ])
+                    }
+                    onEnter={() => {
+                      const at = eqs.indexOf(e);
+                      if (at === eqs.length - 1)
+                        fields.current.get(ghostId.current)?.focus();
+                      else {
+                        const row = newEq({ folder: e.folder });
+                        commit([
+                          ...eqs.slice(0, at + 1),
+                          row,
+                          ...eqs.slice(at + 1),
+                        ]);
+                        focusRow(row.id);
+                      }
+                    }}
+                    onNav={(dir) => nav(e.id, dir)}
+                    onFocus={() => {
+                      if (selected !== e.id) {
+                        setSelected(r?.plots.length ? e.id : null);
+                        if (cardFor !== e.id) setCardFor(null);
+                      }
+                    }}
+                    onEmptyBackspace={() => remove(e.id)}
+                    onAddSliders={(names) => addSliders(names, e.id)}
+                    onSlide={(v, done) => slide(e.id, v, done)}
+                    onPlay={() => togglePlay(e.id)}
+                    onExplain={() => {
+                      setSelected(e.id);
+                      setCardFor(cardFor === e.id ? null : e.id);
+                    }}
+                    onDragStart={(ev) => startDrag(e.id, ev)}
+                  />
+                </div>
+              );
+            }),
+            <div
+              key={ghost.id}
+              className={
+                drop && drop.at >= visibleRows.length ? "gp-drop-before" : ""
+              }
+            >
+              <ExpressionRow
+                eq={ghost}
+                ghost
+                n={n + 1}
+                selected={false}
+                inFolder={false}
+                hiddenByFolder={false}
+                playing={false}
+                canExplain={false}
+                fieldRef={(api) =>
+                  api
+                    ? fields.current.set(ghost.id, api)
+                    : fields.current.delete(ghost.id)
+                }
+                onText={(text) => {
+                  if (!text) return;
+                  const id = ghostId.current;
+                  ghostId.current = uid("eq");
+                  commit([...eqs, { ...ghost, id, text }], `text-${id}`);
+                }}
+                onPatch={() => {}}
+                onRemove={() => {}}
+                onDuplicate={() => {}}
+                onEnter={() => {}}
+                onNav={(dir) => nav(ghost.id, dir)}
+                onFocus={() => {
+                  setSelected(null);
+                }}
+                onEmptyBackspace={() => {
+                  const last = navRows[navRows.length - 1];
+                  if (last) fields.current.get(last.id)?.focus();
+                }}
+                onAddSliders={() => {}}
+                onSlide={() => {}}
+                onPlay={() => {}}
+                onExplain={() => {}}
+                onDragStart={() => {}}
+              />
+            </div>,
+          ]}
+        </div>
+        {settings.keypad && <Keypad />}
+      </div>
+
+      <div className="gp-main">
+        <GraphCanvas
+          ref={canvas}
+          view={view}
+          onView={setView}
+          layers={layers}
+          paper={{
+            grid: settings.grid,
+            minor: settings.minor,
+            axes: settings.axes,
+            labels: settings.labels,
+            piLabels: settings.piLabels,
+            polar: settings.polar,
+          }}
+          selected={selected}
+          onSelect={(id) => {
+            // A newly picked curve gets its card; pressing it again (to trace) leaves a closed card closed.
+            if (id !== selected) setCardFor(id);
+            setSelected(id);
+          }}
+          onDragPoint={dragPoint}
+          label={label}
+        >
+          <div className="gp-zoom" onPointerDown={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="btn btn-sm btn-icon"
+              onClick={() => setPanel(panel === "settings" ? null : "settings")}
+              aria-label="Graph settings"
+              aria-expanded={panel === "settings"}
+              title="Graph settings"
+            >
+              <Settings2 size={14} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-icon"
+              onClick={() => zoomBy(1.4)}
+              aria-label="Zoom in"
+              title="Zoom in"
+            >
+              <Plus size={14} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-icon"
+              onClick={() => zoomBy(1 / 1.4)}
+              aria-label="Zoom out"
+              title="Zoom out"
+            >
+              <Minus size={14} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-icon"
+              onClick={() => setView(DEFAULT_VIEW)}
+              aria-label="Back to the origin"
+              title="Back to the origin"
+            >
+              <Home size={13} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-icon"
+              onClick={fit}
+              aria-label="Zoom to fit"
+              title="Zoom to fit what's drawn"
+            >
+              <Scan size={13} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-icon"
+              onClick={copyImage}
+              aria-label="Copy as a picture"
+              title="Copy as a picture"
+            >
+              <ImageDown size={13} />
             </button>
           </div>
-        ))}
-        <form
-          className="graph-add"
-          onSubmit={(e) => {
-            e.preventDefault();
-            addEquation();
-          }}
-        >
-          <input
-            className={`field field-math ${draftError ? 'is-invalid' : ''}`}
-            value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              setDraftError(null);
-            }}
-            placeholder="y = 2x + 1"
-            aria-label="Add an equation to graph"
-            autoComplete="off"
-            spellCheck={false}
-          />
-          <button type="submit" className="btn btn-sm" disabled={!draft.trim()}>
-            Plot
-          </button>
-        </form>
-        {draftError && <p className="field-error">{draftError}</p>}
+          {panel === "settings" && (
+            <SettingsPanel
+              settings={settings}
+              view={view}
+              size={size()}
+              onSetting={setSetting}
+              onRanges={setRanges}
+              onSquare={() =>
+                setView({ cx: view.cx, cy: view.cy, scale: view.scale })
+              }
+              onClose={() => setPanel(null)}
+            />
+          )}
+          {explanation && cardFor && (
+            <CurveCard
+              exp={explanation}
+              color={
+                eqs.find((e) => e.id === cardFor)?.color ?? "var(--accent)"
+              }
+              meets={meets}
+              paused={challenge}
+              onOpen={openSolver}
+              onClose={() => setCardFor(null)}
+            />
+          )}
+        </GraphCanvas>
       </div>
     </div>
   );
 }
 
-function zoomAtBase(base: { cx: number; cy: number; scale: number }, factor: number, px: number, py: number, w: number, h: number) {
-  const scale = Math.min(800, Math.max(2, base.scale * factor));
-  const wx = base.cx + (px - w / 2) / base.scale;
-  const wy = base.cy - (py - h / 2) / base.scale;
-  return { scale, cx: wx - (px - w / 2) / scale, cy: wy + (py - h / 2) / scale };
+function SettingsPanel({
+  settings,
+  view,
+  size,
+  onSetting,
+  onRanges,
+  onSquare,
+  onClose,
+}: {
+  settings: GraphSettings;
+  view: View;
+  size: { w: number; h: number };
+  onSetting: (p: Partial<GraphSettings>) => void;
+  onRanges: (xmin: number, xmax: number, ymin: number, ymax: number) => void;
+  onSquare: () => void;
+  onClose: () => void;
+}) {
+  const b = bounds({ w: size.w, h: size.h, view });
+  const r = (v: number) => String(+v.toPrecision(4));
+  const [rng, setRng] = useState({
+    xmin: r(b.xmin),
+    xmax: r(b.xmax),
+    ymin: r(b.ymin),
+    ymax: r(b.ymax),
+  });
+  const apply = () => {
+    const v = Object.values(rng).map((s) => Number(s.replace("−", "-")));
+    if (v.every(Number.isFinite) && v[1] > v[0] && v[3] > v[2])
+      onRanges(v[0], v[1], v[2], v[3]);
+  };
+  const Toggle = ({ k, label }: { k: keyof GraphSettings; label: string }) => (
+    <label className="gp-menu-check">
+      <input
+        type="checkbox"
+        checked={settings[k]}
+        onChange={(e) => onSetting({ [k]: e.target.checked })}
+      />
+      {label}
+    </label>
+  );
+  return (
+    <div
+      className="gp-popover gp-settings"
+      role="dialog"
+      aria-label="Graph settings"
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <div className="gp-settings-head">
+        <strong>Graph settings</strong>
+        <button
+          type="button"
+          className="btn btn-quiet btn-sm btn-icon"
+          onClick={onClose}
+          aria-label="Close settings"
+        >
+          <X size={13} />
+        </button>
+      </div>
+      <Toggle k="grid" label="Grid" />
+      <Toggle k="minor" label="Minor gridlines" />
+      <Toggle k="axes" label="Axes" />
+      <Toggle k="labels" label="Axis numbers" />
+      <Toggle k="piLabels" label="x-axis in π (for trig)" />
+      <Toggle k="polar" label="Polar grid" />
+      <div className="gp-menu-row" role="radiogroup" aria-label="Angles">
+        <button
+          type="button"
+          role="radio"
+          aria-checked={!settings.deg}
+          className={`gp-seg ${!settings.deg ? "is-on" : ""}`}
+          onClick={() => onSetting({ deg: false })}
+        >
+          Radians
+        </button>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={settings.deg}
+          className={`gp-seg ${settings.deg ? "is-on" : ""}`}
+          onClick={() => onSetting({ deg: true })}
+        >
+          Degrees
+        </button>
+      </div>
+      <div className="gp-ranges">
+        <input
+          className="gp-mini-input"
+          value={rng.xmin}
+          onChange={(e) => setRng({ ...rng, xmin: e.target.value })}
+          onBlur={apply}
+          aria-label="Smallest x"
+        />
+        <span>
+          ≤ <i>x</i> ≤
+        </span>
+        <input
+          className="gp-mini-input"
+          value={rng.xmax}
+          onChange={(e) => setRng({ ...rng, xmax: e.target.value })}
+          onBlur={apply}
+          aria-label="Largest x"
+        />
+        <input
+          className="gp-mini-input"
+          value={rng.ymin}
+          onChange={(e) => setRng({ ...rng, ymin: e.target.value })}
+          onBlur={apply}
+          aria-label="Smallest y"
+        />
+        <span>
+          ≤ <i>y</i> ≤
+        </span>
+        <input
+          className="gp-mini-input"
+          value={rng.ymax}
+          onChange={(e) => setRng({ ...rng, ymax: e.target.value })}
+          onBlur={apply}
+          aria-label="Largest y"
+        />
+      </div>
+      {view.sy !== undefined && (
+        <button type="button" className="btn btn-sm" onClick={onSquare}>
+          Square up the axes
+        </button>
+      )}
+    </div>
+  );
 }
