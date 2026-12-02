@@ -16,6 +16,12 @@
 const VERSION = __VERSION__;
 const PRECACHE = __PRECACHE__;
 const CACHE = `uji-${VERSION}`;
+/**
+ * Python's runtime (several megabytes, /pyodide/<version>/) is kept apart from the
+ * app's files: fetched the first time a student runs Python, then kept across app
+ * updates, since it only changes when the Pyodide version does.
+ */
+const PY_CACHE = `uji-py-${__PYODIDE_VERSION__}`;
 /** How long opening the app waits on the network before using the kept copy. */
 const NETWORK_WAIT = 3000;
 
@@ -32,7 +38,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('uji-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('uji-') && k !== CACHE && k !== PY_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -41,6 +47,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/pyodide/')) return event.respondWith(kept(request, PY_CACHE));
   event.respondWith(request.mode === 'navigate' ? openApp(request) : kept(request));
 });
 
@@ -61,8 +68,8 @@ async function openApp(request) {
   return copy ?? network;
 }
 
-async function kept(request) {
-  const cache = await caches.open(CACHE);
+async function kept(request, name = CACHE) {
+  const cache = await caches.open(name);
   const copy = await cache.match(request);
   if (copy) return copy;
   const res = await fetch(request);

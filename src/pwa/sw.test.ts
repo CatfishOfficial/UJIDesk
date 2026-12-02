@@ -45,7 +45,7 @@ function boot({ precache = ['/', '/assets/app.js'], caches: existing = [] as str
       super(new URL(url, ORIGIN), init);
     }
   };
-  const built = source.replace('__VERSION__', '"test"').replace('__PRECACHE__', JSON.stringify(precache));
+  const built = source.replace('__VERSION__', '"test"').replace('__PRECACHE__', JSON.stringify(precache)).replace('__PYODIDE_VERSION__', '"0.29.4"');
   new Function('self', 'caches', 'fetch', 'Request', built)(self, caches, (r: Req | Request) => network(r.url), Req);
 
   const lifecycle = async (type: 'install' | 'activate') => {
@@ -129,5 +129,24 @@ describe('service worker', () => {
     await sw.lifecycle('activate');
     expect([...sw.stores.keys()].sort()).toEqual(['someone-else', 'uji-test']);
     expect(sw.self.clients.claim).toHaveBeenCalled();
+  });
+});
+
+describe('Python’s runtime', () => {
+  it('goes in a cache of its own on first use, not into the app’s', async () => {
+    const sw = boot();
+    await sw.lifecycle('install');
+    expect(await sw.text('/pyodide/0.29.4/pyodide.asm.wasm')).toBe('contents of /pyodide/0.29.4/pyodide.asm.wasm');
+    expect([...sw.stores.get('uji-py-0.29.4')!.keys()]).toEqual(['/pyodide/0.29.4/pyodide.asm.wasm']);
+    expect(sw.stores.get('uji-test')!.has('/pyodide/0.29.4/pyodide.asm.wasm')).toBe(false);
+    sw.net.online = false;
+    expect(await sw.text('/pyodide/0.29.4/pyodide.asm.wasm')).toBe('contents of /pyodide/0.29.4/pyodide.asm.wasm');
+  });
+
+  it('survives an app update, while an old Python version is dropped', async () => {
+    const sw = boot({ caches: ['uji-old', 'uji-py-0.29.4', 'uji-py-0.28.0'] });
+    await sw.lifecycle('install');
+    await sw.lifecycle('activate');
+    expect([...sw.stores.keys()].sort()).toEqual(['uji-py-0.29.4', 'uji-test']);
   });
 });
