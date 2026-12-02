@@ -49,7 +49,7 @@ const NOTE_SUBS = ['open', 'rename', 'dup', 'rm'];
 const lines = (s: string) => s.split('\n').filter((l) => l.trim()).length;
 const noteKind = (n: NoteInfo) => {
   const parts: string[] = [];
-  if (n.code?.trim()) parts.push(`${lines(n.code)} lines of Python`);
+  if (n.code?.trim()) parts.push(`${lines(n.code)} line${lines(n.code) === 1 ? "" : "s"} of Python`);
   if (n.text.trim()) parts.push(`${lines(n.text)} line${lines(n.text) === 1 ? '' : 's'}`);
   return parts.join(', ') || 'a sketch';
 };

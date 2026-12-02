@@ -7,6 +7,9 @@ import type { Command, CommandContext } from '../types';
 
 const PAUSED = 'That’s paused while a practice set is going. Calc, graph, scratch paper and Python still work.';
 const DIFFICULTIES: Difficulty[] = ['gentle', 'regular', 'spicy'];
+/** Other words students use for the three levels. */
+const DIFFICULTY_WORDS: Record<string, Difficulty> = { easy: 'gentle', normal: 'regular', medium: 'regular', hard: 'spicy' };
+const difficultyOf = (w: string): Difficulty | undefined => (DIFFICULTIES.includes(w.toLowerCase() as Difficulty) ? (w.toLowerCase() as Difficulty) : DIFFICULTY_WORDS[w.toLowerCase()]);
 
 /** A practice topic by its id or name: "quadratic", "quadratics", "pythag", "standard form". */
 function topicFrom(words: string[]): ChallengeTopic | null {
@@ -158,8 +161,8 @@ export const problemCommands: Command[] = [
       const env = ctx.env;
       const words = [...ctx.argv];
       const patch: Record<string, unknown> = { phase: 'setup' };
-      const di = words.findIndex((w) => DIFFICULTIES.includes(w.toLowerCase() as Difficulty));
-      if (di >= 0) patch.difficulty = words.splice(di, 1)[0].toLowerCase();
+      const di = words.findIndex((w) => difficultyOf(w));
+      if (di >= 0) patch.difficulty = difficultyOf(words.splice(di, 1)[0]);
       const ci = words.findIndex((w) => /^\d+$/.test(w));
       if (ci >= 0) {
         const count = Number(words.splice(ci, 1)[0]);

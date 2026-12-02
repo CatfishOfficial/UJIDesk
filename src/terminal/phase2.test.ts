@@ -284,7 +284,7 @@ describe('recent, similar, practice', () => {
     expect(called(d, 'updateData')).toHaveLength(0);
     expect(out()).toContain('A set is already going');
     d.wins = [win('c1', 'challenge', { data: { phase: 'summary', mix: 'slope' } })];
-    await eng.run('practice standard form gentle');
+    await eng.run('practice standard form easy');
     expect(called(d, 'updateData')).toEqual([['updateData', 'c1', { phase: 'setup', difficulty: 'gentle', mix: 'standard' }]]);
   });
 });
