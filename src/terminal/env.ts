@@ -85,4 +85,84 @@ export interface DeskEnv {
   notes(): NoteInfo[];
   /** Asks the AI (api/ask.ts), streaming its answer to onText. */
   ask(prompt: string, opts: { signal: AbortSignal; onText: (t: string) => void }): Promise<AskResult>;
+
+  /** Saved desks, newest first (the bag's order). */
+  desks(): DeskInfo[];
+  deskOps: {
+    /** Saves the board into its desk (or as a new one). Returns the desk's name. */
+    save(name?: string): string;
+    saveAs(name?: string): string;
+    /** These two replace every window, so the terminal reopens itself after. */
+    open(id: string): void;
+    create(): void;
+    rename(id: string, name: string): void;
+    duplicate(id: string): void;
+    /** With an Undo toast. */
+    remove(id: string): void;
+  };
+  /** Opens the Terminal again (after a desk switch replaced every window). */
+  reopenTerminal(): void;
+
+  noteOps: {
+    /** Opens a note in a scratchpad (a script in Code mode). Returns the window. */
+    open(id: string): string | null;
+    rename(id: string, name: string): void;
+    duplicate(id: string): void;
+    /** With an Undo toast. */
+    remove(id: string): void;
+  };
+
+  draw(): DrawInfo;
+  setDraw(patch: Partial<Pick<DrawInfo, 'on' | 'tool' | 'color' | 'shapes'>>): void;
+  /** Clears the whiteboard's ink, with an Undo toast. */
+  clearInk(): void;
+
+  account(): AccountInfo;
+  openAuth(mode: 'signIn' | 'signUp' | 'forgot'): void;
+  syncNow(): Promise<void>;
+  /** The Settings button's sign-out: saves first, then clears this device. */
+  signOut(): Promise<void>;
+
+  /** BETA ONLY (see src/state/feedback.ts). */
+  feedback: {
+    ready: boolean;
+    send(body: string): Promise<string | null>;
+    load(): Promise<{ entries: { id: string; body: string; createdAt: number }[] } | { error: string }>;
+  };
+
+  /** Problems solved lately, newest first. */
+  recent(): RecentInfo[];
+}
+
+export interface DeskInfo {
+  id: string;
+  name: string;
+  updatedAt: number;
+  windows: number;
+  /** The desk the board is now. */
+  current: boolean;
+}
+
+export type DrawTool = 'pen' | 'highlighter' | 'line' | 'rect' | 'ellipse' | 'eraser';
+
+export interface DrawInfo {
+  on: boolean;
+  tool: DrawTool;
+  color: string;
+  shapes: boolean;
+  strokes: number;
+}
+
+export interface AccountInfo {
+  status: 'off' | 'loading' | 'signedOut' | 'signedIn';
+  email: string | null;
+  sync: 'idle' | 'saving' | 'saved' | 'offline' | 'error';
+}
+
+export interface RecentInfo {
+  windowId: string;
+  type: WindowType;
+  label: string;
+  input: Record<string, string>;
+  ts: number;
 }

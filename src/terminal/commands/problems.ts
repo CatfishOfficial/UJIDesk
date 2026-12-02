@@ -1,6 +1,44 @@
-import { detectProblem } from '../../math/detect';
+import { detectProblem, type ProblemType } from '../../math/detect';
+import { similarProblem } from '../../math/similar';
+import { ALL_TOPICS, TOPIC_LABEL, type ChallengeTopic, type Difficulty } from '../../math/challenge';
 import { TOOLS } from '../../data/tools';
-import type { Command } from '../types';
+import { pickWindows } from './desk';
+import type { Command, CommandContext } from '../types';
+
+const PAUSED = 'That’s paused while a practice set is going. Calc, graph, scratch paper and Python still work.';
+const DIFFICULTIES: Difficulty[] = ['gentle', 'regular', 'spicy'];
+
+/** A practice topic by its id or name: "quadratic", "quadratics", "pythag", "standard form". */
+function topicFrom(words: string[]): ChallengeTopic | null {
+  const q = words.join(' ').toLowerCase().replace(/[^a-z ]/g, '').trim();
+  if (!q) return null;
+  return (
+    ALL_TOPICS.find((t) => t.toLowerCase() === q.replace(/ /g, '') || TOPIC_LABEL[t].toLowerCase() === q) ??
+    ALL_TOPICS.find((t) => TOPIC_LABEL[t].toLowerCase().startsWith(q) || t.toLowerCase().startsWith(q.replace(/ /g, ''))) ??
+    null
+  );
+}
+
+function reopenRecent(ctx: CommandContext, n: number): number {
+  const env = ctx.env;
+  const r = env.recent()[n - 1];
+  if (!r) {
+    ctx.print(`There's no recent problem #${n}.`, 'err');
+    return 1;
+  }
+  if (env.practiceLocked()) {
+    ctx.print(PAUSED, 'warn');
+    return 1;
+  }
+  if (env.windows().some((w) => w.id === r.windowId)) {
+    env.restore(r.windowId);
+    env.focus(r.windowId);
+    env.pulse(r.windowId);
+  } else if (env.closed().some((w) => w.id === r.windowId)) env.reopenClosed(r.windowId);
+  else env.openWindow(r.type, { data: { inputs: r.input, solved: r.input } });
+  ctx.print(`✓ Back to ${r.label}.`, 'ok');
+  return 0;
+}
 
 export const problemCommands: Command[] = [
   {
@@ -54,6 +92,101 @@ export const problemCommands: Command[] = [
       if (m !== 'cheat' && m !== 'lesson') return void ctx.print(`mode is ${ctx.env.mode()}  (mode cheat | mode lesson)`);
       ctx.env.setMode(m);
       ctx.print(`✓ ${m === 'lesson' ? 'Lesson mode: one step at a time.' : 'Cheat mode: answers and steps right away.'}`, 'ok');
+    },
+  },
+  {
+    name: 'recent',
+    group: 'problems',
+    usage: 'recent [n]',
+    summary: 'Problems you solved lately; recent 2 goes back to one',
+    run(ctx) {
+      const n = ctx.argv[0];
+      if (n) {
+        if (!/^\d+$/.test(n)) { ctx.print('Usage: recent [n]', 'err'); return 1; }
+        return reopenRecent(ctx, Number(n));
+      }
+      const list = ctx.env.recent();
+      if (!list.length) return void ctx.print('Nothing solved yet. "solve <problem>" starts one.', 'dim');
+      ctx.table(
+        list.map((r, i) => [`#${i + 1}`, r.label, TOOLS[r.type]?.title ?? r.type]),
+        { styles: ['dim', 'hl', 'dim'] },
+      );
+    },
+  },
+  {
+    name: 'similar',
+    group: 'problems',
+    usage: 'similar [window]',
+    summary: 'Another problem like the one in a solver, solved',
+    practice: 'block',
+    run(ctx) {
+      const env = ctx.env;
+      let id: string | undefined;
+      if (ctx.argv.length) {
+        const ids = pickWindows(ctx, ctx.argv.join(' '));
+        if (!ids) return 1;
+        id = ids[0];
+      } else {
+        const solvers = env.windows().filter((w) => env.isSolver(w.type));
+        id = (solvers.find((w) => w.id === env.thisId()) ?? [...solvers].sort((a, b) => b.z - a.z)[0])?.id;
+      }
+      const w = env.windows().find((x) => x.id === id);
+      if (!w || !env.isSolver(w.type)) {
+        ctx.print(ctx.argv.length ? 'That isn’t a problem tool.' : 'No problem tool is open. "solve <problem>" opens one.', 'err');
+        return 1;
+      }
+      const d = w.data as { inputs?: Record<string, string>; solved?: Record<string, string> };
+      const next = similarProblem(w.type as ProblemType, d.solved ?? d.inputs ?? {});
+      if (!next) {
+        ctx.print(`${w.title} can't make another one like that.`, 'err');
+        return 1;
+      }
+      env.updateData(w.id, { inputs: next, autoSolve: true });
+      env.restore(w.id);
+      env.focus(w.id);
+      ctx.print(`✓ A new one in ${w.title}.`, 'ok');
+    },
+  },
+  {
+    name: 'practice',
+    group: 'problems',
+    usage: `practice [topic] [${DIFFICULTIES.join('|')}] [5|10]`,
+    summary: 'Set up a practice set: practice quadratics spicy 10',
+    details: [`Topics: ${ALL_TOPICS.map((t) => TOPIC_LABEL[t].toLowerCase()).join(', ')}`, 'A set that’s already going is brought forward, not changed.'],
+    complete: (i) => (i === 0 ? ALL_TOPICS : i === 1 ? DIFFICULTIES : i === 2 ? ['5', '10'] : []),
+    run(ctx) {
+      const env = ctx.env;
+      const words = [...ctx.argv];
+      const patch: Record<string, unknown> = { phase: 'setup' };
+      const di = words.findIndex((w) => DIFFICULTIES.includes(w.toLowerCase() as Difficulty));
+      if (di >= 0) patch.difficulty = words.splice(di, 1)[0].toLowerCase();
+      const ci = words.findIndex((w) => /^\d+$/.test(w));
+      if (ci >= 0) {
+        const count = Number(words.splice(ci, 1)[0]);
+        if (count !== 5 && count !== 10) { ctx.print('A set is 5 or 10 problems.', 'err'); return 1; }
+        patch.count = count;
+      }
+      if (words.length) {
+        const t = topicFrom(words);
+        if (!t) {
+          ctx.print(`No practice topic "${words.join(' ')}". Topics: ${ALL_TOPICS.map((x) => TOPIC_LABEL[x].toLowerCase()).join(', ')}`, 'err');
+          return 1;
+        }
+        patch.mix = t;
+      }
+      const open = env.windows().find((w) => w.type === 'challenge');
+      if (open && open.data.phase === 'playing') {
+        env.restore(open.id);
+        env.focus(open.id);
+        return void ctx.print('A set is already going: brought it forward.', 'dim');
+      }
+      if (open) {
+        env.updateData(open.id, patch);
+        env.restore(open.id);
+        env.focus(open.id);
+      } else env.openWindow('challenge', { data: patch });
+      const t = (patch.mix as ChallengeTopic | undefined) ?? (open?.data.mix as ChallengeTopic | undefined);
+      ctx.print(`✓ Practice${t ? `: ${TOPIC_LABEL[t] ?? t}` : ''}. Press Start when you're ready.`, 'ok');
     },
   },
 ];

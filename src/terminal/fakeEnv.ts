@@ -1,5 +1,5 @@
 import { createEngine, type Engine } from './engine';
-import type { DeskEnv, Openable, WinInfo } from './env';
+import type { AccountInfo, DeskEnv, DeskInfo, DrawInfo, NoteInfo, Openable, RecentInfo, WinInfo } from './env';
 import type { Settings, WindowType } from '../state/types';
 import { fakePython } from '../python/fakeWorker';
 
@@ -11,6 +11,11 @@ export interface FakeDesk extends DeskEnv {
   calls: [string, ...unknown[]][];
   wins: WinInfo[];
   locked: boolean;
+  deskList: DeskInfo[];
+  noteList: NoteInfo[];
+  drawState: DrawInfo;
+  acct: AccountInfo;
+  recents: RecentInfo[];
 }
 
 export const win = (id: string, type: WindowType, over: Partial<WinInfo> = {}): WinInfo => ({ id, type, title: type, label: type, z: 1, minimized: false, maximized: false, x: 0, y: 0, w: 300, h: 200, data: {}, ...over });
@@ -33,11 +38,16 @@ export function fakeDesk(over: Partial<FakeDesk> = {}): FakeDesk {
       calls.push([name, ...args]);
       return ret as never;
     };
-  let settings = { theme: 'light', grid: true } as Settings;
+  let settings = { theme: 'light', grid: true, motion: 'system', tips: true, uiScale: 1, arrange: { grid: false, gridSize: 24, windows: false, guides: false } } as Settings;
   const d: FakeDesk = {
     calls,
     wins: [],
     locked: false,
+    deskList: [],
+    noteList: [],
+    drawState: { on: false, tool: 'pen', color: 'graphite', shapes: false, strokes: 0 },
+    acct: { status: 'signedOut', email: null, sync: 'idle' },
+    recents: [],
     now: () => 1_000_000,
     selfId: () => 'term',
     thisId: () => null,
@@ -77,8 +87,36 @@ export function fakeDesk(over: Partial<FakeDesk> = {}): FakeDesk {
     sendToGraph: rec('sendToGraph'),
     launchProblem: rec('launchProblem', 'solver-win'),
     python: fakePython().runtime,
-    notes: () => [],
+    notes: () => d.noteList,
     ask: async () => ({ ok: false, error: 'no AI in tests' }),
+    desks: () => d.deskList,
+    deskOps: {
+      save: (n) => (calls.push(['desk.save', n]), n ?? 'Desk 1'),
+      saveAs: (n) => (calls.push(['desk.saveAs', n]), n ?? 'Desk 2'),
+      open: rec('desk.open'),
+      create: rec('desk.create'),
+      rename: rec('desk.rename'),
+      duplicate: rec('desk.duplicate'),
+      remove: rec('desk.remove'),
+    },
+    reopenTerminal: rec('reopenTerminal'),
+    noteOps: { open: rec('note.open', 'pad-win'), rename: rec('note.rename'), duplicate: rec('note.duplicate'), remove: rec('note.remove') },
+    draw: () => d.drawState,
+    setDraw: (p) => {
+      calls.push(['setDraw', p]);
+      d.drawState = { ...d.drawState, ...p };
+    },
+    clearInk: rec('clearInk'),
+    account: () => d.acct,
+    openAuth: rec('openAuth'),
+    syncNow: async () => void calls.push(['syncNow']),
+    signOut: async () => void calls.push(['signOut']),
+    feedback: {
+      ready: true,
+      send: async (b) => (calls.push(['feedback.send', b]), null),
+      load: async () => ({ entries: [{ id: 'f1', body: 'Love the fish', createdAt: 900_000 }] }),
+    },
+    recent: () => d.recents,
     ...over,
   };
   return d;

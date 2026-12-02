@@ -170,7 +170,7 @@ export const deskCommands: Command[] = [
       const ids = pickWindows(ctx, ref);
       if (!ids) return 1;
       const [x, y] = [Number(xs), Number(ys)];
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return void ctx.print('Usage: move <window> <x> <y>', 'err');
+      if (!Number.isFinite(x) || !Number.isFinite(y)) { ctx.print('Usage: move <window> <x> <y>', 'err'); return 1; }
       ctx.env.setRect(ids[0], { x, y });
     },
   },
@@ -185,7 +185,7 @@ export const deskCommands: Command[] = [
       const ids = pickWindows(ctx, ref);
       if (!ids) return 1;
       const [w, h] = [Number(ws), Number(hs)];
-      if (!(w > 0) || !(h > 0)) return void ctx.print('Usage: size <window> <width> <height>', 'err');
+      if (!(w > 0) || !(h > 0)) { ctx.print('Usage: size <window> <width> <height>', 'err'); return 1; }
       ctx.env.setRect(ids[0], { w, h });
     },
   },
@@ -271,6 +271,84 @@ export const deskCommands: Command[] = [
         return 1;
       }
       ctx.env.setBackpack(true, (v as BagView) || 'home');
+    },
+  },
+  {
+    name: 'snap',
+    group: 'settings',
+    usage: 'snap [grid|windows|guides] <on|off> | snap size <12|24|48>',
+    summary: 'How windows line up when you drag them',
+    complete: (i) => (i === 0 ? ['grid', 'windows', 'guides', 'size', 'on', 'off'] : i === 1 ? ['on', 'off', '12', '24', '48'] : []),
+    run(ctx) {
+      const a = ctx.env.settings().arrange;
+      const [what, value] = ctx.argv.map((x) => x.toLowerCase());
+      const show = () => ctx.print(`snap grid ${a.grid ? 'on' : 'off'} (size ${a.gridSize}), windows ${a.windows ? 'on' : 'off'}, guides ${a.guides ? 'on' : 'off'}`);
+      if (!what) return void show();
+      if (what === 'size') {
+        const n = Number(value);
+        if (n !== 12 && n !== 24 && n !== 48) { ctx.print('Usage: snap size 12 | 24 | 48', 'err'); return 1; }
+        ctx.env.setSettings({ arrange: { ...a, gridSize: n } });
+        return void ctx.print(`✓ Grid size ${n}.`, 'ok');
+      }
+      // "snap on" / "snap off" switches all three.
+      if (what === 'on' || what === 'off') {
+        const on = what === 'on';
+        ctx.env.setSettings({ arrange: { ...a, grid: on, windows: on, guides: on } });
+        return void ctx.print(`✓ Snapping ${what}.`, 'ok');
+      }
+      if (!['grid', 'windows', 'guides'].includes(what) || (value !== 'on' && value !== 'off')) {
+        ctx.print('Usage: snap grid|windows|guides on|off, or snap size 12|24|48', 'err');
+        return 1;
+      }
+      ctx.env.setSettings({ arrange: { ...a, [what]: value === 'on' } });
+      ctx.print(`✓ snap ${what} ${value}.`, 'ok');
+    },
+  },
+  {
+    name: 'scale',
+    group: 'settings',
+    usage: 'scale <normal|big|giant|80%–150%>',
+    summary: 'Make everything bigger or smaller',
+    complete: (i) => (i === 0 ? ['normal', 'big', 'giant', '90%', '110%'] : []),
+    run(ctx) {
+      const v = ctx.argv[0]?.toLowerCase();
+      const now = ctx.env.settings().uiScale ?? 1;
+      if (!v) return void ctx.print(`scale is ${Math.round(now * 100)}%`);
+      const named: Record<string, number> = { normal: 1, big: 1.25, giant: 1.5 };
+      const pct = Number(v.replace(/%$/, ''));
+      const next = named[v] ?? (Number.isFinite(pct) ? (pct > 10 ? pct / 100 : pct) : NaN);
+      if (!(next >= 0.8 && next <= 1.5)) {
+        ctx.print('Usage: scale normal | big | giant, or a size from 80% to 150%', 'err');
+        return 1;
+      }
+      ctx.env.setSettings({ uiScale: Math.round(next * 100) / 100 });
+      ctx.print(`✓ scale ${Math.round(next * 100)}%.`, 'ok');
+    },
+  },
+  {
+    name: 'motion',
+    group: 'settings',
+    usage: 'motion <system|reduced>',
+    summary: 'Turn animations down (or follow your device)',
+    complete: () => ['system', 'reduced'],
+    run(ctx) {
+      const v = ctx.argv[0]?.toLowerCase();
+      if (v !== 'system' && v !== 'reduced') return void ctx.print(`motion is ${ctx.env.settings().motion}`);
+      ctx.env.setSettings({ motion: v });
+      ctx.print(`✓ motion ${v}.`, 'ok');
+    },
+  },
+  {
+    name: 'tips',
+    group: 'settings',
+    usage: 'tips <on|off>',
+    summary: 'A tip at the bottom of the screen when UJI opens',
+    complete: () => ['on', 'off'],
+    run(ctx) {
+      const v = ctx.argv[0]?.toLowerCase();
+      if (v !== 'on' && v !== 'off') return void ctx.print(`tips are ${ctx.env.settings().tips === false ? 'off' : 'on'}`);
+      ctx.env.setSettings({ tips: v === 'on' });
+      ctx.print(`✓ tips ${v}.`, 'ok');
     },
   },
 ];

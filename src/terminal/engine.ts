@@ -573,7 +573,7 @@ export function createEngine(opts: EngineOptions): Engine {
   };
 
   // ─── Built-in commands (UJI Core's own) ───
-  const groups: Group[] = ['shell', 'windows', 'tools', 'problems', 'settings', 'fun'];
+  const groups = Object.keys(GROUP_TITLE) as Group[];
   const visible = () => [...commands.entries()].filter(([n, c]) => n === c.name && !c.hidden).map(([, c]) => c);
   let notExit = 0;
 

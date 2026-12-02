@@ -3,6 +3,8 @@ import { toPlain } from '../../math/markup';
 import { elementByZ, findElement, CATEGORY_LABEL } from '../../science/elements';
 import { formatSubs, groundState } from '../../science/electrons';
 import { parseDuration } from '../parse';
+import { convert, parseConversion } from '../units';
+import { formatNumber } from '../../math/expression';
 import { pickWindows } from './desk';
 import type { Command, CommandContext } from '../types';
 
@@ -37,6 +39,7 @@ export const toolCommands: Command[] = [
       'Arithmetic:  +  -  *  /  %  ^ (power)  ! (factorial)   e.g. calc (2+3)*4',
       'Functions:  sqrt cbrt abs sin cos tan asin acos atan ln log floor   e.g. calc sqrt(16)',
       'Constants:  pi  e          Angles in degrees ("config angle rad" for radians)',
+      'Units:  calc 5 km to mi   calc 98.6 f to c   calc 2 cups in ml   calc 60 mph to km/h',
       'calc open [basic|scientific|exam] opens a calculator window.',
     ],
     complete: (i) => (i === 0 ? ['open'] : i === 1 ? CALC_MODELS : []),
@@ -48,11 +51,26 @@ export const toolCommands: Command[] = [
       }
       if (ctx.argv[0]?.toLowerCase() === 'open') {
         const model = ctx.argv[1]?.toLowerCase();
-        if (model && !CALC_MODELS.includes(model)) return void ctx.print(`Models: ${CALC_MODELS.join(', ')}`, 'err');
+        if (model && !CALC_MODELS.includes(model)) { ctx.print(`Models: ${CALC_MODELS.join(', ')}`, 'err'); return 1; }
         ctx.env.openWindow('calculator', { data: model ? { model } : undefined });
         return void ctx.print(`✓ Opened the ${model ?? 'basic'} calculator.`, 'ok');
       }
-      const r = compute(expr, ctx.config('angle') === 'rad' ? 'rad' : 'deg');
+      const angle = ctx.config('angle') === 'rad' ? 'rad' : 'deg';
+      const conv = parseConversion(expr);
+      if (conv) {
+        const amount = compute(conv.amount, angle);
+        if ('error' in amount) {
+          ctx.print(amount.error, 'err');
+          return 1;
+        }
+        const c = convert(Number(amount.value.replace(/−/g, '-').replace(/,/g, '')), conv.from, conv.to);
+        if (!c.ok) {
+          ctx.print(c.error, 'err');
+          return 1;
+        }
+        return void ctx.printSpans([{ text: `${amount.value} ${c.from} = `, style: 'dim' }, { text: `${formatNumber(c.value)} ${c.to}`, style: 'ok' }]);
+      }
+      const r = compute(expr, angle);
       if ('error' in r) {
         ctx.print(r.error, 'err');
         return 1;
@@ -63,11 +81,25 @@ export const toolCommands: Command[] = [
   {
     name: 'graph',
     group: 'tools',
-    usage: 'graph <equation>',
+    usage: 'graph <equation> | graph ls | graph clear',
     summary: 'Put an equation on the graph: graph y = x^2 - 3',
     raw: true,
-    run(ctx) {
+    async run(ctx) {
       const eq = ctx.rest.trim();
+      const word = eq.toLowerCase();
+      if (word === 'ls' || word === 'clear') {
+        const g = ctx.env.windows().filter((w) => w.type === 'graph').sort((a, b) => b.z - a.z)[0];
+        if (!g) return void ctx.print('No graph is open. "graph y = x^2" opens one.', 'dim');
+        const eqs = ((g.data.equations as { text?: string; kind?: string; visible?: boolean }[] | undefined) ?? []).filter((e) => (e.kind ?? 'expr') === 'expr' && e.text?.trim());
+        if (word === 'ls') {
+          if (!eqs.length) return void ctx.print('The graph is empty.', 'dim');
+          return void eqs.forEach((e, i) => ctx.printSpans([{ text: `${i + 1}  `, style: 'dim' }, { text: e.text!, style: e.visible === false ? 'dim' : undefined }, ...(e.visible === false ? [{ text: '  (hidden)', style: 'dim' as const }] : [])]));
+        }
+        if (!(g.data.equations as unknown[] | undefined)?.length) return void ctx.print('The graph is already empty.', 'dim');
+        if (!(await ctx.confirm(1, 'This clears everything on the graph.'))) return 1;
+        ctx.env.updateData(g.id, { equations: [] });
+        return void ctx.print('✓ Cleared the graph. ("undo graph" brings it back.)', 'ok');
+      }
       if (!eq) {
         ctx.env.openWindow('graph');
         return void ctx.print('✓ Opened the graph.', 'ok');
@@ -141,10 +173,35 @@ export const toolCommands: Command[] = [
   {
     name: 'pad',
     group: 'tools',
-    usage: 'pad [text]',
+    usage: 'pad [text] | pad code | pad append <window> <text>',
     summary: 'Open a fresh scratchpad (with some text in it)',
+    details: ['pad code opens one ready for Python ("run" runs it)', 'pad append 3 x = 4 adds a line to scratchpad #3 (or "this")'],
     raw: true,
+    complete: (i) => (i === 0 ? ['code', 'append'] : []),
     run(ctx) {
+      const first = ctx.argv[0]?.toLowerCase();
+      if (first === 'code' && ctx.argv.length === 1) {
+        ctx.env.openWindow('scratchpad', { data: { mode: 'code', code: '' } });
+        return void ctx.print('✓ Opened a scratchpad in Code mode.', 'ok');
+      }
+      if (first === 'append') {
+        const more = ctx.argv.slice(2).join(' ').replace(/\\n/g, '\n');
+        if (!ctx.argv[1] || !more) {
+          ctx.print('Usage: pad append <window> <text>   (e.g. pad append this x = 4)', 'err');
+          return 1;
+        }
+        const ids = pickWindows(ctx, ctx.argv[1]);
+        if (!ids) return 1;
+        const w = ctx.env.windows().find((x) => x.id === ids[0])!;
+        if (w.type !== 'scratchpad') {
+          ctx.print('That isn’t a scratchpad.', 'err');
+          return 1;
+        }
+        const text = typeof w.data.text === 'string' ? w.data.text : '';
+        ctx.env.updateData(w.id, { text: text && !text.endsWith('\n') ? `${text}\n${more}` : text + more });
+        ctx.env.pulse(w.id);
+        return void ctx.print('✓ Added.', 'ok');
+      }
       const text = ctx.argv.join(' ').replace(/\\n/g, '\n');
       ctx.env.openWindow('scratchpad', { data: text ? { text } : undefined });
       ctx.print('✓ Opened a scratchpad.', 'ok');
@@ -157,7 +214,7 @@ export const toolCommands: Command[] = [
     summary: 'Facts about an element: element Fe, element 26 config',
     run(ctx) {
       const q = ctx.argv.filter((a) => a.toLowerCase() !== 'config').join(' ');
-      if (!q) return void ctx.print('Usage: element Fe   (or a name, or an atomic number)', 'err');
+      if (!q) { ctx.print('Usage: element Fe   (or a name, or an atomic number)', 'err'); return 1; }
       const el = /^\d+$/.test(q) ? elementByZ(Number(q)) : findElement(q);
       if (!el) {
         ctx.print(`No element called "${q}".`, 'err');

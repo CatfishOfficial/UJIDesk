@@ -6,12 +6,19 @@ import { problemCommands } from './commands/problems';
 import { funCommands } from './commands/fun';
 import { pythonCommands } from './commands/python';
 import { aiCommands } from './commands/ai';
+import { fileCommands } from './commands/files';
+import { drawingCommands } from './commands/drawing';
+import { accountCommands } from './commands/account';
 import { askAI } from './ask';
 import { python } from '../python/runtime';
-import { useNotes } from '../state/notes';
+import { deleteNote, duplicateNote, openNote, renameNote, useNotes } from '../state/notes';
+import { deleteDesk, duplicateDesk, newDesk, openDesk, renameDesk, saveDesk, saveDeskAsNew, useDesks } from '../state/desks';
+import { useAccount } from '../state/account';
+import { signOutAndClear, syncNow } from '../state/sync';
+import { feedbackReady, loadFeedback, sendFeedback } from '../state/feedback';
 import { useWorkspace, isPracticeRunning, SOLVER_TYPES } from '../state/store';
 import { useUI } from '../state/ui';
-import { redo, undo } from '../state/history';
+import { redo, undo, undoEntry } from '../state/history';
 import { launchProblem } from '../state/problems';
 import { TOOLS } from '../data/tools';
 import { BACKPACK_ITEMS } from '../data/catalog';
@@ -135,7 +142,58 @@ const env: DeskEnv = {
   launchProblem: (type, inputs) => launchProblem(type, inputs, { near: selfId ?? undefined }),
   python,
   ask: (prompt, opts) => askAI(prompt, opts),
-  notes: () => useNotes.getState().notes.map((n) => ({ id: n.id, name: n.name, text: n.text, code: n.code })),
+  notes: () => [...useNotes.getState().notes].sort((a, b) => b.updatedAt - a.updatedAt).map((n) => ({ id: n.id, name: n.name, text: n.text, code: n.code })),
+
+  desks: () => {
+    const current = useWorkspace.getState().deskId;
+    return [...useDesks.getState().desks].sort((a, b) => b.updatedAt - a.updatedAt).map((d) => ({ id: d.id, name: d.name, updatedAt: d.updatedAt, windows: Object.keys(d.snapshot.windows).length, current: d.id === current }));
+  },
+  deskOps: {
+    save: (name) => saveDesk(name).name,
+    saveAs: (name) => saveDeskAsNew(name).name,
+    open: openDesk,
+    create: newDesk,
+    rename: renameDesk,
+    duplicate: duplicateDesk,
+    remove: deleteDesk,
+  },
+  reopenTerminal: () => openTerminal(),
+
+  noteOps: {
+    open: openNote,
+    rename: renameNote,
+    duplicate: duplicateNote,
+    remove: deleteNote,
+  },
+
+  draw: () => {
+    const ui = useUI.getState();
+    return { on: ui.drawMode, tool: ui.drawTool, color: ui.drawColor, shapes: ui.shapeAssist, strokes: useWorkspace.getState().strokes.length };
+  },
+  setDraw: (p) => {
+    const ui = useUI.getState();
+    if (p.tool) ui.setDrawTool(p.tool);
+    if (p.color) ui.setDrawColor(p.color);
+    if (p.shapes !== undefined) ui.setShapeAssist(p.shapes);
+    if (p.on !== undefined) ui.setDrawMode(p.on);
+  },
+  clearInk: () => {
+    const step = useWorkspace.getState().reset('drawing');
+    useUI.getState().toast('Cleared the board drawing.', step == null ? undefined : { label: 'Undo', run: () => undoEntry(step) });
+  },
+
+  account: () => {
+    const a = useAccount.getState();
+    return { status: a.status, email: a.email, sync: a.sync };
+  },
+  openAuth: (mode) => useAccount.getState().openDialog(mode),
+  syncNow: () => syncNow(),
+  signOut: () => signOutAndClear(),
+
+  // BETA ONLY (see src/state/feedback.ts).
+  feedback: { ready: feedbackReady, send: sendFeedback, load: loadFeedback },
+
+  recent: () => useWorkspace.getState().recent.map((r) => ({ windowId: r.windowId, type: r.type, label: r.label, input: r.input, ts: r.ts })),
 };
 
 const storage = {
@@ -163,7 +221,7 @@ export function terminal(winId?: string): Engine {
   if (winId) selfId = winId;
   if (!engine) {
     engine = createEngine({ env, storage });
-    engine.register([...deskCommands, ...toolCommands, ...problemCommands, ...pythonCommands, ...aiCommands, ...funCommands]);
+    engine.register([...deskCommands, ...toolCommands, ...problemCommands, ...pythonCommands, ...aiCommands, ...fileCommands, ...drawingCommands, ...accountCommands, ...funCommands]);
   }
   if (!welcomed) {
     welcomed = true;

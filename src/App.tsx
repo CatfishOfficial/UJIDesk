@@ -48,6 +48,8 @@ function useKonami(onDone: () => void) {
         at++;
         if (at === KONAMI.length) {
           at = 0;
+          // The final "a" would otherwise land in the Terminal's input, which takes focus as it opens.
+          e.preventDefault();
           onDone();
         }
       } else at = k === KONAMI[0] ? 1 : 0;

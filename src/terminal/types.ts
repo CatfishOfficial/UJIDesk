@@ -42,13 +42,16 @@ export class Cancelled extends Error {
   }
 }
 
-export type Group = 'shell' | 'windows' | 'tools' | 'problems' | 'settings' | 'fun';
+export type Group = 'shell' | 'windows' | 'tools' | 'problems' | 'files' | 'drawing' | 'account' | 'settings' | 'fun';
 
 export const GROUP_TITLE: Record<Group, string> = {
   shell: 'SHELL',
   windows: 'WINDOWS',
   tools: 'TOOLS',
   problems: 'PROBLEMS',
+  files: 'DESKS & NOTES',
+  drawing: 'DRAWING',
+  account: 'ACCOUNT',
   settings: 'SETTINGS',
   fun: 'FUN',
 };
