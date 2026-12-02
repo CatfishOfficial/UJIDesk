@@ -26,7 +26,7 @@ export function TerminalTool({ winId }: { winId: string }) {
 
   const color = eng.config('color');
   const custom = color.startsWith('#');
-  const look = custom ? 'classic' : CLASSIC.includes(color) ? `classic term-${color}` : 'uji';
+  const look = custom ? 'classic' : CLASSIC.includes(color) ? `classic tty-${color}` : 'uji';
   const awaiting = state.awaiting;
 
   const selected = () => {
@@ -74,10 +74,10 @@ export function TerminalTool({ winId }: { winId: string }) {
   };
 
   return (
-    <div className={`term term-look-${look}`} style={custom ? ({ '--term-accent': color } as CSSProperties) : undefined}>
+    <div className={`tty tty-look-${look}`} style={custom ? ({ '--tty-accent': color } as CSSProperties) : undefined}>
       <div
         ref={log}
-        className="term-log"
+        className="tty-log"
         role="log"
         aria-live="polite"
         aria-label="Terminal output"
@@ -94,13 +94,13 @@ export function TerminalTool({ winId }: { winId: string }) {
           <Line key={l.id} line={l} run={(cmd) => eng.submit(cmd)} />
         ))}
       </div>
-      <label className="term-input-row">
-        <span className="term-prompt" aria-hidden="true">
+      <label className="tty-input-row">
+        <span className="tty-prompt" aria-hidden="true">
           {awaiting ? awaiting.prompt || '?' : '>'}
         </span>
         <input
           ref={input}
-          className="term-input"
+          className="tty-input"
           type={awaiting?.mask ? 'password' : 'text'}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -112,7 +112,7 @@ export function TerminalTool({ winId }: { winId: string }) {
           spellCheck={false}
         />
         {state.busy && !awaiting && (
-          <span className="term-busy" title="Ctrl+C stops it">
+          <span className="tty-busy" title="Ctrl+C stops it">
             {state.queued ? `running · ${state.queued} waiting` : 'running'}
           </span>
         )}
@@ -123,7 +123,7 @@ export function TerminalTool({ winId }: { winId: string }) {
 
 function Line({ line, run }: { line: OutputLine; run: (cmd: string) => void }) {
   return (
-    <div className={`term-line ${line.pre ? 'is-pre' : ''}`}>
+    <div className={`tty-line ${line.pre ? 'is-pre' : ''}`}>
       {line.spans.map((s, i) => (
         <SpanView key={i} span={s} run={run} />
       ))}
@@ -136,7 +136,7 @@ function SpanView({ span, run }: { span: Span; run: (cmd: string) => void }) {
   const cls = span.style ? `tl-${span.style}` : undefined;
   if (span.run)
     return (
-      <button type="button" className={`term-run ${cls ?? ''}`} onClick={() => run(span.run!)} title={`Run: ${span.run}`}>
+      <button type="button" className={`tty-run ${cls ?? ''}`} onClick={() => run(span.run!)} title={`Run: ${span.run}`}>
         {span.text}
       </button>
     );
