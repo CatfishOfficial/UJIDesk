@@ -54,6 +54,8 @@ export interface LineResult {
 }
 
 const RESERVED = new Set(['x', 'y', 'r', 'θ', 'π', 'τ', 'e']);
+/** A line that's just "desmos" (or "Desmos", or "DESMOS") gets a reply, not "d, s, m and o aren't defined yet." */
+const DESMOS = /^(desmos|Desmos|DESMOS)$/;
 const PLOT_VARS = ['x', 'y', 'r', 'θ', 't'] as const;
 const TWO_PI = 2 * Math.PI;
 
@@ -138,6 +140,11 @@ export function runProgram(lines: LineSpec[], opts: { deg?: boolean } = {}): Lin
       return null;
     }
     if (kind === 'table' || !l.text.trim()) return null;
+    // Easter egg: asking the grapher for its better-known cousin.
+    if (DESMOS.test(l.text.replace(/\s+/g, ''))) {
+      fail(i, new GraphError('nuh uh'));
+      return null;
+    }
     try {
       return parseStatement(l.text, fnNames);
     } catch (e) {

@@ -134,3 +134,17 @@ describe('graph program', () => {
     expect(one('sin(π/2)').value).toBe('1');
   });
 });
+
+describe('easter egg', () => {
+  it('asking for desmos gets a "nuh uh", not undefined letters', () => {
+    for (const t of ['desmos', 'Desmos', 'DESMOS', ' desmos ']) {
+      const [r] = run(t);
+      expect(r.status, t).toBe('error');
+      expect(r.error, t).toBe('nuh uh');
+      expect(r.missing, t).toBeUndefined();
+    }
+    // Other spellings, and lines that merely mention it, are read as usual.
+    expect(run('dEsMoS')[0].error).toMatch(/defined yet/);
+    expect(run('y = desmos')[0].error).not.toBe('nuh uh');
+  });
+});
