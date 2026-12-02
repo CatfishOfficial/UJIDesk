@@ -4363,3 +4363,40 @@ p.problem-error {
   font-style: italic;
   color: var(--ink-3);
 }
+
+/* Isosceles & equilateral triangles: tick marks, the letters row and the "which two" picker */
+.fig-iso {
+  max-width: 320px;
+}
+.fig-tick {
+  stroke: var(--ink-2);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.iso-row {
+  display: grid;
+  grid-template-columns: minmax(84px, 0.7fr) 2fr;
+  gap: 10px;
+  align-items: end;
+}
+.iso-row .num-field .field {
+  text-transform: uppercase;
+}
+.iso-pick {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.iso-pick .seg {
+  align-self: flex-start;
+}
+.iso-pick.is-invalid .seg {
+  outline: 2px solid var(--coral);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+@container (max-width: 360px) {
+  .iso-row {
+    grid-template-columns: 1fr;
+  }
+}

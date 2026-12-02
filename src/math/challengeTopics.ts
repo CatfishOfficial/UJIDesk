@@ -12,13 +12,14 @@ import { SIDE_NAME, solveTrig, type TrigSide } from './trig';
 import { solveStats } from './stats';
 import { aSub, solveSequence } from './sequences';
 import { angleNameFor, MID_EMPTY, numText, readNames, segName, sideName, solveMidsegment, type AngleWhat, type MidNames } from './midsegment';
+import { ISO_EMPTY, ISO_SIDE_ORDER, isoSide, pairText, readMarked, readPair, sidesInOrder, solveIsosceles } from './isosceles';
 
 /**
  * Practice topics for the newer tools. Each problem is stored as the same
  * inputs its tool takes (a "spec"), so checking reuses the real solver and
  * a student's own problem works exactly like a generated one.
  */
-export type NewTopic = 'pointSlope' | 'systems' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'stats' | 'sequences';
+export type NewTopic = 'pointSlope' | 'systems' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'isosceles' | 'stats' | 'sequences';
 export type Spec = Record<string, string>;
 type Difficulty = 'gentle' | 'regular' | 'spicy';
 
@@ -568,5 +569,105 @@ const sequences: TopicDef = {
   },
 };
 
-export const TOPICS: Record<NewTopic, TopicDef> = { pointSlope, systems, quadratic, factoring, pythag, area, trig, midsegment, stats, sequences };
+// ─── Isosceles & equilateral ────────────────────────────────────────
+
+const ISO_LETTERS = ['ABC', 'MNO', 'PQR', 'XYZ', 'DEF', 'JKL', 'RST'];
+
+/** Two different expressions a·x + b and c·x + e that agree at x, with that value positive. */
+function twoLegs(r: () => number, x: number): [string, string] {
+  const a = int(r, 2, 6);
+  let c = int(r, 1, 5);
+  if (c === a) c = a - 1;
+  let b = int(r, -5, 12);
+  if (a * x + b <= 2) b = int(r, 1, 9);
+  const L = a * x + b;
+  return [linText(a, b), linText(c, L - c * x)];
+}
+
+const isoFind = (f: string) => (!f ? 'x' : /^[a-z]$/.test(f) ? f : f.length === 1 ? `m∠${f}` : f);
+
+const isosceles: TopicDef = {
+  label: 'Isosceles triangles',
+  generate: (r, d) => {
+    const tri = pick(r, ISO_LETTERS);
+    const v = [...tri];
+    const p = int(r, 0, 2);
+    const [q, rr] = [0, 1, 2].filter((i) => i !== p) as [number, number];
+    const base: Spec = { ...ISO_EMPTY, tri };
+    const byAngles: Spec = { ...base, marked: 'angles', same: pairText(v, 'angles', [q, rr]) };
+    const bySides: Spec = { ...base, marked: 'sides', same: pairText(v, 'sides', [q, rr]) };
+    const leg = pick(r, [q, rr]);
+    const other = leg === q ? rr : q;
+    const roll = r();
+    if (roll < (d === 'gentle' ? 0.5 : d === 'regular' ? 0.25 : 0.1)) {
+      // The matching side, with the base there to tempt.
+      const L = int(r, 5, 30);
+      let B = int(r, 4, 2 * L - 1);
+      if (B === L) B += 1;
+      return { ...byAngles, [`side${leg + 1}`]: String(L), [`side${p + 1}`]: String(B), find: isoSide(v, other) };
+    }
+    if (d !== 'spicy' && roll < 0.75) {
+      const b = int(r, 25, 80);
+      if (r() < 0.5) return { ...bySides, [`ang${p + 1}`]: String(180 - 2 * b), find: v[leg] };
+      return { ...bySides, [`ang${leg + 1}`]: String(b), find: v[p] };
+    }
+    const x = int(r, 2, 12);
+    const kind = d === 'gentle' ? 'legs' : pick(r, ['legs', 'sum', 'equi']);
+    if (kind === 'legs') {
+      const [e1, e2] = twoLegs(r, x);
+      return { ...pick(r, [byAngles, bySides]), [`side${leg + 1}`]: e1, [`side${other + 1}`]: e2, find: pick(r, ['x', isoSide(v, leg)]) };
+    }
+    if (kind === 'sum') {
+      const b = int(r, 30, 75);
+      const a = int(r, 2, 5);
+      return { ...bySides, [`ang${leg + 1}`]: linText(a, b - a * x), [`ang${p + 1}`]: String(180 - 2 * b), find: pick(r, ['x', v[other]]) };
+    }
+    const [e1, e2] = twoLegs(r, x);
+    return { ...base, marked: 'all', [`side${q + 1}`]: e1, [`side${p + 1}`]: e2, find: pick(r, ['x', isoSide(v, rr)]) };
+  },
+  prompt: (s) => {
+    const v = [...(s.tri || 'ABC')];
+    const T = v.join('');
+    const marked = readMarked(s);
+    const read = marked === 'all' ? null : readPair(v, marked, s.same);
+    const pair = read && 'pair' in read ? read.pair : null;
+    const marks = marked === 'all' ? `△${T} is equilateral.` : pair ? `In △${T}, ${marked === 'angles' ? `∠${v[pair[0]]} ≅ ∠${v[pair[1]]}` : sidesInOrder(v, pair, ' ≅ ')}.` : `△${T} is isosceles.`;
+    const vals = [
+      ...[0, 1, 2].filter((i) => s[`ang${i + 1}`]).map((i) => `m∠${v[i]} = ${s[`ang${i + 1}`]}${/^[\d.]+$/.test(s[`ang${i + 1}`]) ? '°' : ''}`),
+      ...ISO_SIDE_ORDER.filter((i) => s[`side${i + 1}`]).map((i) => `${isoSide(v, i)} = ${s[`side${i + 1}`]}`),
+    ];
+    return { text: `${marks} Find ${isoFind((s.find ?? '').trim())}:`, math: vals.join(',  ') };
+  },
+  fields: (s) => [{ key: 'x', label: isoFind((s.find ?? '').trim()) }],
+  check: (s, a) => {
+    const r = solveIsosceles(s);
+    if (r.kind === 'error') return {};
+    const raw = a.x ?? '';
+    const v = numeric(raw, r.value.toNumber(), 2);
+    if (v.ok || v.note) return { x: v };
+    const is = (n: number) => checkNumber(raw, n) === 'exact';
+    const w = r.want;
+    if (r.x && w.kind !== 'x' && is(r.x.toNumber())) v.note = 'That’s x. Put it back in for the answer.';
+    else if (w.kind === 'side' && r.apex !== null && r.sides[r.apex] && is(r.sides[r.apex]!.toNumber())) v.note = 'That’s the base. The side you want matches the other leg.';
+    else if (w.kind === 'angle' && r.angFrom[w.i] === 'halves' && r.apex !== null && is(180 - r.angles[r.apex]!.toNumber())) v.note = 'That’s both base angles together. Split it in half.';
+    else if (w.kind === 'angle' && w.i === r.apex && r.pair && is(180 - r.angles[r.pair[0]]!.toNumber())) v.note = 'Take away both base angles, not just one.';
+    return { x: v };
+  },
+  hints: (s) => {
+    const r = solveIsosceles(s);
+    if (r.kind === 'error') return [];
+    const key = r.steps[Math.max(0, r.steps.length - 2)];
+    return [
+      r.marked === 'all' ? 'Equilateral: every side is equal, and every angle is 60°.' : r.marked === 'angles' ? 'Congruent angles have congruent sides across from them.' : 'Congruent sides have congruent angles across from them, and all three angles add up to 180°.',
+      `${key.title}: $${key.eq}$.`,
+      `Answer: $${r.answer}$.`,
+    ];
+  },
+  answers: (s) => {
+    const r = solveIsosceles(s);
+    return r.kind === 'error' ? {} : { x: numText(r.value).replace('−', '-') };
+  },
+};
+
+export const TOPICS: Record<NewTopic, TopicDef> = { pointSlope, systems, quadratic, factoring, pythag, area, trig, midsegment, isosceles, stats, sequences };
 export const NEW_TOPICS = Object.keys(TOPICS) as NewTopic[];

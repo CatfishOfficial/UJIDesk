@@ -101,6 +101,11 @@ export const KHAN = {
     K('article', 'Angles of a triangle (review)', 'https://www.khanacademy.org/math/8th-grade-illustrative-math/unit-1-rigid-transformations-and-congruence/lesson-15-adding-the-angles-in-a-triangle/a/triangle-angles-review'),
     K('practice', 'Finding angle measures using triangles', 'https://www.khanacademy.org/math/geometry/hs-geo-foundations/hs-geo-polygons/e/angles_2'),
   ],
+  isosceles: [
+    K('video', 'Isosceles & equilateral triangles problems', 'https://www.khanacademy.org/math/math1/x89d82521517266d4:congruence/x89d82521517266d4:working-with-triangles/v/equilateral-and-isosceles-example-problems'),
+    K('video', 'Finding angles in isosceles triangles', 'https://www.khanacademy.org/math/geometry/hs-geo-congruence/hs-geo-working-with-triangles/v/another-isosceles-example-problem'),
+    K('practice', 'Find angles in isosceles triangles', 'https://www.khanacademy.org/e/find-angles-in-isosceles-triangles'),
+  ],
   decay: [
     K('video', 'Writing nuclear equations for alpha, beta & gamma decay', 'https://en.khanacademy.org/science/physics/quantum-physics/in-in-nuclei/v/alpha-beta-and-gamma-decay'),
     K('video', 'Types of decay (incl. positron emission)', 'https://www.khanacademy.org/science/in-in-class-12th-physics-india/nuclei/in-in-nuclear-physics/v/types-of-decay'),

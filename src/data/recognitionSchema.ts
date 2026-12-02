@@ -8,7 +8,7 @@ import { TOOLS } from './tools.js';
  * the model's prompt and response schema, and to validate whatever it comes back
  * with). Keeping it dependency-free is what makes that second import safe.
  */
-export type RecognitionKind = 'equation' | 'points' | 'any' | 'nuclear' | 'electron' | 'pointSlope' | 'system' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'list' | 'sequence';
+export type RecognitionKind = 'equation' | 'points' | 'any' | 'nuclear' | 'electron' | 'pointSlope' | 'system' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'isosceles' | 'list' | 'sequence';
 
 export interface RecognizableField {
   /** Short name for the review step ("Base 1: 4"). */
@@ -198,6 +198,33 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
       seg2: { label: 'Midsegment ∥ side 1–3', hint: 'Length of the midsegment parallel to side 1–3, the one joining mid1 and mid3: a number or an expression in x as written. Empty if not given.' },
       seg3: { label: 'Midsegment ∥ side 1–2', hint: 'Length of the midsegment parallel to side 1–2, the one joining mid1 and mid2: a number or an expression in x as written. Empty if not given.' },
       find: { label: 'Find', hint: 'What the question asks for, in the problem\'s own letters: an angle\'s three letters without ∠ (RWU), a segment\'s two letters (DE), x, or a triangle\'s three letters for its perimeter (UVW). Empty if it doesn\'t say.' },
+    },
+  },
+  {
+    type: 'isosceles',
+    kind: 'isosceles',
+    label: 'The triangle and its marks',
+    placeholder: '∠M ≅ ∠O, MN = 23, MO = 32. Find NO.',
+    example: 'In triangle MNO, angle M is congruent to angle O. MN = 23, MO = 32. Find NO.',
+    when: 'A triangle with two angles or two sides marked congruent (matching arcs or matching tick marks), or called isosceles or equilateral, asking for a side, an angle, x in their expressions, or the perimeter. It wins over "trig" when no right angle is marked, and over "area" unless the area is asked for.',
+    spec: {
+      marked: {
+        label: 'Marked the same',
+        hint: '"angles" when two angles are marked congruent (matching arcs, or ∠M ≅ ∠O); "sides" when two sides are (matching tick marks, MN ≅ NO, or "isosceles with AB = AC"); "all" for an equilateral triangle (all three sides marked, or called equilateral).',
+        options: ['angles', 'sides', 'all'],
+      },
+      tri: { label: 'Triangle', hint: 'The three corner letters, in the order the problem names the triangle (MNO); with no name, in alphabetical order. Empty if the corners are unlabeled.' },
+      same: {
+        label: 'Which two',
+        hint: 'The two that are marked the same: for "angles", their corner letters like "∠M, ∠O"; for "sides", the two sides like "MN, NO". Empty for "all", or when it only says isosceles without saying which sides.',
+      },
+      ang1: { label: 'Angle at corner 1', hint: 'The angle at the 1st letter of tri (∠M for MNO), in degrees with no ° sign: a number, or an expression in x exactly as written (2x + 10). Empty if not given.' },
+      ang2: { label: 'Angle at corner 2', hint: 'The angle at the 2nd letter of tri (∠N for MNO), in degrees with no ° sign: a number or an expression in x as written. Empty if not given.' },
+      ang3: { label: 'Angle at corner 3', hint: 'The angle at the 3rd letter of tri (∠O for MNO), in degrees with no ° sign: a number or an expression in x as written. Empty if not given.' },
+      side1: { label: 'Side 2–3', hint: 'Length of the side joining the 2nd and 3rd letters of tri (NO for MNO), the side across from corner 1: a number, or an expression in x as written. Empty if not given.' },
+      side2: { label: 'Side 1–3', hint: 'Length of the side joining the 1st and 3rd letters of tri (MO for MNO), across from corner 2: a number or an expression in x as written. Empty if not given.' },
+      side3: { label: 'Side 1–2', hint: 'Length of the side joining the 1st and 2nd letters of tri (MN for MNO), across from corner 3: a number or an expression in x as written. Empty if not given.' },
+      find: { label: 'Find', hint: 'What the question asks for, in the problem\'s own letters: a side\'s two letters (NO), an angle\'s corner letter (M) or three letters without ∠, x, or "perimeter". Empty if it doesn\'t say.' },
     },
   },
   {

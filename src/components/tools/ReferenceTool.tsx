@@ -80,6 +80,8 @@ const TOPICS: { id: string; name: string; items: Formula[] }[] = [
       { name: 'SOH CAH TOA', m: 'sin θ = {opp/hyp},  cos θ = {adj/hyp},  tan θ = {opp/adj}', keywords: 'trig trigonometry' },
       { name: 'Midsegment theorem', m: 'DE ∥ BC,   DE = {1/2}BC', note: 'D and E are the midpoints of AB and AC.', keywords: 'midpoint midsegment medial triangle parallel' },
       { name: 'Triangle angle sum', m: '∠A + ∠B + ∠C = 180°', keywords: 'angles interior' },
+      { name: 'Base angles theorem', m: 'AB = AC  ⇔  ∠B = ∠C', note: 'In an isosceles triangle, the angles across from the congruent sides are congruent, and the other way around.', keywords: 'isosceles base angles legs vertex congruent' },
+      { name: 'Equilateral triangle', m: 'AB = BC = CA,   ∠A = ∠B = ∠C = 60°', keywords: 'equilateral equiangular' },
     ],
   },
 ];

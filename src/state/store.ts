@@ -538,6 +538,7 @@ export const SOLVER_TYPES: WindowType[] = [
   'area',
   'trig',
   'midsegment',
+  'isosceles',
   'stats',
   'sequences',
   'nuclearDecay',

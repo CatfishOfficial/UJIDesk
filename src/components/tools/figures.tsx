@@ -466,3 +466,111 @@ export function MidsegmentFigure({
     </svg>
   );
 }
+
+/**
+ * An isosceles triangle, vertex on top, marked the way the problem marks it:
+ * matching arcs on the two marked angles, matching ticks on the two marked
+ * sides (all three for equilateral). The letters are the problem's own, the
+ * shape follows the base angle when it's known, and the side or angle being
+ * asked for is drawn in the accent.
+ */
+export function IsoscelesFigure({
+  v,
+  apex,
+  base,
+  marked,
+  pair,
+  angleLabels = [],
+  sideLabels = [],
+  ask,
+}: {
+  v: [string, string, string];
+  /** The corner on top: where the legs meet. */
+  apex: number;
+  /** Base angle in degrees, for the shape. */
+  base: number;
+  marked: 'angles' | 'sides' | 'all';
+  /** The marked pair (corners, or sides by the corner across from them); null until picked. */
+  pair: [number, number] | null;
+  angleLabels?: (Label | null)[];
+  sideLabels?: (Label | null)[];
+  ask?: { kind: 'side' | 'angle'; i: number };
+}) {
+  const W = 280;
+  const H = 190;
+  const PAD = 30;
+  const [left, right] = [0, 1, 2].filter((i) => i !== apex);
+  const h = Math.tan((base * Math.PI) / 180);
+  const scale = Math.min((W - 2 * PAD) / 2, (H - 2 * PAD) / h);
+  const oy = (H + h * scale) / 2;
+  const P: Pt2[] = [];
+  P[left] = [W / 2 - scale, oy];
+  P[right] = [W / 2 + scale, oy];
+  P[apex] = [W / 2, oy - h * scale];
+  const G: Pt2 = [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3];
+  const ends = (i: number): [number, number] => (i === 0 ? [1, 2] : i === 1 ? [0, 2] : [0, 1]);
+  const mid = (i: number): Pt2 => {
+    const [a, c] = ends(i);
+    return [(P[a][0] + P[c][0]) / 2, (P[a][1] + P[c][1]) / 2];
+  };
+  /** The way out of the triangle from side i. */
+  const outward = (i: number): Pt2 => {
+    const [a, c] = ends(i);
+    const d = unit2(sub2(P[c], P[a]));
+    const n: Pt2 = [-d[1], d[0]];
+    const m = mid(i);
+    return (m[0] - G[0]) * n[0] + (m[1] - G[1]) * n[1] < 0 ? [-n[0], -n[1]] : n;
+  };
+  const arc = (i: number, r: number, cls: string, key: string) => {
+    const [a, c] = ends(i);
+    const Y = P[i];
+    const t1 = Math.atan2(P[a][1] - Y[1], P[a][0] - Y[0]);
+    let diff = Math.atan2(P[c][1] - Y[1], P[c][0] - Y[0]) - t1;
+    while (diff <= -Math.PI) diff += 2 * Math.PI;
+    while (diff > Math.PI) diff -= 2 * Math.PI;
+    const t2 = t1 + diff;
+    return <path key={key} d={`M ${Y[0] + r * Math.cos(t1)} ${Y[1] + r * Math.sin(t1)} A ${r} ${r} 0 0 ${diff > 0 ? 1 : 0} ${Y[0] + r * Math.cos(t2)} ${Y[1] + r * Math.sin(t2)}`} className={cls} />;
+  };
+  const tick = (i: number) => {
+    const m = mid(i);
+    const n = outward(i);
+    return <line key={`t${i}`} x1={m[0] - n[0] * 6} y1={m[1] - n[1] * 6} x2={m[0] + n[0] * 6} y2={m[1] + n[1] * 6} className="fig-tick" />;
+  };
+  const markedAngles: number[] = marked === 'angles' && pair ? pair : [];
+  const markedSides: number[] = marked === 'all' ? [0, 1, 2] : marked === 'sides' && pair ? pair : [];
+  const askSide = ask?.kind === 'side' ? ask.i : -1;
+  const askAngle = ask?.kind === 'angle' ? ask.i : -1;
+  const angleLabel = (i: number): Label | null => angleLabels[i] ?? (i === askAngle ? { text: '?', unknown: true } : null);
+  const sideLabel = (i: number): Label | null => (sideLabels[i] ? { ...sideLabels[i]!, unknown: i === askSide } : i === askSide ? { text: '?', unknown: true } : null);
+  const what = marked === 'all' ? 'all three sides marked congruent' : pair ? (marked === 'angles' ? `angles ${v[pair[0]]} and ${v[pair[1]]} marked congruent` : 'two sides marked congruent') : 'isosceles';
+  return (
+    <svg className="fig fig-iso" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Triangle ${v.join('')}, ${what}`}>
+      <polygon points={P.map((p) => p.join(',')).join(' ')} className="fig-shape" />
+      {askSide >= 0 && (() => {
+        const [a, c] = ends(askSide);
+        return <line x1={P[a][0]} y1={P[a][1]} x2={P[c][0]} y2={P[c][1]} className="fig-ask" />;
+      })()}
+      {markedAngles.map((i) => arc(i, 15, 'fig-arc', `m${i}`))}
+      {askAngle >= 0 && arc(askAngle, markedAngles.includes(askAngle) ? 21 : 15, 'fig-arc is-unknown', 'ask')}
+      {markedSides.map(tick)}
+      {P.map((p, i) => {
+        const q = along(p, sub2(p, G), 12);
+        return <Tag key={`v${i}`} x={q[0]} y={q[1]} label={{ text: v[i] }} />;
+      })}
+      {[0, 1, 2].map((i) => {
+        const l = angleLabel(i);
+        if (!l) return null;
+        const q = along(P[i], sub2(G, P[i]), i === apex ? 34 : 36);
+        return <Tag key={`a${i}`} x={q[0]} y={q[1]} label={l} />;
+      })}
+      {[0, 1, 2].map((i) => {
+        const l = sideLabel(i);
+        if (!l) return null;
+        const m = mid(i);
+        const n = outward(i);
+        const q: Pt2 = [m[0] + n[0] * 15, m[1] + n[1] * 15];
+        return <Tag key={`s${i}`} x={q[0]} y={q[1]} label={l} anchor={Math.abs(n[0]) < 0.3 ? 'middle' : n[0] > 0 ? 'start' : 'end'} />;
+      })}
+    </svg>
+  );
+}

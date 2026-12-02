@@ -22,8 +22,9 @@ import { parsePointsInput, solveSlopeFromPoints } from '../../math/slopeFromPoin
 import { solveStandardToSlope } from '../../math/standardToSlope';
 import { detectProblem } from '../../math/detect';
 import { TOPICS, type NewTopic } from '../../math/challengeTopics';
-import { DotPlot, MidsegmentFigure, PointPlot, RightTriangle, ShapeFigure, TermStrip, type ShapeKind } from './figures';
+import { DotPlot, IsoscelesFigure, MidsegmentFigure, PointPlot, RightTriangle, ShapeFigure, TermStrip, type ShapeKind } from './figures';
 import { figureAngles, readAngleName, readNames } from '../../math/midsegment';
+import { isoShape, readWant as readIsoWant } from '../../math/isosceles';
 import { Rational } from '../../math/rational';
 import { SHAPES } from '../../math/geometry';
 import { SIDE_NAME, type TrigSide } from '../../math/trig';
@@ -81,6 +82,7 @@ const DETECTED_TOPIC: Partial<Record<string, NewTopic>> = {
   area: 'area',
   trig: 'trig',
   midsegment: 'midsegment',
+  isosceles: 'isosceles',
   stats: 'stats',
   sequences: 'sequences',
 };
@@ -512,6 +514,23 @@ function ChallengeFigure({ problem }: { problem: ChallengeProblem }) {
             />
           );
         }
+        break;
+      }
+      case 'isosceles': {
+        const shape = isoShape(s);
+        const want = readIsoWant(shape.v, s.find);
+        fig = (
+          <IsoscelesFigure
+            v={shape.v}
+            apex={shape.apex}
+            base={shape.base}
+            marked={shape.marked}
+            pair={shape.pair}
+            angleLabels={[1, 2, 3].map((k) => (s[`ang${k}`] ? { text: /^[\d.]+$/.test(s[`ang${k}`]) ? `${s[`ang${k}`]}°` : s[`ang${k}`] } : null))}
+            sideLabels={[1, 2, 3].map((k) => (s[`side${k}`] ? { text: s[`side${k}`] } : null))}
+            ask={want && !('error' in want) && (want.kind === 'side' || want.kind === 'angle') ? want : undefined}
+          />
+        );
         break;
       }
       case 'stats': {

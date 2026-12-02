@@ -262,6 +262,14 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     { mode: 'angles', tri: '', mid1: '', mid2: '', mid3: '', ang1: '', ang2: '', ang3: '', side1: '', side2: '', side3: '', seg1: '', seg2: '', seg3: '', find: '' },
     { w: 480, h: 680 },
   ),
+  isosceles: problemTool(
+    'isosceles',
+    'Isosceles & equilateral',
+    'Matching sides, matching angles: a missing side or angle, x, or the perimeter.',
+    'Two sides the same, two angles the same. Never one without the other.',
+    { marked: 'angles', tri: '', same: '', ang1: '', ang2: '', ang3: '', side1: '', side2: '', side3: '', find: '' },
+    { w: 480, h: 720 },
+  ),
   stats: problemTool('stats', 'Mean, median, mode', 'Summary statistics for a list of numbers.', 'Three kinds of average walk into a bar. They disagree.', { list: '' }),
   sequences: problemTool('sequences', 'Sequences & series', 'Arithmetic and geometric: next term, nth term, sums.', 'Spot the pattern before it spots you.', { terms: '', n: '' }),
 };

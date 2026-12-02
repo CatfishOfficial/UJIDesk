@@ -497,6 +497,16 @@ const DRAW = {
     c.px(7, 13, 'r');
     c.px(8, 13, 'r');
   },
+  isosceles: (c: Canvas) => {
+    // A tall orange triangle, lit down its left edge, with a matching tick across each leg.
+    for (let y = 2; y <= 13; y++) {
+      const half = Math.round(((y - 2) * 6.5) / 11);
+      for (let x = 8 - half; x <= 7 + half; x++) c.px(x, y, y === 13 ? 'O' : x <= 8 - half ? 'y' : 'o');
+    }
+    c.hline(3, 5, 8, 'K');
+    c.hline(10, 12, 8, 'K');
+    c.px(7, 3, 'u');
+  },
   stats: (c: Canvas) => {
     c.box(2, 8, 4, 13, GREEN);
     c.box(6, 3, 8, 13, BLUE);

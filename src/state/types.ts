@@ -25,6 +25,7 @@ export type WindowType =
   | 'area'
   | 'trig'
   | 'midsegment'
+  | 'isosceles'
   | 'stats'
   | 'sequences';
 

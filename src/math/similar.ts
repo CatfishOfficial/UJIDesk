@@ -33,6 +33,7 @@ export const PRACTICE_TOPIC: Partial<Record<ProblemType, ChallengeTopic>> = {
   area: 'area',
   trig: 'trig',
   midsegment: 'midsegment',
+  isosceles: 'isosceles',
   stats: 'stats',
   sequences: 'sequences',
 };
@@ -93,6 +94,13 @@ export function similarProblem(type: ProblemType, current: Inputs, seed = Math.f
       return until(
         () => TOPICS.midsegment.generate(r, 'regular'),
         (s) => s.mode === mode && differs(s),
+      );
+    }
+    case 'isosceles': {
+      const marked = current.marked === 'sides' || current.marked === 'all' ? current.marked : 'angles';
+      return until(
+        () => TOPICS.isosceles.generate(r, marked === 'all' ? 'spicy' : 'regular'),
+        (s) => s.marked === marked && differs(s),
       );
     }
     case 'stats':

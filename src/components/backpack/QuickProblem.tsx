@@ -27,6 +27,7 @@ const SHORT: Record<string, string> = {
   area: 'Area & perimeter',
   trig: 'Right-triangle trig',
   midsegment: 'Triangle midsegments',
+  isosceles: 'Isosceles triangles',
   stats: 'Mean, median, mode',
   sequences: 'Sequences & series',
 };

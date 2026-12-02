@@ -13,6 +13,7 @@ import type { TrigResult } from './trig';
 import type { StatsResult } from './stats';
 import type { SeqResult } from './sequences';
 import { innerName, numText, segName, sideName, triName, type MidResult } from './midsegment';
+import { isoSide, sidesInOrder, type IsoResult } from './isosceles';
 
 /**
  * The teaching wrapped around a lesson, following the usual classroom arc:
@@ -354,6 +355,56 @@ export function guideMidsegment(r: Extract<MidResult, { kind: 'angle' | 'length'
       ? `${segName(n, focus)} should be exactly half of ${sideName(n, focus)}: ${numText(s.mul(Rational.of(1, 2)))} × 2 = ${numText(s)}.`
       : 'Every midsegment should come out half of the side it’s parallel to.',
     khan: KHAN.midsegment,
+  };
+}
+
+export function guideIsosceles(r: IsoResult): LessonGuide {
+  const { v } = r;
+  const T = v.join('');
+  const S = (i: number) => isoSide(v, i);
+  const vn = r.variable ?? 'x';
+  const w = r.want;
+  const asked = w.kind === 'x' ? vn : w.kind === 'perimeter' ? `the perimeter of △${T}` : r.wantName;
+  const vocab = [
+    { term: 'legs', meaning: 'the two congruent sides of an isosceles triangle' },
+    { term: 'base', meaning: 'the third side; it can be any length' },
+    { term: 'base angles', meaning: 'the two angles at the ends of the base; always congruent' },
+    { term: 'vertex angle', meaning: 'the angle where the legs meet, across from the base' },
+  ];
+  const deg = (i: number) => `${numText(r.angles[i]!)}°`;
+  const allAngles = r.angles.every(Boolean);
+  if (r.marked === 'all') {
+    return {
+      goal: `Find ${asked} in equilateral △${T}.`,
+      idea: 'An **equilateral** triangle has all three sides congruent. The angles across from congruent sides are congruent (the **base angles theorem**), so all three angles match as well, and three equal angles sharing 180° are **60° each**.',
+      plan: [...(r.x ? [`Set two equal things equal (two sides, or an angle and 60°) and solve for ${vn}.`, `Put ${vn} back in if the question wants a side or an angle.`] : []), 'Every side is the same length; every angle is 60°.'],
+      vocab: [{ term: 'equilateral', meaning: 'all three sides congruent, and so all three angles 60°' }],
+      watch: ['Every angle is 60°, whatever the side lengths are.', ...(r.x ? [`The question may want a side or an angle, so don’t stop at ${vn}.`] : [])],
+      check: r.sides.every(Boolean) ? `All three sides should come out the same: ${r.sides.map((s) => numText(s!)).join(', ')}.` : 'Each angle should be 60°, and 60° × 3 = 180°.',
+      khan: KHAN.isosceles,
+    };
+  }
+  const [q, rr] = r.pair!;
+  const p = r.apex!;
+  const marks = r.marked === 'angles' ? `∠${v[q]} and ∠${v[rr]} are marked congruent` : `${sidesInOrder(v, [q, rr])} are marked congruent`;
+  return {
+    goal: `Find ${asked} in △${T}, where ${marks}.`,
+    idea: 'An **isosceles** triangle has two congruent sides, the **legs**. The **base angles theorem** ties sides to angles: the angles **across from** congruent sides are congruent, and the other way around, congruent angles have congruent sides across from them. All three angles still add up to 180°.',
+    plan: [
+      'Find the vertex: the corner where the congruent sides meet, the one without a marked angle.',
+      'Match each leg with the angle across from it: the corner it doesn’t touch.',
+      ...(r.x ? [`Set the matching expressions equal (or add the angles to 180°) and solve for ${vn}.`, `Put ${vn} back in for the side or angle.`] : []),
+      ...(r.angFrom.some((f) => f === 'sum' || f === 'halves') ? ['Use the 180° angle sum for whatever angle is left.'] : []),
+    ],
+    vocab,
+    watch: [
+      'The congruent sides are across from the congruent angles, not between them.',
+      'The base isn’t one of the matching sides; it can be any length.',
+      'Base angles are always less than 90°.',
+      ...(r.x && w.kind !== 'x' ? [`The question wants ${asked}, so don’t stop at ${vn}.`] : []),
+    ],
+    check: r.uses.sides && r.sides[q] ? `The legs, ${S(q)} and ${S(rr)}, should both come out ${numText(r.sides[q]!)}. ${S(p)} is the base and can be different.` : allAngles ? `The three angles should add up to 180°: ${deg(0)} + ${deg(1)} + ${deg(2)} = 180°, with ∠${v[q]} = ∠${v[rr]}.` : `∠${v[q]} and ∠${v[rr]} should come out the same.`,
+    khan: KHAN.isosceles,
   };
 }
 

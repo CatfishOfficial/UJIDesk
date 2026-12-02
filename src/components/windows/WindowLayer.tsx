@@ -28,6 +28,7 @@ import { PythagTool } from '../tools/PythagTool';
 import { AreaTool } from '../tools/AreaTool';
 import { TrigTool } from '../tools/TrigTool';
 import { MidsegmentTool } from '../tools/MidsegmentTool';
+import { IsoscelesTool } from '../tools/IsoscelesTool';
 import { StatsTool } from '../tools/StatsTool';
 import { SequencesTool } from '../tools/SequencesTool';
 
@@ -81,6 +82,8 @@ function body(win: Win): ReactNode {
       return <TrigTool winId={win.id} />;
     case 'midsegment':
       return <MidsegmentTool winId={win.id} />;
+    case 'isosceles':
+      return <IsoscelesTool winId={win.id} />;
     case 'stats':
       return <StatsTool winId={win.id} />;
     case 'sequences':

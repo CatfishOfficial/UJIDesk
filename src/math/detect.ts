@@ -18,6 +18,7 @@ export type ProblemType =
   | 'area'
   | 'trig'
   | 'midsegment'
+  | 'isosceles'
   | 'stats'
   | 'sequences';
 
@@ -255,6 +256,105 @@ function detectMidsegment(t: string): Record<string, string> | null {
   return useful && (tri || pairs.length) ? out : null;
 }
 
+/**
+ * Isosceles and equilateral triangles: matching marks read off a figure
+ * ("∠M ≅ ∠O", "MN ≅ NO", "AB = AC"), or the words isosceles or equilateral.
+ * The letters say which sides and angles match, so values land by name:
+ * angle i at corner i, side i across from it. With no letters at all ("the
+ * vertex angle of an isosceles triangle is 40°"), the legs meet at A.
+ */
+function detectIsosceles(t: string): Record<string, string> | null {
+  const s = t.replace(/[−–]/g, '-').replace(/º/g, '°');
+  const low = s.toLowerCase();
+  // Coordinates, right triangles, areas, heights and midpoints belong to other tools.
+  if (/\(\s*-?\d/.test(s) || /\bright\s+(?:triangle|angle)|hypotenuse|\barea\b|\bheight\b|altitude|midpoint|mid-?segment/.test(low)) return null;
+  const iso = /isosceles/.test(low);
+  const equi = /equilateral|equiangular/.test(low);
+  const CONG = String.raw`\s*(?:≅|=|is\s+congruent\s+to)\s*`;
+  const ANG = String.raw`(?:m\s*)?(?:∠\s*|\b[Aa]ngle\s+)([A-Z]{1,3})\b`;
+  const angPairs = [...s.matchAll(new RegExp(`${ANG}${CONG}${ANG}`, 'g'))].map((m) => [m[1], m[2]]);
+  const sideChains = [...s.matchAll(new RegExp(String.raw`(?<![∠A-Za-z])([A-Z]{2})${CONG}([A-Z]{2})\b(?:${CONG}([A-Z]{2})\b)?`, 'g'))].map((m) => [m[1], m[2], m[3]].filter(Boolean));
+  if (!iso && !equi && !angPairs.length && !sideChains.length) return null;
+
+  const angVals = [...s.matchAll(new RegExp(String.raw`${ANG}\s*(?:=|is|measures)\s*(${LIN})`, 'g'))];
+  const sideVals = [...s.matchAll(new RegExp(String.raw`(?<![∠A-Za-z])([A-Z]{2})\s*(?:=|is)\s*(${LIN})`, 'g'))];
+  // The triangle: named, or the letters its marks and values use (alphabetical: △MNO).
+  const named = /(?:[Tt]riangle\s+|△\s*|Δ\s*)([A-Z]{3})\b/.exec(s)?.[1];
+  const found = [...new Set([...angPairs.flat(), ...sideChains.flat(), ...angVals.map((m) => m[1]), ...sideVals.map((m) => m[1])].join(''))].sort();
+  const tri = named ?? (found.length === 3 ? found.join('') : '');
+  if (!tri && found.length) return null;
+  const T = tri || 'ABC';
+  const corner = (name: string) => (name.length === 3 && [...name].every((c) => T.includes(c)) ? name[1] : name.length === 1 ? name : '');
+  const sideIndex = (x: string) => (x.length === 2 && x[0] !== x[1] && [...x].every((c) => T.includes(c)) ? [...T].findIndex((c) => !x.includes(c)) : -1);
+  const sideOf = (i: number) => (i === 0 ? T[1] + T[2] : i === 1 ? T[0] + T[2] : T[0] + T[1]);
+
+  const out: Record<string, string> = { marked: 'angles', tri, same: '', ang1: '', ang2: '', ang3: '', side1: '', side2: '', side3: '', find: '' };
+  let apex = -1;
+  const chain3 = sideChains.find((ch) => ch.length === 3 && new Set(ch.map(sideIndex)).size === 3 && ch.every((x) => sideIndex(x) >= 0));
+  const ap = angPairs.map(([a, b]) => [corner(a), corner(b)]).find(([a, b]) => a && b && a !== b);
+  const sp = sideChains.find((ch) => ch.length === 2 && ch.every((x) => sideIndex(x) >= 0) && sideIndex(ch[0]) !== sideIndex(ch[1]));
+  if (equi || chain3) out.marked = 'all';
+  else if (ap) {
+    out.same = `∠${ap[0]}, ∠${ap[1]}`;
+    apex = 3 - T.indexOf(ap[0]) - T.indexOf(ap[1]);
+  } else if (sp) {
+    out.marked = 'sides';
+    out.same = `${sp[0]}, ${sp[1]}`;
+    apex = 3 - sideIndex(sp[0]) - sideIndex(sp[1]);
+  } else if (iso) {
+    // "vertex angle A", "base BC", or no letters at all: the legs meet at the first corner.
+    const vtx = /vertex(?:\s+angle)?\s+(?:is\s+|at\s+)?(?:∠\s*)?([A-Z])\b/.exec(s)?.[1];
+    const base = /\bbase\s+(?:is\s+)?([A-Z]{2})\b/.exec(s)?.[1];
+    apex = vtx && T.includes(vtx) ? T.indexOf(vtx) : base && sideIndex(base) >= 0 ? sideIndex(base) : tri ? -1 : 0;
+    if (apex >= 0) {
+      const [q, r] = [0, 1, 2].filter((i) => i !== apex);
+      out.marked = 'sides';
+      out.same = `${sideOf(q)}, ${sideOf(r)}`;
+    }
+  } else return null;
+
+  let got = false;
+  for (const m of angVals) {
+    const i = T.indexOf(corner(m[1]) || '-');
+    if (i < 0) continue;
+    out[`ang${i + 1}`] = m[2].trim().replace(/\s+/g, ' ');
+    got = true;
+  }
+  for (const m of sideVals) {
+    const i = sideIndex(m[1]);
+    if (i < 0) continue;
+    out[`side${i + 1}`] = m[2].trim().replace(/\s+/g, ' ');
+    got = true;
+  }
+  const base = apex >= 0 ? [0, 1, 2].filter((i) => i !== apex) : [1, 2];
+  if (!tri) {
+    // No letters: words name the parts. Each value is the first one after its words, in the same sentence.
+    const val = (words: string) => new RegExp(String.raw`${words}[^.]*?\b(?:is|are|=|measures?|of)\s+(${LIN})`, 'i').exec(s)?.[1]?.trim().replace(/\s+/g, ' ');
+    const vertexAngle = val(String.raw`vertex\s+angle`);
+    const baseAngle = val(String.raw`base\s+angles?`);
+    const leg = val(String.raw`\blegs?`);
+    const baseLen = new RegExp(String.raw`\bbase\s+(?:is|=|of|measures?)\s+(${LIN})`, 'i').exec(s)?.[1]?.trim();
+    const a = apex >= 0 ? apex : 0;
+    if (vertexAngle) out[`ang${a + 1}`] = vertexAngle;
+    if (baseAngle) out[`ang${base[0] + 1}`] = baseAngle;
+    if (leg) out[`side${base[1] + 1}`] = leg;
+    if (baseLen) out[`side${a + 1}`] = baseLen;
+    got = got || !!(vertexAngle || baseAngle || leg || baseLen);
+  }
+
+  const angle = new RegExp(String.raw`${FIND}(?:measure\s+of\s+)?(?:m\s*)?(?:∠\s*|angle\s+)([A-Z]{1,3})\b`).exec(s)?.[1];
+  const variable = /(?:[Ff]ind|[Ss]olve\s+for|value\s+of)\s+(?:the\s+value\s+of\s+)?([a-z])\b(?!\s*[a-z])/.exec(s)?.[1];
+  const segment = new RegExp(String.raw`${FIND}(?:(?:measure|length)\s+of\s+)?(?:segment\s+|side\s+)?([A-Z]{2})\b`).exec(s)?.[1];
+  const part = /(?:find|what\s+is|calculate|determine)\s+(?:the\s+|a\s+|each\s+|one\s+)?(?:measure\s+of\s+(?:the\s+|a\s+|each\s+|one\s+)?)?(base\s+angle|vertex\s+angle|leg|base)\b/i.exec(s)?.[1]?.toLowerCase();
+  if (angle && corner(angle)) out.find = angle;
+  else if (variable) out.find = variable;
+  else if (segment && sideIndex(segment) >= 0) out.find = segment;
+  else if (/perimeter/.test(low)) out.find = 'perimeter';
+  else if (part && apex >= 0) out.find = part === 'base angle' ? T[base[0]] : part === 'vertex angle' ? T[apex] : part === 'leg' ? sideOf(base[1]) : sideOf(apex);
+  else if (part && out.marked === 'all') out.find = part.includes('angle') ? T[0] : sideOf(0);
+  return got || (out.marked === 'all' && out.find) ? out : null;
+}
+
 function detectPointSlope(t: string): Record<string, string> | null {
   const s = t.toLowerCase().replace(/[−–]/g, '-');
   // "Point-slope", or the equation of a line through two points (just its slope is slopeFromPoints).
@@ -303,6 +403,8 @@ export function detectProblem(text: string): DetectedProblem | null {
   // Before the right-triangle and area checks: these mention angles, degrees and perimeters too.
   const mid = detectMidsegment(t);
   if (mid) return { type: 'midsegment', inputs: mid };
+  const iso = detectIsosceles(t);
+  if (iso) return { type: 'isosceles', inputs: iso };
 
   const labeled = detectLabeledRightTriangle(t);
   if (labeled) return labeled;

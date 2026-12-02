@@ -40,6 +40,7 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('area', 'Geometry', { keywords: ['perimeter', 'circumference', 'circle', 'rectangle', 'triangle', 'trapezoid'] }),
   tool('trig', 'Geometry', { name: 'Triangle trig', keywords: ['sohcahtoa', 'sine', 'cosine', 'tangent', 'angle'] }),
   tool('midsegment', 'Geometry', { name: 'Midsegments', keywords: ['midpoint', 'midsegment', 'medial triangle', 'parallel', 'corresponding angles', 'triangle angles'] }),
+  tool('isosceles', 'Geometry', { name: 'Isosceles', keywords: ['isosceles', 'equilateral', 'base angles', 'legs', 'vertex angle', 'congruent sides', 'congruent angles', 'tick marks'] }),
   tool('calculator', 'Instruments'),
   tool('graph', 'Instruments', { name: 'Graph paper' }),
   tool('ruler', 'Instruments'),
@@ -274,6 +275,15 @@ export const MATH_CATALOG: CatalogItem[] = [
     category: 'Geometry',
     keywords: ['midpoint', 'midsegment', 'medial triangle', 'parallel', 'corresponding angles', 'half'],
     opens: 'midsegment',
+  },
+  {
+    id: 'isosceles',
+    name: 'Isosceles & equilateral',
+    description: 'Two sides or two angles marked the same: the matching side or angle, the rest from the 180° sum, x in their expressions, and the perimeter.',
+    icon: icon('isosceles'),
+    category: 'Geometry',
+    keywords: ['isosceles', 'equilateral', 'base angles theorem', 'legs', 'vertex angle', 'congruent', 'tick marks', 'arcs'],
+    opens: 'isosceles',
   },
   {
     id: 'stats',
