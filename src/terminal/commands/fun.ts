@@ -97,6 +97,8 @@ export const funCommands: Command[] = [
   },
   { name: 'sudo', group: 'fun', hidden: true, summary: 'do superuser', run: (ctx) => ctx.print('superuser did') },
   { name: 'fortune', group: 'fun', summary: 'A math fact', run: (ctx) => ctx.print(pick(FORTUNES), 'gold') },
+  // UJI Core's rain, until any key or click (src/components/tools/terminal/MatrixRain.tsx draws it).
+  { name: 'matrix', group: 'fun', summary: 'You know what this does', run: (ctx) => ctx.effect('matrix') },
   {
     name: 'blub',
     group: 'fun',

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { terminal } from '../../terminal/session';
 import type { OutputLine, Span } from '../../terminal/types';
+import { MatrixRain } from './terminal/MatrixRain';
 
 const CLASSIC = ['green', 'amber', 'blue', 'purple'];
 
@@ -19,6 +20,11 @@ export function TerminalTool({ winId }: { winId: string }) {
   const stick = useRef(true);
 
   useEffect(() => input.current?.focus({ preventScroll: true }), []);
+  // Back to typing when an effect (matrix) ends.
+  const showing = !!state.effect;
+  useEffect(() => {
+    if (!showing) input.current?.focus({ preventScroll: true });
+  }, [showing]);
   useLayoutEffect(() => {
     const el = log.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
@@ -94,6 +100,7 @@ export function TerminalTool({ winId }: { winId: string }) {
           <Line key={l.id} line={l} run={(cmd) => eng.submit(cmd)} />
         ))}
       </div>
+      {state.effect?.name === 'matrix' && <MatrixRain color={color} label={state.effect.label} onDone={() => eng.endEffect()} />}
       <label className="tty-input-row">
         <span className="tty-prompt" aria-hidden="true">
           {awaiting ? awaiting.prompt || '?' : '>'}

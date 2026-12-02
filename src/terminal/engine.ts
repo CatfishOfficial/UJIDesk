@@ -8,7 +8,7 @@
  * ask for a line, like Python's input()), and output as structured lines instead of HTML.
  */
 import { afterFirstWord, firstWord, splitChain, tokenize, type RawMode } from './parse';
-import { Cancelled, GROUP_TITLE, type Command, type CommandContext, type ConfirmTier, type EngineState, type Group, type KV, type OutputLine, type Span, type Style } from './types';
+import { Cancelled, GROUP_TITLE, type Command, type CommandContext, type ConfirmTier, type EffectName, type EngineState, type Group, type KV, type OutputLine, type Span, type Style } from './types';
 import type { DeskEnv } from './env';
 
 /** UJI Core's confirmation passphrases: part of its personality, kept exactly. */
@@ -60,6 +60,8 @@ export interface Engine {
   run(line: string): Promise<number>;
   /** Ctrl+C: stops what's running, empties the queue, cancels a waiting question. */
   interrupt(): void;
+  /** The student dismissed the effect on screen (a key or a click). */
+  endEffect(): void;
   /** Ctrl+D: ends input for a program waiting on a line. */
   eof(): void;
   clear(): void;
@@ -114,7 +116,7 @@ export function createEngine(opts: EngineOptions): Engine {
   // ─── Output ───
   let lines: OutputLine[] = [];
   let seq = 1;
-  let state: EngineState = { busy: false, queued: 0, awaiting: null };
+  let state: EngineState = { busy: false, queued: 0, awaiting: null, effect: null };
   let snap: Snapshot = { lines, state };
   const listeners = new Set<() => void>();
   const changed = () => {
@@ -252,6 +254,24 @@ export function createEngine(opts: EngineOptions): Engine {
       signal.addEventListener('abort', onAbort, { once: true });
     });
 
+  /** A full-window effect (matrix rain) until the window says it was dismissed, or Ctrl+C. */
+  let endCurrentEffect: (() => void) | null = null;
+  const showEffect = (name: EffectName, label: string, signal: AbortSignal) =>
+    new Promise<void>((resolve) => {
+      if (signal.aborted) return resolve();
+      const done = () => {
+        if (endCurrentEffect !== done) return;
+        endCurrentEffect = null;
+        signal.removeEventListener('abort', done);
+        setState({ effect: null });
+        resolve();
+      };
+      endCurrentEffect?.();
+      endCurrentEffect = done;
+      signal.addEventListener('abort', done, { once: true });
+      setState({ effect: { name, label } });
+    });
+
   const lookup = (name: string) => commands.get(name);
   const isRaw = (name: string): RawMode => {
     const r = lookup(name)?.raw;
@@ -284,6 +304,7 @@ export function createEngine(opts: EngineOptions): Engine {
       readLine: (o = {}) => ask({ ...o, signal }),
       confirm: (tier, what) => confirm(tier, what, signal),
       sleep: (ms) => sleep(ms, signal),
+      effect: (name, label = 'press any key') => showEffect(name, label, signal),
       run: (line) => runLine(line, depth + 1, signal),
       config,
     };
@@ -424,6 +445,9 @@ export function createEngine(opts: EngineOptions): Engine {
       current?.abort();
       setState({ queued: 0 });
       print('^C', 'dim');
+    },
+    endEffect() {
+      endCurrentEffect?.();
     },
     eof() {
       if (!pending) return;

@@ -27,7 +27,11 @@ export interface EngineState {
   busy: boolean;
   queued: number;
   awaiting: null | { kind: 'line' | 'confirm'; prompt: string; mask: boolean };
+  /** A full-window effect showing until it's dismissed (any key or click). */
+  effect: null | { name: EffectName; label: string };
 }
+
+export type EffectName = 'matrix';
 
 export type ConfirmTier = 1 | 2 | 3 | 4 | 5;
 
@@ -65,6 +69,8 @@ export interface CommandContext {
   readLine(opts?: { prompt?: string; mask?: boolean }): Promise<string | null>;
   confirm(tier: ConfirmTier, what?: string): Promise<boolean>;
   sleep(ms: number): Promise<void>;
+  /** Shows a full-window effect until the student presses a key or clicks (or Ctrl+C). */
+  effect(name: EffectName, label?: string): Promise<void>;
   /** Runs another command line inside this one (loop, sudoseq, aliases). */
   run(line: string): Promise<number>;
   config(key: string): string;

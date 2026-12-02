@@ -186,6 +186,22 @@ describe('the terminal engine', () => {
     expect(eng.complete('echo hi ; his').line).toBe('echo hi ; history ');
   });
 
+  it('an effect (matrix) shows until dismissed, or until Ctrl+C', async () => {
+    const fx: Command = { name: 'fx', group: 'fun', summary: 't', run: (ctx) => ctx.effect('matrix') };
+    const { eng } = rig({}, [fx]);
+    const a = eng.run('fx');
+    await tick();
+    expect(eng.getSnapshot().state.effect).toEqual({ name: 'matrix', label: 'press any key' });
+    eng.endEffect();
+    expect(await a).toBe(0);
+    expect(eng.getSnapshot().state.effect).toBeNull();
+    const b = eng.run('fx');
+    await tick();
+    eng.interrupt();
+    await b;
+    expect(eng.getSnapshot().state.effect).toBeNull();
+  });
+
   it('copy takes the last command’s output; exit closes the window; the nags escalate', async () => {
     const { eng, desk } = rig();
     await eng.run('echo copy me');

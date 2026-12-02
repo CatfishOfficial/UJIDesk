@@ -5147,3 +5147,16 @@ p.problem-error {
 .tty-input-row:focus-within .tty-prompt {
   text-shadow: 0 0 6px color-mix(in srgb, var(--tty-accent) 55%, transparent);
 }
+/* matrix: UJI Core's rain over the terminal's output, until any key or click. */
+.tty {
+  position: relative;
+}
+.tty-matrix {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0 0 var(--radius) var(--radius);
+  cursor: pointer;
+  z-index: 2;
+}
