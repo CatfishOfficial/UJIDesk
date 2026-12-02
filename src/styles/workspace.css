@@ -665,8 +665,8 @@
 .backpack-panel {
   pointer-events: auto;
   position: fixed;
-  /* Wide enough for every tab in the top bar, plus the pen and close, without scrolling. */
-  width: min(436px, calc(100vw / var(--ui-scale, 1) - 24px));
+  /* Wide enough for every tab in the top bar (9 × 40px), plus the pen and close, without scrolling. */
+  width: min(476px, calc(100vw / var(--ui-scale, 1) - 24px));
   max-height: calc(100vh / var(--ui-scale, 1) - 96px);
   display: flex;
   flex-direction: column;
