@@ -176,7 +176,7 @@ export const toolCommands: Command[] = [
       if (ctx.argv.some((a) => a.toLowerCase() === 'config')) {
         // The configuration is the electron-config solver's answer, so it pauses during practice too.
         if (ctx.env.practiceLocked()) return void ctx.print('Electron configurations are paused while a practice set is going.', 'warn');
-        ctx.printSpans([{ text: 'electrons  ', style: 'dim' }, { text: formatSubs(groundState(el.z), true), style: 'ok' }], { pre: true });
+        ctx.printSpans([{ text: 'electrons  ', style: 'dim' }, { text: formatSubs(groundState(el.z), true), style: 'ok' }]);
       }
     },
   },

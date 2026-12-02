@@ -120,7 +120,7 @@ export const deskCommands: Command[] = [
       if (!closed.length) return void ctx.print('Nothing closed recently.', 'dim');
       if (!ctx.argv.length) {
         ctx.print('Recently closed ("reopen 1" brings back the newest):', 'dim');
-        closed.forEach((w, i) => ctx.printSpans([{ text: `  ${i + 1}  `, style: 'dim' }, { text: w.label, run: `reopen ${i + 1}` }], { pre: true }));
+        closed.forEach((w, i) => ctx.printSpans([{ text: `  ${i + 1}  `, style: 'dim' }, { text: w.label, run: `reopen ${i + 1}` }]));
         return;
       }
       const w = closed[Number(ctx.argv[0]) - 1];

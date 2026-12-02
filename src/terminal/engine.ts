@@ -24,7 +24,6 @@ const SCROLLBACK = 2000;
 const LINE_MAX = 4000;
 /** loop's ceiling however it's configured, so nothing can spin a laptop forever. */
 const LOOP_HARD_CAP = 500;
-const RULE = '──────────────────────────────────────────────────────';
 
 export interface ConfigDef {
   values: string[];
@@ -138,15 +137,14 @@ export function createEngine(opts: EngineOptions): Engine {
     return [{ text: `[${[d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':')}] `, style: 'dim' as Style }];
   };
   const echo = (line: string, prompt = '> ') => printSpans([...stamp(), { text: prompt, style: 'prompt' }, { text: line, style: 'echo' }]);
-  const row = (usage: string, desc: string) => printSpans([{ text: `  ${usage.padEnd(34)}`, style: 'hl' }, { text: desc, style: 'dim' }], { pre: true });
+  /** Name / description lists the way shells print them: names padded only to the longest in the list. */
+  const rows = (list: [string, string][], width?: number) => {
+    const w = width ?? Math.max(0, ...list.map(([n]) => n.length)) + 3;
+    for (const [n, d] of list) printSpans([{ text: `  ${n.padEnd(w)}`, style: 'hl' }, { text: d }]);
+  };
   const table = (rows: string[][], o: { head?: boolean; styles?: (Style | undefined)[] } = {}) => {
     const widths = rows.reduce<number[]>((w, r) => r.map((c, i) => Math.max(w[i] ?? 0, c.length)), []);
-    rows.forEach((r, ri) =>
-      printSpans(
-        r.map((c, i) => ({ text: (i === r.length - 1 ? c : c.padEnd(widths[i] + 2)), style: o.head && ri === 0 ? ('dim' as Style) : o.styles?.[i] })),
-        { pre: true },
-      ),
-    );
+    rows.forEach((r, ri) => printSpans(r.map((c, i) => ({ text: i === r.length - 1 ? c : c.padEnd(widths[i] + 2), style: o.head && ri === 0 ? ('dim' as Style) : o.styles?.[i] }))));
   };
   const setState = (patch: Partial<EngineState>) => {
     state = { ...state, ...patch };
@@ -439,19 +437,9 @@ export function createEngine(opts: EngineOptions): Engine {
       changed();
     },
     welcome() {
-      printSpans([{ text: appName, style: 'gold' }, { text: '  ', style: 'dim' }, { text: 'a UJI Core terminal', style: 'dim' }]);
-      print(RULE, 'dim');
-      print('Type a command and press Enter. Chain commands with ; or && (e.g. open graph ; graph y=2x). Tab completes. Type "help" for the full command list.', 'dim');
-      print(RULE, 'dim');
-      let shown = 0;
-      for (const [name, cmd] of commands) {
-        if (shown >= 6) break;
-        if (cmd.hidden || name !== cmd.name || cmd.group === 'shell' || cmd.group === 'fun') continue;
-        row(cmd.usage ?? cmd.name, cmd.summary);
-        shown++;
-      }
-      row('help', 'Show every available command');
-      print(RULE, 'dim');
+      printSpans([{ text: appName, style: 'gold' }, { text: ' — a UJI Core terminal', style: 'dim' }]);
+      print('Type "help" to see what it can do. Tab completes, ↑ brings back old commands, Ctrl+C stops one.', 'dim');
+      print('');
     },
     print,
     printSpans,
@@ -543,25 +531,31 @@ export function createEngine(opts: EngineOptions): Engine {
             ctx.print(`Unknown command: "${want}". Type "help" for a list.`, 'err');
             return 1;
           }
-          ctx.printSpans([{ text: (c.usage ?? c.name).toUpperCase(), style: 'gold' }]);
-          ctx.print(c.summary);
+          ctx.printSpans([{ text: 'Usage: ', style: 'dim' }, { text: c.usage ?? c.name, style: 'hl' }]);
+          ctx.print(`  ${c.summary}`);
           for (const d of c.details ?? []) ctx.print(`  ${d}`, 'dim');
-          if (c.aliases?.length) ctx.print(`Also: ${c.aliases.join(', ')}`, 'dim');
+          if (c.aliases?.length) ctx.print(`  Also: ${c.aliases.join(', ')}`, 'dim');
           return;
         }
-        ctx.printSpans([{ text: appName, style: 'gold' }, { text: '  type "help <command>" for more', style: 'dim' }]);
-        ctx.print(RULE, 'dim');
-        row('cmd1 ; cmd2', 'Run commands in order (&& stops at the first that fails; | works too)');
-        row('sudoseq cmd1 ; cmd2', 'Sequence + auto-answer every confirmation');
-        row('loop <n> cmd1 ; cmd2', 'Repeat a command (or chain) n times');
-        row('!n   !!', 'Re-run history entry #n, or the last command');
+        ctx.print('Commands ("help <command>" for how to use one):', 'dim');
+        // One column for every group, so the descriptions line up all the way down.
+        const width = Math.max(...visible().map((c) => c.name.length)) + 3;
         for (const g of groups) {
           const list = visible().filter((c) => c.group === g);
           if (!list.length) continue;
+          ctx.print('');
           ctx.printSpans([{ text: GROUP_TITLE[g], style: 'gold' }]);
-          for (const c of list) row(c.usage ?? c.name, c.summary);
+          rows(list.map((c) => [c.name, c.summary]), width);
         }
-        ctx.print(RULE, 'dim');
+        ctx.print('');
+        ctx.printSpans([{ text: 'CHAINS', style: 'gold' }]);
+        rows([
+          ['a ; b', 'run both, in order (| works too)'],
+          ['a && b', 'run b only if a worked'],
+          ['loop 3 a', 'run a three times'],
+          ['sudoseq a ; b', 'run a chain, answering every confirmation'],
+          ['!n  !!', 'run history entry n again, or the last command'],
+        ]);
       },
     },
     {
@@ -570,10 +564,8 @@ export function createEngine(opts: EngineOptions): Engine {
       hidden: true,
       summary: 'Hidden commands',
       run(ctx) {
-        ctx.printSpans([{ text: 'HIDDEN COMMANDS', style: 'gold' }, { text: '  (not listed in help)', style: 'dim' }]);
-        ctx.print(RULE, 'dim');
-        for (const [n, c] of commands) if (c.hidden && n === c.name) row(c.usage ?? c.name, c.summary);
-        ctx.print(RULE, 'dim');
+        ctx.print('Hidden commands (not listed in help):', 'dim');
+        rows([...commands].filter(([n, c]) => c.hidden && n === c.name).map(([, c]) => [c.name, c.summary]));
       },
     },
     { name: 'clear', aliases: ['cls'], group: 'shell', summary: 'Clear the terminal', run: () => engine.clear() },
@@ -622,7 +614,7 @@ export function createEngine(opts: EngineOptions): Engine {
         }
         if (!saved.history.length) return void ctx.print('No history yet.', 'dim');
         const width = String(saved.history.length).length;
-        saved.history.forEach((h, i) => ctx.printSpans([{ text: `  ${String(i + 1).padStart(width)}  `, style: 'dim' }, { text: h, run: h }], { pre: true }));
+        saved.history.forEach((h, i) => ctx.printSpans([{ text: `  ${String(i + 1).padStart(width)}  `, style: 'dim' }, { text: h, run: h }]));
       },
     },
     {

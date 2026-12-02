@@ -34,7 +34,7 @@ describe('the terminal engine', () => {
     await eng.run('help loop');
     expect(out()).toContain('Repeat a command (or chain) n times');
     await eng.run('sudohelp');
-    expect(out()).toContain('HIDDEN COMMANDS');
+    expect(out()).toContain('Hidden commands');
   });
 
   it('chains: ; always goes on, && stops at the first failure', async () => {
