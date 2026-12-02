@@ -124,8 +124,8 @@ export function BareObject({ win, label, children }: { win: Win; label: string; 
         e.preventDefault();
         if (e.shiftKey) {
           const w = Math.max(meta.min.w, win.w + (d[0] || d[1]));
-          setRect(win.id, { w, h: Math.round(w / aspect) });
-        } else setRect(win.id, { x: win.x + d[0], y: Math.max(0, win.y + d[1]) });
+          setRect(win.id, { w, h: Math.round(w / aspect) }, { merge: true });
+        } else setRect(win.id, { x: win.x + d[0], y: Math.max(0, win.y + d[1]) }, { merge: true });
       }}
     >
       {children}

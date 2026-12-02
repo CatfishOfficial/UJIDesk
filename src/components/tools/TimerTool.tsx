@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { useWindowData } from '../../state/store';
+import { useUI } from '../../state/ui';
+import { lastId, undoEntry } from '../../state/history';
 
 interface TimerData extends Record<string, unknown> {
   mode: 'countdown' | 'stopwatch';
@@ -50,6 +52,7 @@ function chime() {
 
 export function TimerTool({ winId }: { winId: string }) {
   const [d, update] = useWindowData<TimerData>(winId);
+  const toast = useUI((s) => s.toast);
   const [, tick] = useState(0);
   const [custom, setCustom] = useState('');
   const rangRef = useRef(false);
@@ -69,7 +72,7 @@ export function TimerTool({ winId }: { winId: string }) {
     if (d.mode === 'countdown' && d.endAt != null && remaining <= 0 && !rangRef.current) {
       rangRef.current = true;
       chime();
-      update({ endAt: null, remaining: 0, rang: true });
+      update({ endAt: null, remaining: 0, rang: true }, { record: false });
     }
   });
 
@@ -77,14 +80,21 @@ export function TimerTool({ winId }: { winId: string }) {
     rangRef.current = false;
     if (d.mode === 'countdown') {
       const left = (d.remaining ?? d.duration) > 0 ? d.remaining ?? d.duration : d.duration;
-      update({ endAt: Date.now() + left * 1000, rang: false });
-    } else update({ startedAt: Date.now() });
+      update({ endAt: Date.now() + left * 1000, rang: false }, { record: false });
+    } else update({ startedAt: Date.now() }, { record: false });
   };
+  // Start and pause aren't undo steps (time keeps going either way); reset and the settings are.
   const pause = () => {
-    if (d.mode === 'countdown') update({ endAt: null, remaining: Math.max(0, remaining) });
-    else update({ startedAt: null, elapsed });
+    if (d.mode === 'countdown') update({ endAt: null, remaining: Math.max(0, remaining) }, { record: false });
+    else update({ startedAt: null, elapsed }, { record: false });
   };
-  const reset = () => update(d.mode === 'countdown' ? { endAt: null, remaining: d.duration, rang: false } : { startedAt: null, elapsed: 0 });
+  const reset = () => {
+    // Wiping a long stopwatch run by accident is the one that hurts: say so, with an Undo.
+    const lost = d.mode === 'countdown' ? (d.duration ?? 0) - Math.max(0, remaining) : elapsed;
+    update(d.mode === 'countdown' ? { endAt: null, remaining: d.duration, rang: false } : { startedAt: null, elapsed: 0 }, { merge: false });
+    const step = lastId();
+    if (lost >= 10 && step != null) toast(d.mode === 'countdown' ? 'Timer reset.' : 'Stopwatch reset.', { label: 'Undo', run: () => undoEntry(step) });
+  };
   const setDuration = (sec: number) => update({ duration: sec, remaining: sec, endAt: null, rang: false });
 
   const shown = d.mode === 'countdown' ? remaining : elapsed;

@@ -25,6 +25,10 @@ export interface ToolMeta {
   initialData: () => Record<string, unknown>;
   /** Whether closing would lose something worth an undo. */
   hasContent: (data: Record<string, unknown>) => boolean;
+  /** false: changes inside it aren't undoable (a game, a test). Moving it around still is. */
+  undo?: false;
+  /** Closing it is for good: no Ctrl+Z brings it back. */
+  closeIsFinal?: true;
 }
 
 const nonEmpty = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
@@ -166,6 +170,7 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     singleton: true,
     initialData: () => ({}),
     hasContent: () => false,
+    undo: false,
   },
   challenge: {
     type: 'challenge',
@@ -179,6 +184,9 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     initialData: () => ({ phase: 'setup', mix: 'slope', difficulty: 'regular', count: 5 }),
     // Closing a set ends it (no undo), so it can't be closed, solved elsewhere, and reopened.
     hasContent: () => false,
+    closeIsFinal: true,
+    // A test: answers can't be taken back with Ctrl+Z.
+    undo: false,
   },
   tripOnDaShip: {
     type: 'tripOnDaShip',
@@ -191,6 +199,8 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     singleton: true,
     initialData: () => ({ phase: 'shop' }),
     hasContent: (d) => d.phase === 'trip',
+    // Tickets and catches are real: no undoing a purchase or a cast.
+    undo: false,
   },
   clock: {
     type: 'clock',

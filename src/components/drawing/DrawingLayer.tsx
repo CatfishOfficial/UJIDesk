@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Circle, Eraser, Highlighter, Minus as LineIcon, PenLine, Redo2, Square, Undo2, Wand2, Check, Trash2 } from 'lucide-react';
 import { useWorkspace, uid } from '../../state/store';
 import { useUI, type DrawTool } from '../../state/ui';
@@ -6,6 +6,8 @@ import { currentScale } from '../../state/scale';
 import type { Stroke } from '../../state/types';
 import { INKS, freehandPath, strokeHit } from './ink';
 import { recognizeShape } from './recognize';
+import { peekRedo, peekUndo, useHistory } from '../../state/history';
+import { runUndo } from '../../state/undo';
 
 const SIZES: Record<string, number> = { pen: 3.4, highlighter: 18, line: 2.6, rect: 2.6, ellipse: 2.6 };
 
@@ -47,51 +49,10 @@ export function DrawingSurface() {
   const liveRef = useRef<Stroke | null>(null);
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
   const erasing = useRef<{ before: Stroke[]; removed: boolean } | null>(null);
-  const undo = useRef<Stroke[][]>([]);
-  const redo = useRef<Stroke[][]>([]);
-  const [, bump] = useState(0);
-
-  const commit = useCallback(
-    (next: Stroke[]) => {
-      undo.current = [...undo.current.slice(-49), useWorkspace.getState().strokes];
-      redo.current = [];
-      setStrokes(next);
-      bump((n) => n + 1);
-    },
-    [setStrokes],
-  );
-
-  const doUndo = useCallback(() => {
-    const prev = undo.current.pop();
-    if (!prev) return;
-    redo.current.push(useWorkspace.getState().strokes);
-    setStrokes(prev);
-    bump((n) => n + 1);
-  }, [setStrokes]);
-
-  const doRedo = useCallback(() => {
-    const next = redo.current.pop();
-    if (!next) return;
-    undo.current.push(useWorkspace.getState().strokes);
-    setStrokes(next);
-    bump((n) => n + 1);
-  }, [setStrokes]);
-
-  useEffect(() => {
-    if (!drawMode) return;
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) doRedo();
-        else doUndo();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
-        e.preventDefault();
-        doRedo();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [drawMode, doUndo, doRedo]);
+  // Ink undo lives in the app's history (lane 'ink'), so Ctrl+Z works the same in and out of Draw mode.
+  const canUndo = useHistory(() => !!peekUndo({ ink: true }));
+  const canRedo = useHistory(() => !!peekRedo({ ink: true }));
+  const commit = (next: Stroke[]) => setStrokes(next);
 
   if (!drawMode) return null;
 
@@ -122,7 +83,8 @@ export function DrawingSurface() {
     const cur = useWorkspace.getState().strokes;
     const keep = cur.filter((s) => !strokeHit(s.tool === 'pen' || s.tool === 'highlighter' ? s.pts : outline(s), x, y, s.tool === 'highlighter' ? 10 : 7));
     if (keep.length !== cur.length) {
-      setStrokes(keep);
+      // One undo step for the whole sweep, recorded when the pointer lifts.
+      setStrokes(keep, { record: false });
       if (erasing.current) erasing.current.removed = true;
     }
   };
@@ -177,11 +139,7 @@ export function DrawingSurface() {
     if (tool === 'eraser') {
       const er = erasing.current;
       erasing.current = null;
-      if (er?.removed) {
-        undo.current = [...undo.current.slice(-49), er.before];
-        redo.current = [];
-        bump((n) => n + 1);
-      }
+      if (er?.removed) setStrokes(useWorkspace.getState().strokes, { before: er.before });
       return;
     }
     let s = liveRef.current;
@@ -201,7 +159,7 @@ export function DrawingSurface() {
       <div className={`draw-surface tool-${tool}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} aria-hidden="true">
         <svg className="ink-live">{live && <StrokeView s={live} />}</svg>
       </div>
-      <DrawToolbar canUndo={undo.current.length > 0} canRedo={redo.current.length > 0} onUndo={doUndo} onRedo={doRedo} onClear={() => commit([])} hasInk={strokes.length > 0} />
+      <DrawToolbar canUndo={canUndo} canRedo={canRedo} onUndo={() => runUndo('undo', { ink: true })} onRedo={() => runUndo('redo', { ink: true })} onClear={() => commit([])} hasInk={strokes.length > 0} />
     </>
   );
 }

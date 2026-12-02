@@ -82,11 +82,11 @@ export function openHelper(fromWindowId: string, type: WindowType, calc?: string
     // The strip needs room; grow the window once rather than squeezing the keypad.
     if (win && !win.data.guide && !win.maximized) {
       const room = window.innerHeight / currentScale() - win.y - 16;
-      if (room > win.h) ws.setRect(id, { h: Math.min(room, win.h + (expanded ? 104 : 48)) });
+      if (room > win.h) ws.setRect(id, { h: Math.min(room, win.h + (expanded ? 104 : 48)) }, { silent: true });
     }
     // Start from a clean screen every time, so the directions match what's showing.
     const data = useWorkspace.getState().windows[id]?.data ?? {};
-    ws.updateData(id, { ...clearedForGuide(data), guide: { expr: calc, pos: 0, miss: null, at: Date.now(), expanded } });
+    ws.updateData(id, { ...clearedForGuide(data), guide: { expr: calc, pos: 0, miss: null, at: Date.now(), expanded } }, { record: false });
   }
   useUI.getState().pulseWindow(id);
   return id;

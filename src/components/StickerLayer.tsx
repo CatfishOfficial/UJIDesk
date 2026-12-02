@@ -168,13 +168,13 @@ function StickerItem({ s }: { s: PlacedSticker }) {
         const step = e.shiftKey ? 20 : 5;
         const k = e.key;
         if (k === 'Delete' || k === 'Backspace') remove(s.id);
-        else if (k === 'ArrowLeft') update(s.id, { x: s.x - step });
-        else if (k === 'ArrowRight') update(s.id, { x: s.x + step });
-        else if (k === 'ArrowUp') update(s.id, { y: s.y - step });
-        else if (k === 'ArrowDown') update(s.id, { y: s.y + step });
-        else if (k === 'r' || k === 'R') update(s.id, { rot: s.rot + (e.shiftKey ? -15 : 15) });
-        else if (k === '+' || k === '=') update(s.id, { scale: Math.min(3, +(s.scale + 0.1).toFixed(2)) });
-        else if (k === '-') update(s.id, { scale: Math.max(0.4, +(s.scale - 0.1).toFixed(2)) });
+        else if (k === 'ArrowLeft') update(s.id, { x: s.x - step }, { merge: true });
+        else if (k === 'ArrowRight') update(s.id, { x: s.x + step }, { merge: true });
+        else if (k === 'ArrowUp') update(s.id, { y: s.y - step }, { merge: true });
+        else if (k === 'ArrowDown') update(s.id, { y: s.y + step }, { merge: true });
+        else if (k === 'r' || k === 'R') update(s.id, { rot: s.rot + (e.shiftKey ? -15 : 15) }, { merge: true });
+        else if (k === '+' || k === '=') update(s.id, { scale: Math.min(3, +(s.scale + 0.1).toFixed(2)) }, { merge: true });
+        else if (k === '-') update(s.id, { scale: Math.max(0.4, +(s.scale - 0.1).toFixed(2)) }, { merge: true });
         else if (k === 'Escape') {
           select(null);
           (e.currentTarget as HTMLElement).blur();

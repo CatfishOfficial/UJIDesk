@@ -119,14 +119,14 @@ export function CalculatorTool({ winId }: { winId: string }) {
   const win = useWorkspace((s) => s.windows[winId]);
   const setRect = useWorkspace((s) => s.setRect);
   useEffect(() => {
-    if (data.model === 'graphing') update({ model: 'scientific', g: undefined });
+    if (data.model === 'graphing') update({ model: 'scientific', g: undefined }, { record: false });
   }, [data.model]);
 
   const chooseModel = (id: CalcModel) => {
     update({ model: id });
     // Bigger keypads need more room; never shrink what the student sized.
     const size = MODEL_SIZE[id];
-    if (win) setRect(winId, { w: Math.max(win.w, size.w), h: Math.max(win.h, Math.min(size.h, window.innerHeight / currentScale() - 40)) });
+    if (win) setRect(winId, { w: Math.max(win.w, size.w), h: Math.max(win.h, Math.min(size.h, window.innerHeight / currentScale() - 40)) }, { silent: true });
     setPicking(false);
   };
   const deviceAngle = model === 'exam' ? (data.e?.angle ?? 'deg') : angle;
@@ -140,14 +140,15 @@ export function CalculatorTool({ winId }: { winId: string }) {
 
   const lastExact = useMemo(() => (data.fresh && tape[0] ? compute(tape[0].expr, angle) : null), [data.fresh, tape, angle]);
 
-  const setExpr = (next: string, fresh = false) => {
-    update({ expr: next, fresh });
+  // Keys pressed in a quick run undo together; clearing is always a step of its own.
+  const setExpr = (next: string, fresh = false, merge?: false) => {
+    update({ expr: next, fresh }, { merge });
     setError(null);
   };
 
   const press = (k: Key) => {
     guide.track(k.id);
-    if (k.act === 'clear') return setExpr('');
+    if (k.act === 'clear') return setExpr('', false, false);
     if (k.act === 'back') return setExpr(expr.slice(0, -1));
     if (k.act === 'eval') return evalNow();
     if (k.act === 'exact') return update({ exact: !data.exact });
@@ -257,18 +258,20 @@ export function CalculatorTool({ winId }: { winId: string }) {
                 } else if (e.key === 'Escape' && expr) {
                   e.preventDefault();
                   e.stopPropagation();
-                  setExpr('');
+                  setExpr('', false, false);
                 } else if (data.fresh && e.key.length === 1 && /[0-9.(]/.test(e.key)) {
                   e.preventDefault();
                   setExpr(e.key === '.' ? '0.' : e.key);
                 } else if (data.fresh) {
-                  update({ fresh: false });
+                  update({ fresh: false }, { record: false });
                 }
               }}
               aria-label="Calculator expression"
               autoComplete="off"
               spellCheck={false}
               inputMode="none"
+              // The display is mostly filled by the keys, which the browser's own undo doesn't know about.
+              data-app-undo
             />
             <button type="button" className="calc-back" onClick={() => press({ id: 'back', label: '⌫', act: 'back' })} aria-label="Backspace">
               <Delete size={15} />

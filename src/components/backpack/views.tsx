@@ -21,6 +21,7 @@ import { windowLabel } from '../windows/windowLabel';
 import { QuickProblem } from './QuickProblem';
 import { DEFAULT_ARRANGE, type ArrangeSettings } from '../../state/snap';
 import { localPoint, windowAt } from '../StickerLayer';
+import { undoEntry } from '../../state/history';
 
 const PROBLEM_TYPES = new Set<string>([...SOLVER_TYPES, 'challenge']);
 const pausedDuringPractice = (id: string) => (SOLVER_TYPES as string[]).includes(id);
@@ -344,6 +345,7 @@ export function SettingsView() {
   const reset = useWorkspace((s) => s.reset);
   const addTokens = useWorkspace((s) => s.addTokens);
   const toast = useUI((s) => s.toast);
+  const undoable = (step: number | null, text: string) => toast(text, step == null ? undefined : { label: 'Undo', run: () => undoEntry(step) });
 
   return (
     <div className="bag-view">
@@ -397,9 +399,9 @@ export function SettingsView() {
       <div className="inv-group-name">Clear &amp; reset</div>
       <p className="muted small">Each of these asks twice. Nothing else gets touched.</p>
       <div className="reset-list">
-        <ArmedButton label="Clear whiteboard drawing" onConfirm={() => (reset('drawing'), toast('Drawing cleared.'))} />
-        <ArmedButton label="Peel off all stickers" onConfirm={() => (reset('stickers'), toast('Stickers removed.'))} />
-        <ArmedButton label="Close every window" onConfirm={() => (reset('windows'), toast('Desk cleared.'))} />
+        <ArmedButton label="Clear whiteboard drawing" onConfirm={() => undoable(reset('drawing'), 'Drawing cleared.')} />
+        <ArmedButton label="Peel off all stickers" onConfirm={() => undoable(reset('stickers'), 'Stickers removed.')} />
+        <ArmedButton label="Close every window" onConfirm={() => undoable(reset('windows'), 'Desk cleared.')} />
         <ArmedButton label="Reset tokens and collection" onConfirm={() => (reset('progress'), toast('Progress reset.'))} />
         <ArmedButton label="Reset everything" danger onConfirm={() => (reset('everything'), toast('Fresh start.'))} />
       </div>

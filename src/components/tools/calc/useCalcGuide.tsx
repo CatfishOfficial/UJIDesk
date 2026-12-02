@@ -33,7 +33,9 @@ const TRIG = /sin|cos|tan/;
  * calculator model; after that it folds to "work out …" and waits to be asked.
  */
 export function useCalcGuide(winId: string, model: CalcModel, angle: 'deg' | 'rad', onSwitchModel: (m: CalcModel) => void, onFixAngle?: () => void) {
-  const [data, update] = useWindowData<{ guide?: GuideState | null } & Record<string, unknown>>(winId);
+  const [data, updateData] = useWindowData<{ guide?: GuideState | null } & Record<string, unknown>>(winId);
+  // The walkthrough following along isn't something to undo; the calculator's own keys are.
+  const update: typeof updateData = (patch) => updateData(patch, { record: false });
   const markGuideSeen = useWorkspace((s) => s.markGuideSeen);
   const g = data.guide ?? null;
   const walk = !!g && g.expanded !== false;

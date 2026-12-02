@@ -15,6 +15,7 @@ import { AuthDialog } from './components/account/AuthDialog';
 import { startAccount } from './state/account';
 import { startSync } from './state/sync';
 import { DEFAULT_ARRANGE } from './state/snap';
+import { handleUndoKey } from './state/undo';
 import type { CSSProperties } from 'react';
 
 function useCompact() {
@@ -74,6 +75,7 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
       const ui = useUI.getState();
+      if (handleUndoKey(e)) return;
       if (mod && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         ui.setBackpack(true, 'catalog');

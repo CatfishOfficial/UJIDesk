@@ -131,7 +131,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
   // A problem typed in the backpack (on open, or into this already-open tool): solve it straight away.
   useEffect(() => {
     if (!data.autoSolve) return;
-    update({ autoSolve: false });
+    update({ autoSolve: false }, { record: false });
     submit(data.inputs);
   }, [data.autoSolve]);
 

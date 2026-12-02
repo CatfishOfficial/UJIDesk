@@ -125,14 +125,14 @@ export function FloatingWindow({ win, title, headerExtra, children, bodyClassNam
       const gs = arrange.gridSize;
       const sx = Math.sign(d[0]) as -1 | 0 | 1;
       const sy = Math.sign(d[1]) as -1 | 0 | 1;
-      if (e.shiftKey) setRect(win.id, { w: Math.max(meta.min.w, sx ? gridStep(win.x + win.w, sx as 1 | -1, gs) - win.x : win.w), h: Math.max(meta.min.h, sy ? gridStep(win.y + win.h, sy as 1 | -1, gs) - win.y : win.h) });
-      else setRect(win.id, { x: sx ? gridStep(win.x, sx as 1 | -1, gs) : win.x, y: Math.max(0, sy ? gridStep(win.y, sy as 1 | -1, gs) : win.y) });
+      if (e.shiftKey) setRect(win.id, { w: Math.max(meta.min.w, sx ? gridStep(win.x + win.w, sx as 1 | -1, gs) - win.x : win.w), h: Math.max(meta.min.h, sy ? gridStep(win.y + win.h, sy as 1 | -1, gs) - win.y : win.h) }, { merge: true });
+      else setRect(win.id, { x: sx ? gridStep(win.x, sx as 1 | -1, gs) : win.x, y: Math.max(0, sy ? gridStep(win.y, sy as 1 | -1, gs) : win.y) }, { merge: true });
       return;
     }
     if (e.shiftKey) {
-      setRect(win.id, { w: Math.max(meta.min.w, win.w + d[0]), h: Math.max(meta.min.h, win.h + d[1]) });
+      setRect(win.id, { w: Math.max(meta.min.w, win.w + d[0]), h: Math.max(meta.min.h, win.h + d[1]) }, { merge: true });
     } else {
-      setRect(win.id, { x: win.x + d[0], y: Math.max(0, win.y + d[1]) });
+      setRect(win.id, { x: win.x + d[0], y: Math.max(0, win.y + d[1]) }, { merge: true });
     }
   };
 

@@ -16,6 +16,8 @@ import {
   X,
 } from "lucide-react";
 import { useWindowData, useWorkspace, uid } from "../../state/store";
+import { lastId, peekRedo, peekUndo, undoEntry, useHistory } from "../../state/history";
+import { runUndo } from "../../state/undo";
 import { useUI } from "../../state/ui";
 import { runProgram, type LineSpec, type Plot } from "../../math/graph/program";
 import { explainPlot, type SolverOffer } from "../../math/graph/explain";
@@ -67,49 +69,28 @@ export function GraphTool({ winId }: { winId: string }) {
   const [playing, setPlaying] = useState<Set<string>>(new Set());
   const [panel, setPanel] = useState<"settings" | "add" | null>(null);
   const [drop, setDrop] = useState<{ id: string; at: number } | null>(null);
-  const [, setHistoryTick] = useState(0);
   const fields = useRef(new Map<string, FieldApi>());
   const ghostId = useRef(uid("eq"));
   const pendingFocus = useRef<string | null>(null);
-  const undoStack = useRef<GraphEquation[][]>([]);
-  const redoStack = useRef<GraphEquation[][]>([]);
-  const lastMerge = useRef<{ key: string; at: number } | null>(null);
   const canvas = useRef<CanvasApi>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   // ─── History ───
+  // Undo lives in the app's history: Ctrl+Z (handled app-wide) and these buttons share it.
+  // Typing into one row folds into one step (mergeKey); anything else is a step of its own.
   const commit = (next: GraphEquation[], mergeKey?: string) => {
-    const now = Date.now();
-    const merge =
-      mergeKey &&
-      lastMerge.current?.key === mergeKey &&
-      now - lastMerge.current.at < 1500;
-    if (!merge) {
-      undoStack.current.push(equations);
-      if (undoStack.current.length > 120) undoStack.current.shift();
-      redoStack.current = [];
-    }
-    lastMerge.current = mergeKey ? { key: mergeKey, at: now } : null;
     setLive(null);
-    update({ equations: next });
-    setHistoryTick((t) => t + 1);
+    update(
+      { equations: next },
+      { merge: mergeKey ? `graph:${mergeKey}` : false },
+    );
   };
-  const undo = () => {
-    const prev = undoStack.current.pop();
-    if (!prev) return;
-    redoStack.current.push(equations);
-    lastMerge.current = null;
-    update({ equations: prev });
-    setHistoryTick((t) => t + 1);
-  };
-  const redo = () => {
-    const next = redoStack.current.pop();
-    if (!next) return;
-    undoStack.current.push(equations);
-    lastMerge.current = null;
-    update({ equations: next });
-    setHistoryTick((t) => t + 1);
-  };
+  const mine = { win: winId, contentOnly: true };
+  // Re-render only when these flip, not on every step anywhere in the app.
+  const canUndo = useHistory(() => !!peekUndo(mine));
+  const canRedo = useHistory(() => !!peekRedo(mine));
+  const undo = () => runUndo("undo", mine);
+  const redo = () => runUndo("redo", mine);
 
   // ─── The math ───
   const lines = useMemo<LineSpec[]>(
@@ -403,7 +384,8 @@ export function GraphTool({ winId }: { winId: string }) {
   };
 
   // ─── View ───
-  const setView = (v: View) => update({ view: v });
+  // Panning and zooming aren't undo steps: Home and zoom-to-fit are the way back.
+  const setView = (v: View) => update({ view: v }, { record: false });
   const size = () => canvas.current?.size() ?? { w: 400, h: 300 };
   const zoomBy = (k: number) => {
     const { w, h } = size();
@@ -486,8 +468,8 @@ export function GraphTool({ winId }: { winId: string }) {
     }
   };
 
-  const setSetting = (patch: Partial<GraphSettings>) =>
-    update({ settings: { ...data.settings, ...patch } });
+  const setSetting = (patch: Partial<GraphSettings>, record = true) =>
+    update({ settings: { ...data.settings, ...patch } }, { record });
 
   // ─── Explain ───
   const explanation = useMemo(() => {
@@ -523,25 +505,6 @@ export function GraphTool({ winId }: { winId: string }) {
         data: { inputs: o.inputs, autoSolve: true },
       });
 
-  // Ctrl+Z / Ctrl+Y anywhere in the graph, except inside plain text boxes that have their own undo.
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (!(e.ctrlKey || e.metaKey)) return;
-    const t = e.target as HTMLElement;
-    if (
-      (t.tagName === "INPUT" || t.tagName === "TEXTAREA") &&
-      !t.classList.contains("mf-input")
-    )
-      return;
-    const k = e.key.toLowerCase();
-    if (k === "z" && !e.shiftKey) {
-      e.preventDefault();
-      undo();
-    } else if (k === "y" || (k === "z" && e.shiftKey)) {
-      e.preventDefault();
-      redo();
-    }
-  };
-
   const ghost: GraphEquation = {
     id: ghostId.current,
     text: "",
@@ -560,7 +523,7 @@ export function GraphTool({ winId }: { winId: string }) {
   }`;
 
   return (
-    <div className="gp" onKeyDown={onKeyDown}>
+    <div className="gp">
       <div className="gp-side">
         <div className="gp-toolbar">
           <div className="gp-add-wrap">
@@ -637,7 +600,7 @@ export function GraphTool({ winId }: { winId: string }) {
             type="button"
             className="btn btn-quiet btn-sm btn-icon"
             onClick={undo}
-            disabled={!undoStack.current.length}
+            disabled={!canUndo}
             aria-label="Undo"
             title="Undo (Ctrl+Z)"
           >
@@ -647,7 +610,7 @@ export function GraphTool({ winId }: { winId: string }) {
             type="button"
             className="btn btn-quiet btn-sm btn-icon"
             onClick={redo}
-            disabled={!redoStack.current.length}
+            disabled={!canRedo}
             aria-label="Redo"
             title="Redo (Ctrl+Y)"
           >
@@ -657,7 +620,7 @@ export function GraphTool({ winId }: { winId: string }) {
           <button
             type="button"
             className={`btn btn-quiet btn-sm btn-icon ${settings.keypad ? "is-on" : ""}`}
-            onClick={() => setSetting({ keypad: !settings.keypad })}
+            onClick={() => setSetting({ keypad: !settings.keypad }, false)}
             aria-label="Math keypad"
             aria-pressed={settings.keypad}
             title="Math keypad"
@@ -671,7 +634,11 @@ export function GraphTool({ winId }: { winId: string }) {
               onClick={() => {
                 commit([]);
                 setSelected(null);
-                toast("Cleared the graph.", { label: "Undo", run: undo });
+                const step = lastId();
+                toast("Cleared the graph.", {
+                  label: "Undo",
+                  run: () => undoEntry(step),
+                });
               }}
               title="Remove everything"
             >

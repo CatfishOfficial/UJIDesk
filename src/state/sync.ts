@@ -7,6 +7,7 @@ import { useUI } from './ui';
 import { viewport } from './placement';
 import { boardHasContent, mergeBoard, mergeFlags, mergeProgress, mergeSaved, mergeSettings, same, type Board, type Flags } from './syncMerge';
 import type { Progress, Settings } from './types';
+import { clearHistory } from './history';
 
 /**
  * Account sync, local-first: the browser copy stays the working copy (instant,
@@ -192,6 +193,8 @@ function clearDevice() {
     useWorkspace.setState({ deskId: null });
     replaceDesks([]);
     replaceNotes([]);
+    // Nobody signing in next should be able to Ctrl+Z the last student's desk back.
+    clearHistory();
   } finally {
     applying = false;
   }

@@ -10,6 +10,7 @@ import { BUTTON, DEFAULT_POS, buttonXY } from '../components/backpack/geometry';
 import { useUI } from './ui';
 import { STICKER_BY_KIND } from '../data/stickers';
 import { FISH_BY_ID } from '../data/fish';
+import { clearHistory, isReplaying, record, undoEntry } from './history';
 
 /**
  * Persisted workspace content. Ephemeral UI state (backpack open, draw mode,
@@ -49,11 +50,12 @@ export interface WorkspaceState {
   closeWindow: (id: string) => void;
   reopenClosed: (id: string) => void;
   focusWindow: (id: string) => void;
-  setRect: (id: string, rect: Partial<Pick<Win, 'x' | 'y' | 'w' | 'h'>>) => void;
+  /** silent: the app resizing a window by itself (not undoable). merge: one of a run of nudges, undone together. */
+  setRect: (id: string, rect: Partial<Pick<Win, 'x' | 'y' | 'w' | 'h'>>, opts?: { silent?: boolean; merge?: boolean }) => void;
   minimize: (id: string) => void;
   restore: (id: string) => void;
   toggleMaximize: (id: string) => void;
-  updateData: <T extends Record<string, unknown>>(id: string, patch: Partial<T> | ((d: T) => Partial<T>)) => void;
+  updateData: <T extends Record<string, unknown>>(id: string, patch: Partial<T> | ((d: T) => Partial<T>), opts?: DataOpts) => void;
   clampAll: () => void;
 
   setMode: (mode: AssistMode) => void;
@@ -74,20 +76,175 @@ export interface WorkspaceState {
   setNudge: (on: boolean) => void;
 
   placeSticker: (kind: string, at?: { x: number; y: number }, on?: { winId: string; local: { x: number; y: number } }) => string;
-  updateSticker: (id: string, patch: Partial<PlacedSticker>) => void;
+  /** merge: one of a run of key presses, undone together. */
+  updateSticker: (id: string, patch: Partial<PlacedSticker>, opts?: { merge?: boolean }) => void;
   removeSticker: (id: string) => void;
 
-  setStrokes: (strokes: Stroke[]) => void;
+  /** Records an undo step from `before` (default: the strokes now) unless record is false. */
+  setStrokes: (strokes: Stroke[], opts?: { record?: boolean; before?: Stroke[] }) => void;
 
   setSettings: (patch: Partial<Settings>) => void;
   /** Lays out every window on the desk in tidy rows, with an Undo. */
   tidyUp: () => void;
-  reset: (what: 'drawing' | 'windows' | 'stickers' | 'progress' | 'everything') => void;
+  /** Returns the undo step's id, for an Undo in a toast (null for progress and everything: those are final). */
+  reset: (what: 'drawing' | 'windows' | 'stickers' | 'progress' | 'everything') => number | null;
+}
+
+/**
+ * record: false for bookkeeping that isn't the student's doing (a timer ticking,
+ * a walkthrough advancing, the view panning). merge: changes with the same key in
+ * a row undo as one step (false: never fold); by default the same fields changed
+ * moments apart fold, so typing undoes a burst at a time, not a letter.
+ */
+export interface DataOpts {
+  record?: boolean;
+  merge?: string | false;
 }
 
 /** Drops stickers whose window no longer exists anywhere. */
 function withoutOrphans(stickers: PlacedSticker[], windows: Record<string, Win>, closed: Win[]): PlacedSticker[] {
   return stickers.filter((k) => !k.on || windows[k.on] || closed.some((w) => w.id === k.on));
+}
+
+// ─── Undo helpers ───
+
+type Geom = Pick<Win, 'x' | 'y' | 'w' | 'h' | 'minimized' | 'maximized'>;
+const geomOf = (w: Win): Geom => ({ x: w.x, y: w.y, w: w.w, h: w.h, minimized: w.minimized, maximized: w.maximized });
+const sameGeom = (a: Geom, b: Geom) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h && a.minimized === b.minimized && a.maximized === b.maximized;
+const titleOf = (w: Win) => TOOLS[w.type]?.title ?? 'window';
+const exists = (id: string): boolean => !!useWorkspace.getState().windows[id];
+
+/** Deep-enough equality for window data: values are plain JSON. */
+export const sameValue = (a: unknown, b: unknown) =>
+  Object.is(a, b) || (typeof a === 'object' && typeof b === 'object' && a !== null && b !== null && JSON.stringify(a) === JSON.stringify(b));
+
+function arrangeBriefly(): void {
+  useUI.getState().setArranging(true);
+  window.setTimeout(() => useUI.getState().setArranging(false), 260);
+}
+
+/** Puts windows back to a size and place (those that still exist), sliding there. */
+function applyGeom(map: Record<string, Partial<Geom>>): void {
+  arrangeBriefly();
+  useWorkspace.setState((s) => {
+    const windows = { ...s.windows };
+    let zTop = s.zTop;
+    for (const [id, g] of Object.entries(map)) {
+      const w = windows[id];
+      if (!w) continue;
+      // Coming back out of the bag: on top again.
+      windows[id] = { ...w, ...g, z: w.minimized && g.minimized === false ? ++zTop : w.z };
+    }
+    return { windows, zTop };
+  });
+  const ui = useUI.getState();
+  if (ui.focusedId && map[ui.focusedId]?.minimized) ui.setFocused(null);
+}
+
+/** Records windows moving, resizing, folding away or coming back. */
+function recordGeom(label: string, before: Record<string, Geom>, after: Record<string, Geom>, opts: { about?: string; merge?: string } = {}): number | null {
+  const ids = Object.keys(after).filter((id) => before[id] && !sameGeom(before[id], after[id]));
+  if (!ids.length) return null;
+  // Only what changed: undoing a move mustn't also undo a resize the app made since.
+  const diff = (id: string, from: Geom) => Object.fromEntries((Object.keys(from) as (keyof Geom)[]).filter((k) => before[id][k] !== after[id][k]).map((k) => [k, from[k]]));
+  const b = Object.fromEntries(ids.map((id) => [id, diff(id, before[id])]));
+  const a = Object.fromEntries(ids.map((id) => [id, diff(id, after[id])]));
+  return record({ lane: 'desk', about: opts.about, label, merge: opts.merge, undo: () => applyGeom(b), redo: () => applyGeom(a), ok: () => ids.some(exists) });
+}
+
+function patchData(id: string, patch: Record<string, unknown>): void {
+  useWorkspace.setState((s) => {
+    const w = s.windows[id];
+    return w ? { windows: { ...s.windows, [id]: { ...w, data: { ...w.data, ...patch } } } } : s;
+  });
+}
+
+/** Puts a window back on the desk (on top), with the stickers that were on it. */
+function putBack(win: Win, stickers: PlacedSticker[]): void {
+  useWorkspace.setState((s) => ({
+    zTop: s.zTop + 1,
+    windows: { ...s.windows, [win.id]: { ...win, z: s.zTop + 1 } },
+    recentlyClosed: s.recentlyClosed.filter((w) => w.id !== win.id),
+    stickers: [...s.stickers, ...stickers.filter((k) => !s.stickers.some((x) => x.id === k.id))],
+  }));
+}
+
+/** Takes a window off the desk without keeping it in the closed list; returns it and its stickers. */
+function takeAway(id: string): { win: Win; stickers: PlacedSticker[] } | null {
+  const s = useWorkspace.getState();
+  const win = s.windows[id];
+  if (!win) return null;
+  const stickers = s.stickers.filter((k) => k.on === id);
+  const windows = { ...s.windows };
+  delete windows[id];
+  useWorkspace.setState({ windows, stickers: s.stickers.filter((k) => k.on !== id) });
+  const ui = useUI.getState();
+  if (ui.focusedId === id) ui.setFocused(null);
+  return { win, stickers };
+}
+
+/** A new window appeared: undo takes it away again, redo brings it back as it was. */
+function recordOpened(id: string, title: string): void {
+  let gone: { win: Win; stickers: PlacedSticker[] } | null = null;
+  record({
+    lane: 'desk',
+    about: id,
+    label: `Opened ${title}`,
+    undo: () => {
+      gone = takeAway(id);
+    },
+    redo: () => {
+      if (gone) putBack(gone.win, gone.stickers);
+    },
+    ok: (dir) => (dir === 'undo' ? exists(id) : !!gone && !exists(id)),
+  });
+}
+
+/** A singleton or tucked-away item came back (maybe with new data): undo sends it back. */
+function recordBroughtBack(before: Win, data?: Record<string, unknown>): void {
+  const after = useWorkspace.getState().windows[before.id];
+  if (!after) return;
+  const keys = Object.keys(data ?? {}).filter((k) => !sameValue(before.data[k], after.data[k]));
+  if (sameGeom(geomOf(before), geomOf(after)) && !keys.length) return;
+  const pickData = (w: Win) => Object.fromEntries(keys.map((k) => [k, w.data[k]]));
+  const b = pickData(before);
+  const a = pickData(after);
+  record({
+    lane: 'desk',
+    about: before.id,
+    label: `Opened ${titleOf(before)}`,
+    undo: () => {
+      applyGeom({ [before.id]: geomOf(before) });
+      patchData(before.id, b);
+    },
+    redo: () => {
+      applyGeom({ [before.id]: geomOf(after) });
+      patchData(before.id, a);
+    },
+    ok: () => exists(before.id),
+  });
+}
+
+function recordSticker(label: string, id: string, before: PlacedSticker | null, after: PlacedSticker | null, opts: { merge?: string; index?: number } = {}): number | null {
+  const put = (k: PlacedSticker | null) =>
+    useWorkspace.setState((s) => {
+      const at = s.stickers.findIndex((x) => x.id === id);
+      const rest = s.stickers.filter((x) => x.id !== id);
+      if (!k) return { stickers: rest };
+      const i = at >= 0 ? at : Math.min(opts.index ?? rest.length, rest.length);
+      return { stickers: [...rest.slice(0, i), k, ...rest.slice(i)] };
+    });
+  const there = () => useWorkspace.getState().stickers.some((k) => k.id === id);
+  // A sticker riding on a window can only come back while that window is here.
+  const homeOk = (k: PlacedSticker | null) => !k?.on || exists(k.on);
+  return record({
+    lane: 'desk',
+    label,
+    merge: opts.merge,
+    undo: () => put(before),
+    redo: () => put(after),
+    ok: (dir) => (dir === 'undo' ? (after ? there() : !there()) && homeOk(before) : (before ? there() : !there()) && homeOk(after)),
+  });
 }
 
 export const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -143,6 +300,8 @@ export const useWorkspace = create<WorkspaceState>()(
         ui.selectSticker(null);
         set({ windows: board.windows, zTop: board.zTop, strokes: board.strokes, stickers: withoutOrphans(board.stickers, board.windows, []), mode: board.mode, deskId, recentlyClosed: [], nudge: false });
         get().clampAll();
+        // A different desk: the old one's undo steps don't apply here.
+        clearHistory();
       },
 
       openWindow: (type, opts = {}) => {
@@ -161,6 +320,7 @@ export const useWorkspace = create<WorkspaceState>()(
               },
             }));
             useUI.getState().setFocused(existing.id);
+            recordBroughtBack(existing, opts.data);
             return existing.id;
           }
         }
@@ -179,6 +339,7 @@ export const useWorkspace = create<WorkspaceState>()(
               windows: { ...s.windows, [tucked.id]: { ...tucked, ...bringOnScreen({ ...tucked, ...spot }, meta.aspect), minimized: false, z: s.zTop + 1 } },
             }));
             if (opts.focus !== false) useUI.getState().setFocused(tucked.id);
+            recordBroughtBack(tucked);
             return tucked.id;
           }
         }
@@ -199,6 +360,7 @@ export const useWorkspace = create<WorkspaceState>()(
         };
         set((s) => ({ zTop: s.zTop + 1, windows: { ...s.windows, [id]: win }, nudge: meta.isTask ? false : s.nudge }));
         if (opts.focus !== false) useUI.getState().setFocused(id);
+        recordOpened(id, meta.title);
         return id;
       },
 
@@ -207,6 +369,7 @@ export const useWorkspace = create<WorkspaceState>()(
         if (!win) return;
         const meta = TOOLS[win.type];
         const keep = meta.hasContent(win.data);
+        const stickersBefore = get().stickers;
         set((s) => {
           const windows = { ...s.windows };
           delete windows[id];
@@ -223,6 +386,18 @@ export const useWorkspace = create<WorkspaceState>()(
         const ui = useUI.getState();
         if (ui.focusedId === id) ui.setFocused(null);
         // No toast here: a closed window with something in it can be reopened from the bag (On your desk → closed).
+        // Ctrl+Z brings it back too, unless closing it is meant to be final (a Challenge set).
+        if (!meta.closeIsFinal) {
+          const dropped = stickersBefore.filter((k) => !get().stickers.some((x) => x.id === k.id));
+          record({
+            lane: 'desk',
+            about: id,
+            label: `Closed ${meta.title}`,
+            undo: () => putBack(win, dropped),
+            redo: () => get().closeWindow(id),
+            ok: (dir) => (dir === 'undo' ? !exists(id) : exists(id)),
+          });
+        }
       },
 
       reopenClosed: (id) => {
@@ -234,6 +409,17 @@ export const useWorkspace = create<WorkspaceState>()(
           recentlyClosed: s.recentlyClosed.filter((w) => w.id !== id),
         }));
         useUI.getState().setFocused(id);
+        record({
+          lane: 'desk',
+          about: id,
+          label: `Reopened ${TOOLS[win.type].title}`,
+          undo: () => {
+            const gone = takeAway(id);
+            if (gone) set((s) => ({ recentlyClosed: [gone.win, ...s.recentlyClosed.filter((w) => w.id !== id)].slice(0, 8), stickers: [...s.stickers, ...gone.stickers] }));
+          },
+          redo: () => get().reopenClosed(id),
+          ok: (dir) => (dir === 'undo' ? exists(id) : get().recentlyClosed.some((w) => w.id === id)),
+        });
       },
 
       focusWindow: (id) => {
@@ -246,34 +432,65 @@ export const useWorkspace = create<WorkspaceState>()(
         useUI.getState().setFocused(id);
       },
 
-      setRect: (id, rect) =>
-        set((s) => (s.windows[id] ? { windows: { ...s.windows, [id]: { ...s.windows[id], ...rect } } } : s)),
+      setRect: (id, rect, opts = {}) => {
+        const before = get().windows[id];
+        if (!before) return;
+        set((s) => (s.windows[id] ? { windows: { ...s.windows, [id]: { ...s.windows[id], ...rect } } } : s));
+        if (opts.silent) return;
+        const after = get().windows[id];
+        const resized = after.w !== before.w || after.h !== before.h;
+        recordGeom(`${resized ? 'Resized' : 'Moved'} ${titleOf(before)}`, { [id]: geomOf(before) }, { [id]: geomOf(after) }, { about: id, merge: opts.merge ? `rect:${id}:${resized}` : undefined });
+      },
 
       minimize: (id) => {
+        const before = get().windows[id];
         set((s) => (s.windows[id] ? { windows: { ...s.windows, [id]: { ...s.windows[id], minimized: true } } } : s));
         const ui = useUI.getState();
         if (ui.focusedId === id) ui.setFocused(null);
+        if (before) recordGeom(`Put away ${titleOf(before)}`, { [id]: geomOf(before) }, { [id]: geomOf(get().windows[id]) }, { about: id });
       },
 
       restore: (id) => {
+        const before = get().windows[id];
         set((s) =>
           s.windows[id]
             ? { zTop: s.zTop + 1, windows: { ...s.windows, [id]: { ...s.windows[id], ...bringOnScreen(s.windows[id], TOOLS[s.windows[id].type].aspect), minimized: false, z: s.zTop + 1 } } }
             : s,
         );
         useUI.getState().setFocused(id);
+        if (before) recordGeom(`Brought back ${titleOf(before)}`, { [id]: geomOf(before) }, { [id]: geomOf(get().windows[id]) }, { about: id });
       },
 
-      toggleMaximize: (id) =>
-        set((s) => (s.windows[id] ? { windows: { ...s.windows, [id]: { ...s.windows[id], maximized: !s.windows[id].maximized } } } : s)),
+      toggleMaximize: (id) => {
+        const before = get().windows[id];
+        set((s) => (s.windows[id] ? { windows: { ...s.windows, [id]: { ...s.windows[id], maximized: !s.windows[id].maximized } } } : s));
+        if (before) recordGeom(`${before.maximized ? 'Unmaximized' : 'Maximized'} ${titleOf(before)}`, { [id]: geomOf(before) }, { [id]: geomOf(get().windows[id]) }, { about: id });
+      },
 
-      updateData: (id, patch) =>
-        set((s) => {
-          const win = s.windows[id];
-          if (!win) return s;
-          const p = typeof patch === 'function' ? patch(win.data as never) : patch;
-          return { windows: { ...s.windows, [id]: { ...win, data: { ...win.data, ...p } } } };
-        }),
+      updateData: (id, patch, opts = {}) => {
+        const win = get().windows[id];
+        if (!win) return;
+        const p = (typeof patch === 'function' ? patch(win.data as never) : patch) as Record<string, unknown>;
+        set((s) => (s.windows[id] ? { windows: { ...s.windows, [id]: { ...s.windows[id], data: { ...s.windows[id].data, ...p } } } } : s));
+        if (opts.record === false || TOOLS[win.type].undo === false || isReplaying()) return;
+        const before: Record<string, unknown> = {};
+        const after: Record<string, unknown> = {};
+        for (const k of Object.keys(p)) {
+          if (sameValue(win.data[k], p[k])) continue;
+          before[k] = win.data[k];
+          after[k] = p[k];
+        }
+        const keys = Object.keys(after).sort();
+        if (!keys.length) return;
+        record({
+          lane: `win:${id}`,
+          label: `Changed ${titleOf(win)}`,
+          merge: opts.merge === false ? undefined : (opts.merge ?? `data:${keys.join(',')}`),
+          undo: () => patchData(id, before),
+          redo: () => patchData(id, after),
+          ok: () => exists(id),
+        });
+      },
 
       clampAll: () =>
         set((s) => {
@@ -380,6 +597,7 @@ export const useWorkspace = create<WorkspaceState>()(
         if (on && get().windows[on.winId]) {
           const st = { id, kind, x: Math.round(on.local.x), y: Math.round(on.local.y), rot: Math.round((Math.random() - 0.5) * 16), scale: 1, on: on.winId };
           set((s) => ({ stickers: [...s.stickers, st] }));
+          recordSticker('Placed a sticker', id, null, st);
           return id;
         }
         const scale = currentScale();
@@ -399,21 +617,43 @@ export const useWorkspace = create<WorkspaceState>()(
         const btn = buttonXY(s0.settings.backpackPos ?? DEFAULT_POS, vw, vh);
         blockers.push({ x: btn.x, y: btn.y, w: BUTTON, h: BUTTON });
         const pos = findStickerSpot(blockers, s0.stickers, prefer, vw, vh);
-        set((s) => ({
-          stickers: [...s.stickers, { id, kind, x: Math.round(pos.x), y: Math.round(pos.y), rot: Math.round((Math.random() - 0.5) * 16), scale: 1 }],
-        }));
+        const st: PlacedSticker = { id, kind, x: Math.round(pos.x), y: Math.round(pos.y), rot: Math.round((Math.random() - 0.5) * 16), scale: 1 };
+        set((s) => ({ stickers: [...s.stickers, st] }));
+        recordSticker('Placed a sticker', id, null, st);
         return id;
       },
 
-      updateSticker: (id, patch) => set((s) => ({ stickers: s.stickers.map((k) => (k.id === id ? { ...k, ...patch } : k)) })),
-
-      removeSticker: (id) => {
-        const removed = get().stickers.find((k) => k.id === id);
-        set((s) => ({ stickers: s.stickers.filter((k) => k.id !== id) }));
-        if (removed) useUI.getState().toast('Sticker peeled off.', { label: 'Undo', run: () => set((s) => ({ stickers: [...s.stickers, removed] })) });
+      updateSticker: (id, patch, opts = {}) => {
+        const before = get().stickers.find((k) => k.id === id);
+        set((s) => ({ stickers: s.stickers.map((k) => (k.id === id ? { ...k, ...patch } : k)) }));
+        const after = get().stickers.find((k) => k.id === id);
+        if (!before || !after || sameValue(before, after)) return;
+        const keys = (Object.keys(patch) as (keyof PlacedSticker)[]).filter((k) => !sameValue(before[k], after[k])).sort();
+        const label = keys.includes('scale') ? 'Resized a sticker' : keys.includes('rot') ? 'Turned a sticker' : 'Moved a sticker';
+        // Nudging with the keys folds into one step.
+        recordSticker(label, id, before, after, { merge: opts.merge ? `sticker:${id}:${keys.join(',')}` : undefined });
       },
 
-      setStrokes: (strokes) => set({ strokes }),
+      removeSticker: (id) => {
+        const index = get().stickers.findIndex((k) => k.id === id);
+        const removed = get().stickers[index];
+        set((s) => ({ stickers: s.stickers.filter((k) => k.id !== id) }));
+        if (!removed) return;
+        const step = recordSticker('Peeled off a sticker', id, removed, null, { index });
+        useUI.getState().toast('Sticker peeled off.', { label: 'Undo', run: () => undoEntry(step) });
+      },
+
+      setStrokes: (strokes, opts = {}) => {
+        const before = opts.before ?? get().strokes;
+        set({ strokes });
+        if (opts.record === false || before === strokes) return;
+        record({
+          lane: 'ink',
+          label: strokes.length < before.length ? (strokes.length ? 'Erased ink' : 'Cleared the board drawing') : 'Drew on the board',
+          undo: () => set({ strokes: before }),
+          redo: () => set({ strokes }),
+        });
+      },
 
       setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
 
@@ -438,10 +678,9 @@ export const useWorkspace = create<WorkspaceState>()(
           return { id: w.id, x: w.x, y: w.y, w: w.w, h, min: meta.min, resizable: meta.resizable && meta.chrome !== 'bare' };
         });
         const layout = tidyLayout(items, area, a.grid ? { gap: Math.min(a.gridSize, 24), align: a.gridSize } : { gap: 16 });
-        const before = Object.fromEntries(visible.map((w) => [w.id, { x: w.x, y: w.y, w: w.w, h: w.h, maximized: w.maximized }]));
+        const before = Object.fromEntries(visible.map((w) => [w.id, geomOf(w)]));
         const ui = useUI.getState();
-        ui.setArranging(true);
-        window.setTimeout(() => useUI.getState().setArranging(false), 260);
+        arrangeBriefly();
         set((st) => {
           const windows = { ...st.windows };
           for (const [id, b] of Object.entries(layout)) {
@@ -452,26 +691,32 @@ export const useWorkspace = create<WorkspaceState>()(
           }
           return { windows };
         });
-        ui.toast(`Tidied up ${visible.length} window${visible.length === 1 ? '' : 's'}.`, {
-          label: 'Undo',
-          run: () => {
-            useUI.getState().setArranging(true);
-            window.setTimeout(() => useUI.getState().setArranging(false), 260);
-            set((st) => {
-              const windows = { ...st.windows };
-              for (const [id, b] of Object.entries(before)) if (windows[id]) windows[id] = { ...windows[id], ...b };
-              return { windows };
-            });
-          },
-        });
+        const now = get().windows;
+        const step = recordGeom('Tidied up', before, Object.fromEntries(Object.keys(before).filter((id) => now[id]).map((id) => [id, geomOf(now[id])])));
+        ui.toast(`Tidied up ${visible.length} window${visible.length === 1 ? '' : 's'}.`, step == null ? undefined : { label: 'Undo', run: () => undoEntry(step) });
       },
 
       reset: (what) => {
+        const s0 = get();
+        const all = what === 'everything';
+        const snap: Partial<WorkspaceState> = {};
+        if (what === 'drawing') snap.strokes = s0.strokes;
+        if (what === 'stickers' || what === 'windows') snap.stickers = s0.stickers;
+        if (what === 'windows') Object.assign(snap, { windows: s0.windows, recentlyClosed: s0.recentlyClosed, zTop: s0.zTop });
+        if (what === 'windows' || all) useUI.getState().setFocused(null);
         if (what === 'drawing' || what === 'everything') set({ strokes: [] });
         if (what === 'stickers' || what === 'everything') set({ stickers: [] });
         if (what === 'windows' || what === 'everything') set((s) => ({ windows: {}, recentlyClosed: [], zTop: 10, stickers: s.stickers.filter((k) => !k.on) }));
         if (what === 'progress' || what === 'everything') set({ progress: initialProgress });
         if (what === 'everything') set({ recent: [], mode: 'cheat', settings: initialSettings, nudge: false, introSeen: [], guideSeen: [] });
+        // Progress is synced and counted against the account, so a reset of it is final (the button asks twice).
+        if (what === 'progress') return null;
+        if (all) {
+          clearHistory();
+          return null;
+        }
+        const label = { drawing: 'Cleared the board drawing', windows: 'Cleared the desk', stickers: 'Peeled off every sticker' }[what];
+        return record({ lane: 'desk', label, undo: () => set(snap), redo: () => get().reset(what) });
       },
     }),
     {
@@ -516,14 +761,18 @@ export const useWorkspace = create<WorkspaceState>()(
 // Rehydrating doesn't save back, so tabs can't echo each other.
 if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('storage', (e) => {
-    if (e.key === 'uji.workspace' && e.newValue) void useWorkspace.persist.rehydrate();
+    if (e.key === 'uji.workspace' && e.newValue) {
+      // The other tab's changes replace this tab's: its undo steps may no longer fit.
+      clearHistory();
+      void useWorkspace.persist.rehydrate();
+    }
   });
 }
 
-export function useWindowData<T extends Record<string, unknown>>(id: string): [T, (patch: Partial<T> | ((d: T) => Partial<T>)) => void] {
+export function useWindowData<T extends Record<string, unknown>>(id: string): [T, (patch: Partial<T> | ((d: T) => Partial<T>), opts?: DataOpts) => void] {
   const data = useWorkspace((s) => s.windows[id]?.data) as T;
   const update = useWorkspace((s) => s.updateData);
-  return [data ?? ({} as T), (patch) => update<T>(id, patch)];
+  return [data ?? ({} as T), (patch, opts) => update<T>(id, patch, opts)];
 }
 
 /** Problem types the solvers handle; paused while a Challenge set is running. */

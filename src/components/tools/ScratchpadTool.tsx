@@ -4,6 +4,7 @@ import { useWindowData, useWorkspace, uid } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { pageIsEmpty, samePage, saveNote, useNotes, type PadStroke } from '../../state/notes';
 import { INKS, freehandPath, strokeHit } from '../drawing/ink';
+import { lastId, seal, undoEntry } from '../../state/history';
 
 interface PadData extends Record<string, unknown> {
   text: string;
@@ -50,23 +51,26 @@ export function ScratchpadTool({ winId }: { winId: string }) {
     // and filtering a stale list brought the first one back.
     const now = (useWorkspace.getState().windows[winId]?.data.strokes as PadStroke[] | undefined) ?? [];
     const keep = now.filter((s) => !strokeHit(s.pts, x, y, 8));
-    if (keep.length !== now.length) update({ strokes: keep });
+    // One sweep of the eraser is one undo step.
+    if (keep.length !== now.length) update({ strokes: keep }, { merge: 'pad-erase' });
   };
 
   const endStroke = (keepIt: boolean) => {
+    seal();
     const pts = liveRef.current;
     liveRef.current = null;
     setLive(null);
     if (keepIt && pts && pts.length >= 3) {
       const now = (useWorkspace.getState().windows[winId]?.data.strokes as PadStroke[] | undefined) ?? [];
-      update({ strokes: [...now, { id: uid('ps'), color, pts: pts.map((n) => Math.round(n * 10) / 10) }] });
+      // Every stroke is its own undo step, however quickly the next one follows.
+      update({ strokes: [...now, { id: uid('ps'), color, pts: pts.map((n) => Math.round(n * 10) / 10) }] }, { merge: false });
     }
   };
 
   const clear = () => {
-    const before = { text: data.text, strokes };
-    update({ text: '', strokes: [] });
-    toast('Page cleared.', { label: 'Undo', run: () => update(before) });
+    update({ text: '', strokes: [] }, { merge: false });
+    const step = lastId();
+    toast('Page cleared.', { label: 'Undo', run: () => undoEntry(step) });
   };
 
   const page = { text, strokes };
@@ -76,7 +80,7 @@ export function ScratchpadTool({ winId }: { winId: string }) {
     // The page's size goes with it, so a preview wraps the text and places the ink as they were here.
     const size = { w: el?.clientWidth ?? 380, h: Math.max(el?.scrollHeight ?? 0, el?.clientHeight ?? 0) };
     const n = saveNote({ ...page, size, noteId: data.noteId });
-    if (n.id !== data.noteId) update({ noteId: n.id });
+    if (n.id !== data.noteId) update({ noteId: n.id }, { record: false });
     toast(`Saved “${n.name}”.`, { label: 'See notes', run: () => setBackpack(true, 'notes') });
   };
 
@@ -84,13 +88,13 @@ export function ScratchpadTool({ winId }: { winId: string }) {
     <div className="pad">
       <div className="pad-tools" role="toolbar" aria-label="Scratchpad tools">
         <div className="seg">
-          <button type="button" aria-pressed={mode === 'type'} onClick={() => update({ mode: 'type' })} title="Type">
+          <button type="button" aria-pressed={mode === 'type'} onClick={() => update({ mode: 'type' }, { record: false })} title="Type">
             <Type size={14} /> <span>Type</span>
           </button>
-          <button type="button" aria-pressed={mode === 'pen'} onClick={() => update({ mode: 'pen' })} title="Sketch">
+          <button type="button" aria-pressed={mode === 'pen'} onClick={() => update({ mode: 'pen' }, { record: false })} title="Sketch">
             <PenLine size={14} /> <span>Sketch</span>
           </button>
-          <button type="button" aria-pressed={mode === 'eraser'} onClick={() => update({ mode: 'eraser' })} title="Erase sketches" aria-label="Eraser">
+          <button type="button" aria-pressed={mode === 'eraser'} onClick={() => update({ mode: 'eraser' }, { record: false })} title="Erase sketches" aria-label="Eraser">
             <Eraser size={14} />
           </button>
         </div>
@@ -105,7 +109,7 @@ export function ScratchpadTool({ winId }: { winId: string }) {
                 aria-label={c}
                 className="ink-swatch"
                 style={{ '--c': INKS[c] } as React.CSSProperties}
-                onClick={() => update({ color: c })}
+                onClick={() => update({ color: c }, { record: false })}
               />
             ))}
           </div>

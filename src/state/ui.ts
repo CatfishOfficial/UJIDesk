@@ -7,6 +7,8 @@ export interface Toast {
   id: number;
   text: string;
   action?: { label: string; run: () => void };
+  /** A newer toast with the same tag replaces this one (pressing Ctrl+Z ten times shows one toast). */
+  tag?: string;
 }
 
 export type DrawTool = StrokeTool | 'eraser';
@@ -37,7 +39,7 @@ interface UIState {
   setShapeAssist: (on: boolean) => void;
   setFocused: (id: string | null) => void;
   selectSticker: (id: string | null) => void;
-  toast: (text: string, action?: Toast['action']) => void;
+  toast: (text: string, action?: Toast['action'], tag?: string) => void;
   dismissToast: (id: number) => void;
   pulseWindow: (id: string) => void;
   setGuides: (g: Guide[]) => void;
@@ -74,9 +76,12 @@ export const useUI = create<UIState>()((set, get) => ({
   setShapeAssist: (on) => set({ shapeAssist: on }),
   setFocused: (id) => set({ focusedId: id }),
   selectSticker: (id) => set({ selectedSticker: id }),
-  toast: (text, action) => {
+  toast: (text, action, tag) => {
     const id = toastSeq++;
-    set((s) => ({ toasts: [...s.toasts.slice(-2), { id, text, action }] }));
+    set((s) => {
+      const rest = tag ? s.toasts.filter((t) => t.tag !== tag) : s.toasts;
+      return { toasts: [...rest.slice(-2), { id, text, action, tag }] };
+    });
     window.setTimeout(() => get().dismissToast(id), action ? 6000 : 3600);
   },
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
