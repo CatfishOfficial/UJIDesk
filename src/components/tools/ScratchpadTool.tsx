@@ -67,6 +67,21 @@ export function ScratchpadTool({ winId }: { winId: string }) {
     }
   };
 
+  /**
+   * Sketching never moves focus on its own (pointerdown is cancelled so nothing gets selected), so
+   * the keyboard could still be in a text box: this page's, or another window's. Ctrl+Z would then
+   * undo that box's typing instead of the stroke. Taking the keyboard to the page itself fixes that.
+   */
+  const keysToPage = () => {
+    const el = surface.current;
+    if (el && document.activeElement !== el) el.focus({ preventScroll: true });
+  };
+
+  const setMode = (next: PadData['mode']) => {
+    update({ mode: next }, { record: false });
+    if (next !== 'type' && document.activeElement === textRef.current) keysToPage();
+  };
+
   const clear = () => {
     update({ text: '', strokes: [] }, { merge: false });
     const step = lastId();
@@ -88,13 +103,13 @@ export function ScratchpadTool({ winId }: { winId: string }) {
     <div className="pad">
       <div className="pad-tools" role="toolbar" aria-label="Scratchpad tools">
         <div className="seg">
-          <button type="button" aria-pressed={mode === 'type'} onClick={() => update({ mode: 'type' }, { record: false })} title="Type">
+          <button type="button" aria-pressed={mode === 'type'} onClick={() => setMode('type')} title="Type">
             <Type size={14} /> <span>Type</span>
           </button>
-          <button type="button" aria-pressed={mode === 'pen'} onClick={() => update({ mode: 'pen' }, { record: false })} title="Sketch">
+          <button type="button" aria-pressed={mode === 'pen'} onClick={() => setMode('pen')} title="Sketch">
             <PenLine size={14} /> <span>Sketch</span>
           </button>
-          <button type="button" aria-pressed={mode === 'eraser'} onClick={() => update({ mode: 'eraser' }, { record: false })} title="Erase sketches" aria-label="Eraser">
+          <button type="button" aria-pressed={mode === 'eraser'} onClick={() => setMode('eraser')} title="Erase sketches" aria-label="Eraser">
             <Eraser size={14} />
           </button>
         </div>
@@ -146,10 +161,13 @@ export function ScratchpadTool({ winId }: { winId: string }) {
       <div
         ref={surface}
         className={`pad-surface mode-${mode}`}
+        // Focusable by script while sketching (not by Tab), so the keyboard can rest on the page.
+        tabIndex={mode === 'type' ? undefined : -1}
         onPointerDown={(e) => {
           if (mode === 'type' || e.button !== 0) return;
-          // No text selection or focus change while sketching.
+          // No text selection while sketching; the keyboard moves to the page so Ctrl+Z undoes ink.
           e.preventDefault();
+          keysToPage();
           e.currentTarget.setPointerCapture(e.pointerId);
           const [x, y] = local(e);
           if (mode === 'eraser') return erase(x, y);

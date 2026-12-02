@@ -429,7 +429,11 @@ export const useWorkspace = create<WorkspaceState>()(
         if (win.z !== s.zTop) {
           set({ zTop: s.zTop + 1, windows: { ...s.windows, [id]: { ...win, z: s.zTop + 1 } } });
         }
-        useUI.getState().setFocused(id);
+        const ui = useUI.getState();
+        ui.setFocused(id);
+        // Working in a window means the desk's sticker isn't what Ctrl+Z is about any more
+        // (windows sit outside the board, whose own pointerdown clears the selection).
+        if (ui.selectedSticker) ui.selectSticker(null);
       },
 
       setRect: (id, rect, opts = {}) => {

@@ -24,8 +24,9 @@ export function hasOwnUndo(el: Element | null): boolean {
   if (!el || !(el instanceof HTMLElement)) return false;
   if (el.closest('.mf-input, [data-app-undo]')) return false;
   if (el.isContentEditable) return true;
-  if (el instanceof HTMLTextAreaElement) return true;
-  if (el instanceof HTMLInputElement) return TEXT_INPUT.test(el.type);
+  // A read-only box has nothing of its own to undo (the scratchpad's text while sketching), so the app's undo runs.
+  if (el instanceof HTMLTextAreaElement) return !el.readOnly;
+  if (el instanceof HTMLInputElement) return TEXT_INPUT.test(el.type) && !el.readOnly;
   return false;
 }
 

@@ -5002,3 +5002,8 @@ p.problem-error {
   margin: 4px 0 2px;
   color: var(--coral);
 }
+
+/* The scratchpad page takes the keyboard while sketching (so Ctrl+Z undoes ink); no focus ring for that. */
+.pad-surface:focus {
+  outline: none;
+}
