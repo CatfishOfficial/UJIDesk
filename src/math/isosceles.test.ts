@@ -224,6 +224,11 @@ describe('typed isosceles problems', () => {
       { tri: 'PQO', marked: 'angles', same: '∠Q, ∠O', side1: '16', side2: '13', side3: '', find: 'PQ' },
       'PQ = 13',
     ],
+    [
+      'Find the measure of PQ. PQ is a side. Q is a vertex with an angle mark at Q (no measure). O is a vertex with an angle mark at O (no measure). PO = 13. QO = 16. P is a vertex. (Triangle PQR? — only P, Q, O are vertices shown).',
+      { tri: 'OPQ', marked: 'angles', find: 'PQ' },
+      'PQ = 13',
+    ],
     ['Find NO. MN = 23, MO = 32. ∠M and ∠O are marked with matching arcs.', { tri: 'MNO', marked: 'angles', side3: '23', find: 'NO' }, 'NO = 23'],
     ['Find NO. MN = 23. MO = 32. There are matching arcs at M and O.', { tri: 'MNO', marked: 'angles', side3: '23', find: 'NO' }, 'NO = 23'],
     ['Find PQ. The lower right angle, at O, is marked, and so is the angle at Q. QO = 16, PO = 13.', { marked: 'angles', find: 'PQ' }, 'PQ = 13'],

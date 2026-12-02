@@ -282,7 +282,7 @@ function detectIsosceles(t: string): Record<string, string> | null {
   const markedAngles = new Set<string>();
   const tickedSides = new Set<string>();
   for (const sentence of s.split(/(?<=\.)\s+|;\s*/)) {
-    if (/\b(?:marked|arcs?)\b/i.test(sentence)) {
+    if (/\b(?:marks?|marked|arcs?)\b/i.test(sentence)) {
       for (const m of sentence.matchAll(new RegExp(ANG, 'g'))) if (!measured.has(m[1])) markedAngles.add(m[1].length === 3 ? m[1][1] : m[1]);
       for (const m of sentence.matchAll(/\bat\s+(?:vertex\s+|corner\s+|point\s+)?([A-Z])\b((?:\s*(?:,|and)\s*(?:at\s+)?[A-Z]\b)*)/g))
         for (const c of [m[1], ...(m[2].match(/[A-Z]/g) ?? [])]) if (!measured.has(c)) markedAngles.add(c);
@@ -300,7 +300,7 @@ function detectIsosceles(t: string): Record<string, string> | null {
   // The triangle: named, or the letters its marks and values use (alphabetical: △MNO).
   const named = /(?:[Tt]riangle\s+|△\s*|Δ\s*)([A-Z](?:[\s,]*[A-Z]){2})\b/.exec(s)?.[1].replace(/[\s,]/g, '');
   const found = [...new Set([...angPairs.flat(), ...sideChains.flat(), ...angVals.map((m) => m[1]), ...sideVals.map((m) => m[1])].join(''))].sort();
-  const tri = named ?? (found.length === 3 ? found.join('') : '');
+  const tri = named && found.every((c) => named.includes(c)) ? named : found.length === 3 ? found.join('') : (named ?? '');
   if (!tri && found.length) return null;
   const T = tri || 'ABC';
   const corner = (name: string) => (name.length === 3 && [...name].every((c) => T.includes(c)) ? name[1] : name.length === 1 ? name : '');
