@@ -212,6 +212,14 @@ describe('typed isosceles problems', () => {
     ['Triangle DEF is equilateral. DE = 4x - 3 and EF = 2x + 7. Find x.', { tri: 'DEF', marked: 'all', side3: '4x - 3', side1: '2x + 7', find: 'x' }, 'x = 5'],
     ['The vertex angle of an isosceles triangle is 40°. Find the measure of a base angle.', { marked: 'sides', ang1: '40', find: 'B' }, 'm∠B = 70°'],
     ['Each base angle of an isosceles triangle measures 52°. What is the vertex angle?', { marked: 'sides', ang2: '52', find: 'A' }, 'm∠A = 76°'],
+    // What the live photo reader actually wrote for the photo: the arcs as "is marked", plus filler about the sides.
+    [
+      'Find the measure of NO. MN is a side. NO is a side. MO is a side. MN = 23. MO = 32. m∠M (at M between MN and MO) is marked (acute). m∠O (at O between NO and MO) is marked (acute).',
+      { tri: 'MNO', marked: 'angles', side1: '', side3: '23', side2: '32', find: 'NO' },
+      'NO = 23',
+    ],
+    ['Find NO. MN = 23, MO = 32. ∠M and ∠O are marked with matching arcs.', { tri: 'MNO', marked: 'angles', side3: '23', find: 'NO' }, 'NO = 23'],
+    ['Find m∠B. m∠A = 40°. AB and AC each have one tick mark.', { tri: 'ABC', marked: 'sides', ang1: '40', find: 'B' }, 'm∠B = 70°'],
   ])('routes "%s"', (text, want, answer) => {
     const d = detectProblem(text);
     expect(d?.type).toBe('isosceles');

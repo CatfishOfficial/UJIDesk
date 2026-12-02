@@ -206,7 +206,7 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The triangle and its marks',
     placeholder: '∠M ≅ ∠O, MN = 23, MO = 32. Find NO.',
     example: 'In triangle MNO, angle M is congruent to angle O. MN = 23, MO = 32. Find NO.',
-    when: 'A triangle with two angles or two sides marked congruent (matching arcs or matching tick marks), or called isosceles or equilateral, asking for a side, an angle, x in their expressions, or the perimeter. It wins over "trig" when no right angle is marked, and over "area" unless the area is asked for.',
+    when: 'A triangle with two angles or two sides marked congruent (the same arcs drawn in two angles with no measure on them, or the same tick marks across two sides), or called isosceles or equilateral, asking for a side, an angle, x in their expressions, or the perimeter. It wins over "trig" when no right angle is marked, and over "area" unless the area is asked for.',
     spec: {
       marked: {
         label: 'Marked the same',

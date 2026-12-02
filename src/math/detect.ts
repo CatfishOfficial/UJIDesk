@@ -274,10 +274,24 @@ function detectIsosceles(t: string): Record<string, string> | null {
   const ANG = String.raw`(?:m\s*)?(?:∠\s*|\b[Aa]ngle\s+)([A-Z]{1,3})\b`;
   const angPairs = [...s.matchAll(new RegExp(`${ANG}${CONG}${ANG}`, 'g'))].map((m) => [m[1], m[2]]);
   const sideChains = [...s.matchAll(new RegExp(String.raw`(?<![∠A-Za-z])([A-Z]{2})${CONG}([A-Z]{2})\b(?:${CONG}([A-Z]{2})\b)?`, 'g'))].map((m) => [m[1], m[2], m[3]].filter(Boolean));
+  // Marks put in words instead ("m∠M (at M) is marked", "∠M and ∠O have arcs", "MN and NO each have a tick mark"):
+  // two angles marked, with no measure given, are the matching pair; so are two ticked sides (three: equilateral).
+  const measured = new Set([...s.matchAll(new RegExp(String.raw`${ANG}\s*(?:=|measures)`, 'g'))].map((m) => m[1]));
+  const markedAngles = new Set<string>();
+  const tickedSides = new Set<string>();
+  for (const sentence of s.split(/(?<=\.)\s+|;\s*/)) {
+    if (/\b(?:marked|arcs?)\b/i.test(sentence))
+      for (const m of sentence.matchAll(new RegExp(ANG, 'g'))) if (!measured.has(m[1])) markedAngles.add(m[1].length === 3 ? m[1][1] : m[1]);
+    if (/\bticks?\b|\btick\s+marks?\b|\bhash\s+marks?\b/i.test(sentence)) for (const m of sentence.matchAll(/(?<![∠A-Za-z])([A-Z]{2})\b/g)) tickedSides.add(m[1]);
+  }
+  if (markedAngles.size === 2) angPairs.push([...markedAngles]);
+  if (tickedSides.size === 2 || tickedSides.size === 3) sideChains.push([...tickedSides]);
   if (!iso && !equi && !angPairs.length && !sideChains.length) return null;
 
-  const angVals = [...s.matchAll(new RegExp(String.raw`${ANG}\s*(?:=|is|measures)\s*(${LIN})`, 'g'))];
-  const sideVals = [...s.matchAll(new RegExp(String.raw`(?<![∠A-Za-z])([A-Z]{2})\s*(?:=|is)\s*(${LIN})`, 'g'))];
+  // "is" takes a value, but not an article: "MN is a side" isn't MN = a.
+  const IS = String.raw`(?:=|is(?!\s+(?:an?|the)\s+[a-z])|measures)`;
+  const angVals = [...s.matchAll(new RegExp(String.raw`${ANG}\s*${IS}\s*(${LIN})`, 'g'))];
+  const sideVals = [...s.matchAll(new RegExp(String.raw`(?<![∠A-Za-z])([A-Z]{2})\s*${IS}\s*(${LIN})`, 'g'))];
   // The triangle: named, or the letters its marks and values use (alphabetical: △MNO).
   const named = /(?:[Tt]riangle\s+|△\s*|Δ\s*)([A-Z]{3})\b/.exec(s)?.[1];
   const found = [...new Set([...angPairs.flat(), ...sideChains.flat(), ...angVals.map((m) => m[1]), ...sideVals.map((m) => m[1])].join(''))].sort();
