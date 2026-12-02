@@ -218,7 +218,15 @@ describe('typed isosceles problems', () => {
       { tri: 'MNO', marked: 'angles', side1: '', side3: '23', side2: '32', find: 'NO' },
       'NO = 23',
     ],
+    // And for the next photo: "angle at Q", values with notes in brackets, a spaced-out triangle name, and "lower right".
+    [
+      'Find the measure of PQ. Q at top. Angle at Q is marked (no measure). Side QO (right side) = 16. O at lower right. Angle at O is marked (no measure). PO (bottom) = 13. P at lower left. Points P, Q, O connected to form triangle P Q O.',
+      { tri: 'PQO', marked: 'angles', same: '∠Q, ∠O', side1: '16', side2: '13', side3: '', find: 'PQ' },
+      'PQ = 13',
+    ],
     ['Find NO. MN = 23, MO = 32. ∠M and ∠O are marked with matching arcs.', { tri: 'MNO', marked: 'angles', side3: '23', find: 'NO' }, 'NO = 23'],
+    ['Find NO. MN = 23. MO = 32. There are matching arcs at M and O.', { tri: 'MNO', marked: 'angles', side3: '23', find: 'NO' }, 'NO = 23'],
+    ['Find PQ. The lower right angle, at O, is marked, and so is the angle at Q. QO = 16, PO = 13.', { marked: 'angles', find: 'PQ' }, 'PQ = 13'],
     ['Find m∠B. m∠A = 40°. AB and AC each have one tick mark.', { tri: 'ABC', marked: 'sides', ang1: '40', find: 'B' }, 'm∠B = 70°'],
   ])('routes "%s"', (text, want, answer) => {
     const d = detectProblem(text);

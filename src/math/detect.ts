@@ -267,21 +267,26 @@ function detectIsosceles(t: string): Record<string, string> | null {
   const s = t.replace(/[−–]/g, '-').replace(/º/g, '°');
   const low = s.toLowerCase();
   // Coordinates, right triangles, areas, heights and midpoints belong to other tools.
-  if (/\(\s*-?\d/.test(s) || /\bright\s+(?:triangle|angle)|hypotenuse|\barea\b|\bheight\b|altitude|midpoint|mid-?segment/.test(low)) return null;
+  if (/\(\s*-?\d/.test(s) || /(?<!(?:lower|upper|bottom|top)\s)\bright\s+(?:triangle|angle)|hypotenuse|\barea\b|\bheight\b|altitude|midpoint|mid-?segment/.test(low)) return null;
   const iso = /isosceles/.test(low);
   const equi = /equilateral|equiangular/.test(low);
   const CONG = String.raw`\s*(?:≅|=|is\s+congruent\s+to)\s*`;
-  const ANG = String.raw`(?:m\s*)?(?:∠\s*|\b[Aa]ngle\s+)([A-Z]{1,3})\b`;
+  const ANG = String.raw`(?:m\s*)?(?:∠\s*|\b[Aa]ngle\s+(?:at\s+)?(?:vertex\s+|corner\s+|point\s+)?)([A-Z]{1,3})\b`;
+  // A note in brackets between a name and its value: "QO (right side) = 16".
+  const NOTE = String.raw`(?:\s*\([^)]*\))?`;
   const angPairs = [...s.matchAll(new RegExp(`${ANG}${CONG}${ANG}`, 'g'))].map((m) => [m[1], m[2]]);
   const sideChains = [...s.matchAll(new RegExp(String.raw`(?<![∠A-Za-z])([A-Z]{2})${CONG}([A-Z]{2})\b(?:${CONG}([A-Z]{2})\b)?`, 'g'))].map((m) => [m[1], m[2], m[3]].filter(Boolean));
   // Marks put in words instead ("m∠M (at M) is marked", "∠M and ∠O have arcs", "MN and NO each have a tick mark"):
   // two angles marked, with no measure given, are the matching pair; so are two ticked sides (three: equilateral).
-  const measured = new Set([...s.matchAll(new RegExp(String.raw`${ANG}\s*(?:=|measures)`, 'g'))].map((m) => m[1]));
+  const measured = new Set([...s.matchAll(new RegExp(String.raw`${ANG}${NOTE}\s*(?:=|measures)`, 'g'))].map((m) => m[1]));
   const markedAngles = new Set<string>();
   const tickedSides = new Set<string>();
   for (const sentence of s.split(/(?<=\.)\s+|;\s*/)) {
-    if (/\b(?:marked|arcs?)\b/i.test(sentence))
+    if (/\b(?:marked|arcs?)\b/i.test(sentence)) {
       for (const m of sentence.matchAll(new RegExp(ANG, 'g'))) if (!measured.has(m[1])) markedAngles.add(m[1].length === 3 ? m[1][1] : m[1]);
+      for (const m of sentence.matchAll(/\bat\s+(?:vertex\s+|corner\s+|point\s+)?([A-Z])\b((?:\s*(?:,|and)\s*(?:at\s+)?[A-Z]\b)*)/g))
+        for (const c of [m[1], ...(m[2].match(/[A-Z]/g) ?? [])]) if (!measured.has(c)) markedAngles.add(c);
+    }
     if (/\bticks?\b|\btick\s+marks?\b|\bhash\s+marks?\b/i.test(sentence)) for (const m of sentence.matchAll(/(?<![∠A-Za-z])([A-Z]{2})\b/g)) tickedSides.add(m[1]);
   }
   if (markedAngles.size === 2) angPairs.push([...markedAngles]);
@@ -290,10 +295,10 @@ function detectIsosceles(t: string): Record<string, string> | null {
 
   // "is" takes a value, but not an article: "MN is a side" isn't MN = a.
   const IS = String.raw`(?:=|is(?!\s+(?:an?|the)\s+[a-z])|measures)`;
-  const angVals = [...s.matchAll(new RegExp(String.raw`${ANG}\s*${IS}\s*(${LIN})`, 'g'))];
-  const sideVals = [...s.matchAll(new RegExp(String.raw`(?<![∠A-Za-z])([A-Z]{2})\s*${IS}\s*(${LIN})`, 'g'))];
+  const angVals = [...s.matchAll(new RegExp(String.raw`${ANG}${NOTE}\s*${IS}\s*(${LIN})`, 'g'))];
+  const sideVals = [...s.matchAll(new RegExp(String.raw`(?<![∠A-Za-z])([A-Z]{2})\b${NOTE}\s*${IS}\s*(${LIN})`, 'g'))];
   // The triangle: named, or the letters its marks and values use (alphabetical: △MNO).
-  const named = /(?:[Tt]riangle\s+|△\s*|Δ\s*)([A-Z]{3})\b/.exec(s)?.[1];
+  const named = /(?:[Tt]riangle\s+|△\s*|Δ\s*)([A-Z](?:[\s,]*[A-Z]){2})\b/.exec(s)?.[1].replace(/[\s,]/g, '');
   const found = [...new Set([...angPairs.flat(), ...sideChains.flat(), ...angVals.map((m) => m[1]), ...sideVals.map((m) => m[1])].join(''))].sort();
   const tri = named ?? (found.length === 3 ? found.join('') : '');
   if (!tri && found.length) return null;
