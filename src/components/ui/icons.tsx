@@ -29,6 +29,7 @@ const TOOL_XP: Record<WindowType, PixelIconName> = {
   isosceles: 'isosceles',
   stats: 'stats',
   sequences: 'sums',
+  feedback: 'feedback', // BETA ONLY
 };
 
 export const TOOL_ICONS = Object.fromEntries(

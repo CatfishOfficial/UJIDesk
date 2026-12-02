@@ -27,7 +27,9 @@ export type WindowType =
   | 'midsegment'
   | 'isosceles'
   | 'stats'
-  | 'sequences';
+  | 'sequences'
+  // BETA ONLY (see src/state/feedback.ts).
+  | 'feedback';
 
 export interface Win {
   id: string;

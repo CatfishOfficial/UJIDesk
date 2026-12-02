@@ -2,9 +2,12 @@ import { supabase } from './supabase';
 
 /*
  * BETA ONLY: tester feedback, no account needed. Remove before launch together with
- * FeedbackView.tsx, the 'feedback' bag view, the "Send feedback" card on Home, the
- * .feedback styles, and supabase/migrations/0003_beta_feedback.sql (drop the table
- * too; that file says how). Searching the source for "BETA ONLY" finds every piece.
+ * the Feedback window (components/tools/FeedbackTool.tsx, the 'feedback' window type
+ * and its TOOLS entry, icon and WindowLayer case), the beta card on the bag's Home,
+ * the .feedback and .fb styles, and supabase/migrations/0003_beta_feedback.sql (drop
+ * the table too; that file says how). Searching the source for "BETA ONLY" finds
+ * every piece. Saved boards and desks can hold an open Feedback window, so the
+ * store's migration should drop windows of type 'feedback' when the type goes.
  */
 
 /** Same cap as the table's check constraint. */

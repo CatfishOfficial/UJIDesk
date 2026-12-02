@@ -10,7 +10,6 @@ import type { EdgePosition } from '../../state/types';
 import { ArcadeView, CatalogView, HomeView, SettingsView, StickersView, StuffView } from './views';
 import { DesksView } from './DesksView';
 import { NotesView } from './NotesView';
-import { FeedbackView } from './FeedbackView';
 
 /** Opens toward the middle of the screen from wherever the button sits. */
 function panelStyle(pos: EdgePosition, panelH: number, uiScale: number): CSSProperties {
@@ -145,7 +144,7 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
               <button
                 key={b.id}
                 type="button"
-                className={`bag-tab ${view === b.id || (b.id === 'home' && (view === 'stickers' || view === 'feedback')) ? 'is-active' : ''}`}
+                className={`bag-tab ${view === b.id || (b.id === 'home' && view === 'stickers') ? 'is-active' : ''}`}
                 onClick={() => pick(b.id)}
                 title={b.label}
                 aria-label={b.label}
@@ -177,8 +176,6 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
           {view === 'stuff' && <StuffView />}
           {view === 'settings' && <SettingsView />}
           {view === 'stickers' && <StickersView compact={compact} />}
-          {/* BETA ONLY */}
-          {view === 'feedback' && <FeedbackView />}
         </div>
 
         {importing && (

@@ -507,6 +507,16 @@ const DRAW = {
     c.hline(10, 12, 8, 'K');
     c.px(7, 3, 'u');
   },
+  // BETA ONLY: the feedback window (see src/state/feedback.ts). A speech bubble with a few lines in it.
+  feedback: (c: Canvas) => {
+    c.box(1, 2, 14, 10, BLUE);
+    c.clear([1, 2], [14, 2], [1, 10], [14, 10]);
+    c.rect(4, 11, 5, 11, 'B');
+    c.px(4, 12, 'B');
+    c.px(3, 13, 'B');
+    c.hline(4, 11, 5, 'W');
+    c.hline(4, 9, 7, 'W');
+  },
   stats: (c: Canvas) => {
     c.box(2, 8, 4, 13, GREEN);
     c.box(6, 3, 8, 13, BLUE);

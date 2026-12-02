@@ -282,4 +282,19 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
   ),
   stats: problemTool('stats', 'Mean, median, mode', 'Summary statistics for a list of numbers.', 'Three kinds of average walk into a bar. They disagree.', { list: '' }),
   sequences: problemTool('sequences', 'Sequences & series', 'Arithmetic and geometric: next term, nth term, sums.', 'Spot the pattern before it spots you.', { terms: '', n: '' }),
+  // BETA ONLY (see src/state/feedback.ts): tester feedback, opened from the bag's beta card.
+  feedback: {
+    type: 'feedback',
+    title: 'Feedback',
+    description: 'Tell us what broke or what you wish UJI did, and read what other testers said.',
+    tip: 'Be honest. Be kind. Be specific.',
+    size: { w: 420, h: 560 },
+    min: { w: 300, h: 320 },
+    resizable: true,
+    singleton: true,
+    // Nothing in it is worth a Ctrl+Z (the draft is a text box, which has its own).
+    undo: false,
+    initialData: () => ({}),
+    hasContent: () => false,
+  },
 };

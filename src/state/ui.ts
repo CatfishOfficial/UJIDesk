@@ -12,8 +12,8 @@ export interface Toast {
 }
 
 export type DrawTool = StrokeTool | 'eraser';
-// 'feedback' is BETA ONLY (see src/state/feedback.ts).
-export type BagView = 'home' | 'catalog' | 'desks' | 'notes' | 'arcade' | 'stuff' | 'settings' | 'stickers' | 'feedback';
+
+export type BagView = 'home' | 'catalog' | 'desks' | 'notes' | 'arcade' | 'stuff' | 'settings' | 'stickers';
 
 interface UIState {
   backpackOpen: boolean;

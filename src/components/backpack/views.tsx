@@ -70,8 +70,15 @@ export function HomeView({ compact, nudged, onImport }: { compact: boolean; nudg
 
   return (
     <>
-      {/* BETA ONLY: the way into tester feedback, first thing in the bag (see src/state/feedback.ts). */}
-      <button type="button" className="bag-resume bag-feedback" onClick={() => setBackpack(true, 'feedback')}>
+      {/* BETA ONLY: opens the Feedback window, first thing in the bag (see src/state/feedback.ts). */}
+      <button
+        type="button"
+        className="bag-resume bag-feedback"
+        onClick={() => {
+          openWindow('feedback');
+          setBackpack(false);
+        }}
+      >
         <MessageSquareText size={16} />
         <span className="bag-resume-text">
           <span className="muted small">UJI is in beta</span>
