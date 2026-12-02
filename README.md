@@ -91,6 +91,8 @@ A "Send feedback" card at the top of the backpack's Home opens the **Feedback** 
 
 ## Planned / not built
 
+What's left for the Terminal and Python (Phase 3: cross-origin isolation, `input()` everywhere, arcade commands, `import`, effects), and how to work in this repo, is in [docs/HANDOFF.md](docs/HANDOFF.md).
+
 Multiplayer, and the game-side ideas: fish dress-up, room decor, Lucky River Casino, Ikae and the wider points economy. The board deliberately stays one screen; there is no infinite canvas.
 
 ### Add later, when accounts
