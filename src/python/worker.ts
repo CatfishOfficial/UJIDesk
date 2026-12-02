@@ -86,7 +86,20 @@ def _uji_repl(line, prefilled):
         _uji_flush()
         return "error"
     if code is None:
-        return "more"
+        # A blank line ends a block, as in python's own REPL: "while True:" then
+        # Enter is an IndentationError, not "..." forever. (Not inside a """string""".)
+        if len(_uji_buffer) > 1 and not line.strip():
+            try:
+                code = compile(source + "\n", "<stdin>", "single")
+            except SyntaxError as e:
+                if "triple-quoted" in str(e):
+                    return "more"
+                _uji_buffer.clear()
+                traceback.print_exception(type(e), e, None)
+                _uji_flush()
+                return "error"
+        else:
+            return "more"
     _uji_buffer.clear()
     try:
         exec(code, _uji_repl_globals)

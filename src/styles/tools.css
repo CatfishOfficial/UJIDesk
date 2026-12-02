@@ -2007,6 +2007,20 @@ p.problem-error {
   display: none;
 }
 
+/*
+ * Code shows every character as typed: JetBrains Mono's ligatures drew <= as ≤
+ * (which students would copy, and Python rejects) and >>> as one padded glyph.
+ */
+.tty,
+.pad-code,
+.pad-out,
+.note-thumb-code {
+  font-variant-ligatures: none;
+  font-feature-settings:
+    'calt' 0,
+    'liga' 0;
+}
+
 /* Code mode: the Python editor, with what the last Run printed underneath. */
 .pad-code {
   --code-keyword: var(--accent-ink);
