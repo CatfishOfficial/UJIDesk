@@ -32,6 +32,7 @@ import { IsoscelesTool } from '../tools/IsoscelesTool';
 import { StatsTool } from '../tools/StatsTool';
 import { SequencesTool } from '../tools/SequencesTool';
 import { FeedbackTool } from '../tools/FeedbackTool';
+import { TerminalTool } from '../tools/TerminalTool';
 
 function body(win: Win): ReactNode {
   switch (win.type) {
@@ -89,6 +90,8 @@ function body(win: Win): ReactNode {
       return <StatsTool winId={win.id} />;
     case 'sequences':
       return <SequencesTool winId={win.id} />;
+    case 'terminal':
+      return <TerminalTool winId={win.id} />;
     // BETA ONLY
     case 'feedback':
       return <FeedbackTool />;

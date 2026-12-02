@@ -5007,3 +5007,135 @@ p.problem-error {
 .pad-surface:focus {
   outline: none;
 }
+
+/* ─── Terminal (UJI Core) ─── */
+.term {
+  --term-bg: var(--surface);
+  --term-ink: var(--ink);
+  --term-dim: var(--ink-3);
+  --term-accent: var(--accent);
+  --term-ok: var(--green);
+  --term-err: var(--coral);
+  --term-warn: #b07a1e;
+  --term-gold: #a8822f;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--term-bg);
+  color: var(--term-ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+:root[data-theme='dark'] .term {
+  --term-warn: #e0b04f;
+  --term-gold: #d6b366;
+}
+/* UJI Core's classic screens (config color green / amber / blue / purple). */
+.term.term-look-classic {
+  --term-bg: #0c0c0c;
+  --term-ink: #dddddd;
+  --term-dim: #6a6a6a;
+  --term-accent: #4caf50;
+  --term-ok: #4caf50;
+  --term-err: #ef5350;
+  --term-warn: #ffb300;
+  --term-gold: #c4a35a;
+}
+.term.term-amber {
+  --term-accent: #ffb300;
+  --term-ok: #ffb300;
+}
+.term.term-blue {
+  --term-accent: #64b5f6;
+  --term-ok: #64b5f6;
+}
+.term.term-purple {
+  --term-accent: #ba68c8;
+  --term-ok: #ba68c8;
+}
+.term-log {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px 12px 4px;
+  cursor: text;
+}
+.term-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.term-line.is-pre {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.tl-ok {
+  color: var(--term-ok);
+}
+.tl-err,
+.tl-stderr {
+  color: var(--term-err);
+}
+.tl-warn {
+  color: var(--term-warn);
+}
+.tl-dim {
+  color: var(--term-dim);
+}
+.tl-hl,
+.tl-prompt {
+  color: var(--term-accent);
+}
+.tl-gold {
+  color: var(--term-gold);
+  font-weight: 700;
+}
+.tl-bold {
+  font-weight: 700;
+}
+.tl-echo {
+  color: var(--term-ink);
+  font-weight: 600;
+}
+.term-run {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.term-run:hover {
+  color: var(--term-accent);
+}
+.term-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 10px;
+  border-top: 1px solid color-mix(in srgb, var(--term-dim) 30%, transparent);
+}
+.term-prompt {
+  color: var(--term-accent);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.term-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--term-ink);
+  background: transparent;
+  border: 0;
+  outline: none;
+  caret-color: var(--term-accent);
+}
+.term-busy {
+  color: var(--term-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}

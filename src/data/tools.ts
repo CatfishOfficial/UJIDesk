@@ -282,6 +282,21 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
   ),
   stats: problemTool('stats', 'Mean, median, mode', 'Summary statistics for a list of numbers.', 'Three kinds of average walk into a bar. They disagree.', { list: '' }),
   sequences: problemTool('sequences', 'Sequences & series', 'Arithmetic and geometric: next term, nth term, sums.', 'Spot the pattern before it spots you.', { terms: '', n: '' }),
+  // A UJI Core command line (src/terminal/). What it shows lives in the session, never in window
+  // data (which is saved and synced on every change), so its data stays empty.
+  terminal: {
+    type: 'terminal',
+    title: 'Terminal',
+    description: 'A command line that can drive the whole desk: open tools, solve, graph, and more.',
+    tip: 'Type help. Or the Konami code, if you’re that kind of person.',
+    size: { w: 640, h: 400 },
+    min: { w: 320, h: 200 },
+    resizable: true,
+    singleton: true,
+    undo: false,
+    initialData: () => ({}),
+    hasContent: () => false,
+  },
   // BETA ONLY (see src/state/feedback.ts): tester feedback, opened from the bag's beta card.
   feedback: {
     type: 'feedback',

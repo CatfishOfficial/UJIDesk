@@ -1,0 +1,201 @@
+import { compute } from '../../math/calcCompute';
+import { toPlain } from '../../math/markup';
+import { elementByZ, findElement, CATEGORY_LABEL } from '../../science/elements';
+import { formatSubs, groundState } from '../../science/electrons';
+import { parseDuration } from '../parse';
+import { pickWindows } from './desk';
+import type { Command, CommandContext } from '../types';
+
+const STICKY_COLORS = ['sun', 'rose', 'mint', 'lilac'];
+const CALC_MODELS = ['basic', 'scientific', 'exam'];
+
+const fmtSeconds = (s: number) => {
+  const m = Math.floor(s / 60);
+  const r = Math.round(s % 60);
+  return m ? `${m}:${String(r).padStart(2, '0')}` : `${r}s`;
+};
+
+/** The timer windows a command means: a named one, or the front-most. */
+function timers(ctx: CommandContext, ref: string | undefined): string[] | null {
+  if (ref) return pickWindows(ctx, ref);
+  const t = ctx.env.windows().filter((w) => w.type === 'timer').sort((a, b) => b.z - a.z)[0];
+  if (!t) {
+    ctx.print('No timer is open. "timer 5m" starts one.', 'err');
+    return null;
+  }
+  return [t.id];
+}
+
+export const toolCommands: Command[] = [
+  {
+    name: 'calc',
+    group: 'tools',
+    usage: 'calc <expression>',
+    summary: 'Work something out: calc 2^10, calc sin(30), calc 1/3 + 1/6',
+    raw: true,
+    details: [
+      'Arithmetic:  +  -  *  /  %  ^ (power)  ! (factorial)   e.g. calc (2+3)*4',
+      'Functions:  sqrt cbrt abs sin cos tan asin acos atan ln log floor   e.g. calc sqrt(16)',
+      'Constants:  pi  e          Angles in degrees ("config angle rad" for radians)',
+      'calc open [basic|scientific|exam] opens a calculator window.',
+    ],
+    complete: (i) => (i === 0 ? ['open'] : i === 1 ? CALC_MODELS : []),
+    run(ctx) {
+      const expr = ctx.rest.trim();
+      if (!expr) {
+        ctx.print('Usage: calc <expression>, e.g. calc sqrt(16) or calc 1/3 + 1/6', 'err');
+        return 1;
+      }
+      if (ctx.argv[0]?.toLowerCase() === 'open') {
+        const model = ctx.argv[1]?.toLowerCase();
+        if (model && !CALC_MODELS.includes(model)) return void ctx.print(`Models: ${CALC_MODELS.join(', ')}`, 'err');
+        ctx.env.openWindow('calculator', { data: model ? { model } : undefined });
+        return void ctx.print(`✓ Opened the ${model ?? 'basic'} calculator.`, 'ok');
+      }
+      const r = compute(expr, ctx.config('angle') === 'rad' ? 'rad' : 'deg');
+      if ('error' in r) {
+        ctx.print(r.error, 'err');
+        return 1;
+      }
+      ctx.printSpans([{ text: '= ', style: 'dim' }, { text: r.value, style: 'ok' }, ...(r.exact ? [{ text: `   (exactly ${toPlain(r.exact)})`, style: 'dim' as const }] : [])]);
+    },
+  },
+  {
+    name: 'graph',
+    group: 'tools',
+    usage: 'graph <equation>',
+    summary: 'Put an equation on the graph: graph y = x^2 - 3',
+    raw: true,
+    run(ctx) {
+      const eq = ctx.rest.trim();
+      if (!eq) {
+        ctx.env.openWindow('graph');
+        return void ctx.print('✓ Opened the graph.', 'ok');
+      }
+      ctx.env.sendToGraph(eq);
+      ctx.print(`✓ Graphing ${eq}`, 'ok');
+    },
+  },
+  { name: 'desmos', group: 'tools', hidden: true, summary: 'no', run: (ctx) => ctx.print('nuh uh') },
+  {
+    name: 'timer',
+    group: 'tools',
+    usage: 'timer <5m|90s|1:30> | timer pause|go|reset',
+    summary: 'Start a countdown, or control the timer',
+    complete: (i) => (i === 0 ? ['pause', 'go', 'reset', '1m', '5m', '10m'] : []),
+    run(ctx) {
+      const env = ctx.env;
+      const now = env.now();
+      const word = ctx.argv[0]?.toLowerCase();
+      if (word === 'pause' || word === 'go' || word === 'reset') {
+        const ids = timers(ctx, ctx.argv[1]);
+        if (!ids) return 1;
+        const w = env.windows().find((x) => x.id === ids[0])!;
+        const d = w.data as { mode?: string; duration?: number; endAt?: number | null; remaining?: number; startedAt?: number | null; elapsed?: number };
+        if (word === 'reset') env.updateData(w.id, d.mode === 'stopwatch' ? { startedAt: null, elapsed: 0 } : { endAt: null, remaining: d.duration ?? 300, rang: false });
+        else if (word === 'pause') {
+          if (d.mode === 'stopwatch') env.updateData(w.id, d.startedAt != null ? { startedAt: null, elapsed: (d.elapsed ?? 0) + (now - d.startedAt) / 1000 } : {});
+          else if (d.endAt != null) env.updateData(w.id, { endAt: null, remaining: Math.max(0, (d.endAt - now) / 1000) });
+        } else if (d.mode === 'stopwatch') {
+          if (d.startedAt == null) env.updateData(w.id, { startedAt: now });
+        } else if (d.endAt == null) {
+          const left = (d.remaining ?? 0) > 0 ? d.remaining! : (d.duration ?? 300);
+          env.updateData(w.id, { endAt: now + left * 1000, remaining: left, rang: false });
+        }
+        return void ctx.print(`✓ ${word === 'go' ? 'Going' : word === 'pause' ? 'Paused' : 'Reset'}.`, 'ok');
+      }
+      const ms = parseDuration(ctx.argv.join(''), 's');
+      if (!Number.isFinite(ms) || ms < 1000 || ms > 24 * 3_600_000) {
+        ctx.print('Usage: timer 5m, timer 90s or timer 1:30 (then timer pause / go / reset)', 'err');
+        return 1;
+      }
+      const s = Math.round(ms / 1000);
+      env.openWindow('timer', { data: { mode: 'countdown', duration: s, remaining: s, endAt: now + s * 1000, startedAt: null, elapsed: 0, rang: false }, focus: false });
+      ctx.print(`✓ Timer running: ${fmtSeconds(s)}.`, 'ok');
+    },
+  },
+  {
+    name: 'stopwatch',
+    group: 'tools',
+    summary: 'Start a stopwatch',
+    run(ctx) {
+      ctx.env.openWindow('timer', { data: { mode: 'stopwatch', duration: 300, remaining: 300, endAt: null, startedAt: ctx.env.now(), elapsed: 0 }, focus: false });
+      ctx.print('✓ Stopwatch running ("timer pause" stops it).', 'ok');
+    },
+  },
+  {
+    name: 'sticky',
+    group: 'tools',
+    usage: 'sticky <text> [--sun|--rose|--mint|--lilac]',
+    summary: 'Put a sticky note on the desk',
+    raw: true,
+    run(ctx) {
+      // Words as a shell reads them, so "quotes ; keep" a semicolon in the note.
+      const flag = ctx.argv.find((a) => /^--(sun|rose|mint|lilac)$/i.test(a));
+      const color = flag ? flag.slice(2).toLowerCase() : 'sun';
+      const text = ctx.argv.filter((a) => a !== flag).join(' ');
+      ctx.env.openWindow('sticky', { data: { text: text.replace(/\\n/g, '\n'), color: STICKY_COLORS.includes(color) ? color : 'sun' }, focus: false });
+      ctx.print('✓ Stuck it on the desk.', 'ok');
+    },
+  },
+  {
+    name: 'pad',
+    group: 'tools',
+    usage: 'pad [text]',
+    summary: 'Open a fresh scratchpad (with some text in it)',
+    raw: true,
+    run(ctx) {
+      const text = ctx.argv.join(' ').replace(/\\n/g, '\n');
+      ctx.env.openWindow('scratchpad', { data: text ? { text } : undefined });
+      ctx.print('✓ Opened a scratchpad.', 'ok');
+    },
+  },
+  {
+    name: 'element',
+    group: 'tools',
+    usage: 'element <symbol|name|number> [config]',
+    summary: 'Facts about an element: element Fe, element 26 config',
+    run(ctx) {
+      const q = ctx.argv.filter((a) => a.toLowerCase() !== 'config').join(' ');
+      if (!q) return void ctx.print('Usage: element Fe   (or a name, or an atomic number)', 'err');
+      const el = /^\d+$/.test(q) ? elementByZ(Number(q)) : findElement(q);
+      if (!el) {
+        ctx.print(`No element called "${q}".`, 'err');
+        return 1;
+      }
+      ctx.printSpans([{ text: el.symbol, style: 'gold' }, { text: `  ${el.name}`, style: 'bold' }]);
+      ctx.table(
+        [
+          ['atomic number', String(el.z)],
+          ['mass', el.stable ? String(el.mass) : `[${el.mass}]  (longest-lived isotope)`],
+          ['kind', CATEGORY_LABEL[el.category]],
+          ['period / group', `${el.period} / ${el.group ?? 'f-block'}`],
+        ],
+        { styles: ['dim'] },
+      );
+      if (ctx.argv.some((a) => a.toLowerCase() === 'config')) {
+        // The configuration is the electron-config solver's answer, so it pauses during practice too.
+        if (ctx.env.practiceLocked()) return void ctx.print('Electron configurations are paused while a practice set is going.', 'warn');
+        ctx.printSpans([{ text: 'electrons  ', style: 'dim' }, { text: formatSubs(groundState(el.z), true), style: 'ok' }], { pre: true });
+      }
+    },
+  },
+  ...(
+    [
+      ['periodic', 'periodicTable', 'Open the periodic table'],
+      ['clock', 'clock', 'Put a clock on the desk'],
+      ['ruler', 'ruler', 'Get the ruler out'],
+      ['formulas', 'reference', 'Open the formula sheet'],
+    ] as const
+  ).map(
+    ([name, type, summary]): Command => ({
+      name,
+      group: 'tools',
+      summary,
+      run(ctx) {
+        ctx.env.openWindow(type);
+        ctx.print(`✓ ${summary.replace(/^(Open|Put|Get)/, (w) => ({ Open: 'Opened', Put: 'Put', Get: 'Got' })[w] ?? w)}.`, 'ok');
+      },
+    }),
+  ),
+];

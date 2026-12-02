@@ -16,6 +16,7 @@ import { startAccount } from './state/account';
 import { startSync } from './state/sync';
 import { DEFAULT_ARRANGE } from './state/snap';
 import { handleUndoKey } from './state/undo';
+import { openTerminal } from './terminal/session';
 import type { CSSProperties } from 'react';
 
 function useCompact() {
@@ -32,8 +33,33 @@ function useCompact() {
 
 const isTyping = (el: Element | null) => !!el && (el.matches('input, textarea, select, [contenteditable="true"]') || !!el.closest('[contenteditable="true"]'));
 
+/** ↑↑↓↓←→←→BA on the desk opens the Terminal: UJI Core's own way in. Never while typing in a box. */
+const KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
+function useKonami(onDone: () => void) {
+  useEffect(() => {
+    let at = 0;
+    const onKey = (e: KeyboardEvent) => {
+      if (isTyping(e.target as Element) || e.ctrlKey || e.metaKey || e.altKey) {
+        at = 0;
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === KONAMI[at]) {
+        at++;
+        if (at === KONAMI.length) {
+          at = 0;
+          onDone();
+        }
+      } else at = k === KONAMI[0] ? 1 : 0;
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+}
+
 export default function App() {
   const compact = useCompact();
+  useKonami(openTerminal);
   const grid = useWorkspace((s) => s.settings.grid);
   const motion = useWorkspace((s) => s.settings.motion);
   const drawMode = useUI((s) => s.drawMode);

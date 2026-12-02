@@ -507,6 +507,15 @@ const DRAW = {
     c.hline(10, 12, 8, 'K');
     c.px(7, 3, 'u');
   },
+  // The Terminal: a dark screen with a green >_ prompt.
+  terminal: (c: Canvas) => {
+    c.box(1, 2, 14, 13, DARK);
+    c.rect(2, 3, 13, 12, 'D');
+    c.hline(2, 13, 3, 'M');
+    c.line(4, 6, 6, 8, 'g');
+    c.line(6, 8, 4, 10, 'g');
+    c.hline(8, 11, 10, 'e');
+  },
   // BETA ONLY: the feedback window (see src/state/feedback.ts). A speech bubble with a few lines in it.
   feedback: (c: Canvas) => {
     c.box(1, 2, 14, 10, BLUE);

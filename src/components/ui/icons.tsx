@@ -29,6 +29,7 @@ const TOOL_XP: Record<WindowType, PixelIconName> = {
   isosceles: 'isosceles',
   stats: 'stats',
   sequences: 'sums',
+  terminal: 'terminal',
   feedback: 'feedback', // BETA ONLY
 };
 

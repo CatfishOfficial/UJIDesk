@@ -28,6 +28,7 @@ export type WindowType =
   | 'isosceles'
   | 'stats'
   | 'sequences'
+  | 'terminal'
   // BETA ONLY (see src/state/feedback.ts).
   | 'feedback';
 

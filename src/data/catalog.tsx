@@ -45,6 +45,7 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('graph', 'Instruments', { name: 'Graph paper', keywords: ['graphing calculator', 'desmos', 'plot', 'circle', 'inequality', 'table', 'slider', 'polar', 'parametric'] }),
   tool('ruler', 'Instruments'),
   tool('timer', 'Instruments'),
+  tool('terminal', 'Instruments', { keywords: ['console', 'command line', 'shell', 'cli', 'uji core', 'python', 'code'] }),
   tool('periodicTable', 'Science', { keywords: ['chemistry', 'elements', 'electron configuration'] }),
   tool('nuclearDecay', 'Science', { keywords: ['alpha', 'beta', 'positron', 'radioactive', 'physics', 'chemistry'] }),
   tool('electronConfig', 'Science', { name: 'Electron config', keywords: ['electron configuration', 'orbitals', 'aufbau', 'noble gas', 'shorthand', 'ions', 'chemistry'] }),

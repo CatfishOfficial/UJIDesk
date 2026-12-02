@@ -1,0 +1,893 @@
+/*
+ * The terminal's engine: a TypeScript port of UJI Core (github.com/CatfishOfficial/UJIFrame,
+ * MIT License, © CatfishOfficial), the same way its own Node CLI forked it: no DOM, so
+ * it runs (and is tested) anywhere. Kept from UJI Core: the command registry and help,
+ * aliases, history and !n, chains, loop, wait, sudoseq, the five confirmation tiers and
+ * their exact passphrases, config, purge, and the jokes. Added for UJI Desk: a queue (a
+ * command typed while one runs waits its turn), Ctrl+C, readLine (a running program can
+ * ask for a line, like Python's input()), and output as structured lines instead of HTML.
+ */
+import { afterFirstWord, firstWord, splitChain, tokenize, type RawMode } from './parse';
+import { Cancelled, GROUP_TITLE, type Command, type CommandContext, type ConfirmTier, type EngineState, type Group, type KV, type OutputLine, type Span, type Style } from './types';
+import type { DeskEnv } from './env';
+
+/** UJI Core's confirmation passphrases: part of its personality, kept exactly. */
+export const TIER_PHRASES: Record<2 | 3 | 4, string> = {
+  2: 'IKnowWhatImDoing!',
+  3: 'ISwearIKnowWhatImDoing!!',
+  4: 'ISwearIReallyKnowWhatImDoing!!!',
+};
+
+const STORE_KEY = 'uji.terminal';
+const HISTORY_MAX = 200;
+const SCROLLBACK = 2000;
+const LINE_MAX = 4000;
+/** loop's ceiling however it's configured, so nothing can spin a laptop forever. */
+const LOOP_HARD_CAP = 500;
+const RULE = '──────────────────────────────────────────────────────';
+
+export interface ConfigDef {
+  values: string[];
+  def: string;
+  help: string;
+}
+
+/** The terminal's own settings (config). */
+export const CONFIG: Record<string, ConfigDef> = {
+  color: { values: ['uji', 'green', 'amber', 'blue', 'purple'], def: 'uji', help: 'Terminal colours (green/amber/blue/purple are classic UJI Core)' },
+  timestamps: { values: ['off', 'on'], def: 'off', help: 'Show the time beside each command' },
+  confirmTimeout: { values: ['never', '30', '60', '120'], def: 'never', help: 'Seconds before an unanswered confirmation cancels' },
+  maxLoop: { values: ['safe', 'freedom'], def: 'safe', help: `Most times loop can repeat (safe = 50, freedom = ${LOOP_HARD_CAP})` },
+  angle: { values: ['deg', 'rad'], def: 'deg', help: 'Angles for calc' },
+};
+
+interface Saved {
+  v: 1;
+  history: string[];
+  aliases: Record<string, string>;
+  config: Record<string, string>;
+}
+
+export interface Snapshot {
+  lines: OutputLine[];
+  state: EngineState;
+}
+
+export interface Engine {
+  register(c: Command | Command[]): void;
+  /** Enter: answers a waiting question, or runs (or queues) a command line. */
+  submit(line: string): void;
+  /** Runs a line as if typed, and resolves with its status. */
+  run(line: string): Promise<number>;
+  /** Ctrl+C: stops what's running, empties the queue, cancels a waiting question. */
+  interrupt(): void;
+  /** Ctrl+D: ends input for a program waiting on a line. */
+  eof(): void;
+  clear(): void;
+  welcome(): void;
+  print(text?: string, style?: Style): void;
+  printSpans(spans: Span[], opts?: { pre?: boolean }): void;
+  /** Tab: the line with the word being typed completed as far as it can be, and the choices if several fit. */
+  complete(line: string): { line: string; options: string[] };
+  historyPrev(draft: string): string | null;
+  historyNext(): string | null;
+  getSnapshot(): Snapshot;
+  subscribe(fn: () => void): () => void;
+  commandNames(): string[];
+  config(key: string): string;
+  /** Text of the last command's output, for copy and export. */
+  lastOutput(): string;
+}
+
+export interface EngineOptions {
+  env: DeskEnv;
+  storage: KV;
+  appName?: string;
+}
+
+const lineText = (l: OutputLine) => l.spans.map((s) => s.text).join('');
+
+export function createEngine(opts: EngineOptions): Engine {
+  const { env, storage } = opts;
+  const appName = opts.appName ?? 'UJI CORE';
+  const commands = new Map<string, Command>();
+
+  // ─── Saved state ───
+  const load = (): Saved => {
+    try {
+      const raw = storage.get(STORE_KEY);
+      const s = raw ? (JSON.parse(raw) as Partial<Saved>) : {};
+      return { v: 1, history: Array.isArray(s.history) ? s.history.filter((h) => typeof h === 'string') : [], aliases: s.aliases && typeof s.aliases === 'object' ? s.aliases : {}, config: s.config && typeof s.config === 'object' ? s.config : {} };
+    } catch {
+      return { v: 1, history: [], aliases: {}, config: {} };
+    }
+  };
+  const saved = load();
+  const persist = () => {
+    try {
+      storage.set(STORE_KEY, JSON.stringify(saved));
+    } catch {
+      /* Full or blocked storage: the terminal still works, it just won't remember. */
+    }
+  };
+  const config = (key: string) => saved.config[key] ?? CONFIG[key]?.def ?? '';
+
+  // ─── Output ───
+  let lines: OutputLine[] = [];
+  let seq = 1;
+  let state: EngineState = { busy: false, queued: 0, awaiting: null };
+  let snap: Snapshot = { lines, state };
+  const listeners = new Set<() => void>();
+  const changed = () => {
+    snap = { lines, state };
+    for (const fn of listeners) fn();
+  };
+  const emit = (line: Omit<OutputLine, 'id'>) => {
+    const spans = line.spans.map((s) => (s.text.length > LINE_MAX ? { ...s, text: `${s.text.slice(0, LINE_MAX)}…` } : s));
+    lines = [...lines, { ...line, spans, id: seq++ }];
+    if (lines.length > SCROLLBACK) lines = lines.slice(lines.length - SCROLLBACK);
+    changed();
+  };
+  const print = (text = '', style?: Style) => {
+    for (const part of String(text).split('\n')) emit({ spans: [{ text: part, style }] });
+  };
+  const printSpans = (spans: Span[], o: { pre?: boolean } = {}) => emit({ spans, pre: o.pre });
+  const stamp = () => {
+    if (config('timestamps') !== 'on') return [];
+    const d = new Date(env.now());
+    return [{ text: `[${[d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':')}] `, style: 'dim' as Style }];
+  };
+  const echo = (line: string, prompt = '> ') => printSpans([...stamp(), { text: prompt, style: 'prompt' }, { text: line, style: 'echo' }]);
+  const row = (usage: string, desc: string) => printSpans([{ text: `  ${usage.padEnd(34)}`, style: 'hl' }, { text: desc, style: 'dim' }], { pre: true });
+  const table = (rows: string[][], o: { head?: boolean; styles?: (Style | undefined)[] } = {}) => {
+    const widths = rows.reduce<number[]>((w, r) => r.map((c, i) => Math.max(w[i] ?? 0, c.length)), []);
+    rows.forEach((r, ri) =>
+      printSpans(
+        r.map((c, i) => ({ text: (i === r.length - 1 ? c : c.padEnd(widths[i] + 2)), style: o.head && ri === 0 ? ('dim' as Style) : o.styles?.[i] })),
+        { pre: true },
+      ),
+    );
+  };
+  const setState = (patch: Partial<EngineState>) => {
+    state = { ...state, ...patch };
+    changed();
+  };
+
+  // ─── Waiting for a line ───
+  let pending: { prompt: string; mask: boolean; kind: 'line' | 'confirm'; resolve: (v: string | null) => void; reject: (e: unknown) => void } | null = null;
+  const ask = (o: { prompt?: string; mask?: boolean; kind?: 'line' | 'confirm'; signal?: AbortSignal; timeoutMs?: number }): Promise<string | null> =>
+    new Promise((resolve, reject) => {
+      if (o.signal?.aborted) return reject(new Cancelled());
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const done = () => {
+        if (timer) clearTimeout(timer);
+        o.signal?.removeEventListener('abort', onAbort);
+      };
+      const onAbort = () => {
+        if (pending?.resolve !== wrapped.resolve) return;
+        pending = null;
+        setState({ awaiting: null });
+        done();
+        reject(new Cancelled());
+      };
+      const wrapped = {
+        prompt: o.prompt ?? '',
+        mask: !!o.mask,
+        kind: o.kind ?? 'line',
+        resolve: (v: string | null) => {
+          done();
+          resolve(v);
+        },
+        reject: (e: unknown) => {
+          done();
+          reject(e);
+        },
+      };
+      pending = wrapped;
+      o.signal?.addEventListener('abort', onAbort);
+      if (o.timeoutMs) {
+        timer = setTimeout(() => {
+          if (pending !== wrapped) return;
+          pending = null;
+          setState({ awaiting: null });
+          print('Confirmation timed out — cancelled.', 'warn');
+          wrapped.resolve(null);
+        }, o.timeoutMs);
+      }
+      setState({ awaiting: { kind: wrapped.kind, prompt: wrapped.prompt, mask: wrapped.mask } });
+    });
+
+  // ─── Confirmations (UJI Core's tiers) ───
+  let sudo = 0;
+  const autoConfirm = (phrase: string) => printSpans([{ text: '$ (sudoseq auto-confirm) ', style: 'dim' }, { text: phrase, style: 'echo' }]);
+  const confirm = async (tier: ConfirmTier, what: string | undefined, signal: AbortSignal): Promise<boolean> => {
+    if (what) print(what, 'warn');
+    if (sudo > 0) {
+      if (tier === 5) {
+        autoConfirm(TIER_PHRASES[2]);
+        autoConfirm(TIER_PHRASES[3]);
+      } else autoConfirm(tier === 1 ? 'yes' : TIER_PHRASES[tier]);
+      return true;
+    }
+    const timeout = config('confirmTimeout');
+    const timeoutMs = timeout === 'never' ? undefined : Number(timeout) * 1000;
+    const read = () => ask({ prompt: 'confirm> ', kind: 'confirm', signal, timeoutMs });
+    const no = () => {
+      print('Cancelled.', 'dim');
+      return false;
+    };
+    if (tier === 1) {
+      print('Type "yes" to confirm or anything else to cancel.');
+      const a = await read();
+      if (a === null) return false;
+      return a.trim().toLowerCase() === 'yes' ? true : no();
+    }
+    const phrase = (p: string, tail: string) => printSpans([{ text: 'Type ' }, { text: p, style: 'hl' }, { text: tail }]);
+    if (tier === 5) {
+      phrase(TIER_PHRASES[2], ' to confirm (1/2).');
+      const a = await read();
+      if (a === null) return false;
+      if (a !== TIER_PHRASES[2]) return no();
+      printSpans([{ text: 'Confirmed once. Type ' }, { text: TIER_PHRASES[3], style: 'hl' }, { text: ' to confirm (2/2).' }]);
+      const b = await read();
+      if (b === null) return false;
+      return b === TIER_PHRASES[3] ? true : no();
+    }
+    phrase(TIER_PHRASES[tier], ' to confirm.');
+    const a = await read();
+    if (a === null) return false;
+    return a === TIER_PHRASES[tier] ? true : no();
+  };
+
+  // ─── Running ───
+  const sleep = (ms: number, signal: AbortSignal) =>
+    new Promise<void>((resolve, reject) => {
+      if (signal.aborted) return reject(new Cancelled());
+      const t = setTimeout(() => {
+        signal.removeEventListener('abort', onAbort);
+        resolve();
+      }, ms);
+      const onAbort = () => {
+        clearTimeout(t);
+        reject(new Cancelled());
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+    });
+
+  const lookup = (name: string) => commands.get(name);
+  const isRaw = (name: string): RawMode => {
+    const r = lookup(name)?.raw;
+    return r === 'line' ? 'line' : r ? 'bars' : false;
+  };
+
+  const runSegment = async (text: string, depth: number, signal: AbortSignal): Promise<number> => {
+    const name = firstWord(text);
+    const rest = afterFirstWord(text);
+    const cmd = lookup(name);
+    if (!cmd) {
+      const alias = saved.aliases[name];
+      if (alias !== undefined) return runLine(rest ? `${alias} ${rest}` : alias, depth + 1, signal);
+      print(`Unknown command: "${name}". Type "help" for a list.`, 'err');
+      return 127;
+    }
+    if (cmd.practice === 'block' && env.practiceLocked()) {
+      print(`${name} is paused while a practice set is going. Calc, graph, scratch paper and Python still work.`, 'warn');
+      return 1;
+    }
+    const ctx: CommandContext = {
+      name,
+      argv: tokenize(rest),
+      rest,
+      signal,
+      env,
+      print,
+      printSpans,
+      table,
+      readLine: (o = {}) => ask({ ...o, signal }),
+      confirm: (tier, what) => confirm(tier, what, signal),
+      sleep: (ms) => sleep(ms, signal),
+      run: (line) => runLine(line, depth + 1, signal),
+      config,
+    };
+    try {
+      const r = await cmd.run(ctx);
+      return typeof r === 'number' ? r : 0;
+    } catch (e) {
+      if (e instanceof Cancelled) throw e;
+      print(`Error: ${(e as Error)?.message ?? String(e)}`, 'err');
+      return 1;
+    }
+  };
+
+  const runLine = async (line: string, depth: number, signal: AbortSignal): Promise<number> => {
+    if (depth > 20) {
+      print("That's nested too deep (an alias calling itself?).", 'err');
+      return 1;
+    }
+    let status = 0;
+    for (const seg of splitChain(line, isRaw)) {
+      if (signal.aborted) throw new Cancelled();
+      if (seg.after === '&&' && status !== 0) continue;
+      status = await runSegment(seg.text, depth, signal);
+    }
+    return status;
+  };
+
+  /** !! and !n: the history entry instead (shown, so it's clear what ran). */
+  const expandHistory = (line: string): string | null => {
+    const t = line.trim();
+    const m = /^!(!|\d+)(.*)$/.exec(t);
+    if (!m) return line;
+    const h = saved.history;
+    const entry = m[1] === '!' ? h[h.length - 1] : h[Number(m[1]) - 1];
+    if (entry === undefined) {
+      print(m[1] === '!' ? 'No history yet.' : `No history entry #${m[1]}.`, 'err');
+      return null;
+    }
+    const full = entry + m[2];
+    printSpans([{ text: '→ ', style: 'dim' }, { text: full, style: 'echo' }]);
+    return full;
+  };
+
+  let current: AbortController | null = null;
+  const queue: string[] = [];
+  let lastRun = { from: 0, to: 0 };
+  // ↑/↓ through history: where we are, and what was typed before starting.
+  let histAt = -1;
+  let histDraft = '';
+
+  const record = (line: string) => {
+    const t = line.trim();
+    if (!t || saved.history[saved.history.length - 1] === t) return;
+    saved.history.push(t);
+    if (saved.history.length > HISTORY_MAX) saved.history = saved.history.slice(-HISTORY_MAX);
+    persist();
+  };
+
+  const start = async (line: string): Promise<number> => {
+    const expanded = expandHistory(line);
+    if (expanded === null) return 1;
+    record(expanded);
+    const ac = new AbortController();
+    current = ac;
+    setState({ busy: true });
+    const from = seq;
+    let status = 0;
+    try {
+      status = await runLine(expanded, 0, ac.signal);
+    } catch (e) {
+      status = e instanceof Cancelled ? 130 : 1;
+      if (!(e instanceof Cancelled)) print(`Error: ${(e as Error)?.message ?? String(e)}`, 'err');
+    } finally {
+      lastRun = { from, to: seq };
+      if (current === ac) current = null;
+      setState({ busy: false, queued: queue.length });
+      const next = queue.shift();
+      if (next !== undefined) {
+        setState({ queued: queue.length });
+        void start(next);
+      }
+    }
+    return status;
+  };
+
+  const engine: Engine = {
+    register(c) {
+      for (const cmd of Array.isArray(c) ? c : [c]) {
+        commands.set(cmd.name.toLowerCase(), cmd);
+        for (const a of cmd.aliases ?? []) commands.set(a.toLowerCase(), cmd);
+      }
+    },
+    submit(raw) {
+      if (pending) {
+        const p = pending;
+        pending = null;
+        setState({ awaiting: null });
+        echo(p.mask ? '•'.repeat(raw.length) : raw, p.prompt);
+        p.resolve(raw);
+        return;
+      }
+      histAt = -1;
+      if (!raw.trim()) {
+        echo('');
+        return;
+      }
+      echo(raw);
+      if (state.busy) {
+        queue.push(raw);
+        setState({ queued: queue.length });
+        return;
+      }
+      void start(raw);
+    },
+    run(line) {
+      if (state.busy) {
+        return new Promise((resolve) => {
+          const wait = () => {
+            if (state.busy) return setTimeout(wait, 20);
+            echo(line);
+            resolve(start(line));
+          };
+          wait();
+        });
+      }
+      echo(line);
+      return start(line);
+    },
+    interrupt() {
+      queue.length = 0;
+      histAt = -1;
+      if (pending) {
+        const p = pending;
+        pending = null;
+        setState({ awaiting: null });
+        p.reject(new Cancelled());
+      }
+      current?.abort();
+      setState({ queued: 0 });
+      print('^C', 'dim');
+    },
+    eof() {
+      if (!pending) return;
+      const p = pending;
+      pending = null;
+      setState({ awaiting: null });
+      p.resolve(null);
+    },
+    clear() {
+      lines = [];
+      changed();
+    },
+    welcome() {
+      printSpans([{ text: appName, style: 'gold' }, { text: '  ', style: 'dim' }, { text: 'a UJI Core terminal', style: 'dim' }]);
+      print(RULE, 'dim');
+      print('Type a command and press Enter. Chain commands with ; or && (e.g. open graph ; graph y=2x). Tab completes. Type "help" for the full command list.', 'dim');
+      print(RULE, 'dim');
+      let shown = 0;
+      for (const [name, cmd] of commands) {
+        if (shown >= 6) break;
+        if (cmd.hidden || name !== cmd.name || cmd.group === 'shell' || cmd.group === 'fun') continue;
+        row(cmd.usage ?? cmd.name, cmd.summary);
+        shown++;
+      }
+      row('help', 'Show every available command');
+      print(RULE, 'dim');
+    },
+    print,
+    printSpans,
+    complete(line) {
+      if (!line.trim()) {
+        print('try typing something first', 'dim');
+        return { line, options: [] };
+      }
+      // Only the command being typed now (after the last ; && or |).
+      const segs = splitChain(line, isRaw);
+      const seg = segs[segs.length - 1]?.text ?? '';
+      const words = tokenize(seg);
+      const typingNew = /\s$/.test(line);
+      const word = typingNew ? '' : (words[words.length - 1] ?? '');
+      const index = typingNew ? words.length : words.length - 1;
+      let pool: string[];
+      if (index <= 0) {
+        pool = [...commands.entries()].filter(([n, c]) => !c.hidden || n === c.name).map(([n]) => n).concat(Object.keys(saved.aliases));
+      } else {
+        const cmd = lookup((words[0] ?? '').toLowerCase());
+        pool = cmd?.complete?.(index - 1, words.slice(1), env) ?? [];
+      }
+      const lower = word.toLowerCase();
+      const options = [...new Set(pool)].filter((o) => o.toLowerCase().startsWith(lower)).sort();
+      if (!options.length) return { line, options: [] };
+      const base = line.slice(0, line.length - word.length);
+      const quote = (o: string) => (/\s/.test(o) ? `"${o}"` : o);
+      if (options.length === 1) return { line: `${base}${quote(options[0])} `, options: [] };
+      // As far as every option agrees.
+      let common = options[0];
+      for (const o of options) while (!o.toLowerCase().startsWith(common.toLowerCase())) common = common.slice(0, -1);
+      return { line: common.length > word.length && !/\s/.test(common) ? `${base}${common}` : line, options };
+    },
+    historyPrev(draft) {
+      const h = saved.history;
+      if (!h.length) return null;
+      if (histAt === -1) {
+        histDraft = draft;
+        histAt = h.length;
+      }
+      histAt = Math.max(0, histAt - 1);
+      return h[histAt];
+    },
+    historyNext() {
+      const h = saved.history;
+      if (histAt === -1) return null;
+      histAt++;
+      if (histAt >= h.length) {
+        histAt = -1;
+        return histDraft;
+      }
+      return h[histAt];
+    },
+    getSnapshot: () => snap,
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    commandNames: () => [...commands.entries()].filter(([n, c]) => n === c.name && !c.hidden).map(([n]) => n),
+    config,
+    lastOutput() {
+      // Everything the last command printed, without its own echo line.
+      return lines
+        .filter((l) => l.id >= lastRun.from && l.id < lastRun.to)
+        .map(lineText)
+        .join('\n');
+    },
+  };
+
+  // ─── Built-in commands (UJI Core's own) ───
+  const groups: Group[] = ['shell', 'windows', 'tools', 'problems', 'settings', 'fun'];
+  const visible = () => [...commands.entries()].filter(([n, c]) => n === c.name && !c.hidden).map(([, c]) => c);
+  let notExit = 0;
+
+  engine.register([
+    {
+      name: 'help',
+      aliases: ['?', 'man'],
+      group: 'shell',
+      usage: 'help [command]',
+      summary: 'Every command, or one in detail',
+      complete: () => engine.commandNames(),
+      run(ctx) {
+        const want = ctx.argv[0]?.toLowerCase();
+        if (want) {
+          const c = lookup(want);
+          if (!c) {
+            if (saved.aliases[want] !== undefined) return void ctx.print(`${want} is your alias for: ${saved.aliases[want]}`);
+            ctx.print(`Unknown command: "${want}". Type "help" for a list.`, 'err');
+            return 1;
+          }
+          ctx.printSpans([{ text: (c.usage ?? c.name).toUpperCase(), style: 'gold' }]);
+          ctx.print(c.summary);
+          for (const d of c.details ?? []) ctx.print(`  ${d}`, 'dim');
+          if (c.aliases?.length) ctx.print(`Also: ${c.aliases.join(', ')}`, 'dim');
+          return;
+        }
+        ctx.printSpans([{ text: appName, style: 'gold' }, { text: '  type "help <command>" for more', style: 'dim' }]);
+        ctx.print(RULE, 'dim');
+        row('cmd1 ; cmd2', 'Run commands in order (&& stops at the first that fails; | works too)');
+        row('sudoseq cmd1 ; cmd2', 'Sequence + auto-answer every confirmation');
+        row('loop <n> cmd1 ; cmd2', 'Repeat a command (or chain) n times');
+        row('!n   !!', 'Re-run history entry #n, or the last command');
+        for (const g of groups) {
+          const list = visible().filter((c) => c.group === g);
+          if (!list.length) continue;
+          ctx.printSpans([{ text: GROUP_TITLE[g], style: 'gold' }]);
+          for (const c of list) row(c.usage ?? c.name, c.summary);
+        }
+        ctx.print(RULE, 'dim');
+      },
+    },
+    {
+      name: 'sudohelp',
+      group: 'shell',
+      hidden: true,
+      summary: 'Hidden commands',
+      run(ctx) {
+        ctx.printSpans([{ text: 'HIDDEN COMMANDS', style: 'gold' }, { text: '  (not listed in help)', style: 'dim' }]);
+        ctx.print(RULE, 'dim');
+        for (const [n, c] of commands) if (c.hidden && n === c.name) row(c.usage ?? c.name, c.summary);
+        ctx.print(RULE, 'dim');
+      },
+    },
+    { name: 'clear', aliases: ['cls'], group: 'shell', summary: 'Clear the terminal', run: () => engine.clear() },
+    {
+      name: 'exit',
+      aliases: ['q'],
+      group: 'shell',
+      summary: 'Close the terminal',
+      run() {
+        notExit = 0;
+        env.closeSelf();
+      },
+    },
+    // UJI Core's typo-catchers for people who forget the command is "exit": a nudge that escalates.
+    ...['quit', 'leave', 'bye', 'shutdown', 'end'].map(
+      (name): Command => ({
+        name,
+        group: 'shell',
+        hidden: true,
+        summary: 'its exit',
+        async run(ctx) {
+          notExit++;
+          if (notExit === 3) ctx.print('seriously, its exit');
+          else if (notExit >= 4) {
+            ctx.print('fine, ill do it for you');
+            await ctx.sleep(2000);
+            echo('exit');
+            notExit = 0;
+            env.closeSelf();
+          } else ctx.print('its exit');
+        },
+      }),
+    ),
+    {
+      name: 'history',
+      group: 'shell',
+      usage: 'history [clear]',
+      summary: 'Past commands (run one again with !n)',
+      async run(ctx) {
+        if (ctx.argv[0] === 'clear') {
+          if (!(await ctx.confirm(2, 'This will permanently delete your command history.'))) return 1;
+          saved.history = [];
+          persist();
+          ctx.print('✓ history purged.', 'ok');
+          return;
+        }
+        if (!saved.history.length) return void ctx.print('No history yet.', 'dim');
+        const width = String(saved.history.length).length;
+        saved.history.forEach((h, i) => ctx.printSpans([{ text: `  ${String(i + 1).padStart(width)}  `, style: 'dim' }, { text: h, run: h }], { pre: true }));
+      },
+    },
+    {
+      name: 'alias',
+      group: 'shell',
+      usage: 'alias [name[=command]]',
+      summary: 'Your own shortcut names for commands',
+      raw: 'line',
+      run(ctx) {
+        const arg = ctx.rest.trim();
+        if (!arg) {
+          const names = Object.keys(saved.aliases);
+          if (!names.length) return void ctx.print('No aliases defined.', 'dim');
+          ctx.table(names.sort().map((n) => [n, `= ${saved.aliases[n]}`]), { styles: ['hl'] });
+          return;
+        }
+        const eq = arg.indexOf('=');
+        if (eq < 0) {
+          const v = saved.aliases[arg.toLowerCase()];
+          if (v === undefined) return void ctx.print(`No alias named "${arg}".`, 'err');
+          return void ctx.print(`alias ${arg}="${v}"`);
+        }
+        const name = arg.slice(0, eq).trim().toLowerCase();
+        const value = arg.slice(eq + 1).trim().replace(/^(["'])(.*)\1$/, '$2');
+        if (!/^[a-z0-9_-]+$/.test(name) || !value) {
+          ctx.print('Usage: alias name=command (e.g. alias g=open graph)', 'err');
+          return 1;
+        }
+        if (lookup(name)) {
+          ctx.print(`"${name}" is already a real command — can't alias over it.`, 'err');
+          return 1;
+        }
+        saved.aliases[name] = value;
+        persist();
+        ctx.print(`✓ alias ${name}="${value}"`, 'ok');
+      },
+    },
+    {
+      name: 'unalias',
+      group: 'shell',
+      usage: 'unalias <name>',
+      summary: 'Remove one of your aliases',
+      complete: () => Object.keys(saved.aliases),
+      run(ctx) {
+        const name = ctx.argv[0]?.toLowerCase();
+        if (!name) return void ctx.print('Usage: unalias <name>', 'err');
+        if (saved.aliases[name] === undefined) {
+          ctx.print(`No alias named "${name}".`, 'err');
+          return 1;
+        }
+        delete saved.aliases[name];
+        persist();
+        ctx.print(`✓ Removed alias "${name}".`, 'ok');
+      },
+    },
+    { name: 'echo', group: 'shell', usage: 'echo <text>', summary: 'Print some text', raw: true, run: (ctx) => ctx.print(ctx.argv.join(' ')) },
+    {
+      name: 'wait',
+      group: 'shell',
+      usage: 'wait <ms|Ns>',
+      summary: 'Pause a chain, e.g. wait 2000 or wait 2s',
+      async run(ctx) {
+        const m = /^(\d+(?:\.\d+)?)(ms|s)?$/i.exec(ctx.argv[0] ?? '');
+        const ms = m ? parseFloat(m[1]) * (m[2]?.toLowerCase() === 's' ? 1000 : 1) : NaN;
+        if (!Number.isFinite(ms)) {
+          ctx.print('Usage: wait <ms> or wait <N>s', 'err');
+          return 1;
+        }
+        ctx.print(`Waiting ${ms}ms...`, 'dim');
+        await ctx.sleep(ms);
+      },
+    },
+    {
+      name: 'loop',
+      group: 'shell',
+      usage: 'loop <n> <command>',
+      summary: 'Repeat a command (or chain) n times',
+      raw: 'line',
+      async run(ctx) {
+        const n = Number(ctx.argv[0]);
+        const body = afterFirstWord(ctx.rest);
+        if (!body.trim()) {
+          ctx.print('Usage: loop <count> <command> [; command2 ; ...]', 'err');
+          return 1;
+        }
+        if (!Number.isInteger(n) || n < 1) {
+          ctx.print('loop count must be a positive integer.', 'err');
+          return 1;
+        }
+        const raw = config('maxLoop');
+        const max = raw === 'freedom' ? LOOP_HARD_CAP : raw === 'safe' ? 50 : Math.min(LOOP_HARD_CAP, Math.max(1, Number(raw) || 50));
+        if (n > max) {
+          ctx.print(`loop count ${n} exceeds the current max (${max}, maxLoop="${raw}"). Switch with "config maxLoop freedom" or "sudoconfig maxLoop <n>".`, 'err');
+          return 1;
+        }
+        let status = 0;
+        for (let i = 0; i < n; i++) status = await ctx.run(body);
+        return status;
+      },
+    },
+    {
+      name: 'sudoseq',
+      group: 'shell',
+      usage: 'sudoseq cmd1 ; cmd2',
+      summary: 'Run a chain and auto-answer every confirmation in it',
+      raw: 'line',
+      async run(ctx) {
+        const body = ctx.rest.replace(/^\s*[|;]\s*/, '');
+        if (!body.trim()) {
+          ctx.print('Usage: sudoseq cmd1 ; cmd2 ; ...', 'err');
+          return 1;
+        }
+        const steps = splitChain(body, isRaw);
+        ctx.print('⚠ This will run the following commands back-to-back and AUTOMATICALLY answer every "are you sure" / typed confirmation along the way — any destructive or irreversible commands in the chain will execute immediately with no pause to double check:', 'warn');
+        steps.forEach((s, i) => ctx.printSpans([{ text: `  ${i + 1}. `, style: 'dim' }, { text: s.text, style: 'hl' }]));
+        if (!(await ctx.confirm(4))) return 1;
+        sudo++;
+        try {
+          return await ctx.run(body);
+        } finally {
+          sudo--;
+        }
+      },
+    },
+    {
+      name: 'config',
+      group: 'shell',
+      usage: 'config [key] [value]',
+      summary: 'View or change terminal settings, e.g. config color amber',
+      complete: (i, argv) => (i === 0 ? Object.keys(CONFIG) : i === 1 ? (CONFIG[argv[0]]?.values ?? []) : []),
+      run(ctx) {
+        const [key, value] = ctx.argv;
+        if (!key) {
+          ctx.print('Current config:', 'dim');
+          ctx.table(Object.entries(CONFIG).map(([k, d]) => [k, config(k), `(${d.values.join(' | ')})`]), { styles: ['hl', 'ok', 'dim'] });
+          return;
+        }
+        const def = CONFIG[key];
+        if (!def) {
+          ctx.print(`"${key}" is not a config option. Type "config" to see available options.`, 'err');
+          return 1;
+        }
+        if (value === undefined) return void ctx.print(`${key} = ${config(key)}   ${def.help}`);
+        if (key === 'color' && value.toLowerCase() === 'lightmode') {
+          ctx.print('who uses light mode?');
+          ctx.print('boringgg~ :(', 'dim');
+          ctx.print('(the desk has one, though: theme light)', 'dim');
+          return 1;
+        }
+        if (!def.values.includes(value)) {
+          ctx.print(`Invalid value. "${key}" must be one of: ${def.values.join(', ')}`, 'err');
+          return 1;
+        }
+        saved.config[key] = value;
+        persist();
+        changed();
+        ctx.print(`✓ ${key} set to "${value}".`, 'ok');
+      },
+    },
+    {
+      name: 'sudoconfig',
+      group: 'shell',
+      hidden: true,
+      usage: 'sudoconfig <key> <exact value>',
+      summary: 'Bypass the preset list (maxLoop, color)',
+      run(ctx) {
+        const [key, value] = ctx.argv;
+        if (!key || value === undefined) return void ctx.print('Usage: sudoconfig <key> <exact value> — bypasses the preset list for keys that support it.', 'err');
+        if (key === 'maxLoop') {
+          const n = Number(value);
+          if (!Number.isInteger(n)) return void ctx.print('maxLoop must be a positive integer (e.g. sudoconfig maxLoop 420).', 'err');
+          if (n < 0) return void ctx.print('maxLoop must be positive. For negative loops, please install UJI Chronomancy.', 'err');
+          if (n === 0) return void ctx.print('but why?');
+          saved.config.maxLoop = String(Math.min(n, LOOP_HARD_CAP));
+          persist();
+          ctx.print(`✓ maxLoop set to "${saved.config.maxLoop}" (exact value via sudoconfig${n > LOOP_HARD_CAP ? `, capped at ${LOOP_HARD_CAP}` : ''}).`, 'ok');
+          return;
+        }
+        if (key === 'color') {
+          if (!/^#?[0-9a-f]{6}$/i.test(value)) return void ctx.print('color must be a 6-digit hex value (e.g. sudoconfig color ff8800).', 'err');
+          saved.config.color = `#${value.replace('#', '').toLowerCase()}`;
+          persist();
+          changed();
+          return void ctx.print(`✓ color set to "${saved.config.color}" (exact value via sudoconfig).`, 'ok');
+        }
+        ctx.print(`"${key}" doesn't support exact values via sudoconfig. Supported: maxLoop, color.`, 'err');
+      },
+    },
+    {
+      name: 'purge',
+      group: 'shell',
+      usage: 'purge <history|aliases|config|all>',
+      summary: 'Clear the terminal’s saved data',
+      complete: () => ['history', 'aliases', 'config', 'all'],
+      async run(ctx) {
+        const target = ctx.argv[0];
+        const targets = ['config', 'history', 'aliases'];
+        if (!target) return void ctx.print('Usage: purge config | purge history | purge aliases | purge all', 'err');
+        if (target === 'all') {
+          if (!(await ctx.confirm(3, `This will permanently delete ALL saved data for this console (${targets.join(', ')}) and reset everything to defaults.`))) return 1;
+          saved.history = [];
+          saved.aliases = {};
+          saved.config = {};
+          persist();
+          changed();
+          return void ctx.print('✓ Everything purged. Fresh start.', 'ok');
+        }
+        if (!targets.includes(target)) {
+          ctx.print(`"${target}" isn't a purge target. Try one of: ${[...targets, 'all'].join(', ')}`, 'err');
+          return 1;
+        }
+        if (!(await ctx.confirm(target === 'config' ? 1 : 2, `This will permanently delete your saved ${target} and reset it to defaults.`))) return 1;
+        if (target === 'history') saved.history = [];
+        if (target === 'aliases') saved.aliases = {};
+        if (target === 'config') saved.config = {};
+        persist();
+        changed();
+        ctx.print(`✓ ${target} purged.`, 'ok');
+      },
+    },
+    {
+      name: 'find',
+      group: 'shell',
+      usage: 'find <text>',
+      summary: 'Show the lines in the terminal that mention something',
+      raw: true,
+      run(ctx) {
+        const q = ctx.rest.trim().toLowerCase();
+        if (!q) return void ctx.print('Usage: find <text>', 'err');
+        const hits = lines.filter((l) => lineText(l).toLowerCase().includes(q) && !(l.spans[0]?.style === 'prompt' && lineText(l).toLowerCase().includes(`find ${q}`)));
+        if (!hits.length) return void ctx.print(`Nothing mentions "${ctx.rest.trim()}".`, 'dim');
+        ctx.print(`${hits.length} matching line${hits.length !== 1 ? 's' : ''}:`, 'dim');
+        for (const h of hits.slice(-50)) ctx.printSpans(h.spans, { pre: h.pre });
+      },
+    },
+    {
+      name: 'export',
+      group: 'shell',
+      summary: 'Download everything in the terminal as a .txt file',
+      run(ctx) {
+        env.download('uji-terminal-log.txt', lines.map(lineText).join('\n'));
+        ctx.print('Log downloaded.', 'ok');
+      },
+    },
+    {
+      name: 'copy',
+      group: 'shell',
+      summary: 'Copy the last command’s output',
+      async run(ctx) {
+        const text = engine.lastOutput();
+        if (!text.trim()) return void ctx.print('That command did not print anything to copy.', 'dim');
+        await env.copy(text);
+        ctx.print('✓ Copied to clipboard.', 'ok');
+      },
+    },
+    {
+      name: 'settings',
+      group: 'settings',
+      summary: 'Open the desk’s Settings',
+      run(ctx) {
+        ctx.print("awwww that's cute");
+        env.openSettings();
+      },
+    },
+  ]);
+
+  return engine;
+}
