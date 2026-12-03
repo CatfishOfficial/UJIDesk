@@ -28,6 +28,8 @@ const PALETTE: Record<string, Palette> = {
 
 const CHARS = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEF><|/';
 const FS = 13;
+/** Milliseconds per step of rain: 45 steps a second. */
+const RAIN_TICK = 1000 / 45;
 const pick = () => CHARS[Math.floor(Math.random() * CHARS.length)];
 
 function paletteFor(color: string): Palette {
@@ -131,12 +133,23 @@ export function MatrixRain({ color, label, onDone }: { color: string; label: str
     size();
     if (still) paintStill();
     else {
-      const frame = () => {
-        step();
+      // A fixed number of steps a second, whatever the screen's refresh rate (a 120 Hz
+      // screen used to rain twice as fast), and a bit slower than one step a frame at 60.
+      let last = performance.now();
+      let due = 0;
+      const frame = (now: number) => {
+        due += Math.min(now - last, 250);
+        last = now;
+        while (due >= RAIN_TICK) {
+          step();
+          due -= RAIN_TICK;
+        }
         drawLabel();
         raf = requestAnimationFrame(frame);
       };
-      frame();
+      step();
+      drawLabel();
+      raf = requestAnimationFrame(frame);
     }
     const ro = new ResizeObserver(() => {
       size();

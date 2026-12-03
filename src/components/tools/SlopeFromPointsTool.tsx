@@ -6,6 +6,8 @@ import { toPlain } from '../../math/markup';
 import { Rational } from '../../math/rational';
 import { extractPoints } from '../../math/detect';
 import { guideSlope } from '../../math/teaching';
+import { LivePlot, lineThrough } from './figures';
+import { plotPoint } from './problem/fields';
 
 const KEYS = ['x1', 'y1', 'x2', 'y2'] as const;
 
@@ -69,7 +71,12 @@ export function SlopeFromPointsTool({ winId }: { winId: string }) {
       examples={EXAMPLES}
       recognition="points"
       fromRecognized={extractPoints}
-      renderInputs={({ inputs, setInput, setInputs, invalidField, firstRef }) => (
+      renderInputs={({ inputs, setInput, setInputs, invalidField, firstRef }) => {
+        const pts = [plotPoint(inputs.x1, inputs.y1), plotPoint(inputs.x2, inputs.y2)].filter((p): p is [number, number] => !!p);
+        const line = pts.length === 2 ? lineThrough(pts[0], pts[1]) : null;
+        return (
+        <div className="geo-inputs">
+        <LivePlot points={pts} lines={line ? [line] : []} label={pts.length ? `Graph of the points typed so far${line ? ' and the line through them' : ''}` : 'An empty graph: type two points below'} />
         <div className="points-grid">
           {[1, 2].map((n) => (
             <fieldset key={n} className="point-field">
@@ -115,7 +122,9 @@ export function SlopeFromPointsTool({ winId }: { winId: string }) {
             </fieldset>
           ))}
         </div>
-      )}
+        </div>
+        );
+      }}
     />
   );
 }

@@ -1,6 +1,7 @@
 import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
-import { ExprField, PointField, Seg } from './problem/fields';
+import { ExprField, PointField, Seg, plotNum, plotPoint } from './problem/fields';
+import { LivePlot, lineThrough, type PlotLine } from './figures';
 import { buildPointSlopeLesson, solvePointSlope, type PointSlopeInput } from '../../math/pointSlope';
 import { detectProblem, extractPoints } from '../../math/detect';
 import { Rational } from '../../math/rational';
@@ -109,8 +110,16 @@ export function PointSlopeTool({ winId }: { winId: string }) {
             setInputs({ ...inputs, ...parsed });
           }
         };
+        // The live graph: the point(s), and the line once there's enough to draw it.
+        const p1 = plotPoint(inputs.x1, inputs.y1);
+        const p2 = mode === 'points' ? plotPoint(inputs.x2, inputs.y2) : null;
+        const mt = (inputs.m ?? '').trim().replace(/^m\s*=\s*/i, '');
+        const m = plotNum(mt);
+        const line: PlotLine | null = !p1 ? null : mode === 'points' ? (p2 ? lineThrough(p1, p2) : null) : UNDEFINED.test(mt) ? { A: 1, B: 0, C: p1[0] } : m !== null ? { A: m, B: -1, C: m * p1[0] - p1[1] } : null;
+        const pts = [p1, p2].filter((p): p is [number, number] => !!p);
         return (
           <div className="ps-inputs">
+            <LivePlot points={pts} lines={line ? [line] : []} label={line ? 'Graph of the line so far' : pts.length ? 'Graph of the point typed so far' : 'An empty graph: type below'} />
             <Seg
               label="What you know"
               value={mode}

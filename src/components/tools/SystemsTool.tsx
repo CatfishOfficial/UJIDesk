@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
-import { ExprField } from './problem/fields';
+import { ExprField, plotLineOf } from './problem/fields';
+import { LivePlot, crossing, type PlotLine } from './figures';
 import { buildSystemLesson, solveSystem } from '../../math/systems';
 import { parseLinearEquation, toStandard } from '../../math/linear';
 import { fmtR, fmtTerms } from '../../math/markup';
@@ -75,7 +76,13 @@ export function SystemsTool({ winId }: { winId: string }) {
 function SystemInputs({ inputs, setInput, setInputs, invalidField, firstRef }: { inputs: Inputs; setInput: (k: string, v: string) => void; setInputs: (i: Inputs) => void; invalidField?: string; firstRef: React.RefObject<HTMLInputElement> }) {
   const p1 = useMemo(() => stdPreview(inputs.eq1 ?? ''), [inputs.eq1]);
   const p2 = useMemo(() => stdPreview(inputs.eq2 ?? ''), [inputs.eq2]);
+  const l1 = useMemo(() => plotLineOf(inputs.eq1 ?? ''), [inputs.eq1]);
+  const l2 = useMemo(() => plotLineOf(inputs.eq2 ?? ''), [inputs.eq2]);
+  const lines = [l1, l2].filter((l): l is PlotLine => !!l);
+  const meet = l1 && l2 ? crossing(l1, l2) : null;
   return (
+    <div className="geo-inputs">
+    <LivePlot lines={lines} points={meet ? [meet] : []} label={lines.length === 2 ? `Graph of both lines${meet ? ', crossing once' : ''}` : lines.length ? 'Graph of the first line typed' : 'An empty graph: type two equations below'} />
     <div className="sys-inputs">
       <span className="sys-brace" aria-hidden="true" />
       <div className="sys-fields">
@@ -99,6 +106,7 @@ function SystemInputs({ inputs, setInput, setInputs, invalidField, firstRef }: {
         />
         <ExprField label="Equation 2" value={inputs.eq2 ?? ''} onChange={(v) => setInput('eq2', v)} placeholder="x − y = 1" invalid={invalidField === 'eq2'} preview={p2} hint="y = 2x + 1 style works too." />
       </div>
+    </div>
     </div>
   );
 }

@@ -7,6 +7,8 @@ import { buildStandardLesson } from '../../math/lessons';
 import { fmtR, fmtTerms, toPlain } from '../../math/markup';
 import { MathView } from '../ui/MathView';
 import { guideStandard } from '../../math/teaching';
+import { LivePlot } from './figures';
+import { plotLineOf } from './problem/fields';
 
 function solve(inputs: Inputs): SolvedView {
   const parsed = parseLinearEquation(inputs.eq ?? '');
@@ -56,7 +58,15 @@ export function StandardToSlopeTool({ winId }: { winId: string }) {
       examples={EXAMPLES}
       recognition="equation"
       fromRecognized={fromRecognized}
-      renderInputs={({ inputs, setInput, invalidField, firstRef }) => <EquationField value={inputs.eq ?? ''} onChange={(v) => setInput('eq', v)} invalid={invalidField === 'eq'} inputRef={firstRef} />}
+      renderInputs={({ inputs, setInput, invalidField, firstRef }) => {
+        const line = plotLineOf(inputs.eq ?? '');
+        return (
+          <div className="geo-inputs">
+            <LivePlot lines={line ? [line] : []} label={line ? 'Graph of the equation typed so far' : 'An empty graph: type an equation below'} />
+            <EquationField value={inputs.eq ?? ''} onChange={(v) => setInput('eq', v)} invalid={invalidField === 'eq'} inputRef={firstRef} />
+          </div>
+        );
+      }}
     />
   );
 }

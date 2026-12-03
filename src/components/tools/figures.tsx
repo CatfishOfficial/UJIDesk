@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { Rational } from '../../math/rational';
 import { round } from '../../math/surd';
@@ -552,8 +552,166 @@ export function PointPlot({ points, note }: { points: [number, number][]; note?:
   );
 }
 
+/** A line as Ax + By = C. */
+export interface PlotLine {
+  A: number;
+  B: number;
+  C: number;
+}
+
+/** The line through two points, or null when they're the same point. */
+export function lineThrough([x1, y1]: [number, number], [x2, y2]: [number, number]): PlotLine | null {
+  if (x1 === x2 && y1 === y2) return null;
+  const A = y2 - y1;
+  const B = x1 - x2;
+  return { A, B, C: A * x1 + B * y1 };
+}
+
+/** Where two lines cross, when they cross once. */
+export function crossing(l: PlotLine, m: PlotLine): [number, number] | null {
+  const d = l.A * m.B - m.A * l.B;
+  if (Math.abs(d) < 1e-12) return null;
+  return [(l.C * m.B - m.C * l.B) / d, (l.A * m.C - m.A * l.C) / d];
+}
+
+/** The plot's window: the origin, every point and each line's intercepts (within reason), padded, at least −5 to 5. */
+export function plotWindow(points: [number, number][], lines: PlotLine[]) {
+  const xs = [-5, 5, ...points.map((p) => p[0])];
+  const ys = [-5, 5, ...points.map((p) => p[1])];
+  for (const l of lines) {
+    if (l.B !== 0 && Math.abs(l.C / l.B) <= 100) ys.push(l.C / l.B);
+    if (l.A !== 0 && Math.abs(l.C / l.A) <= 100) xs.push(l.C / l.A);
+  }
+  const pad = (lo: number, hi: number) => Math.max(1, (hi - lo) * 0.1);
+  const [xl, xh] = [Math.min(...xs), Math.max(...xs)];
+  const [yl, yh] = [Math.min(...ys), Math.max(...ys)];
+  return { x0: xl - pad(xl, xh), x1: xh + pad(xl, xh), y0: yl - pad(yl, yh), y1: yh + pad(yl, yh) };
+}
+
+/**
+ * A live graph of what's been typed so far: points, and lines given as
+ * Ax + By = C. Same units across and up, so slopes look like themselves.
+ */
+export function LinePlot({ points = [], lines = [], label }: { points?: [number, number][]; lines?: PlotLine[]; label: string }) {
+  // useId has colons, which don't belong in a url(#…) reference.
+  const clip = `plot${useId().replace(/[^\w-]/g, '')}`;
+  const W = 260;
+  const H = 150;
+  const P = 8;
+  const win = plotWindow(points, lines);
+  // Square units: widen whichever way is short.
+  const unit = Math.min((W - 2 * P) / (win.x1 - win.x0), (H - 2 * P) / (win.y1 - win.y0));
+  const cx = (win.x0 + win.x1) / 2;
+  const cy = (win.y0 + win.y1) / 2;
+  const x0 = cx - (W - 2 * P) / unit / 2;
+  const x1 = cx + (W - 2 * P) / unit / 2;
+  const y0 = cy - (H - 2 * P) / unit / 2;
+  const y1 = cy + (H - 2 * P) / unit / 2;
+  const X = (x: number) => P + (x - x0) * unit;
+  const Y = (y: number) => P + (y1 - y) * unit;
+  const step = niceStep((x1 - x0) / 10) || 1;
+  const ticks = (lo: number, hi: number) => {
+    const out: number[] = [];
+    for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) out.push(Math.round(t / step) * step);
+    return out;
+  };
+  const fmt = (v: number) => (Number.isInteger(v) ? String(v) : round(v, 2)).replace('-', '−');
+  // Each line drawn well past the window; the clip trims it.
+  const seg = (l: PlotLine) => {
+    if (Math.abs(l.B) >= Math.abs(l.A)) {
+      const [a, b] = [x0 - 1, x1 + 1];
+      return [X(a), Y((l.C - l.A * a) / l.B), X(b), Y((l.C - l.A * b) / l.B)];
+    }
+    const [a, b] = [y0 - 1, y1 + 1];
+    return [X((l.C - l.B * a) / l.A), Y(a), X((l.C - l.B * b) / l.A), Y(b)];
+  };
+  const axisY = Math.min(Math.max(Y(0), P), H - P);
+  const axisX = Math.min(Math.max(X(0), P), W - P);
+  return (
+    <svg className="fig fig-plot fig-live" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+      <defs>
+        <clipPath id={clip}>
+          <rect x={P} y={P} width={W - 2 * P} height={H - 2 * P} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`}>
+        {ticks(x0, x1).map((t) => (
+          <line key={`x${t}`} x1={X(t)} y1={P} x2={X(t)} y2={H - P} className="fig-grid" />
+        ))}
+        {ticks(y0, y1).map((t) => (
+          <line key={`y${t}`} x1={P} y1={Y(t)} x2={W - P} y2={Y(t)} className="fig-grid" />
+        ))}
+        <line x1={P} y1={axisY} x2={W - P} y2={axisY} className="fig-axis" />
+        <line x1={axisX} y1={P} x2={axisX} y2={H - P} className="fig-axis" />
+        {lines.map((l, i) => {
+          const [ax, ay, bx, by] = seg(l);
+          return <line key={`l${i}`} x1={ax} y1={ay} x2={bx} y2={by} className={`fig-plot-line ${i ? 'is-second' : ''}`} />;
+        })}
+      </g>
+      {/* A few numbers along the axes, so the scale can be read. */}
+      {ticks(x0, x1)
+        .filter((t, i) => t !== 0 && i % 2 === 0)
+        .map((t) => (
+          <text key={`tx${t}`} x={X(t)} y={Math.min(axisY + 10, H - 1)} textAnchor="middle" className="fig-tick-label">
+            {fmt(t)}
+          </text>
+        ))}
+      {ticks(y0, y1)
+        .filter((t, i) => t !== 0 && i % 2 === 0)
+        .map((t) => (
+          <text key={`ty${t}`} x={Math.max(axisX - 3, 9)} y={Y(t) + 3} textAnchor="end" className="fig-tick-label">
+            {fmt(t)}
+          </text>
+        ))}
+      {points.map(([x, y], i) => (
+        <g key={`p${i}`}>
+          <circle cx={X(x)} cy={Y(y)} r={3.5} className="fig-dot" />
+          <text x={X(x) + (X(x) > W - 70 ? -7 : 7)} y={Y(y) + (Y(y) < 24 ? 14 : -7)} textAnchor={X(x) > W - 70 ? 'end' : 'start'} className="fig-label">
+            ({fmt(x)}, {fmt(y)})
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/**
+ * A live graph above a solver's boxes. It can't be typed on, so a click sends
+ * the student to the boxes instead: the first empty one gets the cursor and a
+ * glow, with a short note pointing down.
+ */
+export function LivePlot(props: { points?: [number, number][]; lines?: PlotLine[]; label: string }) {
+  const [told, setTold] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const sendDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const form = e.currentTarget.closest('form');
+    const boxes = [...(form?.querySelectorAll<HTMLInputElement>('input:not([type="hidden"]):not([disabled])') ?? [])];
+    const target = boxes.find((b) => !b.value.trim()) ?? boxes[0];
+    if (target) {
+      target.focus();
+      target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      target.classList.remove('is-nudged');
+      void target.offsetWidth; // restart the glow
+      target.classList.add('is-nudged');
+      setTimeout(() => target.classList.remove('is-nudged'), 1000);
+    }
+    setTold(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setTold(false), 2200);
+  };
+  return (
+    <div className="live-plot" onClick={sendDown}>
+      <LinePlot {...props} />
+      <p className={`live-plot-note ${told ? 'is-shown' : ''}`} aria-live="polite">
+        {told ? 'Type it in the boxes below ↓' : ''}
+      </p>
+    </div>
+  );
+}
+
 type Pt2 = [number, number];
-const sub2 = (a: Pt2, b: Pt2): Pt2 => [a[0] - b[0], a[1] - b[1]];
+const sub2 =(a: Pt2, b: Pt2): Pt2 => [a[0] - b[0], a[1] - b[1]];
 const unit2 = (a: Pt2): Pt2 => {
   const l = Math.hypot(a[0], a[1]) || 1;
   return [a[0] / l, a[1] / l];

@@ -1,6 +1,8 @@
 import { useId, type ClipboardEvent, type ReactNode, type RefObject } from 'react';
 import { MathView } from '../../ui/MathView';
-import type { FigEdit } from '../figures';
+import type { FigEdit, PlotLine } from '../figures';
+import { readNumber } from '../../../math/surd';
+import { parseLinearEquation, toStandard } from '../../../math/linear';
 
 /**
  * Small input building blocks shared by the problem tools, so every tool
@@ -208,6 +210,29 @@ export function BarSelect<T extends string>({ label, value, options, onChange }:
       </select>
     </label>
   );
+}
+
+/** A typed number for the live graph (fractions, −, √ all fine), or null while it isn't one yet. */
+export function plotNum(s: string | undefined): number | null {
+  const r = readNumber(s ?? '');
+  return r && Number.isFinite(r.value) ? r.value : null;
+}
+
+/** A typed point for the live graph, once both coordinates read as numbers. */
+export function plotPoint(x: string | undefined, y: string | undefined): [number, number] | null {
+  const a = plotNum(x);
+  const b = plotNum(y);
+  return a === null || b === null ? null : [a, b];
+}
+
+/** A linear equation as Ax + By = C for the live graph, once it reads as one. */
+export function plotLineOf(src: string): PlotLine | null {
+  if (!src.trim()) return null;
+  const p = parseLinearEquation(src);
+  if (!p.ok) return null;
+  const { A, B, C } = toStandard(p.value);
+  if (A.isZero() && B.isZero()) return null;
+  return { A: A.toNumber(), B: B.toNumber(), C: C.toNumber() };
 }
 
 /** A compact labelled text box for the row above a figure ("Find"). */

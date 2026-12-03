@@ -1,5 +1,41 @@
 import { describe, expect, it } from 'vitest';
-import { figPlace } from './figures';
+import { crossing, figPlace, lineThrough, plotWindow } from './figures';
+import { plotLineOf, plotNum, plotPoint } from './problem/fields';
+
+describe('the live graph', () => {
+  it('reads what has been typed so far', () => {
+    expect(plotNum('−3/4')).toBe(-0.75);
+    expect(plotNum('')).toBeNull();
+    expect(plotNum('2x')).toBeNull();
+    expect(plotPoint('1', '')).toBeNull();
+    expect(plotPoint('1', '2')).toEqual([1, 2]);
+    expect(plotLineOf('3x + 4y = 12')).toEqual({ A: 3, B: 4, C: 12 });
+    expect(plotLineOf('3x + 4y =')).toBeNull();
+  });
+
+  it('draws a line through two points and finds where two lines cross', () => {
+    const l = lineThrough([2, 3], [4, 7])!;
+    // Both points sit on it.
+    expect(l.A * 2 + l.B * 3).toBe(l.C);
+    expect(l.A * 4 + l.B * 7).toBe(l.C);
+    expect(lineThrough([1, 1], [1, 1])).toBeNull();
+    expect(crossing({ A: 1, B: 1, C: 10 }, { A: 1, B: -1, C: 4 })).toEqual([7, 3]);
+    expect(crossing({ A: 1, B: 1, C: 1 }, { A: 2, B: 2, C: 5 })).toBeNull();
+  });
+
+  it('frames the origin and what was typed, at least −5 to 5', () => {
+    const w = plotWindow([], []);
+    expect(w.x0).toBeLessThan(-5);
+    expect(w.x1).toBeGreaterThan(5);
+    const far = plotWindow([[40, 30]], []);
+    expect(far.x1).toBeGreaterThan(40);
+    expect(far.y1).toBeGreaterThan(30);
+    // A line's intercepts are in view: 3x + 4y = 60 meets the axes at (20, 0) and (0, 15).
+    const l = plotWindow([], [{ A: 3, B: 4, C: 60 }]);
+    expect(l.x1).toBeGreaterThan(20);
+    expect(l.y1).toBeGreaterThan(15);
+  });
+});
 
 describe('inputs typed on a figure', () => {
   it('sit where the label would be drawn, in percent of the drawing', () => {
