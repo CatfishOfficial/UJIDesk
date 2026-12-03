@@ -130,7 +130,7 @@ export function PadCode({ winId, code, name, onChange }: { winId: string; code: 
       {run.status !== null && (
         <div className="pad-out" ref={outRef} role="log" aria-label="Program output">
           <div className="pad-out-head">
-            <span>{running ? (py.phase === 'loading' ? 'Starting Python… (the first time downloads about 10 MB)' : 'Running…') : statusLabel(run.status)}</span>
+            <span>{running ? (py.phase === 'loading' ? py.progress || (py.warm ? 'Restarting Python…' : 'Starting Python…') : 'Running…') : statusLabel(run.status)}</span>
             {!running && (
               <button type="button" className="pad-out-x" onClick={() => clearPad(winId)} aria-label="Close output" title="Close output">
                 <X size={12} />

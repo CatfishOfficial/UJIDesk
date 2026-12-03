@@ -63,6 +63,34 @@ describe('the Python runtime', () => {
     expect(workers).toHaveLength(2);
   });
 
+  it('stopping a program that waits for input() keeps Python loaded', async () => {
+    const { runtime, workers } = fakePython();
+    // The owner never answers, as when a pad's program sits at input() and the student hits Stop.
+    const never: PyIO = { stdout: () => {}, stderr: () => {}, readLine: () => new Promise(() => {}) };
+    const job = runtime.run('input name? \nprint never', never, { owner: 'Scratchpad' });
+    await tick();
+    await tick();
+    job.stop();
+    expect(await job.done).toBe('stopped');
+    expect(workers[0].terminated).toBe(false);
+    expect(runtime.getState()).toMatchObject({ phase: 'ready', warm: true });
+    // The Terminal gets the same Python, with no second start.
+    expect(await runtime.run('print hi', io().sink, { owner: 'Terminal' }).done).toBe('ok');
+    expect(workers).toHaveLength(1);
+  });
+
+  it('a program that shrugs off the interrupt is stopped for real', async () => {
+    const { runtime, workers } = fakePython();
+    const never: PyIO = { stdout: () => {}, stderr: () => {}, readLine: () => new Promise(() => {}) };
+    const job = runtime.run('stubborn', never, { owner: 'Terminal' });
+    await tick();
+    await tick();
+    job.stop();
+    expect(await job.done).toBe('stopped');
+    expect(workers[0].terminated).toBe(true);
+    expect(runtime.getState()).toMatchObject({ phase: 'off', warm: true });
+  });
+
   it('a REPL line can ask for more, or exit', async () => {
     const { runtime } = fakePython();
     expect(await runtime.repl('for i in range(3):', io().sink, { owner: 'Terminal' }).done).toBe('more');

@@ -38,7 +38,8 @@ function explain(ctx: CommandContext, status: PyStatus): number {
     return 1;
   }
   if (status === 'stopped') {
-    ctx.print('Python stopped. (Starting it again cleared its variables.)', 'dim');
+    // Stopped at input(), Python is still loaded; stopped mid-computation, it had to start over.
+    ctx.print(ctx.env.python.getState().phase === 'off' ? 'Python stopped. (Starting it again cleared its variables.)' : 'KeyboardInterrupt', 'dim');
     throw new Cancelled();
   }
   return status === 'ok' ? 0 : 1;
@@ -46,8 +47,8 @@ function explain(ctx: CommandContext, status: PyStatus): number {
 
 /** Says Python is starting (and shows it's loading, per config glitter) until it's ready. */
 const startingNote = (ctx: CommandContext) => {
-  const p = ctx.env.python.getState().phase;
-  if (p === 'off' || p === 'failed') ctx.print('Starting Python… (the first time downloads about 10 MB)', 'dim');
+  const { phase: p, warm } = ctx.env.python.getState();
+  if (p === 'off' || p === 'failed') ctx.print(warm ? 'Restarting Python…' : 'Starting Python… (the first time downloads about 10 MB)', 'dim');
   if (p === 'off' || p === 'failed' || p === 'loading') {
     const done = ctx.loading('STARTING PYTHON...');
     ctx.env.python.ensure().then(done, done);

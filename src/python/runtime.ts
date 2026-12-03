@@ -4,10 +4,15 @@ import { pyodideIndexURL, type FromWorker, type PyStatus, type ToWorker } from '
  * Python for the whole app: one worker (src/python/worker.ts), started the first
  * time anything runs Python, shared by the Terminal and every scratchpad. One
  * program runs at a time; asking while another owner's program runs gets
- * "busy". Stopping a program ends the worker (a browser can't interrupt
- * WebAssembly from outside without extra site-wide headers), so the next run
- * starts Python again: quick once its files are cached.
+ * "busy". Stopping a program that's waiting for input() interrupts it there
+ * (KeyboardInterrupt), so Python stays loaded. Stopping one that's busy ends the
+ * worker (a browser can't interrupt WebAssembly from outside without extra
+ * site-wide headers), so the next run starts Python again: quick, since its
+ * files are kept after the first download.
  */
+
+/** How long an interrupted program gets to end before the worker is stopped anyway. */
+const INTERRUPT_GRACE = 1500;
 
 /** Where a running program's output goes, and where input() gets its lines. */
 export interface PyIO {
@@ -31,6 +36,8 @@ export interface PyState {
   jspi: boolean;
   error: string;
   progress: string;
+  /** Python has started before on this page, so its files are here: a start now is a restart, not a download. */
+  warm: boolean;
 }
 
 /** More than this much output from one run is cut off, so print floods can't freeze the page. */
@@ -47,8 +54,19 @@ export class PythonRuntime {
   private worker: WorkerLike | null = null;
   private ready: Promise<void> | null = null;
   private seq = 1;
-  private job: { id: number; owner: string; io: PyIO; resolve: (s: PyStatus) => void; chars: number; capped: boolean } | null = null;
-  private state: PyState = { phase: 'off', owner: null, python: '', jspi: false, error: '', progress: '' };
+  private job: {
+    id: number;
+    owner: string;
+    io: PyIO;
+    resolve: (s: PyStatus) => void;
+    chars: number;
+    capped: boolean;
+    /** input() is waiting for this job's owner. */
+    asking: boolean;
+    /** Stop was asked for while it waited for input(): it's ending with KeyboardInterrupt. */
+    stopping: ReturnType<typeof setTimeout> | null;
+  } | null = null;
+  private state: PyState = { phase: 'off', owner: null, python: '', jspi: false, error: '', progress: '', warm: false };
   private listeners = new Set<() => void>();
 
   constructor(
@@ -104,7 +122,7 @@ export class PythonRuntime {
       case 'progress':
         return this.set({ progress: m.text });
       case 'ready':
-        this.set({ phase: j ? 'running' : 'ready', python: m.python, jspi: m.jspi, progress: '' });
+        this.set({ phase: j ? 'running' : 'ready', python: m.python, jspi: m.jspi, progress: '', warm: true });
         return resolve();
       case 'out': {
         if (!j || j.id !== m.id || j.capped) return;
@@ -116,18 +134,25 @@ export class PythonRuntime {
         }
         return m.stream === 'stdout' ? j.io.stdout(m.text) : j.io.stderr(m.text);
       }
-      case 'stdinRequest':
+      case 'stdinRequest': {
         if (!j || j.id !== m.id) return;
-        void j.io.readLine().then(
-          (line) => this.worker?.postMessage({ type: 'stdin', id: m.id, line }),
-          () => this.worker?.postMessage({ type: 'stdin', id: m.id, line: null }),
-        );
+        // Interrupted, but it caught KeyboardInterrupt and asked again: stop it for real.
+        if (j.stopping) return this.hardStop(j.id);
+        j.asking = true;
+        const answer = (line: string | null) => {
+          if (this.job !== j || j.stopping) return;
+          j.asking = false;
+          this.worker?.postMessage({ type: 'stdin', id: m.id, line });
+        };
+        void j.io.readLine().then(answer, () => answer(null));
         return;
+      }
       case 'done':
         if (!j || j.id !== m.id) return;
+        if (j.stopping) clearTimeout(j.stopping);
         this.job = null;
         this.set({ phase: 'ready', owner: null });
-        return j.resolve(m.status);
+        return j.resolve(j.stopping ? 'stopped' : m.status);
       case 'fatal':
         this.fail(m.error);
         return reject(new Error(m.error));
@@ -139,7 +164,7 @@ export class PythonRuntime {
     const id = this.seq++;
     let resolveJob!: (s: PyStatus) => void;
     const done = new Promise<PyStatus>((r) => (resolveJob = r));
-    this.job = { id, owner, io, resolve: resolveJob, chars: 0, capped: false };
+    this.job = { id, owner, io, resolve: resolveJob, chars: 0, capped: false, asking: false, stopping: null };
     this.set({ owner, phase: this.state.phase === 'ready' ? 'running' : this.state.phase });
     this.ensure().then(
       () => {
@@ -173,8 +198,23 @@ export class PythonRuntime {
   }
 
   private stop(id: number) {
-    if (this.job?.id !== id) return;
     const j = this.job;
+    if (j?.id !== id || j.stopping) return;
+    // Waiting for input(): interrupt it there and keep Python (and the >>> prompt's variables).
+    if (j.asking && this.worker) {
+      j.asking = false;
+      j.stopping = setTimeout(() => this.hardStop(id), INTERRUPT_GRACE);
+      this.worker.postMessage({ type: 'stdin', id, line: null, interrupt: true });
+      return;
+    }
+    this.hardStop(id);
+  }
+
+  /** Ends the worker: the only way to stop a program that's busy computing. */
+  private hardStop(id: number) {
+    const j = this.job;
+    if (j?.id !== id) return;
+    if (j.stopping) clearTimeout(j.stopping);
     this.job = null;
     this.worker?.terminate();
     this.worker = null;
@@ -185,7 +225,7 @@ export class PythonRuntime {
 
   /** Starts Python over: every variable is gone. */
   restart() {
-    if (this.job) this.stop(this.job.id);
+    if (this.job) this.hardStop(this.job.id);
     this.worker?.terminate();
     this.worker = null;
     this.ready = null;

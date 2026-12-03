@@ -40,6 +40,8 @@ def _uji_input(prompt=""):
         raise EOFError("input() can't wait for typing in this browser yet; it works in Chrome and Edge. Type the answers in advance: the Input box, or py --input")
     line = run_sync(_uji_read_line())
     if line is None:
+        if _uji_take_interrupt():
+            raise KeyboardInterrupt
         raise EOFError("input ended (Ctrl+D)")
     return line
 
@@ -73,6 +75,8 @@ def _uji_run(code, filename, prefilled):
             print(e.code, file=sys.stderr)
             return "error"
         return "ok"
+    except KeyboardInterrupt:
+        return "stopped"
     except BaseException as e:
         _uji_report(e)
         return "error"
@@ -112,6 +116,8 @@ def _uji_repl(line, prefilled):
         return "ok"
     except SystemExit:
         return "exit"
+    except KeyboardInterrupt:
+        return "stopped"
     except BaseException as e:
         _uji_report(e)
         return "error"
@@ -151,6 +157,8 @@ const writer = (stream: 'stdout' | 'stderr') => {
 
 /** input(): what's been printed goes first (it's the prompt), then wait for the app's answer. */
 let answer: ((line: string | null) => void) | null = null;
+/** Set when the app stops a program that's waiting for input(): that input() raises KeyboardInterrupt. */
+let interrupted = false;
 const readLine = () =>
   new Promise<string | null>((resolve) => {
     flush();
@@ -158,13 +166,27 @@ const readLine = () =>
     post({ type: 'stdinRequest', id: current });
   });
 
+/** Whether Python's files are already kept on this device (by the service worker), so starting won't download them. */
+async function filesKept(indexURL: string): Promise<boolean> {
+  try {
+    return !!(await caches.match(`${indexURL}pyodide.asm.wasm`));
+  } catch {
+    return false;
+  }
+}
+
 async function init(indexURL: string) {
-  post({ type: 'progress', text: 'Starting Python (a one-time download of about 10 MB)…' });
+  post({ type: 'progress', text: (await filesKept(indexURL)) ? 'Starting Python…' : 'Downloading Python (about 10 MB, just this once)…' });
   const mod = (await import(/* @vite-ignore */ `${indexURL}pyodide.mjs`)) as { loadPyodide: (o: { indexURL: string }) => Promise<PyodideAPI> };
   py = await mod.loadPyodide({ indexURL });
   py.setStdout(writer('stdout'));
   py.setStderr(writer('stderr'));
   py.globals.set('_uji_read_line', readLine);
+  py.globals.set('_uji_take_interrupt', () => {
+    const was = interrupted;
+    interrupted = false;
+    return was;
+  });
   py.runPython(HELPER, { filename: '<uji>' });
   const version = String(py.runPython('import sys; sys.version.split()[0]'));
   post({ type: 'ready', python: version, jspi: typeof (WebAssembly as unknown as { Suspending?: unknown }).Suspending === 'function' });
@@ -175,9 +197,12 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
   try {
     if (m.type === 'init') return await init(m.indexURL);
     if (m.type === 'stdin') {
+      // An answer meant for a program that already ended never reaches the next one.
+      if (m.id !== current) return;
       const a = answer;
       answer = null;
-      a?.(m.line);
+      if (m.interrupt) interrupted = true;
+      a?.(m.interrupt ? null : m.line);
       return;
     }
     if (!py) throw new Error('Python is not loaded yet.');
@@ -194,7 +219,8 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
       status = String(await py.runPythonAsync('_uji_repl(_uji_line, _uji_pre)', { filename: '<uji>' }));
     }
     flush();
-    post({ type: 'done', id: m.id, status: status === 'more' || status === 'ok' || status === 'exit' ? status : 'error' });
+    interrupted = false;
+    post({ type: 'done', id: m.id, status: status === 'more' || status === 'ok' || status === 'exit' || status === 'stopped' ? status : 'error' });
   } catch (err) {
     flush();
     post({ type: 'fatal', error: (err as Error)?.message ?? String(err) });

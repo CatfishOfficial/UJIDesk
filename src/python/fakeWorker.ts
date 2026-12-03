@@ -1,6 +1,8 @@
 import { PythonRuntime, type WorkerLike } from './runtime';
 import type { FromWorker, ToWorker } from './protocol';
 
+const INTERRUPT = Symbol('KeyboardInterrupt');
+
 /**
  * A pretend Python worker for tests (only tests import this). It understands a
  * tiny script, one instruction per line:
@@ -9,6 +11,7 @@ import type { FromWorker, ToWorker } from './protocol';
  *   input <prompt>   prints the prompt, waits for a line, then prints "got <line>"
  *   fail             ends with an error
  *   hang             never finishes (until stopped)
+ *   stubborn         asks for input() forever, shrugging off KeyboardInterrupt
  * At the >>> prompt, a line ending in ":" asks for more, and exit() leaves.
  */
 export class FakeWorker implements WorkerLike {
@@ -16,7 +19,7 @@ export class FakeWorker implements WorkerLike {
   onerror: ((e: ErrorEvent) => void) | null = null;
   terminated = false;
   sent: ToWorker[] = [];
-  private stdin: ((line: string | null) => void) | null = null;
+  private stdin: ((line: string | null | typeof INTERRUPT) => void) | null = null;
 
   constructor(private opts: { jspi?: boolean; failInit?: string } = {}) {}
 
@@ -35,7 +38,7 @@ export class FakeWorker implements WorkerLike {
     if (m.type === 'stdin') {
       const r = this.stdin;
       this.stdin = null;
-      return r?.(m.line);
+      return r?.(m.interrupt ? INTERRUPT : m.line);
     }
     void this.exec(m);
   }
@@ -58,12 +61,21 @@ export class FakeWorker implements WorkerLike {
         out('Traceback (most recent call last):\nValueError: nope\n', 'stderr');
         return this.emit({ type: 'done', id, status: 'error' });
       } else if (op === 'hang') return;
-      else if (op === 'input') {
+      else if (op === 'stubborn') {
+        for (;;) {
+          await new Promise((r) => {
+            this.stdin = r;
+            this.emit({ type: 'stdinRequest', id });
+          });
+          if (this.terminated) return;
+        }
+      } else if (op === 'input') {
         out(arg);
-        const answer = await new Promise<string | null>((r) => {
+        const answer = await new Promise<string | null | typeof INTERRUPT>((r) => {
           this.stdin = r;
           this.emit({ type: 'stdinRequest', id });
         });
+        if (answer === INTERRUPT) return this.emit({ type: 'done', id, status: 'stopped' });
         if (answer === null) {
           out('EOFError\n', 'stderr');
           return this.emit({ type: 'done', id, status: 'error' });
