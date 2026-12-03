@@ -9,6 +9,7 @@ import { aiCommands } from './commands/ai';
 import { fileCommands } from './commands/files';
 import { drawingCommands } from './commands/drawing';
 import { accountCommands } from './commands/account';
+import { exportCommands } from './commands/export';
 import { askAI } from './ask';
 import { python } from '../python/runtime';
 import { deleteNote, duplicateNote, openNote, renameNote, useNotes } from '../state/notes';
@@ -223,7 +224,7 @@ export function terminal(winId?: string): Engine {
   if (winId) selfId = winId;
   if (!engine) {
     engine = createEngine({ env, storage });
-    engine.register([...deskCommands, ...toolCommands, ...problemCommands, ...pythonCommands, ...aiCommands, ...fileCommands, ...drawingCommands, ...accountCommands, ...funCommands]);
+    engine.register([...deskCommands, ...toolCommands, ...problemCommands, ...pythonCommands, ...aiCommands, ...fileCommands, ...exportCommands, ...drawingCommands, ...accountCommands, ...funCommands]);
   }
   if (!welcomed) {
     welcomed = true;
