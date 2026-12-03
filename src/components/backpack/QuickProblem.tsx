@@ -9,6 +9,9 @@ import { PixelFire } from '../ui/PixelFire';
 import { TOOL_ICONS } from '../ui/icons';
 import { TOOLS } from '../../data/tools';
 import { UI_EXAMPLES } from '../../data/recognitionSchema';
+import { graphInstead } from '../../math/graph/quickGraph';
+import { sendToGraph } from '../tools/bridge';
+import { useWorkspace } from '../../state/store';
 import type { WindowType } from '../../state/types';
 
 type ProblemTool = DetectedProblem['type'];
@@ -36,6 +39,7 @@ const SHORT: Record<string, string> = {
  * "Just type it": always at the top of the backpack. The problem type is
  * detected from what's typed; students can also pick a tool. If that tool is
  * already open, the problem loads into it instead of opening another window.
+ * A line with nothing left to solve (y = 3x + 9, y = sin(x)) goes on a graph.
  */
 export function QuickProblem({ onImport, paused }: { onImport: () => void; paused?: boolean }) {
   const setBackpack = useUI((s) => s.setBackpack);
@@ -43,9 +47,21 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
   const [unsure, setUnsure] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const detected = useMemo(() => detectProblem(text), [text]);
+  const graphText = useMemo(() => graphInstead(text, detected), [text, detected]);
 
   const launch = (type: WindowType, inputs?: Record<string, string>) => {
     launchProblem(type, inputs);
+    setText('');
+    setBackpack(false);
+  };
+
+  /** Onto the front graph (or a new one), which gets the keyboard. */
+  const graphIt = (eq: string) => {
+    sendToGraph('', eq);
+    const g = Object.values(useWorkspace.getState().windows)
+      .filter((w) => w.type === 'graph')
+      .sort((a, b) => b.z - a.z)[0];
+    if (g) useUI.getState().setFocused(g.id);
     setText('');
     setBackpack(false);
   };
@@ -68,7 +84,8 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
         className="quick-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (detected) launch(detected.type, detected.inputs);
+          if (graphText) graphIt(graphText);
+          else if (detected) launch(detected.type, detected.inputs);
           else if (text.trim()) setUnsure(true);
           else inputRef.current?.focus();
         }}
@@ -99,6 +116,16 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
       <p className="quick-hint" aria-live="polite">
         {paused ? (
           <span className="muted">Solvers are taking a break until your practice set is done.</span>
+        ) : graphText ? (
+          <>
+            {(() => {
+              const I = TOOL_ICONS.graph;
+              return <I size={16} />;
+            })()}
+            <span>
+              Nothing to solve: Enter <strong>graphs it</strong>
+            </span>
+          </>
         ) : detected ? (
           <>
             {(() => {
@@ -117,10 +144,19 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
       </p>
 
       <div className="quick-tools">
+        {graphText && (
+          <button type="button" className="quick-tool is-match" disabled={paused} onClick={() => graphIt(graphText)} title="Draw it on graph paper">
+            {(() => {
+              const I = TOOL_ICONS.graph;
+              return <I size={26} />;
+            })()}
+            <span>Graph it</span>
+          </button>
+        )}
         {shown.map((t) => {
           const I = TOOL_ICONS[t];
           return (
-            <button key={t} type="button" className={`quick-tool ${detected?.type === t ? 'is-match' : ''}`} disabled={paused} onClick={() => pick(t)} title={TOOLS[t].description}>
+            <button key={t} type="button" className={`quick-tool ${detected?.type === t && !graphText ? 'is-match' : ''}`} disabled={paused} onClick={() => pick(t)} title={TOOLS[t].description}>
               <I size={26} />
               <span>{SHORT[t]}</span>
             </button>
@@ -135,7 +171,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
           <PixelIcon name="challenge" size={26} />
           <span>Practice</span>
         </button>
-        {shown.length < 3 && (
+        {shown.length + (graphText ? 1 : 0) < 3 && (
           <button type="button" className="quick-tool is-more" onClick={() => setBackpack(true, 'catalog')} title="Every math tool, searchable">
             <LayoutGrid size={20} aria-hidden="true" />
             <span>All tools</span>
