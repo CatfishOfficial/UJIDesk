@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Delete } from 'lucide-react';
 import { useWindowData, useWorkspace, uid } from '../../state/store';
 import { useUI } from '../../state/ui';
-import { currentScale } from '../../state/scale';
+import { bringOnScreen } from '../../state/placement';
 import type { AngleMode } from '../../math/expression';
 import { compute } from '../../math/calcCompute';
 import { InventoryGrid } from '../ui/InventoryGrid';
@@ -32,9 +32,12 @@ interface CalcData extends Record<string, unknown> {
 }
 
 /** Each model needs a different amount of room. */
+/** Room the tape keeps when a model is chosen: about four lines of history. */
+const TAPE_ROOM = 96;
+
 const MODEL_SIZE: Record<CalcModel, { w: number; h: number }> = {
   basic: { w: 300, h: 460 },
-  scientific: { w: 320, h: 610 },
+  scientific: { w: 320, h: 700 },
   exam: { w: 320, h: 600 },
 };
 
@@ -112,9 +115,25 @@ export function CalculatorTool({ winId }: { winId: string }) {
     update({ model: id });
     // Bigger keypads need more room; never shrink what the student sized.
     const size = MODEL_SIZE[id];
-    if (win) setRect(winId, { w: Math.max(win.w, size.w), h: Math.max(win.h, Math.min(size.h, window.innerHeight / currentScale() - 40)) }, { silent: true });
+    if (win && !win.maximized) setRect(winId, bringOnScreen({ x: win.x, y: win.y, w: Math.max(win.w, size.w), h: Math.max(win.h, size.h) }), { silent: true });
     setPicking(false);
+    fitAfterSwitch.current = true;
   };
+
+  // After switching models, make sure the whole calculator fits: every key, and room for a few
+  // lines of tape. The sizes above are a guess; this measures (a guide bar or bigger text takes room).
+  const root = useRef<HTMLDivElement>(null);
+  const fitAfterSwitch = useRef(false);
+  useLayoutEffect(() => {
+    if (!fitAfterSwitch.current || picking) return;
+    fitAfterSwitch.current = false;
+    const el = root.current;
+    const now = useWorkspace.getState().windows[winId];
+    if (!el || !now || now.maximized) return;
+    const tape = el.querySelector<HTMLElement>('.calc-tape');
+    const grow = Math.max(el.scrollHeight - el.clientHeight, tape ? TAPE_ROOM - tape.clientHeight : 0);
+    if (grow > 0) setRect(winId, bringOnScreen({ x: now.x, y: now.y, w: now.w, h: now.h + grow }), { silent: true });
+  });
   const deviceAngle = model === 'exam' ? (data.e?.angle ?? 'deg') : angle;
   const guide = useCalcGuide(winId, model, deviceAngle, chooseModel, model === 'scientific' ? () => update({ angle: 'deg' }) : undefined);
 
@@ -183,7 +202,7 @@ export function CalculatorTool({ winId }: { winId: string }) {
   const noExact = data.exact && !error && (data.fresh ? !!lastExact && !('error' in lastExact) && !lastExact.exact && notWhole(lastExact.value) : !!preview && !preview.exact && notWhole(preview.value));
 
   return (
-    <div className="calc">
+    <div className="calc" ref={root}>
       <div className="calc-top">
         <button type="button" className="btn btn-quiet btn-sm" onClick={() => setPicking(!picking)} aria-expanded={picking}>
           {CALCULATOR_MODELS.find((m) => m.id === model)?.name ?? 'Basic'} <ChevronDown size={13} />

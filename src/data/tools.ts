@@ -82,7 +82,7 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     description: 'A basic calculator that remembers its tape.',
     tip: 'Does arithmetic. Will not do your taxes.',
     size: { w: 300, h: 460 },
-    sizeFor: (d) => ({ scientific: { w: 320, h: 610 }, exam: { w: 320, h: 600 } })[d.model as string],
+    sizeFor: (d) => ({ scientific: { w: 320, h: 700 }, exam: { w: 320, h: 600 } })[d.model as string],
     min: { w: 240, h: 380 },
     resizable: true,
     initialData: () => ({ model: 'basic', expr: '', tape: [] }),
@@ -104,7 +104,8 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     title: 'Scratchpad',
     description: 'Lined paper for typing or sketching work.',
     tip: 'For the work that happens between the problem and the answer.',
-    size: { w: 380, h: 360 },
+    // Wide enough for Code mode's whole toolbar (Input, Run, Terminal) with nothing squeezed.
+    size: { w: 480, h: 400 },
     min: { w: 240, h: 200 },
     resizable: true,
     initialData: () => ({ text: '', strokes: [], mode: 'type' }),
