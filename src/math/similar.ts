@@ -1,6 +1,19 @@
 import { genSlope, genStandard, rng, type ChallengeTopic } from './challenge';
 import { TOPICS } from './challengeTopics';
 import type { ProblemType } from './detect';
+import { PYTHAG_EMPTY, pyMode } from './pythagMulti';
+
+/** Right triangles with whole sides, for multi-step practice where the first step comes out even. */
+const TRIPLES: [number, number, number][] = [
+  [3, 4, 5],
+  [6, 8, 10],
+  [5, 12, 13],
+  [8, 6, 10],
+  [9, 12, 15],
+  [8, 15, 17],
+  [12, 5, 13],
+  [7, 24, 25],
+];
 
 /**
  * "Another one like this": a fresh problem of the same kind, for practising
@@ -71,8 +84,29 @@ export function similarProblem(type: ProblemType, current: Inputs, seed = Math.f
       return fresh(() => TOPICS.quadratic.generate(r, 'regular'));
     case 'factoring':
       return fresh(() => TOPICS.factoring.generate(r, 'regular'));
-    case 'pythag':
-      return fresh(() => TOPICS.pythag.generate(r, r() < 0.5 ? 'gentle' : 'regular'));
+    case 'pythag': {
+      // Same shape as the one just solved, and the answer asked for the same way.
+      const mode = pyMode(current);
+      const base = { ...PYTHAG_EMPTY, form: current.form ?? '' };
+      const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
+      const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
+      if (mode === 'two') {
+        return fresh(() => {
+          // Triangle 1 is a triple, so s is whole; triangle 2 then takes s as a leg,
+          // with either its other leg or its hypotenuse given.
+          const [p, q, h] = pick(TRIPLES);
+          return r() < 0.5 ? { ...base, mode: 'two', a: String(p), b: String(q), link: 'a', b2: String(int(2, 15)) } : { ...base, mode: 'two', a: String(p), b: String(q), link: 'a', c2: String(h + int(1, 12)) };
+        });
+      }
+      if (mode === 'trap') {
+        return fresh(() => {
+          const [w, gap] = pick(TRIPLES);
+          const low = int(2, 9);
+          return { ...base, mode: 'trap', h1: String(low + gap), h2: String(low), w: String(w) };
+        });
+      }
+      return fresh(() => ({ ...base, ...TOPICS.pythag.generate(r, r() < 0.5 ? 'gentle' : 'regular') }));
+    }
     case 'area': {
       const shape = current.shape || 'rectangle';
       const spec = until(

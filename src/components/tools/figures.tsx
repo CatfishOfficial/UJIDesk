@@ -68,6 +68,157 @@ export function RightTriangle({
   );
 }
 
+// ─── Multi-step Pythagorean figures ──────────────────────────────────
+
+type Pt = [number, number];
+const sub = (p: Pt, q: Pt): Pt => [p[0] - q[0], p[1] - q[1]];
+const add = (p: Pt, q: Pt): Pt => [p[0] + q[0], p[1] + q[1]];
+const mul = (p: Pt, k: number): Pt => [p[0] * k, p[1] * k];
+const len = (p: Pt) => Math.hypot(p[0], p[1]) || 1;
+const unit = (p: Pt): Pt => mul(p, 1 / len(p));
+const centroid = (ps: Pt[]): Pt => mul(ps.reduce(add, [0, 0]), 1 / ps.length);
+/** Keep a drawing readable: no side under 18% of the longest. */
+const sane = (v: number, longest: number) => Math.max(v, longest * 0.18);
+
+/**
+ * Fits world points (y up) into a W×H box with room for labels, and draws a
+ * right-angle mark, an edge label pushed away from a shape's middle, and so on.
+ */
+function fitter(all: Pt[], W: number, H: number, pad = 28) {
+  const xs = all.map((p) => p[0]);
+  const ys = all.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const k = Math.min((W - 2 * pad) / (x1 - x0 || 1), (H - 2 * pad) / (y1 - y0 || 1));
+  const ox = (W - (x1 - x0) * k) / 2;
+  const oy = (H - (y1 - y0) * k) / 2;
+  const at = (p: Pt): Pt => [ox + (p[0] - x0) * k, H - oy - (p[1] - y0) * k];
+  const pts = (ps: Pt[]) => ps.map((p) => at(p).join(',')).join(' ');
+  /** The little square in the corner at `c`, between the edges toward p and q. */
+  const corner = (c: Pt, p: Pt, q: Pt) => {
+    const [C, P, Q] = [at(c), at(p), at(q)];
+    const u = mul(unit(sub(P, C)), 10);
+    const v = mul(unit(sub(Q, C)), 10);
+    return <polyline points={[add(C, u), add(add(C, u), v), add(C, v)].map((p) => p.join(',')).join(' ')} className="fig-mark" />;
+  };
+  /** A label at the middle of edge p–q, pushed away from `inside`. */
+  const edge = (p: Pt, q: Pt, inside: Pt, label: Label, key: string) => {
+    const [P, Q, I] = [at(p), at(q), at(inside)];
+    const m = mul(add(P, Q), 0.5);
+    const d = sub(Q, P);
+    let n = unit([-d[1], d[0]]);
+    if ((m[0] + n[0] - I[0]) ** 2 + (m[1] + n[1] - I[1]) ** 2 < (m[0] - n[0] - I[0]) ** 2 + (m[1] - n[1] - I[1]) ** 2) n = mul(n, -1);
+    const t = add(m, mul(n, 12));
+    const anchor = Math.abs(n[0]) < 0.35 ? 'middle' : n[0] > 0 ? 'start' : 'end';
+    return <Tag key={key} x={t[0]} y={t[1]} label={label} anchor={anchor} />;
+  };
+  return { at, pts, corner, edge };
+}
+
+/**
+ * Two right triangles sharing a side s. Triangle 1 has its right angle at the
+ * origin, leg a up and leg b across. Triangle 2 is built on the shared side,
+ * on the far side from triangle 1: with s as a leg, its right angle sits at the
+ * end of s away from triangle 1's right angle; with s as its hypotenuse, the
+ * third corner is where its legs meet.
+ */
+export function TwoTriangleFigure({ t1, t2, shared, link, labels1, labels2 }: { t1: Record<'a' | 'b' | 'c', number>; t2: Record<'a' | 'b' | 'c', number>; shared: 'a' | 'b' | 'c'; link: 'a' | 'b' | 'c'; labels1: Record<string, Label>; labels2: Record<string, Label> }) {
+  const W = 270;
+  const H = 180;
+  const longest = Math.max(t1.c, t2.c);
+  const O: Pt = [0, 0];
+  const A: Pt = [0, sane(t1.a, longest)];
+  const B: Pt = [sane(t1.b, longest), 0];
+  const ends: Record<'a' | 'b' | 'c', [Pt, Pt, Pt]> = { a: [O, A, B], b: [O, B, A], c: [A, B, O] };
+  // P → Q is the shared side; T is triangle 1's other corner.
+  const [P, Q, T] = ends[shared];
+  const along = sub(Q, P);
+  const s = len(along);
+  let n = unit([-along[1], along[0]]);
+  const mid = mul(add(P, Q), 0.5);
+  if (len(sub(add(mid, n), T)) < len(sub(sub(mid, n), T))) n = mul(n, -1);
+  let R: Pt;
+  let right: [Pt, Pt, Pt];
+  if (link === 'c') {
+    // s is triangle 2's hypotenuse: legs a2 (from P) and b2 (from Q), in proportion.
+    const k = s / (t2.c || 1);
+    const a2 = t2.a * k;
+    const b2 = t2.b * k;
+    R = add(add(P, mul(unit(along), (a2 * a2) / s)), mul(n, (a2 * b2) / s));
+    right = [R, P, Q];
+  } else {
+    const other = (link === 'a' ? t2.b : t2.a) * (s / (t2[link] || 1));
+    R = add(Q, mul(n, sane(other, longest)));
+    right = [Q, P, R];
+  }
+  const f = fitter([O, A, B, R], W, H);
+  const in1 = centroid([O, A, B]);
+  const in2 = centroid([P, Q, R]);
+  // Triangle 2's edges other than the shared one, named by its own sides.
+  const t2Edges: { key: string; p: Pt; q: Pt }[] =
+    link === 'c'
+      ? [
+          { key: 'a', p: P, q: R },
+          { key: 'b', p: Q, q: R },
+        ]
+      : [
+          { key: link === 'a' ? 'b' : 'a', p: Q, q: R },
+          { key: 'c', p: P, q: R },
+        ];
+  const t1Edges: { key: 'a' | 'b' | 'c'; p: Pt; q: Pt }[] = [
+    { key: 'a', p: O, q: A },
+    { key: 'b', p: O, q: B },
+    { key: 'c', p: A, q: B },
+  ];
+  return (
+    <svg className="fig" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Two right triangles sharing a side">
+      <polygon points={f.pts([O, A, B])} className="fig-shape" />
+      <polygon points={f.pts([P, Q, R])} className="fig-shape fig-shape-2" />
+      {f.corner(O, A, B)}
+      {f.corner(...right)}
+      {t1Edges.map((e) => f.edge(e.p, e.q, e.key === shared ? in2 : in1, labels1[e.key], `1${e.key}`))}
+      {t2Edges.map((e) => f.edge(e.p, e.q, in2, labels2[e.key], `2${e.key}`))}
+    </svg>
+  );
+}
+
+/**
+ * A right trapezoid like the worksheets draw it: right angles at the bottom,
+ * parallel sides h1 (left) and h2 (right) standing up, the slanted side across
+ * the top. A dashed line from the shorter side's top cuts off the right triangle.
+ */
+export function RightTrapezoidFigure({ h1, h2, w, labels }: { h1: number; h2: number; w: number; labels: Record<'h1' | 'h2' | 'w' | 's' | 'gap', Label | undefined> }) {
+  const W = 260;
+  const H = 170;
+  const longest = Math.max(h1, h2, w);
+  const [L, R, Wd] = [sane(h1, longest), sane(h2, longest), sane(w, longest)];
+  const BL: Pt = [0, 0];
+  const BR: Pt = [Wd, 0];
+  const TR: Pt = [Wd, R];
+  const TL: Pt = [0, L];
+  const f = fitter([BL, BR, TR, TL], W, H);
+  const inside = centroid([BL, BR, TR, TL]);
+  const low = Math.min(L, R);
+  const [D1, D2]: Pt[] = [
+    [0, low],
+    [Wd, low],
+  ];
+  const [d1, d2] = [f.at(D1), f.at(D2)];
+  const gapSide: [Pt, Pt] = L > R ? [D1, TL] : [D2, TR];
+  return (
+    <svg className="fig" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Right trapezoid diagram">
+      <polygon points={f.pts([BL, BR, TR, TL])} className="fig-shape" />
+      {L !== R && <line x1={d1[0]} y1={d1[1]} x2={d2[0]} y2={d2[1]} className="fig-dash" />}
+      {f.corner(BL, TL, BR)}
+      {f.corner(BR, BL, TR)}
+      {labels.h1 && f.edge(BL, TL, inside, labels.h1, 'h1')}
+      {labels.h2 && f.edge(BR, TR, inside, labels.h2, 'h2')}
+      {labels.w && f.edge(BL, BR, inside, labels.w, 'w')}
+      {labels.s && f.edge(TL, TR, inside, labels.s, 's')}
+      {labels.gap && L !== R && f.edge(gapSide[0], gapSide[1], [inside[0] + (L > R ? -1e3 : 1e3), inside[1]], labels.gap, 'gap')}
+    </svg>
+  );
+}
+
 export type ShapeKind = 'rectangle' | 'square' | 'triangle' | 'parallelogram' | 'trapezoid' | 'circle';
 
 /** The area tool's shape, with its measurements written on. */

@@ -48,8 +48,18 @@ const problemTool = (type: WindowType, title: string, description: string, tip: 
   // Settings like a chosen shape or unit don't count as content on their own.
   hasContent: (d) =>
     hasArray(d.history) ||
-    Object.entries((d.inputs as Record<string, string>) ?? {}).some(([k, v]) => !['shape', 'unit', 'mode'].includes(k) && nonEmpty(v)),
+    Object.entries((d.inputs as Record<string, string>) ?? {}).some(([k, v]) => !['shape', 'unit', 'mode', 'link', 'form'].includes(k) && nonEmpty(v)),
 });
+
+/**
+ * The Pythagorean tool's boxes: one triangle (a, b, c); two sharing a side
+ * (triangle 2 is a2, b2, c2, and link says which of its sides is the shared
+ * one); a right trapezoid (h1, h2, w, s). Matches PYTHAG_EMPTY in
+ * math/pythagMulti.ts, written out here so this file stays import-free for api/.
+ */
+const PYTHAG_INPUTS = { mode: 'one', form: '', a: '', b: '', c: '', a2: '', b2: '', c2: '', link: '', h1: '', h2: '', w: '', s: '' };
+/** Matches PYTHAG_SIZE in PythagTool.tsx. */
+const PYTHAG_SIZES: Record<string, { w: number; h: number }> = { two: { w: 460, h: 780 }, trap: { w: 440, h: 700 } };
 
 export const TOOLS: Record<WindowType, ToolMeta> = {
   standardToSlope: {
@@ -274,7 +284,10 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
   systems: problemTool('systems', 'Systems of equations', 'Where two lines meet, by elimination or substitution.', 'Two lines walk into a graph. Usually they meet.', { eq1: '', eq2: '' }, { w: 460, h: 620 }),
   quadratic: problemTool('quadratic', 'Quadratic formula', 'Roots of ax² + bx + c = 0, exact and simplified.', 'The song you learned it to still works.', { eq: '' }, { w: 460, h: 620 }),
   factoring: problemTool('factoring', 'Factoring', 'ax² + bx + c into brackets: GCF, then the AC method.', 'Un-multiplying, with receipts.', { expr: '' }),
-  pythag: problemTool('pythag', 'Pythagorean theorem', 'The missing side of a right triangle, or check if it is one.', 'a² + b² = c², since roughly 500 BC.', { a: '', b: '', c: '' }, { w: 440, h: 600 }),
+  pythag: {
+    ...problemTool('pythag', 'Pythagorean theorem', 'The missing side of a right triangle, or of two that share a side, or check if it is one.', 'a² + b² = c², since roughly 500 BC.', PYTHAG_INPUTS, { w: 440, h: 600 }),
+    sizeFor: (d) => PYTHAG_SIZES[(d.inputs as Record<string, string> | undefined)?.mode ?? ''],
+  },
   area: problemTool('area', 'Area & perimeter', 'Rectangles, triangles, trapezoids, circles, with units.', 'How much paint, and how much tape.', { shape: 'rectangle', unit: '', l: '', w: '', s: '', b: '', h: '', s1: '', s2: '', b1: '', b2: '', r: '', d: '' }, { w: 460, h: 620 }),
   trig: problemTool('trig', 'Right-triangle trig', 'SOH CAH TOA: missing sides and angles.', 'Some Old Horse Caught Another Horse Taking Oats Away.', { angle: '', opp: '', adj: '', hyp: '' }, { w: 460, h: 640 }),
   midsegment: problemTool(

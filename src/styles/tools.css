@@ -4189,6 +4189,49 @@ p.problem-error {
 .ps-inputs .seg {
   align-self: flex-start;
 }
+/* Pythagorean: one triangle, two sharing a side, or a right trapezoid. */
+.py-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.py-inputs > .seg,
+.py-group .seg {
+  align-self: flex-start;
+}
+.py-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+}
+.py-group.is-invalid {
+  border-color: var(--coral);
+  box-shadow: 0 0 0 3px var(--coral-soft);
+}
+.py-group > legend {
+  padding: 0 4px;
+}
+.py-shared-box {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fig-shape-2 {
+  fill: color-mix(in srgb, var(--accent-soft) 50%, var(--surface));
+}
 .ps-inputs .points-grid .eq-field {
   min-width: 0;
 }

@@ -5,6 +5,7 @@ import { SHAPES, UNITS } from '../math/geometry';
 import { DECAY } from '../science/decay';
 import { detectProblem } from '../math/detect';
 import { MID_MODES } from '../math/midsegment';
+import { PYTHAG_EMPTY, PY_FORMS, PY_LINKS, PY_MODES } from '../math/pythagMulti';
 
 const tool = (type: string) => RECOGNIZABLE_TOOLS.find((t) => t.type === type)!;
 
@@ -23,6 +24,23 @@ describe('the photo reader’s field guide', () => {
     expect(tool('nuclearDecay').spec.type.options).toEqual(Object.keys(DECAY));
     expect(tool('pointSlope').spec.mode.options).toEqual(['slope', 'points']);
     expect(tool('midsegment').spec.mode.options).toEqual([...MID_MODES]);
+    expect(tool('pythag').spec.mode.options).toEqual([...PY_MODES]);
+    expect(tool('pythag').spec.link.options).toEqual([...PY_LINKS]);
+    expect(tool('pythag').spec.form.options).toEqual([...PY_FORMS]);
+    expect([...tool('pythag').fields].sort()).toEqual(Object.keys(PYTHAG_EMPTY).sort());
+  });
+
+  it('takes a multi-step Pythagorean guess, leaving the shared side for the tool', () => {
+    // Lesson 5.4, Try It 3: legs 8 and 6, then that hypotenuse and 9 are legs of the next triangle.
+    const reading = 'Solve for x to the nearest tenth. Right angle between 8 and 6. Right angle between 9 and the shared side.';
+    const g = checkGuess('pythag', { mode: 'two', form: 'tenth', a: '8', b: '6', c: '', link: 'a', a2: '', b2: '9', c2: '' }, reading);
+    expect(g?.inputs).toMatchObject({ mode: 'two', form: 'tenth', a: '8', b: '6', c: '', link: 'a', b2: '9', h1: '' });
+    // The shared side worked out (10) isn't in the problem, so it goes.
+    expect(checkGuess('pythag', { mode: 'two', form: 'tenth', a: '8', b: '6', c: '10', link: 'a', b2: '9' }, reading)?.inputs.c).toBe('');
+    // A right trapezoid: 11 and 5 standing on 8.
+    expect(checkGuess('pythag', { mode: 'trap', form: '', h1: '11', h2: '5', w: '8', s: '', link: '' }, 'Solve for x. 11. 5. 8. Right angle between 11 and 8. Right angle between 5 and 8.')?.inputs).toMatchObject({ mode: 'trap', h1: '11', h2: '5', w: '8' });
+    // No shape picked: no guess.
+    expect(checkGuess('pythag', { a: '3', b: '4' })).toBeNull();
   });
 
   it('takes a midsegment guess read off a figure, letters and all', () => {
@@ -56,7 +74,7 @@ describe('checkGuess', () => {
   });
 
   it('drops invented fields, trims, and treats non-strings as blank', () => {
-    expect(checkGuess('pythag', { a: ' 3 ', b: 4, c: '', z: '9' })).toEqual({ type: 'pythag', inputs: { a: '3', b: '', c: '' } });
+    expect(checkGuess('pythag', { mode: 'one', a: ' 3 ', b: 4, c: '', z: '9' })).toEqual({ type: 'pythag', inputs: { ...PYTHAG_EMPTY, a: '3' } });
   });
 
   it('refuses unknown tools, impossible choices and missing choices', () => {
@@ -78,7 +96,7 @@ describe('checkGuess', () => {
     expect(checkGuess('quadratic', { eq: 'x^2 - 5x + 6 = 0' }, 'Solve x² − 5x + 6 = 0')?.inputs.eq).toBe('x^2 - 5x + 6 = 0');
     expect(checkGuess('pointSlope', { mode: 'slope', x1: '-2', y1: '3', m: '1/2', x2: '', y2: '' }, 'slope ½ through (−2, 3.0)')?.inputs).toMatchObject({ x1: '-2', y1: '3', m: '1/2' });
     // Nothing read at all: no guess.
-    expect(checkGuess('pythag', { a: '3', b: '4', c: '' }, 'a right triangle')).toBeNull();
+    expect(checkGuess('pythag', { mode: 'one', a: '3', b: '4', c: '' }, 'a right triangle')).toBeNull();
   });
 
   it('lets a word problem be set up, but still not solved', () => {
@@ -133,8 +151,8 @@ describe('settleGuess: open the tool straight away, or check first', () => {
   });
 
   it('a field the reader left blank on purpose (the unknown) is no doubt', () => {
-    const s = settleGuess({ type: 'pythag', inputs: { a: '6', b: '', c: '10' } }, 'A 10 ft ladder leans on a wall with its foot 6 ft out. How high does it reach?', 0);
-    expect(s).toEqual({ sure: true, guess: { type: 'pythag', inputs: { a: '6', b: '', c: '10' } } });
+    const s = settleGuess({ type: 'pythag', inputs: { mode: 'one', a: '6', b: '', c: '10' } }, 'A 10 ft ladder leans on a wall with its foot 6 ft out. How high does it reach?', 0);
+    expect(s).toEqual({ sure: true, guess: { type: 'pythag', inputs: { ...PYTHAG_EMPTY, a: '6', c: '10' } } });
   });
 
   it('no guess, or nothing worth opening, is never sure', () => {
