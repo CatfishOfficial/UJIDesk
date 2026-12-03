@@ -6,6 +6,46 @@ Read the README's **Terminal**, **Python** and **Scratchpad Code mode** rows (un
 
 ---
 
+## Overnight, 2026-12-02 to 03
+
+The owner left an agent working through the night: six pieces of beta feedback, a terminal `export` the owner asked for, then the safe parts of Phase 3. That night the owner said to push each finished feature straight to `main`; that applied only to that night. Every push had both typechecks, all tests (434 → 506) and a production build passing.
+
+| Commit | What shipped |
+| --- | --- |
+| `384726a` | Sticky notes: no stray line under the text while typing. The global focus ring was being clipped to its bottom edge. |
+| `6964596` | Grapher math boxes: drag to select (across fractions and exponents, Desmos-style), double-click for a word, triple-click for the line. |
+| `83866d0` | Graph tables: **Fit a curve** (linear … sinusoidal, nine models) with data-based starting guesses, R² (and r for lines), a residuals table, the residual list `e_1`, and **Plot residuals**. |
+| `af964dd` | Explain this curve: polynomials up to degree 10 (exact roots, factored form, end behaviour); rational functions (holes, vertical, horizontal and slant asymptotes, domain), with dashed asymptotes and open-circle holes on the paper. |
+| `812c922` | `lim_(x→a)`, one-sided and at ∞; `f^(-1)(v)` and `y = f^(-1)(x)`; a definite integral on its own line shades its area; **Take it further** on the card (derivative, inverse, area under it). |
+| `6645e41` | New **Atom model** window: an animated Bohr model of any element, plus an **Atom** button and a live mini-atom on the periodic table's element card. |
+| `3e9c6af` | Terminal `export <window\|desk\|list> [--copy\|--print] [--ink]`: everything a window holds as JSON. A graph also gets an outline of its folders and lines, with each line's results. |
+| `7907e67` | Phase 3.3: `tokens`/`stats`, `fish` (`pick`), `decor` (`toggle`), `stickers` (`place`), `bowl`, `ship`. Ownership is checked in the command and again in `DeskEnv.arcadeOps`. |
+| `c255050` | Phase 3.4: `import` opens the backpack's photo reader. Its open state moved into `useUI.importOpen`. |
+| `d947bfa` | Phase 3.5: `glitter` (rainbow rain), `fire`, `fireworks`, ported from `~/UJIFrame/web/UJICore.js`. |
+| `69be7f2` | Phase 3.2: answers typed in advance for `input()`: the scratchpad's **Input** box and `py --input "a\nb"`, with a clear message when they run out. |
+
+**Checked in headless Chromium, not by the owner yet.** Ask the owner to try each of these on the deployed site:
+
+1. Grapher:
+   - drag-select in an expression;
+   - **Fit a curve** on a table, then Residuals, then Plot residuals;
+   - an asymptote and a hole, e.g. `y = (x-2)/((x-2)(x+3)) + 1`;
+   - type a limit with the keypad's new f(x) row;
+   - **Take it further**, then **Area under it**.
+2. Atom model: open it from the periodic table, and check it in dark mode.
+3. Sticky note: click into the text; no line should appear above the colour dots.
+4. Terminal: `export graph`, `fish`, `import`, `fireworks`, and `py --input "Ada" -c "print(input())"`.
+5. Scratchpad: the Input box, on a narrow pad.
+
+**Notes for the next agent:**
+- On the owner's Kali Linux machine, Node, npm and Chromium are all on PATH. Plain `npx tsc`, `npx vitest` and `npx vite` work there, so the Electron workaround below is only for the school laptop.
+- You can take screenshots of the app on that machine by driving headless Chromium over CDP from a scratch script against `vite` on a local port. Keep such scripts out of the repo.
+- If such a script reaches into the stores with `import('/src/state/store.ts')`, restart `vite` after editing anything the store imports. After a hot reload, the app imports a `?t=` copy of the module, and the script ends up with a second store that nothing renders.
+- New code: grapher math in `src/math/graph/` (`regModels.ts`, `polyfit.ts`, `calculusLines.ts`, plus `lim`, inverses and `nodeText` in `parse.ts` / `compile.ts`); the atom model in `src/science/` (`bohr.ts`, `AtomCanvas.tsx`, `AtomModelTool.tsx`); terminal commands in `export.ts` and `arcade.ts`; effects in `components/tools/terminal/Effects.tsx`.
+- Skipped on purpose: Phase 3.1 (COOP/COEP), which still waits for the Chromebook test.
+
+---
+
 ## How the owner works (follow this)
 
 - **Commit locally, then ask before pushing.** Push to `main` only when the owner says so (they usually write "push to main"). There are no feature branches; `main` deploys to Vercel.
@@ -66,7 +106,7 @@ These shipped with unit tests only:
 
 ---
 
-## Phase 3 (not started)
+## Phase 3 (2–5 done on 2026-12-03; 1 not started)
 
 ### 1. Cross-origin isolation: `SharedArrayBuffer` for Python
 
@@ -94,7 +134,7 @@ These shipped with unit tests only:
    - Call `setInterruptBuffer` with a shared `Int32Array`.
 6. In `runtime.ts`, `stop()` writes `2` (SIGINT) to the interrupt buffer and only terminates the worker if the program doesn't stop within about a second. Update `commands/python.ts`: "Python stopped" should no longer say the variables were cleared when they weren't.
 
-### 2. Lines typed in advance for `input()`
+### 2. Lines typed in advance for `input()`: DONE (`69be7f2`)
 
 For browsers with neither JSPI nor isolation. The `prefilled` field already travels in every `run` / `repl` message, and the worker already reads `_uji_prefilled` before asking. Still needed:
 
@@ -102,7 +142,7 @@ For browsers with neither JSPI nor isolation. The `prefilled` field already trav
 - An **Input** box in the scratchpad's Code mode toolbar (store it as `stdin?: string` in the pad's window data), passed to `runPad`.
 - A clear message when `input()` runs out of lines.
 
-### 3. Stickers and arcade commands (read-only, plus actions on owned items)
+### 3. Stickers and arcade commands (read-only, plus actions on owned items): DONE (`7907e67`)
 
 **Rules:**
 - Never grant anything.
@@ -120,11 +160,11 @@ For browsers with neither JSPI nor isolation. The `prefilled` field already trav
 
 Add `DeskEnv` methods for each, binding to `useWorkspace` actions that already exist (look for how the backpack's Stuff/Arcade views do it in `src/components/backpack/views.tsx`). Write tests that try to pick an unowned fish or decor and expect a refusal.
 
-### 4. `import`: bring in a photo from the terminal
+### 4. `import`: bring in a photo from the terminal: DONE (`c255050`)
 
 Add a `useUI` flag (for example `importOpen`) that opens the photo `RecognitionDialog` (rendered in `src/components/backpack/BackpackOverlay.tsx`). Then `import` sets the flag. The dialog stays the only place a photo is chosen. Pause it during practice like `solve`.
 
-### 5. Effects
+### 5. Effects: DONE (`d947bfa`; `glitter` is UJI Core's rainbow rain)
 
 `matrix` exists (`components/tools/terminal/MatrixRain.tsx`, started with `ctx.effect('matrix')`). Add the remaining UJI Core effects the same way, each as a canvas over the terminal's output:
 - `fire`
