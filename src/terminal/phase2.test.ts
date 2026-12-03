@@ -302,6 +302,8 @@ describe('settings and more tools', () => {
     expect(d.settings().uiScale).toBe(1.25);
     await eng.run('scale 90%');
     expect(d.settings().uiScale).toBe(0.9);
+    await eng.run('scale small');
+    expect(d.settings().uiScale).toBe(0.85);
     expect(await eng.run('scale 300%')).toBe(1);
     await eng.run('motion reduced');
     expect(d.settings().motion).toBe('reduced');

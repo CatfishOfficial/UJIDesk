@@ -492,6 +492,7 @@ export function StickersView({ compact }: { compact: boolean }) {
  * text, since the window grows by exactly the same factor.
  */
 const TEXT_SIZE_PRESETS = [
+  { id: 'small', label: 'Small', scale: 0.85 },
   { id: 'normal', label: 'Normal', scale: 1 },
   { id: 'big', label: 'Big', scale: 1.25 },
   { id: 'giant', label: 'Giant', scale: 1.5 },

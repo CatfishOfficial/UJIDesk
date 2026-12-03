@@ -307,18 +307,18 @@ export const deskCommands: Command[] = [
   {
     name: 'scale',
     group: 'settings',
-    usage: 'scale <normal|big|giant|80%–150%>',
+    usage: 'scale <small|normal|big|giant|80%–150%>',
     summary: 'Make everything bigger or smaller',
-    complete: (i) => (i === 0 ? ['normal', 'big', 'giant', '90%', '110%'] : []),
+    complete: (i) => (i === 0 ? ['small', 'normal', 'big', 'giant', '90%', '110%'] : []),
     run(ctx) {
       const v = ctx.argv[0]?.toLowerCase();
       const now = ctx.env.settings().uiScale ?? 1;
       if (!v) return void ctx.print(`scale is ${Math.round(now * 100)}%`);
-      const named: Record<string, number> = { normal: 1, big: 1.25, giant: 1.5 };
+      const named: Record<string, number> = { small: 0.85, normal: 1, big: 1.25, giant: 1.5 };
       const pct = Number(v.replace(/%$/, ''));
       const next = named[v] ?? (Number.isFinite(pct) ? (pct > 10 ? pct / 100 : pct) : NaN);
       if (!(next >= 0.8 && next <= 1.5)) {
-        ctx.print('Usage: scale normal | big | giant, or a size from 80% to 150%', 'err');
+        ctx.print('Usage: scale small | normal | big | giant, or a size from 80% to 150%', 'err');
         return 1;
       }
       ctx.env.setSettings({ uiScale: Math.round(next * 100) / 100 });
