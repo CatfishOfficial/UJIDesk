@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useUI } from '../state/ui';
 import { LaunchTip } from './LaunchTip';
+import { MoveNotice } from './MoveNotice';
 
 export function Toasts() {
   const toasts = useUI((s) => s.toasts);
@@ -27,6 +28,7 @@ export function Toasts() {
           </button>
         </div>
       ))}
+      <MoveNotice />
       {/* Last in the column, so any toast stacks above the tip rather than on it. */}
       <LaunchTip />
     </div>

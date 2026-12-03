@@ -38,6 +38,7 @@ The owner left an agent working through the night: six pieces of beta feedback, 
 5. Scratchpad: the Input box, on a narrow pad.
 
 **Notes for the next agent:**
+- `src/components/MoveNotice.tsx` warns everyone that uji.cail.website moves to desk.uji.website on 2026-12-07, until they click Got it (`localStorage['uji.moveNotice']`). It never shows on desk.uji.website. Delete it (and its line in `Toasts.tsx` and its `.move-notice` CSS) once the old address is gone.
 - On the owner's Kali Linux machine, Node, npm and Chromium are all on PATH. Plain `npx tsc`, `npx vitest` and `npx vite` work there, so the Electron workaround below is only for the school laptop.
 - You can take screenshots of the app on that machine by driving headless Chromium over CDP from a scratch script against `vite` on a local port. Keep such scripts out of the repo.
 - If such a script reaches into the stores with `import('/src/state/store.ts')`, restart `vite` after editing anything the store imports. After a hot reload, the app imports a `?t=` copy of the module, and the script ends up with a second store that nothing renders.
