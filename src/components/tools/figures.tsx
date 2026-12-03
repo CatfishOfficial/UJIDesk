@@ -1,18 +1,102 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import type { Rational } from '../../math/rational';
 import { round } from '../../math/surd';
 
 /**
  * Small, quiet diagrams for the geometry and data tools. Drawn with theme
  * tokens, so they follow light and dark mode. Unknowns are marked in the accent.
+ *
+ * In a solver, a label can be edited right where it's drawn: give it `edit` and
+ * it becomes a real input on top of the drawing (see Fig and FigInput). The same
+ * figures without `edit` (with an answer, in lessons, in Challenge) stay plain text.
  */
 
-interface Label {
-  text: string;
-  unknown?: boolean;
+/** A value typed straight onto the figure, where its label would be drawn. */
+export interface FigEdit {
+  value: string;
+  onChange: (v: string) => void;
+  /** What the input is, for screen readers ("Leg a"). */
+  ariaLabel: string;
+  /** Shown while it's empty: "?", "x", the letter it stands for. */
+  placeholder?: string;
+  /** Written before and after the box: "a =", "°", "cm". */
+  prefix?: string;
+  suffix?: string;
+  invalid?: boolean;
+  inputRef?: RefObject<HTMLInputElement>;
+  /** A corner or midpoint letter: one capital letter. */
+  letter?: boolean;
+  /** Not needed to solve (a perimeter's extra side): drawn dimmer while empty. */
+  optional?: boolean;
 }
 
-function Tag({ x, y, label, anchor = 'middle' }: { x: number; y: number; label: Label; anchor?: 'start' | 'middle' | 'end' }) {
+export interface Label {
+  text: string;
+  unknown?: boolean;
+  edit?: FigEdit;
+}
+
+type Anchor = 'start' | 'middle' | 'end';
+
+/** Where an input sits over a W×H drawing, in percent so it stays put at any size. */
+export function figPlace(x: number, y: number, W: number, H: number, anchor: Anchor) {
+  return {
+    left: `${Math.round((x / W) * 10000) / 100}%`,
+    top: `${Math.round((y / H) * 10000) / 100}%`,
+    transform: `translate(${anchor === 'start' ? '0' : anchor === 'end' ? '-100%' : '-50%'}, -50%)`,
+  };
+}
+
+const FigCtx = createContext<{ W: number; H: number; layer: HTMLDivElement | null } | null>(null);
+
+/**
+ * A figure's frame: the drawing, with a layer of HTML on top for the labels that
+ * can be edited. Plain inputs over the SVG rather than inside it (foreignObject),
+ * which some browsers misplace under the desk's scale transform. `className` sizes
+ * the whole frame (fig-mid, fig-iso), so the layer always matches the drawing.
+ */
+function Fig({ W, H, className = '', label, children }: { W: number; H: number; className?: string; label: string; children: ReactNode }) {
+  const [layer, setLayer] = useState<HTMLDivElement | null>(null);
+  return (
+    <div className={`fig-wrap ${className}`}>
+      <svg className="fig" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+        <FigCtx.Provider value={{ W, H, layer }}>{children}</FigCtx.Provider>
+      </svg>
+      <div className="fig-layer" ref={setLayer} />
+    </div>
+  );
+}
+
+function FigInput({ edit, unknown, x, y, W, H, anchor }: { edit: FigEdit; unknown?: boolean; x: number; y: number; W: number; H: number; anchor: Anchor }) {
+  const empty = !edit.value.trim();
+  // An empty placeholder leaves a quiet slot to type in, unless this is the one being asked for.
+  const placeholder = edit.placeholder === '' ? (unknown ? '?' : '') : (edit.placeholder ?? '?');
+  const shown = edit.value || placeholder || '?';
+  return (
+    <label className={`fig-in ${empty ? 'is-empty' : ''} ${unknown && empty ? 'is-unknown' : ''} ${edit.optional ? 'is-optional' : ''} ${edit.invalid ? 'is-invalid' : ''}`} style={figPlace(x, y, W, H, anchor)}>
+      {edit.prefix && <span className="fig-in-fix">{edit.prefix}</span>}
+      <input
+        ref={edit.inputRef}
+        className="fig-in-box"
+        value={edit.value}
+        onChange={(e) => edit.onChange(edit.letter ? e.target.value.replace(/[^A-Za-z]/g, '').slice(-1).toUpperCase() : e.target.value)}
+        onFocus={(e) => e.currentTarget.select()}
+        placeholder={placeholder}
+        aria-label={edit.ariaLabel}
+        aria-invalid={edit.invalid || undefined}
+        autoComplete="off"
+        spellCheck={false}
+        style={{ width: `${Math.max(edit.letter ? 1 : 1.5, [...shown].length) + 0.6}ch` }}
+      />
+      {edit.suffix && <span className="fig-in-fix">{edit.suffix}</span>}
+    </label>
+  );
+}
+
+function Tag({ x, y, label, anchor = 'middle' }: { x: number; y: number; label: Label; anchor?: Anchor }) {
+  const fig = useContext(FigCtx);
+  if (label.edit && fig) return fig.layer ? createPortal(<FigInput edit={label.edit} unknown={label.unknown} x={x} y={y} W={fig.W} H={fig.H} anchor={anchor} />, fig.layer) : null;
   return (
     <text x={x} y={y} textAnchor={anchor} dominantBaseline="middle" className={`fig-label ${label.unknown ? 'is-unknown' : ''}`}>
       {label.text}
@@ -52,7 +136,7 @@ export function RightTriangle({
   const y1 = y0 - bh;
   const angle = Math.atan2(bh, bw);
   return (
-    <svg className="fig" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Right triangle diagram">
+    <Fig W={W} H={H} label="Right triangle diagram">
       <polygon points={`${x0},${y0} ${x1},${y0} ${x1},${y1}`} className="fig-shape" />
       <polyline points={`${x1 - 11},${y0} ${x1 - 11},${y0 - 11} ${x1},${y0 - 11}`} className="fig-mark" />
       {angleLabel && (
@@ -64,7 +148,7 @@ export function RightTriangle({
       <Tag x={(x0 + x1) / 2} y={y0 + 13} label={baseLabel} />
       <Tag x={x1 + 8} y={(y0 + y1) / 2} label={heightLabel} anchor="start" />
       <Tag x={(x0 + x1) / 2 - 10 * Math.sin(angle) - 4} y={(y0 + y1) / 2 - 10 * Math.cos(angle) - 4} label={hypLabel} anchor="end" />
-    </svg>
+    </Fig>
   );
 }
 
@@ -170,14 +254,14 @@ export function TwoTriangleFigure({ t1, t2, shared, link, labels1, labels2 }: { 
     { key: 'c', p: A, q: B },
   ];
   return (
-    <svg className="fig" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Two right triangles sharing a side">
+    <Fig W={W} H={H} label="Two right triangles sharing a side">
       <polygon points={f.pts([O, A, B])} className="fig-shape" />
       <polygon points={f.pts([P, Q, R])} className="fig-shape fig-shape-2" />
       {f.corner(O, A, B)}
       {f.corner(...right)}
       {t1Edges.map((e) => f.edge(e.p, e.q, e.key === shared ? in2 : in1, labels1[e.key], `1${e.key}`))}
       {t2Edges.map((e) => f.edge(e.p, e.q, in2, labels2[e.key], `2${e.key}`))}
-    </svg>
+    </Fig>
   );
 }
 
@@ -205,7 +289,7 @@ export function RightTrapezoidFigure({ h1, h2, w, labels }: { h1: number; h2: nu
   const [d1, d2] = [f.at(D1), f.at(D2)];
   const gapSide: [Pt, Pt] = L > R ? [D1, TL] : [D2, TR];
   return (
-    <svg className="fig" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Right trapezoid diagram">
+    <Fig W={W} H={H} label="Right trapezoid diagram">
       <polygon points={f.pts([BL, BR, TR, TL])} className="fig-shape" />
       {L !== R && <line x1={d1[0]} y1={d1[1]} x2={d2[0]} y2={d2[1]} className="fig-dash" />}
       {f.corner(BL, TL, BR)}
@@ -215,17 +299,19 @@ export function RightTrapezoidFigure({ h1, h2, w, labels }: { h1: number; h2: nu
       {labels.w && f.edge(BL, BR, inside, labels.w, 'w')}
       {labels.s && f.edge(TL, TR, inside, labels.s, 's')}
       {labels.gap && L !== R && f.edge(gapSide[0], gapSide[1], [inside[0] + (L > R ? -1e3 : 1e3), inside[1]], labels.gap, 'gap')}
-    </svg>
+    </Fig>
   );
 }
 
 export type ShapeKind = 'rectangle' | 'square' | 'triangle' | 'parallelogram' | 'trapezoid' | 'circle';
 
 /** The area tool's shape, with its measurements written on. */
-export function ShapeFigure({ shape, labels }: { shape: ShapeKind; labels: Record<string, string> }) {
+export function ShapeFigure({ shape, labels, edits }: { shape: ShapeKind; labels: Record<string, string>; edits?: Record<string, FigEdit> }) {
   const W = 260;
   const H = 150;
-  const L = (k: string): Label => ({ text: labels[k] || '?', unknown: !labels[k] });
+  const L = (k: string): Label => ({ text: labels[k] || '?', unknown: !labels[k], edit: edits?.[k] });
+  /** Optional sides show once typed, or always when they can be typed here. */
+  const has = (k: string) => !!labels[k] || !!edits?.[k];
   let body: ReactNode;
   switch (shape) {
     case 'rectangle':
@@ -242,7 +328,8 @@ export function ShapeFigure({ shape, labels }: { shape: ShapeKind; labels: Recor
         <>
           <rect x={86} y={25} width={92} height={92} className="fig-shape" />
           <Tag x={132} y={130} label={L('s')} />
-          <Tag x={186} y={71} label={L('s')} anchor="start" />
+          {/* Once is enough to type it; the second is just the reminder that all sides match. */}
+          {!edits?.s && <Tag x={186} y={71} label={L('s')} anchor="start" />}
         </>
       );
       break;
@@ -254,8 +341,8 @@ export function ShapeFigure({ shape, labels }: { shape: ShapeKind; labels: Recor
           <polyline points="150,108 160,108 160,118" className="fig-mark" />
           <Tag x={130} y={131} label={L('b')} />
           <Tag x={156} y={74} label={L('h')} anchor="start" />
-          {labels.s1 && <Tag x={92} y={66} label={L('s1')} anchor="end" />}
-          {labels.s2 && <Tag x={188} y={66} label={L('s2')} anchor="start" />}
+          {has('s1') && <Tag x={92} y={66} label={L('s1')} anchor="end" />}
+          {has('s2') && <Tag x={188} y={66} label={L('s2')} anchor="start" />}
         </>
       );
       break;
@@ -267,7 +354,7 @@ export function ShapeFigure({ shape, labels }: { shape: ShapeKind; labels: Recor
           <polyline points="80,108 90,108 90,118" className="fig-mark" />
           <Tag x={115} y={131} label={L('b')} />
           <Tag x={86} y={74} label={L('h')} anchor="start" />
-          {labels.s1 && <Tag x={210} y={74} label={L('s1')} anchor="start" />}
+          {has('s1') && <Tag x={210} y={74} label={L('s1')} anchor="start" />}
         </>
       );
       break;
@@ -280,10 +367,26 @@ export function ShapeFigure({ shape, labels }: { shape: ShapeKind; labels: Recor
           <Tag x={130} y={21} label={L('b1')} />
           <Tag x={130} y={131} label={L('b2')} />
           <Tag x={91} y={76} label={L('h')} anchor="start" />
+          {has('s1') && <Tag x={56} y={68} label={L('s1')} anchor="end" />}
+          {has('s2') && <Tag x={204} y={68} label={L('s2')} anchor="start" />}
         </>
       );
       break;
     case 'circle': {
+      if (edits?.r || edits?.d) {
+        // Both can be typed: the radius across to the right, the diameter dashed straight down.
+        body = (
+          <>
+            <circle cx={130} cy={72} r={55} className="fig-shape" />
+            <line x1={130} y1={17} x2={130} y2={127} className="fig-dash" />
+            <line x1={130} y1={72} x2={185} y2={72} className="fig-line" />
+            <circle cx={130} cy={72} r={2.5} className="fig-dot" />
+            <Tag x={160} y={61} label={L('r')} />
+            <Tag x={124} y={104} label={L('d')} anchor="end" />
+          </>
+        );
+        break;
+      }
       const byD = !labels.r && !!labels.d;
       body = (
         <>
@@ -297,9 +400,9 @@ export function ShapeFigure({ shape, labels }: { shape: ShapeKind; labels: Recor
     }
   }
   return (
-    <svg className="fig" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${shape} diagram`}>
+    <Fig W={W} H={H} label={`${shape} diagram`}>
       {body}
-    </svg>
+    </Fig>
   );
 }
 
@@ -472,6 +575,8 @@ export function MidsegmentFigure({
   angleLabels = [],
   sideLabels = [],
   segLabels = [],
+  vertexLabels,
+  midLabels,
   ask,
   shade,
 }: {
@@ -483,6 +588,9 @@ export function MidsegmentFigure({
   /** Side lengths, drawn as dimension lines spanning the whole side so a value can't look like it belongs to half of it. */
   sideLabels?: (Label | null)[];
   segLabels?: (Label | null)[];
+  /** The corner and midpoint letters, when they can be typed on the figure (otherwise v and m, as text). */
+  vertexLabels?: Label[];
+  midLabels?: Label[];
   /** An angle (one or three letters) or a segment (two letters) to mark. */
   ask?: string;
   /** A triangle (three letters) to highlight, like the one whose perimeter is asked for. */
@@ -562,7 +670,7 @@ export function MidsegmentFigure({
   }
 
   return (
-    <svg className="fig fig-mid" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Triangle ${v.join('')} with midpoints ${m.join(', ')} joined`}>
+    <Fig W={W} H={H} className="fig-mid" label={`Triangle ${v.join('')} with midpoints ${m.join(', ')} joined`}>
       <polygon points={P.map((p) => p.join(',')).join(' ')} className="fig-shape" />
       <polygon points={M.map((p) => p.join(',')).join(' ')} className="fig-medial" />
       {shaded && <polygon points={shaded.map((p) => p.join(',')).join(' ')} className="fig-shade" />}
@@ -572,11 +680,11 @@ export function MidsegmentFigure({
       ))}
       {P.map((p, i) => {
         const q = along(p, sub2(p, G), 12);
-        return <Tag key={`v${i}`} x={q[0]} y={q[1]} label={{ text: v[i] }} />;
+        return <Tag key={`v${i}`} x={q[0]} y={q[1]} label={vertexLabels?.[i] ?? { text: v[i] }} />;
       })}
       {M.map((p, i) => {
         const q = along(p, sub2(p, G), 12);
-        return <Tag key={`m${i}`} x={q[0]} y={q[1]} label={{ text: m[i] }} />;
+        return <Tag key={`m${i}`} x={q[0]} y={q[1]} label={midLabels?.[i] ?? { text: m[i] }} />;
       })}
       {angleLabels.map((l, i) => {
         if (!l) return null;
@@ -593,7 +701,8 @@ export function MidsegmentFigure({
         const A = along(P[a], nrm, 30);
         const C = along(P[c], nrm, 30);
         const mid: Pt2 = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2];
-        const half = Math.min(Math.hypot(C[0] - A[0], C[1] - A[1]) / 2 - 8, l.text.length * 3.8 + 7);
+        const shown = l.edit ? l.edit.value || l.edit.placeholder || '?' : l.text;
+        const half = Math.min(Math.hypot(C[0] - A[0], C[1] - A[1]) / 2 - 8, shown.length * 3.8 + 7);
         const g1 = along(mid, [-d[0], -d[1]], half);
         const g2 = along(mid, d, half);
         const tick = (p: Pt2) => <line x1={p[0] - nrm[0] * 5} y1={p[1] - nrm[1] * 5} x2={p[0] + nrm[0] * 5} y2={p[1] + nrm[1] * 5} className="fig-dim" />;
@@ -614,7 +723,7 @@ export function MidsegmentFigure({
         const q = along(p, sub2(P[i], p), 11);
         return <Tag key={`g${i}`} x={q[0]} y={q[1]} label={l} />;
       })}
-    </svg>
+    </Fig>
   );
 }
 
@@ -633,9 +742,12 @@ export function IsoscelesFigure({
   pair,
   angleLabels = [],
   sideLabels = [],
+  vertexLabels,
   ask,
 }: {
   v: [string, string, string];
+  /** The corner letters, when they can be typed on the figure (otherwise v, as text). */
+  vertexLabels?: Label[];
   /** The corner on top: where the legs meet. */
   apex: number;
   /** Base angle in degrees, for the shape. */
@@ -691,11 +803,11 @@ export function IsoscelesFigure({
   const markedSides: number[] = marked === 'all' ? [0, 1, 2] : marked === 'sides' && pair ? pair : [];
   const askSide = ask?.kind === 'side' ? ask.i : -1;
   const askAngle = ask?.kind === 'angle' ? ask.i : -1;
-  const angleLabel = (i: number): Label | null => angleLabels[i] ?? (i === askAngle ? { text: '?', unknown: true } : null);
+  const angleLabel = (i: number): Label | null => (angleLabels[i] ? { ...angleLabels[i]!, unknown: i === askAngle } : i === askAngle ? { text: '?', unknown: true } : null);
   const sideLabel = (i: number): Label | null => (sideLabels[i] ? { ...sideLabels[i]!, unknown: i === askSide } : i === askSide ? { text: '?', unknown: true } : null);
   const what = marked === 'all' ? 'all three sides marked congruent' : pair ? (marked === 'angles' ? `angles ${v[pair[0]]} and ${v[pair[1]]} marked congruent` : 'two sides marked congruent') : 'isosceles';
   return (
-    <svg className="fig fig-iso" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Triangle ${v.join('')}, ${what}`}>
+    <Fig W={W} H={H} className="fig-iso" label={`Triangle ${v.join('')}, ${what}`}>
       <polygon points={P.map((p) => p.join(',')).join(' ')} className="fig-shape" />
       {askSide >= 0 && (() => {
         const [a, c] = ends(askSide);
@@ -706,7 +818,7 @@ export function IsoscelesFigure({
       {markedSides.map(tick)}
       {P.map((p, i) => {
         const q = along(p, sub2(p, G), 12);
-        return <Tag key={`v${i}`} x={q[0]} y={q[1]} label={{ text: v[i] }} />;
+        return <Tag key={`v${i}`} x={q[0]} y={q[1]} label={vertexLabels?.[i] ?? { text: v[i] }} />;
       })}
       {[0, 1, 2].map((i) => {
         const l = angleLabel(i);
@@ -722,6 +834,6 @@ export function IsoscelesFigure({
         const q: Pt2 = [m[0] + n[0] * 15, m[1] + n[1] * 15];
         return <Tag key={`s${i}`} x={q[0]} y={q[1]} label={l} anchor={Math.abs(n[0]) < 0.3 ? 'middle' : n[0] > 0 ? 'start' : 'end'} />;
       })}
-    </svg>
+    </Fig>
   );
 }

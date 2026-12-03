@@ -59,7 +59,7 @@ const problemTool = (type: WindowType, title: string, description: string, tip: 
  */
 const PYTHAG_INPUTS = { mode: 'one', form: '', a: '', b: '', c: '', a2: '', b2: '', c2: '', link: '', h1: '', h2: '', w: '', s: '' };
 /** Matches PYTHAG_SIZE in PythagTool.tsx. */
-const PYTHAG_SIZES: Record<string, { w: number; h: number }> = { two: { w: 460, h: 780 }, trap: { w: 440, h: 700 } };
+const PYTHAG_SIZES: Record<string, { w: number; h: number }> = { two: { w: 440, h: 600 }, trap: { w: 440, h: 580 } };
 
 export const TOOLS: Record<WindowType, ToolMeta> = {
   standardToSlope: {
@@ -285,18 +285,18 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
   quadratic: problemTool('quadratic', 'Quadratic formula', 'Roots of ax² + bx + c = 0, exact and simplified.', 'The song you learned it to still works.', { eq: '' }, { w: 460, h: 620 }),
   factoring: problemTool('factoring', 'Factoring', 'ax² + bx + c into brackets: GCF, then the AC method.', 'Un-multiplying, with receipts.', { expr: '' }),
   pythag: {
-    ...problemTool('pythag', 'Pythagorean theorem', 'The missing side of a right triangle, or of two that share a side, or check if it is one.', 'a² + b² = c², since roughly 500 BC.', PYTHAG_INPUTS, { w: 440, h: 600 }),
+    ...problemTool('pythag', 'Pythagorean theorem', 'The missing side of a right triangle, or of two that share a side, or check if it is one.', 'a² + b² = c², since roughly 500 BC.', PYTHAG_INPUTS, { w: 440, h: 540 }),
     sizeFor: (d) => PYTHAG_SIZES[(d.inputs as Record<string, string> | undefined)?.mode ?? ''],
   },
-  area: problemTool('area', 'Area & perimeter', 'Rectangles, triangles, trapezoids, circles, with units.', 'How much paint, and how much tape.', { shape: 'rectangle', unit: '', l: '', w: '', s: '', b: '', h: '', s1: '', s2: '', b1: '', b2: '', r: '', d: '' }, { w: 460, h: 620 }),
-  trig: problemTool('trig', 'Right-triangle trig', 'SOH CAH TOA: missing sides and angles.', 'Some Old Horse Caught Another Horse Taking Oats Away.', { angle: '', opp: '', adj: '', hyp: '' }, { w: 460, h: 640 }),
+  area: problemTool('area', 'Area & perimeter', 'Rectangles, triangles, trapezoids, circles, with units.', 'How much paint, and how much tape.', { shape: 'rectangle', unit: '', l: '', w: '', s: '', b: '', h: '', s1: '', s2: '', b1: '', b2: '', r: '', d: '' }, { w: 460, h: 560 }),
+  trig: problemTool('trig', 'Right-triangle trig', 'SOH CAH TOA: missing sides and angles.', 'Some Old Horse Caught Another Horse Taking Oats Away.', { angle: '', opp: '', adj: '', hyp: '' }, { w: 460, h: 580 }),
   midsegment: problemTool(
     'midsegment',
     'Triangle midsegments',
     'Midpoints joined: parallel, half as long, and the angles they copy.',
     'Connect the dots halfway. Get a tiny triangle with big opinions.',
     { mode: 'angles', tri: '', mid1: '', mid2: '', mid3: '', ang1: '', ang2: '', ang3: '', side1: '', side2: '', side3: '', seg1: '', seg2: '', seg3: '', find: '' },
-    { w: 480, h: 680 },
+    { w: 480, h: 580 },
   ),
   isosceles: problemTool(
     'isosceles',
@@ -304,7 +304,7 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     'Matching sides, matching angles: a missing side or angle, x, or the perimeter.',
     'Two sides the same, two angles the same. Never one without the other.',
     { marked: 'angles', tri: '', same: '', ang1: '', ang2: '', ang3: '', side1: '', side2: '', side3: '', find: '' },
-    { w: 480, h: 750 },
+    { w: 480, h: 620 },
   ),
   stats: problemTool('stats', 'Mean, median, mode', 'Summary statistics for a list of numbers.', 'Three kinds of average walk into a bar. They disagree.', { list: '' }),
   sequences: problemTool('sequences', 'Sequences & series', 'Arithmetic and geometric: next term, nth term, sums.', 'Spot the pattern before it spots you.', { terms: '', n: '' }),

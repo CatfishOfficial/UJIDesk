@@ -4189,46 +4189,6 @@ p.problem-error {
 .ps-inputs .seg {
   align-self: flex-start;
 }
-/* Pythagorean: one triangle, two sharing a side, or a right trapezoid. */
-.py-inputs {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.py-inputs > .seg,
-.py-group .seg {
-  align-self: flex-start;
-}
-.py-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 8px 10px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  min-width: 0;
-}
-.py-group.is-invalid {
-  border-color: var(--coral);
-  box-shadow: 0 0 0 3px var(--coral-soft);
-}
-.py-group > legend {
-  padding: 0 4px;
-}
-.py-shared-box {
-  display: flex;
-  align-items: center;
-  height: 36px;
-  padding: 0 10px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius-sm);
-  font-size: 12.5px;
-  color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .fig-shape-2 {
   fill: color-mix(in srgb, var(--accent-soft) 50%, var(--surface));
 }
@@ -4311,6 +4271,103 @@ p.problem-error {
   display: block;
   margin: 0 auto;
   overflow: visible;
+}
+/* A figure whose labels can be typed on: the frame takes the size (fig-mid, fig-iso),
+   the drawing fills it, and the inputs sit on a layer exactly over the drawing. */
+.fig-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+}
+.fig-wrap > .fig {
+  max-width: none;
+  margin: 0;
+}
+.chal-figure .fig-wrap {
+  max-width: 250px;
+}
+.fig-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.fig-in {
+  position: absolute;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  white-space: nowrap;
+  pointer-events: auto;
+  font-family: var(--font-math);
+  font-size: 14px;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.fig-in-fix {
+  color: var(--ink-2);
+}
+.fig-in-box {
+  min-width: 0;
+  padding: 1px 2px;
+  border: 0;
+  border-bottom: 1.5px dashed var(--ink-4);
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  cursor: text;
+  outline: none;
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.fig-in-box:hover {
+  border-bottom-color: var(--ink-2);
+  background: var(--surface);
+}
+.fig-in-box:focus {
+  border-bottom-style: solid;
+  border-bottom-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.fig-in-box::placeholder {
+  color: var(--accent-ink);
+  font-style: italic;
+  font-weight: 600;
+  opacity: 1;
+}
+.fig-in.is-optional .fig-in-box::placeholder {
+  color: var(--ink-4);
+  font-weight: 400;
+}
+.fig-in.is-invalid .fig-in-box {
+  border-bottom: 1.5px solid var(--coral);
+  box-shadow: 0 0 0 3px var(--coral-soft);
+}
+/* The row above a figure: what kind of problem, and anything that isn't on the drawing. */
+.fig-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.fig-bar .field-label {
+  margin: 0;
+}
+.fig-bar-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fig-bar-field .field {
+  width: auto;
+  height: 28px;
+  font-size: 13px;
+}
+.fig-bar-field .field.field-math {
+  width: 9ch;
+  font-size: 15px;
 }
 .fig-shape {
   fill: var(--accent-soft);
@@ -5222,14 +5279,6 @@ p.problem-error {
 .fig-mid {
   max-width: 330px;
 }
-.mid-letters {
-  display: grid;
-  grid-template-columns: 1.3fr repeat(3, 1fr);
-  gap: 8px;
-}
-.mid-letters .field {
-  text-transform: uppercase;
-}
 
 /* Import: ask the stronger reader when the quick one got it wrong */
 .recog-retry {
@@ -5301,13 +5350,10 @@ p.problem-error {
   stroke-linecap: round;
 }
 .iso-row {
-  display: grid;
-  grid-template-columns: minmax(84px, 0.7fr) 2fr;
-  gap: 10px;
-  align-items: end;
-}
-.iso-row .num-field .field {
-  text-transform: uppercase;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: flex-end;
 }
 .iso-pick {
   display: flex;
@@ -5317,15 +5363,11 @@ p.problem-error {
 .iso-pick .seg {
   align-self: flex-start;
 }
-.iso-pick.is-invalid .seg {
+.iso-pick.is-invalid .seg,
+.fig-bar.is-invalid .seg {
   outline: 2px solid var(--coral);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
-}
-@container (max-width: 360px) {
-  .iso-row {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* Import: how the reader set a word problem up, shown with its tool guess */

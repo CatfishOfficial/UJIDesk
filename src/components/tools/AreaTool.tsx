@@ -1,6 +1,6 @@
 import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
-import { NumField, Seg } from './problem/fields';
+import { BarSelect, Seg, figEdit } from './problem/fields';
 import { ShapeFigure } from './figures';
 import { buildAreaLesson, fmtMeasure, SHAPES, solveArea, UNITS, type Shape } from '../../math/geometry';
 import { detectProblem } from '../../math/detect';
@@ -44,7 +44,10 @@ function fromRecognized(text: string): Inputs | null {
   return d?.type === 'area' ? { ...EMPTY, ...d.inputs } : null;
 }
 
-const SHORT: Record<Shape, string> = { rectangle: 'Rectangle', square: 'Square', triangle: 'Triangle', parallelogram: 'Parallelogram', trapezoid: 'Trapezoid', circle: 'Circle' };
+/** What each measurement is called on the figure ("b =", "h ="); the extra perimeter sides need no name. */
+const SHORT_FIELD: Record<string, string> = { l: 'l', w: 'w', s: 's', b: 'b', h: 'h', b1: 'b₁', b2: 'b₂', r: 'r', d: 'd' };
+
+const SHORT: Record<Shape, string> ={ rectangle: 'Rectangle', square: 'Square', triangle: 'Triangle', parallelogram: 'Parallelogram', trapezoid: 'Trapezoid', circle: 'Circle' };
 
 export function AreaTool({ winId }: { winId: string }) {
   return (
@@ -61,34 +64,23 @@ export function AreaTool({ winId }: { winId: string }) {
         const def = SHAPES.find((s) => s.id === shape)!;
         const unit = inputs.unit ?? '';
         const labels = Object.fromEntries(def.fields.map((f) => [f.key, inputs[f.key]?.trim() ? `${inputs[f.key].trim()}${unit ? ` ${unit}` : ''}` : '']));
+        const f = { inputs, setInput, invalidField };
+        const edits = Object.fromEntries(
+          def.fields.map((d, i) => {
+            // A circle needs one of r or d; a triangle's or parallelogram's extra sides are only for the perimeter.
+            const optional = d.optional && !(shape === 'circle' && d.key === 'd');
+            const short = SHORT_FIELD[d.key];
+            return [d.key, figEdit(f, d.key, d.label, { prefix: short ? `${short} =` : undefined, placeholder: optional ? 'opt.' : '?', suffix: unit || undefined, optional, inputRef: i === 0 ? firstRef : undefined })];
+          }),
+        );
         return (
           <div className="geo-inputs">
-            <Seg label="Shape" className="seg-grid" value={shape} onChange={(v) => setInput('shape', v)} options={SHAPES.map((s) => ({ id: s.id, label: SHORT[s.id] }))} />
-            <ShapeFigure shape={shape} labels={labels} />
-            <div className="num-grid">
-              {def.fields.map((f, i) => (
-                <NumField
-                  key={f.key}
-                  label={f.label}
-                  optional={f.optional && !(shape === 'circle' && f.key === 'd')}
-                  value={inputs[f.key] ?? ''}
-                  onChange={(v) => setInput(f.key, v)}
-                  invalid={invalidField === f.key}
-                  inputRef={i === 0 ? firstRef : undefined}
-                  suffix={unit || undefined}
-                />
-              ))}
-              <label className="num-field">
-                <span className="field-label">Units</span>
-                <select className="field" value={unit} onChange={(e) => setInput('unit', e.target.value)}>
-                  {UNITS.map((u) => (
-                    <option key={u} value={u}>
-                      {u || 'none'}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            <div className="fig-bar">
+              <Seg label="Shape" className="seg-grid" value={shape} onChange={(v) => setInput('shape', v)} options={SHAPES.map((s) => ({ id: s.id, label: SHORT[s.id] }))} />
+              <BarSelect label="Units" value={unit} onChange={(v) => setInput('unit', v)} options={UNITS.map((u) => ({ id: u, label: u || 'none' }))} />
             </div>
+            <ShapeFigure shape={shape} labels={labels} edits={edits} />
+            <p className="muted small geo-hint">{shape === 'circle' ? 'Type the radius or the diameter on the circle.' : 'Click the shape to type its measurements. Dimmed sides are only for the perimeter.'}</p>
           </div>
         );
       }}

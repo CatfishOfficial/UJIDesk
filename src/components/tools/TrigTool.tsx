@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
-import { NumField } from './problem/fields';
+import { figEdit } from './problem/fields';
 import { RightTriangle } from './figures';
 import { buildTrigLesson, SIDE_NAME, solveTrig } from '../../math/trig';
 import { Rational } from '../../math/rational';
@@ -74,25 +74,19 @@ function TrigInputs({ inputs, setInput, invalidField, firstRef }: { inputs: Inpu
     if (h && a && h > a) return { base: a, height: Math.sqrt(h * h - a * a) };
     return { base: 4, height: 3 };
   }, [inputs]);
-  const side = (k: 'opp' | 'adj' | 'hyp') => ({ text: inputs[k]?.trim() ? `${SIDE_NAME[k]} ${inputs[k].trim()}` : SIDE_NAME[k], unknown: !inputs[k]?.trim() });
-  const angle = inputs.angle?.trim();
+  const f = { inputs, setInput, invalidField };
+  const side = (k: 'opp' | 'adj' | 'hyp') => ({ text: SIDE_NAME[k], unknown: !inputs[k]?.trim(), edit: figEdit(f, k, SIDE_NAME[k], { prefix: k }) });
   return (
     <div className="geo-inputs">
       <RightTriangle
         base={shape.base}
         height={shape.height}
+        angleLabel={{ text: 'A', unknown: !inputs.angle?.trim(), edit: figEdit(f, 'angle', 'Angle A', { prefix: 'A =', suffix: '°', inputRef: firstRef }) }}
         baseLabel={side('adj')}
         heightLabel={side('opp')}
         hypLabel={side('hyp')}
-        angleLabel={{ text: angle ? `A = ${angle.replace(/°$/, '')}°` : 'A', unknown: !angle }}
       />
-      <div className="num-grid num-grid-tight">
-        <NumField label="Angle A" value={inputs.angle ?? ''} onChange={(v) => setInput('angle', v)} invalid={invalidField === 'angle'} inputRef={firstRef} suffix="°" placeholder="?" />
-        <NumField label="Opposite" value={inputs.opp ?? ''} onChange={(v) => setInput('opp', v)} invalid={invalidField === 'opp'} placeholder="?" />
-        <NumField label="Adjacent" value={inputs.adj ?? ''} onChange={(v) => setInput('adj', v)} invalid={invalidField === 'adj'} placeholder="?" />
-        <NumField label="Hypotenuse" value={inputs.hyp ?? ''} onChange={(v) => setInput('hyp', v)} invalid={invalidField === 'hyp'} placeholder="?" />
-      </div>
-      <p className="muted small geo-hint">Give two: an angle and a side, or two sides. Sides are named from angle A.</p>
+      <p className="muted small geo-hint">Click the figure to type two things: angle A and a side, or two sides. Sides are named from A.</p>
     </div>
   );
 }

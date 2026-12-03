@@ -1,5 +1,6 @@
 import { useId, type ClipboardEvent, type ReactNode, type RefObject } from 'react';
 import { MathView } from '../../ui/MathView';
+import type { FigEdit } from '../figures';
 
 /**
  * Small input building blocks shared by the problem tools, so every tool
@@ -177,6 +178,45 @@ export function PointField({
         </span>
       </div>
     </fieldset>
+  );
+}
+
+/**
+ * A value typed straight onto a figure: the input `key`, wired to the tool's
+ * inputs, flagged when it's the field the last solve complained about.
+ */
+export function figEdit(
+  { inputs, setInput, invalidField }: { inputs: Record<string, string>; setInput: (k: string, v: string) => void; invalidField?: string },
+  key: string,
+  ariaLabel: string,
+  extra: Partial<FigEdit> = {},
+): FigEdit {
+  return { value: inputs[key] ?? '', onChange: (v) => setInput(key, v), ariaLabel, invalid: invalidField === key, ...extra };
+}
+
+/** A compact labelled select for the row above a figure ("Units", "Answer"). */
+export function BarSelect<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <label className="fig-bar-field">
+      <span className="field-label">{label}</span>
+      <select className="field" value={value} onChange={(e) => onChange(e.target.value as T)}>
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** A compact labelled text box for the row above a figure ("Find"). */
+export function BarInput({ label, value, onChange, placeholder, invalid }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; invalid?: boolean }) {
+  return (
+    <label className="fig-bar-field">
+      <span className="field-label">{label}</span>
+      <input className={`field field-math ${invalid ? 'is-invalid' : ''}`} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-invalid={invalid} autoComplete="off" spellCheck={false} />
+    </label>
   );
 }
 

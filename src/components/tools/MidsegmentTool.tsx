@@ -1,6 +1,6 @@
 import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
-import { NumField, Seg } from './problem/fields';
+import { BarInput, Seg, figEdit } from './problem/fields';
 import { MidsegmentFigure } from './figures';
 import { buildMidsegmentLesson, figureAngles, innerName, MID_EMPTY, numText, readAngleName, readNames, segName, sideName, solveMidsegment, triName, type MidNames } from '../../math/midsegment';
 import { detectProblem } from '../../math/detect';
@@ -102,69 +102,47 @@ function MidInputs({ inputs, setInput, invalidField, firstRef }: { inputs: Input
   const typed = (k: string) => (inputs[k] ?? '').trim();
   const find = typed('find');
   const ask = mode === 'angles' ? readAngleName(find) : find.replace(/\b(perimeter|of|the|find|length)\b/gi, '').replace(/[^A-Za-z]/g, '');
+  const f = { inputs, setInput, invalidField };
+  // Corner letters are one string (tri); typing one corner swaps that letter, and clearing it goes back to its default.
+  const triTyped = typed('tri');
+  const setCorner = (i: number, letter: string) => setInput('tri', [0, 1, 2].map((j) => (j === i ? letter : triTyped[j]) || n.v[j]).join(''));
+  const vertexLabels = [0, 1, 2].map((i) => ({
+    text: n.v[i],
+    edit: { value: triTyped[i] ?? '', onChange: (l: string) => setCorner(i, l), ariaLabel: `Corner ${i + 1} letter`, placeholder: n.v[i], letter: true, invalid: invalidField === 'tri' },
+  }));
+  const midLabels = [0, 1, 2].map((i) => ({ text: n.m[i], edit: figEdit(f, `mid${i + 1}`, `Midpoint of ${sideName(n, i)}`, { placeholder: n.m[i], letter: true }) }));
+  const first = mode === 'angles' ? 'ang1' : `side${ORDER[0] + 1}`;
+  const value = (k: string, aria: string, extra = {}) => ({ text: '', edit: figEdit(f, k, aria, { placeholder: '', inputRef: k === first ? firstRef : undefined, ...extra }) });
   return (
     <div className="geo-inputs">
-      <Seg
-        label="Find"
-        value={mode}
-        onChange={(v) => setInput('mode', v)}
-        options={[
-          { id: 'angles', label: 'Angles', title: 'An angle at a midpoint, or in the inner triangle' },
-          { id: 'lengths', label: 'Lengths', title: 'Half or double, solving for x, or a perimeter' },
-        ]}
-      />
-      <div className="mid-letters">
-        <NumField label="Triangle" value={inputs.tri ?? ''} onChange={(v) => setInput('tri', v)} invalid={invalidField === 'tri'} inputRef={firstRef} placeholder="ABC" />
-        {ORDER.map((i) => (
-          <NumField
-            key={i}
-            label={`Mid of ${sideName(n, i)}`}
-            value={inputs[`mid${i + 1}`] ?? ''}
-            onChange={(v) => setInput(`mid${i + 1}`, v)}
-            invalid={invalidField === `mid${i + 1}`}
-            placeholder={n.auto[i] ? n.m[i] : ''}
-          />
-        ))}
+      <div className="fig-bar">
+        <Seg
+          label="Finding angles or lengths"
+          value={mode}
+          onChange={(v) => setInput('mode', v)}
+          options={[
+            { id: 'angles', label: 'Angles', title: 'An angle at a midpoint, or in the inner triangle' },
+            { id: 'lengths', label: 'Lengths', title: 'Half or double, solving for x, or a perimeter' },
+          ]}
+        />
+        <BarInput label="Find" value={inputs.find ?? ''} onChange={(v) => setInput('find', v)} invalid={invalidField === 'find'} placeholder={mode === 'angles' ? `${n.v[0]}${n.m[1]}${n.m[2]}` : `${segName(n, 0)}, x`} />
       </div>
       <MidsegmentFigure
         v={n.v}
         m={n.m}
         angles={figureAngles(inputs)}
-        angleLabels={mode === 'angles' ? [0, 1, 2].map((i) => (typed(`ang${i + 1}`) ? { text: `${typed(`ang${i + 1}`).replace(/°$/, '')}°` } : null)) : []}
-        sideLabels={mode === 'lengths' ? [0, 1, 2].map((i) => (typed(`side${i + 1}`) ? { text: typed(`side${i + 1}`) } : null)) : []}
-        segLabels={mode === 'lengths' ? [0, 1, 2].map((i) => (typed(`seg${i + 1}`) ? { text: typed(`seg${i + 1}`) } : null)) : []}
+        vertexLabels={vertexLabels}
+        midLabels={midLabels}
+        angleLabels={mode === 'angles' ? [0, 1, 2].map((i) => value(`ang${i + 1}`, `Angle ${n.v[i]}`, { suffix: '°' })) : []}
+        sideLabels={mode === 'lengths' ? [0, 1, 2].map((i) => value(`side${i + 1}`, `Side ${sideName(n, i)}`)) : []}
+        segLabels={mode === 'lengths' ? [0, 1, 2].map((i) => value(`seg${i + 1}`, `Midsegment ${segName(n, i)}`)) : []}
         ask={mode === 'angles' ? (ask.length <= 3 ? ask : undefined) : ask.length === 2 ? ask : undefined}
         shade={mode === 'lengths' && ask.length === 3 ? ask : undefined}
       />
-      {mode === 'angles' ? (
-        <div className="num-grid num-grid-tight">
-          {[0, 1, 2].map((i) => (
-            <NumField key={i} label={`∠${n.v[i]}`} value={inputs[`ang${i + 1}`] ?? ''} onChange={(v) => setInput(`ang${i + 1}`, v)} invalid={invalidField === `ang${i + 1}`} suffix="°" placeholder="?" />
-          ))}
-          <NumField label="Find ∠" value={inputs.find ?? ''} onChange={(v) => setInput('find', v)} invalid={invalidField === 'find'} placeholder={`${n.v[0]}${n.m[1]}${n.m[2]}`} />
-        </div>
-      ) : (
-        <div className="num-grid">
-          {ORDER.map((i) => (
-            <NumField key={`s${i}`} label={sideName(n, i)} value={inputs[`side${i + 1}`] ?? ''} onChange={(v) => setInput(`side${i + 1}`, v)} invalid={invalidField === `side${i + 1}`} placeholder="?" />
-          ))}
-          {ORDER.map((i) => (
-            <NumField
-              key={`g${i}`}
-              label={`${segName(n, i)} ∥ ${sideName(n, i)}`}
-              value={inputs[`seg${i + 1}`] ?? ''}
-              onChange={(v) => setInput(`seg${i + 1}`, v)}
-              invalid={invalidField === `seg${i + 1}`}
-              placeholder="?"
-            />
-          ))}
-          <NumField label="Find" value={inputs.find ?? ''} onChange={(v) => setInput('find', v)} invalid={invalidField === 'find'} placeholder={`${segName(n, 0)}, x or ${innerName(n)}`} />
-        </div>
-      )}
       <p className="muted small geo-hint">
         {mode === 'angles'
-          ? 'Type each midpoint’s letter under its side, two or three corner angles (numbers, or expressions like 2x + 5), and the angle to find (like RWU), or x.'
-          : 'Lengths can be numbers or expressions like 2x + 3. Find a segment, x, or a triangle’s perimeter.'}
+          ? 'Click the figure to type its letters and two or three corner angles (numbers, or like 2x + 5). Find an angle like RWU, or x.'
+          : 'Click the figure to type its letters, sides and midsegments (numbers, or like 2x + 3). Find a segment, x, or a triangle like UVW for its perimeter.'}
       </p>
     </div>
   );

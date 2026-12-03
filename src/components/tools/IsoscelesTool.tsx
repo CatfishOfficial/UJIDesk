@@ -1,6 +1,6 @@
 import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
-import { NumField, Seg } from './problem/fields';
+import { BarInput, Seg, figEdit } from './problem/fields';
 import { IsoscelesFigure } from './figures';
 import { buildIsoscelesLesson, ISO_EMPTY, ISO_SIDE_ORDER, isoShape, isoSide, pairText, readMarked, readPair, readWant, sidesInOrder, solveIsosceles, type IsoMarked } from '../../math/isosceles';
 import { detectProblem } from '../../math/detect';
@@ -112,10 +112,17 @@ function IsoInputs({
   const chosen = marked !== 'all' && read && 'pair' in read ? pairText(v, marked, read.pair) : '';
   const want = readWant(v, inputs.find);
   const ask = want && !('error' in want) && (want.kind === 'side' || want.kind === 'angle') ? want : undefined;
+  const f = { inputs, setInput, invalidField };
+  // Corner letters are one string (tri); typing one corner swaps that letter, and clearing it goes back to its default.
+  const triTyped = typed('tri');
+  const setCorner = (i: number, letter: string) => setInput('tri', [0, 1, 2].map((j) => (j === i ? letter : triTyped[j]) || v[j]).join(''));
+  const vertexLabels = [0, 1, 2].map((i) => ({
+    text: v[i],
+    edit: { value: triTyped[i] ?? '', onChange: (l: string) => setCorner(i, l), ariaLabel: `Corner ${i + 1} letter`, placeholder: v[i], letter: true, invalid: invalidField === 'tri' },
+  }));
   return (
     <div className="geo-inputs iso-inputs">
       <div className="iso-row">
-        <NumField label="Triangle" value={inputs.tri ?? ''} onChange={(x) => setInput('tri', x)} invalid={invalidField === 'tri'} inputRef={firstRef} placeholder="ABC" />
         <div className="iso-pick">
           <span className="field-label">Marked the same</span>
           <Seg
@@ -129,6 +136,7 @@ function IsoInputs({
             ]}
           />
         </div>
+        <BarInput label="Find" value={inputs.find ?? ''} onChange={(x) => setInput('find', x)} invalid={invalidField === 'find'} placeholder={`${S(0)}, ∠${v[0]}, x`} />
       </div>
       {marked !== 'all' && (
         <div className={`iso-pick ${invalidField === 'same' ? 'is-invalid' : ''}`}>
@@ -150,22 +158,12 @@ function IsoInputs({
         base={shape.base}
         marked={marked}
         pair={shape.pair}
-        angleLabels={[0, 1, 2].map((i) => (typed(`ang${i + 1}`) ? { text: `${typed(`ang${i + 1}`).replace(/°$/, '')}°` } : null))}
-        sideLabels={[0, 1, 2].map((i) => (typed(`side${i + 1}`) ? { text: typed(`side${i + 1}`) } : null))}
+        vertexLabels={vertexLabels}
+        angleLabels={[0, 1, 2].map((i) => ({ text: '', edit: figEdit(f, `ang${i + 1}`, `Angle ${v[i]}`, { suffix: '°', placeholder: '', inputRef: i === 0 ? firstRef : undefined }) }))}
+        sideLabels={[0, 1, 2].map((i) => ({ text: '', edit: figEdit(f, `side${i + 1}`, `Side ${S(i)}`, { placeholder: '' }) }))}
         ask={ask}
       />
-      <div className="num-grid num-grid-tight">
-        {[0, 1, 2].map((i) => (
-          <NumField key={`a${i}`} label={`∠${v[i]}`} value={inputs[`ang${i + 1}`] ?? ''} onChange={(x) => setInput(`ang${i + 1}`, x)} invalid={invalidField === `ang${i + 1}`} suffix="°" placeholder="?" />
-        ))}
-      </div>
-      <div className="num-grid num-grid-tight">
-        {ISO_SIDE_ORDER.map((i) => (
-          <NumField key={`s${i}`} label={S(i)} value={inputs[`side${i + 1}`] ?? ''} onChange={(x) => setInput(`side${i + 1}`, x)} invalid={invalidField === `side${i + 1}`} placeholder="?" />
-        ))}
-      </div>
-      <NumField label="Find" value={inputs.find ?? ''} onChange={(x) => setInput('find', x)} invalid={invalidField === 'find'} placeholder={`${S(0)}, ∠${v[0]}, x or perimeter`} />
-      <p className="muted small geo-hint">Pick what the figure marks the same, then type the angles and sides it gives (numbers, or expressions like 2x + 5) and what to find.</p>
+      <p className="muted small geo-hint">Pick what's marked the same, then click the figure to type its letters, angles and sides (numbers, or like 2x + 5). Find a side, an angle, x or the perimeter.</p>
     </div>
   );
 }

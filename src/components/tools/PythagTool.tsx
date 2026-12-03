@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
-import { NumField, Seg } from './problem/fields';
-import { RightTrapezoidFigure, RightTriangle, TwoTriangleFigure } from './figures';
+import { BarSelect, Seg, figEdit } from './problem/fields';
+import { RightTrapezoidFigure, RightTriangle, TwoTriangleFigure, type Label } from './figures';
 import { buildPythagLesson, solvePythag } from '../../math/geometry';
 import { Rational } from '../../math/rational';
 import { plainR, surdPlain, type Surd } from '../../math/surd';
@@ -14,9 +14,9 @@ import { bringOnScreen } from '../../state/placement';
 
 /** How much room each mode needs (matches sizeFor in data/tools.ts). */
 export const PYTHAG_SIZE: Record<PyMode, { w: number; h: number }> = {
-  one: { w: 440, h: 600 },
-  two: { w: 460, h: 780 },
-  trap: { w: 440, h: 700 },
+  one: { w: 440, h: 540 },
+  two: { w: 440, h: 600 },
+  trap: { w: 440, h: 580 },
 };
 
 function solve(inputs: Inputs): SolvedView {
@@ -102,37 +102,38 @@ export function PythagTool({ winId }: { winId: string }) {
         const mode = pyMode(inputs);
         const chooseMode = (m: PyMode) => {
           setInputs({ ...PYTHAG_EMPTY, ...inputs, mode: m, link: m === 'two' && !inputs.link ? 'a' : (inputs.link ?? '') });
-          // More boxes need more room; never shrink what the student sized.
+          // A bigger figure needs more room; never shrink what the student sized.
           const size = PYTHAG_SIZE[m];
           if (win && !win.maximized) setRect(winId, bringOnScreen({ x: win.x, y: win.y, w: Math.max(win.w, size.w), h: Math.max(win.h, size.h) }), { silent: true });
         };
-        const field = { inputs, setInput, invalidField, firstRef };
+        const field = { inputs, setInput, setInputs, invalidField, firstRef };
         return (
-          <div className="py-inputs">
-            <Seg
-              label="Shape"
-              value={mode}
-              onChange={chooseMode}
-              options={[
-                { id: 'one', label: 'One triangle' },
-                { id: 'two', label: 'Two triangles', title: 'Two right triangles sharing a side, or a rectangle cut by its diagonal' },
-                { id: 'trap', label: 'Right trapezoid', title: 'Two right angles, two parallel sides and one slanted side' },
-              ]}
-            />
+          <div className="geo-inputs">
+            <div className="fig-bar">
+              <Seg
+                label="Shape"
+                value={mode}
+                onChange={chooseMode}
+                options={[
+                  { id: 'one', label: 'One triangle' },
+                  { id: 'two', label: 'Two triangles', title: 'Two right triangles sharing a side, or a rectangle cut by its diagonal' },
+                  { id: 'trap', label: 'Trapezoid', title: 'A right trapezoid: two right angles, two parallel sides and one slanted side' },
+                ]}
+              />
+              <BarSelect
+                label="Answer"
+                value={pyForm(inputs)}
+                onChange={(v: PyForm) => setInput('form', v)}
+                options={[
+                  { id: '', label: 'exact ≈ decimal' },
+                  { id: 'radical', label: 'simplest radical' },
+                  { id: 'tenth', label: 'nearest tenth' },
+                ]}
+              />
+            </div>
             {mode === 'one' && <PythagInputs {...field} />}
             {mode === 'two' && <TwoInputs {...field} />}
             {mode === 'trap' && <TrapInputs {...field} />}
-            <Seg
-              label="Give the answer as"
-              className="py-form"
-              value={pyForm(inputs)}
-              onChange={(v: PyForm) => setInput('form', v)}
-              options={[
-                { id: '', label: 'Exact and decimal' },
-                { id: 'radical', label: 'Simplest radical' },
-                { id: 'tenth', label: 'Nearest tenth' },
-              ]}
-            />
           </div>
         );
       }}
@@ -143,6 +144,7 @@ export function PythagTool({ winId }: { winId: string }) {
 interface FieldProps {
   inputs: Inputs;
   setInput: (k: string, v: string) => void;
+  setInputs: (inputs: Inputs) => void;
   invalidField?: string;
   firstRef: React.RefObject<HTMLInputElement>;
 }
@@ -151,8 +153,10 @@ const num = (inputs: Inputs, k: string) => {
   const r = Rational.parse(inputs[k] ?? '');
   return r && r.sign() > 0 ? r.toNumber() : null;
 };
+const blank = (inputs: Inputs, k: string) => !(inputs[k] ?? '').trim();
 
-function PythagInputs({ inputs, setInput, invalidField, firstRef }: FieldProps) {
+function PythagInputs(props: FieldProps) {
+  const { inputs, firstRef } = props;
   // Draw the triangle to scale when the numbers allow it.
   const shape = useMemo(() => {
     const a = num(inputs, 'a');
@@ -163,23 +167,19 @@ function PythagInputs({ inputs, setInput, invalidField, firstRef }: FieldProps) 
     if (c && b && c > b) return { base: b, height: Math.sqrt(c * c - b * b) };
     return { base: 4, height: 3 };
   }, [inputs]);
-  const lab = (k: 'a' | 'b' | 'c') => ({ text: inputs[k]?.trim() ? `${k} = ${inputs[k].trim()}` : k, unknown: !inputs[k]?.trim() });
+  const NAME = { a: 'Leg a', b: 'Leg b', c: 'Hypotenuse c' };
+  const lab = (k: 'a' | 'b' | 'c', first = false): Label => ({ text: k, unknown: blank(inputs, k), edit: figEdit(props, k, NAME[k], { prefix: `${k} =`, inputRef: first ? firstRef : undefined }) });
   return (
-    <div className="geo-inputs">
-      <RightTriangle base={shape.base} height={shape.height} baseLabel={lab('b')} heightLabel={lab('a')} hypLabel={lab('c')} />
-      <div className="num-grid">
-        <NumField label="Leg a" value={inputs.a ?? ''} onChange={(v) => setInput('a', v)} invalid={invalidField === 'a'} inputRef={firstRef} placeholder="?" />
-        <NumField label="Leg b" value={inputs.b ?? ''} onChange={(v) => setInput('b', v)} invalid={invalidField === 'b'} placeholder="?" />
-        <NumField label="Hypotenuse c" value={inputs.c ?? ''} onChange={(v) => setInput('c', v)} invalid={invalidField === 'c'} placeholder="?" />
-      </div>
-      <p className="muted small geo-hint">Fill in two sides and leave the missing one blank. Fill all three to check for a right triangle.</p>
-    </div>
+    <>
+      <RightTriangle base={shape.base} height={shape.height} heightLabel={lab('a', true)} baseLabel={lab('b')} hypLabel={lab('c')} />
+      <p className="muted small geo-hint">Click a side to type it. Leave the one to find as ?, or fill all three to check for a right triangle.</p>
+    </>
   );
 }
 
 type Key = 'a' | 'b' | 'c';
 const KEYS: Key[] = ['a', 'b', 'c'];
-const SIDE_LABEL: Record<Key, string> = { a: 'Leg a', b: 'Leg b', c: 'Hypotenuse c' };
+const SIDE_LABEL: Record<Key, string> = { a: 'leg a', b: 'leg b', c: 'hypotenuse' };
 
 /** Every side's length for the drawing: from the solution when there is one, else a 3-4-5 shape in the right places. */
 function twoShape(inputs: Inputs) {
@@ -192,79 +192,55 @@ function twoShape(inputs: Inputs) {
     const t2 = Object.fromEntries(KEYS.map((k) => [k, k === link ? s : k === r.x ? x : num(inputs, `${k}2`)!])) as Record<Key, number>;
     return { t1, t2, shared: r.shared as Key, link };
   }
-  const shared = KEYS.find((k) => !(inputs[k] ?? '').trim()) ?? 'c';
+  const shared = KEYS.find((k) => blank(inputs, k)) ?? 'c';
   const t2 = link === 'c' ? { a: 3, b: 4, c: 5 } : link === 'a' ? { a: 5, b: 12, c: 13 } : { a: 12, b: 5, c: 13 };
   return { t1: { a: 3, b: 4, c: 5 }, t2, shared, link };
 }
 
-function TwoInputs({ inputs, setInput, invalidField, firstRef }: FieldProps) {
+function TwoInputs(props: FieldProps) {
+  const { inputs, setInputs, firstRef } = props;
   const shape = useMemo(() => twoShape(inputs), [inputs]);
-  const link: Key | '' = inputs.link === 'a' || inputs.link === 'b' || inputs.link === 'c' ? inputs.link : '';
-  const v = (k: string) => (inputs[k] ?? '').trim();
-  const labels1 = Object.fromEntries(KEYS.map((k) => [k, v(k) ? { text: v(k) } : k === shape.shared ? { text: 's' } : { text: k, unknown: true }]));
-  const labels2 = Object.fromEntries(KEYS.map((k) => [k, v(`${k}2`) ? { text: v(`${k}2`) } : { text: 'x', unknown: true }]));
+  const labels1 = Object.fromEntries(
+    KEYS.map((k, i) => [k, { text: k, edit: figEdit(props, k, `Triangle 1, ${SIDE_LABEL[k]}`, { placeholder: k === shape.shared ? 's' : '?', inputRef: i === 0 ? firstRef : undefined }) }]),
+  ) as Record<Key, Label>;
+  const labels2 = Object.fromEntries(KEYS.map((k) => [k, { text: 'x', unknown: true, edit: figEdit(props, `${k}2`, `Triangle 2, ${SIDE_LABEL[k]}`, { placeholder: 'x' }) }])) as Record<Key, Label>;
+  /** s's place in triangle 2; the box it moves into is cleared, since s fills it. */
+  const placeS = (role: 'leg' | 'hyp') => {
+    const link = role === 'hyp' ? 'c' : blank(inputs, 'a2') || !blank(inputs, 'b2') ? 'a' : 'b';
+    setInputs({ ...inputs, link, [`${link}2`]: '' });
+  };
   return (
-    <div className="geo-inputs py-two">
+    <>
       <TwoTriangleFigure t1={shape.t1} t2={shape.t2} shared={shape.shared} link={shape.link} labels1={labels1} labels2={labels2} />
-      <fieldset className="py-group">
-        <legend className="field-label">Triangle 1: two sides given, the shared side s blank</legend>
-        <div className="num-grid">
-          {KEYS.map((k, i) => (
-            <NumField key={k} label={SIDE_LABEL[k]} value={inputs[k] ?? ''} onChange={(val) => setInput(k, val)} invalid={invalidField === k} inputRef={i === 0 ? firstRef : undefined} placeholder="s" />
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className={`py-group ${invalidField === 'link' ? 'is-invalid' : ''}`}>
-        <legend className="field-label">Triangle 2: where s goes, one more side, x blank</legend>
+      <div className={`fig-bar ${props.invalidField === 'link' ? 'is-invalid' : ''}`}>
+        <span className="field-label">In the triangle with x, s is</span>
         <Seg
-          label="In triangle 2, s is"
-          value={link as Key}
-          onChange={(k: Key) => setInput('link', k)}
+          label="In the triangle with x, s is"
+          value={inputs.link === 'c' ? 'hyp' : 'leg'}
+          onChange={placeS}
           options={[
-            { id: 'a', label: 's is leg a' },
-            { id: 'b', label: 's is leg b' },
-            { id: 'c', label: 's is the hypotenuse' },
+            { id: 'leg', label: 'a leg' },
+            { id: 'hyp', label: 'the hypotenuse' },
           ]}
         />
-        <div className="num-grid">
-          {KEYS.map((k) =>
-            k === link ? (
-              <div key={k} className="num-field py-shared">
-                <span className="field-label">{SIDE_LABEL[k]}</span>
-                <span className="py-shared-box">s, from triangle 1</span>
-              </div>
-            ) : (
-              <NumField key={k} label={SIDE_LABEL[k]} value={inputs[`${k}2`] ?? ''} onChange={(val) => setInput(`${k}2`, val)} invalid={invalidField === `${k}2`} placeholder="x" />
-            ),
-          )}
-        </div>
-      </fieldset>
-      <p className="muted small geo-hint">For a rectangle cut by a diagonal, the diagonal is the hypotenuse and the rectangle’s sides are the legs.</p>
-    </div>
+      </div>
+      <p className="muted small geo-hint">The triangle with two sides given comes first. Leave the side they share as s and the one to find as x.</p>
+    </>
   );
 }
 
-function TrapInputs({ inputs, setInput, invalidField, firstRef }: FieldProps) {
+function TrapInputs(props: FieldProps) {
+  const { inputs, firstRef } = props;
   const r = useMemo(() => solvePythagMulti({ ...inputs, mode: 'trap' }), [inputs]);
   const h1 = num(inputs, 'h1');
   const h2 = num(inputs, 'h2');
-  const w = num(inputs, 'w') ?? (r.kind === 'trap' ? r.stages[0].decimal : null);
-  const lab = (k: 'h1' | 'h2' | 'w' | 's') => ((inputs[k] ?? '').trim() ? { text: inputs[k].trim() } : { text: 'x', unknown: true });
+  const w = num(inputs, 'w') ?? (r.kind === 'trap' && r.x === 'w' ? r.stages[0].decimal : null);
+  const NAME = { h1: 'Left side', h2: 'Right side', w: 'Bottom (width)', s: 'Slanted side' };
+  const lab = (k: 'h1' | 'h2' | 'w' | 's'): Label => ({ text: 'x', unknown: blank(inputs, k), edit: figEdit(props, k, NAME[k], { placeholder: k === 's' || k === 'w' ? 'x' : '?', inputRef: k === 'h1' ? firstRef : undefined }) });
   return (
-    <div className="geo-inputs">
-      <RightTrapezoidFigure
-        h1={h1 ?? 11}
-        h2={h2 ?? 5}
-        w={w ?? 8}
-        labels={{ h1: lab('h1'), h2: lab('h2'), w: lab('w'), s: lab('s'), gap: r.kind === 'trap' ? { text: plainR(r.gap) } : undefined }}
-      />
-      <div className="num-grid">
-        <NumField label="Left side" value={inputs.h1 ?? ''} onChange={(v) => setInput('h1', v)} invalid={invalidField === 'h1'} inputRef={firstRef} />
-        <NumField label="Right side" value={inputs.h2 ?? ''} onChange={(v) => setInput('h2', v)} invalid={invalidField === 'h2'} />
-        <NumField label="Bottom (width)" value={inputs.w ?? ''} onChange={(v) => setInput('w', v)} invalid={invalidField === 'w'} placeholder="?" />
-        <NumField label="Slanted side" value={inputs.s ?? ''} onChange={(v) => setInput('s', v)} invalid={invalidField === 's'} placeholder="?" />
-      </div>
-      <p className="muted small geo-hint">The left and right sides are the parallel ones, standing on the two right angles. Leave the slanted side or the width blank.</p>
-    </div>
+    <>
+      <RightTrapezoidFigure h1={h1 ?? 11} h2={h2 ?? 5} w={w ?? 8} labels={{ h1: lab('h1'), h2: lab('h2'), w: lab('w'), s: lab('s'), gap: r.kind === 'trap' ? { text: plainR(r.gap) } : undefined }} />
+      <p className="muted small geo-hint">The left and right sides stand on the two right angles. Leave the slanted side or the bottom as x.</p>
+    </>
   );
 }
