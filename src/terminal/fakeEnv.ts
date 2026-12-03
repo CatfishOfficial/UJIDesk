@@ -71,6 +71,7 @@ export function fakeDesk(over: Partial<FakeDesk> = {}): FakeDesk {
     drawState: { on: false, tool: 'pen', color: 'graphite', shapes: false, strokes: 0 },
     acct: { status: 'signedOut', email: null, sync: 'idle' },
     recents: [],
+    openImport: rec('openImport'),
     arcadeState: ARCADE(),
     arcade: () => d.arcadeState,
     // Like the real desk, these refuse anything not owned (the commands should refuse first).

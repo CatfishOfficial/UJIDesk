@@ -201,6 +201,11 @@ const env: DeskEnv = {
   feedback: { ready: feedbackReady, send: sendFeedback, load: loadFeedback },
 
   recent: () => useWorkspace.getState().recent.map((r) => ({ windowId: r.windowId, type: r.type, label: r.label, input: r.input, ts: r.ts })),
+  openImport: () => {
+    const ui = useUI.getState();
+    ui.setBackpack(true, 'home');
+    ui.setImportOpen(true);
+  },
   arcade: () => {
     const p = useWorkspace.getState().progress;
     return {

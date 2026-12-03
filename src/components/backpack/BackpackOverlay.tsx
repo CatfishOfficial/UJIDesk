@@ -71,7 +71,9 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
   // Subscribed (not just read via currentScale()) so the panel re-renders at its
   // new position/size the moment Text size changes.
   const uiScale = useWorkspace((s) => s.settings.uiScale) ?? 1;
-  const [importing, setImporting] = useState(false);
+  // In the UI store, so the terminal's `import` can open it too.
+  const importing = useUI((s) => s.importOpen);
+  const setImporting = useUI((s) => s.setImportOpen);
   const [nudged, setNudged] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const [panelH, setPanelH] = useState(0);

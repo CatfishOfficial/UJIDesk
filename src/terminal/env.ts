@@ -134,6 +134,8 @@ export interface DeskEnv {
 
   /** Problems solved lately, newest first. */
   recent(): RecentInfo[];
+  /** Opens the backpack's photo reader, the only place a photo is chosen. */
+  openImport(): void;
 
   /** Tokens, fish, decor and stickers, read-only. */
   arcade(): ArcadeInfo;

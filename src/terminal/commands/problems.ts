@@ -45,6 +45,17 @@ function reopenRecent(ctx: CommandContext, n: number): number {
 
 export const problemCommands: Command[] = [
   {
+    name: 'import',
+    group: 'problems',
+    summary: 'Bring in a problem from a photo (camera, a file, or paste)',
+    details: ['Opens the photo reader in the backpack: take a picture, pick a file, paste one with Ctrl+V, or type the problem.', 'Paused while a practice set is going.'],
+    practice: 'block',
+    run(ctx) {
+      ctx.env.openImport();
+      ctx.print('✓ Opened the photo reader in the backpack. Take a picture, pick a file, or paste one.', 'ok');
+    },
+  },
+  {
     name: 'solve',
     group: 'problems',
     usage: 'solve <problem>',

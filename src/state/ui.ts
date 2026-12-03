@@ -31,6 +31,8 @@ interface UIState {
   guides: Guide[];
   /** Briefly true while Tidy up slides windows into place. */
   arranging: boolean;
+  /** The backpack's photo reader is open (the bag's camera button, or `import` in the terminal). */
+  importOpen: boolean;
 
   setBackpack: (open: boolean, view?: BagView) => void;
   setDrawMode: (on: boolean) => void;
@@ -44,6 +46,7 @@ interface UIState {
   pulseWindow: (id: string) => void;
   setGuides: (g: Guide[]) => void;
   setArranging: (on: boolean) => void;
+  setImportOpen: (on: boolean) => void;
 }
 
 let toastSeq = 1;
@@ -61,6 +64,8 @@ export const useUI = create<UIState>()((set, get) => ({
   pulse: {},
   guides: [],
   arranging: false,
+  importOpen: false,
+  setImportOpen: (on) => set({ importOpen: on }),
   // Only update when the lines actually change, so dragging stays cheap.
   setGuides: (g) => {
     const cur = get().guides;
