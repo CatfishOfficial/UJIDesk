@@ -393,6 +393,12 @@ function denominators(n: Node, out: Node[] = []): Node[] {
   return out;
 }
 
+/** Just the holes, for drawing on every curve (selected or not); a curve with no division typed has none. */
+export function holesOf(f: (x: number) => number, node?: Node): RationalInfo['holes'] {
+  if (!node || !denominators(node).length) return [];
+  return analyzeRational(f, node)?.holes ?? [];
+}
+
 export interface RationalInfo {
   /** Reduced: top and bottom with no common factor. Q is [1] for a polynomial with holes. */
   P: Coeffs;

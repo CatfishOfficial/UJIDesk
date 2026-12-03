@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, u
 import { meetFx, meetFxFy, poiLabel, poisFx, poisFy, poisImplicit, type Poi } from '../../../math/graph/analyze';
 import { formatNumber } from '../../../math/expression';
 import type { Plot } from '../../../math/graph/program';
-import { analyzeRational } from '../../../math/graph/polyfit';
+import { analyzeRational, holesOf } from '../../../math/graph/polyfit';
 import { bounds, distanceTo, drawGuides, drawLayers, drawPaper, drawPois, drawTag, toPx, toWorld, sx, sy, type Frame, type Layer, type PaperOptions, type Polyline, type Theme, type View } from './render';
 
 /**
@@ -22,6 +22,9 @@ interface Props {
   label: string;
   children?: ReactNode;
 }
+
+/** Holes on curves that aren't selected never get a label. */
+const NO_LABELS = new Set<number>();
 
 export interface CanvasApi {
   canvas: () => HTMLCanvasElement | null;
@@ -119,6 +122,22 @@ export const GraphCanvas = forwardRef<CanvasApi, Props>(function GraphCanvas({ v
     };
   }, [selected, layers]);
 
+  // Holes in the other curves: the function isn't defined there, so the gap shows whether or not it's selected.
+  const otherHoles = useMemo(() => {
+    const out: { color: string; pois: Poi[] }[] = [];
+    let budget = 12;
+    for (const l of layers) {
+      if (l.id === selected) continue;
+      for (const p of l.plots) {
+        if (p.type !== 'fx' || p.fill || budget <= 0) continue;
+        budget--;
+        const hs = holesOf(p.f, p.node);
+        if (hs.length) out.push({ color: l.style.color, pois: hs.map((h) => ({ x: h.x, y: h.y, kind: 'hole' as const })) });
+      }
+    }
+    return out;
+  }, [layers, selected]);
+
   // Points of interest on the selected curve: crossings, turns, and where it meets other curves.
   const pois = useMemo<Poi[]>(() => {
     if (!selected || !size.w || live) return [];
@@ -198,6 +217,7 @@ export const GraphCanvas = forwardRef<CanvasApi, Props>(function GraphCanvas({ v
     window.clearTimeout(resample.current);
     if (moving) resample.current = window.setTimeout(() => setRedraw((n) => n + 1), 100);
     if (rational) drawGuides(ctx, frame, rational.guides);
+    for (const h of otherHoles) drawPois(ctx, frame, h.pois, NO_LABELS, null, theme, poiLabel, h.color);
     drawPois(ctx, frame, pois, labelledIdx, hoverPoi, theme, poiLabel, rational?.guides.color);
     if (trace) {
       const [px, py] = toPx(frame, trace.x, trace.y);
