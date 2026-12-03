@@ -344,6 +344,11 @@ function openBrackets(items: Item[], i: number): number {
   return depth;
 }
 
+/** A gap index kept inside its block. */
+function clampGap(block: Block, i: number): number {
+  return Math.max(0, Math.min(i, block.items.length));
+}
+
 export class Editor {
   root: Block;
   cur: Cursor;
@@ -685,12 +690,91 @@ export class Editor {
     this.insertItems(parseItems(text));
   }
 
-  /** Puts the cursor at a spot (from a click). */
+  /** Puts the cursor at a spot (from a click). Shift-click selects from where the cursor was, even into another box. */
   moveTo(block: Block, i: number, select = false) {
-    if (select && block === this.cur.block) {
-      if (this.anchor === null) this.anchor = this.cur.i;
-    } else this.anchor = null;
-    this.cur = { block, i: Math.max(0, Math.min(i, block.items.length)) };
+    if (select) return this.selectTo(block, i);
+    this.anchor = null;
+    this.cur = { block, i: clampGap(block, i) };
+  }
+
+  /** Where a mouse drag started, while the button is held. */
+  private dragFrom: Cursor | null = null;
+
+  /** Button down: the cursor goes there, and a drag from here selects. */
+  beginDrag(block: Block, i: number) {
+    this.moveTo(block, i);
+    this.dragFrom = { ...this.cur };
+  }
+
+  /** Mouse moved with the button held: select from where the drag started to here. */
+  dragTo(block: Block, i: number) {
+    if (this.dragFrom) this.selectBetween(this.dragFrom, { block, i });
+  }
+
+  endDrag() {
+    this.dragFrom = null;
+  }
+
+  /** Selects from the selection's fixed end (or the cursor) to a spot, across boxes if need be. */
+  selectTo(block: Block, i: number) {
+    this.selectBetween({ block: this.cur.block, i: this.anchor ?? this.cur.i }, { block, i });
+  }
+
+  /**
+   * Selects between two spots. When they're in different boxes, the selection
+   * grows to whole items in the smallest box holding both (dragging from a
+   * fraction's top out past it takes the whole fraction), like Desmos.
+   */
+  private selectBetween(from: Cursor, to: Cursor) {
+    if (!this.holds(from.block) || !this.holds(to.block)) return;
+    const up = new Set<Block>();
+    for (let b: Block | null = to.block; b; b = b.parent?.owner ?? null) up.add(b);
+    let common: Block = from.block;
+    while (!up.has(common)) common = common.parent!.owner!;
+    const span = (p: Cursor): [number, number] => {
+      if (p.block === common) {
+        const g = clampGap(common, p.i);
+        return [g, g];
+      }
+      let b = p.block;
+      while (b.parent!.owner !== common) b = b.parent!.owner!;
+      const k = common.items.indexOf(b.parent!);
+      return [k, k + 1];
+    };
+    const a = span(from);
+    const z = span(to);
+    const lo = Math.min(a[0], z[0]);
+    const hi = Math.max(a[1], z[1]);
+    const forward = z[0] + z[1] >= a[0] + a[1];
+    this.cur = { block: common, i: forward ? hi : lo };
+    this.anchor = lo === hi ? null : forward ? lo : hi;
+  }
+
+  /** Double-click: the word or number at a spot, or the one box there (a fraction, a root). */
+  selectWordAt(block: Block, i: number) {
+    if (!this.holds(block)) return;
+    const items = block.items;
+    if (!items.length) return this.moveTo(block, 0);
+    const wordy = (it: Item | undefined) => it?.k === 'ch' && /[A-Za-z0-9.α-ωθπ]/.test(it.c);
+    let k = Math.min(Math.max(i, 0), items.length - 1);
+    if (!wordy(items[k]) && wordy(items[k - 1])) k--;
+    let lo = k;
+    let hi = k + 1;
+    if (wordy(items[k])) {
+      const digits = /[0-9.]/.test(items[k].c);
+      const same = (it: Item | undefined) => wordy(it) && /[0-9.]/.test(it!.c) === digits;
+      while (lo > 0 && same(items[lo - 1])) lo--;
+      while (hi < items.length && same(items[hi])) hi++;
+    }
+    this.cur = { block, i: hi };
+    this.anchor = lo;
+  }
+
+  /** Is this box still part of the field? (A drag can outlive an edit from elsewhere.) */
+  private holds(block: Block): boolean {
+    let b: Block | null = block;
+    while (b?.parent) b = b.parent.owner;
+    return b === this.root;
   }
 
   isEmpty() {

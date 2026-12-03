@@ -88,3 +88,94 @@ describe('typing in the math field', () => {
     expect(e.text()).toBe('x');
   });
 });
+
+describe('math field selection', () => {
+  // y = (x+1)/(x-2) + 3: root items are y,=,frac,+,3 once spaces are dropped.
+  const setup = () => {
+    const e = new Editor('y=(x+1)/(x-2)+3');
+    const frac = e.root.items.find((it) => it.k === 'frac')!;
+    return { e, frac, top: frac.blocks[0], bottom: frac.blocks[1], at: e.root.items.indexOf(frac) };
+  };
+
+  it('drags inside one box', () => {
+    const e = new Editor('y=2x+10');
+    e.beginDrag(e.root, 2);
+    e.dragTo(e.root, 4);
+    e.endDrag();
+    expect(e.selectedText()).toBe('2x');
+    e.type('5');
+    expect(e.text()).toBe('y=5+10');
+  });
+
+  it('drags backwards', () => {
+    const e = new Editor('y=2x+10');
+    e.beginDrag(e.root, 7);
+    e.dragTo(e.root, 5);
+    expect(e.selectedText()).toBe('10');
+    expect(e.cur.i).toBe(5);
+  });
+
+  it('takes the whole fraction when a drag leaves it', () => {
+    const { e, top, at } = setup();
+    e.beginDrag(top, 1);
+    e.dragTo(e.root, at + 2);
+    expect(e.cur.block).toBe(e.root);
+    expect(e.selectedText()).toBe('(x+1)/(x-2)+');
+    // And from the left, starting outside.
+    e.beginDrag(e.root, 0);
+    e.dragTo(top, 2);
+    expect(e.selectedText()).toBe('y=(x+1)/(x-2)');
+  });
+
+  it('selects the fraction when a drag goes from its top to its bottom', () => {
+    const { e, top, bottom } = setup();
+    e.beginDrag(top, 0);
+    e.dragTo(bottom, 2);
+    expect(e.selectedText()).toBe('(x+1)/(x-2)');
+    e.type('7');
+    expect(e.text()).toBe('y=7+3');
+  });
+
+  it('keeps a drag inside a nested box in that box', () => {
+    const { e, top } = setup();
+    e.beginDrag(top, 0);
+    e.dragTo(top, 2);
+    expect(e.cur.block).toBe(top);
+    expect(e.selectedText()).toBe('x+');
+  });
+
+  it('collapses back to a cursor when the drag returns to where it began', () => {
+    const e = new Editor('y=2x');
+    e.beginDrag(e.root, 2);
+    e.dragTo(e.root, 4);
+    e.dragTo(e.root, 2);
+    expect(e.selection()).toBeNull();
+  });
+
+  it('shift-clicks from the cursor into another box', () => {
+    const { e, bottom, at } = setup();
+    e.moveTo(e.root, at + 1);
+    e.moveTo(bottom, 1, true);
+    expect(e.selectedText()).toBe('(x+1)/(x-2)');
+  });
+
+  it('double-click selects a word, a number, or one box', () => {
+    const e = new Editor('y=12sin(x)');
+    e.selectWordAt(e.root, 3);
+    expect(e.selectedText()).toBe('12');
+    e.selectWordAt(e.root, 5);
+    expect(e.selectedText()).toBe('sin');
+    const { e: f, at } = setup();
+    f.selectWordAt(f.root, at);
+    expect(f.selectedText()).toBe('(x+1)/(x-2)');
+  });
+
+  it('ignores a drag into a box that an edit from elsewhere replaced', () => {
+    const { e, top } = setup();
+    e.beginDrag(e.root, 0);
+    e.setText('y=x');
+    e.dragTo(top, 1);
+    expect(e.text()).toBe('y=x');
+    expect(e.selection()).toBeNull();
+  });
+});

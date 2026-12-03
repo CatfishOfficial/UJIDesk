@@ -182,21 +182,76 @@ export const MathField = forwardRef<FieldApi, Props>(function MathField({ value,
     changed();
   };
 
+  /** The box and gap under a screen point, or null when it's outside the math. */
+  const spotAt = (target: Element | null, x: number): { block: Block; i: number } | null => {
+    if (!target || !root.current?.contains(target)) return null;
+    const itemEl = target.closest<HTMLElement>('[data-i]');
+    const blockEl = (itemEl?.parentElement ?? target).closest<HTMLElement>('[data-b]');
+    const block = blockEl ? blockIds.current.get(Number(blockEl.dataset.b)) : undefined;
+    if (!block) return null;
+    if (itemEl && root.current.contains(itemEl)) {
+      const r = itemEl.getBoundingClientRect();
+      const i = Number(itemEl.dataset.i);
+      return { block, i: x > r.left + r.width / 2 ? i + 1 : i };
+    }
+    return { block, i: block.items.length };
+  };
+
+  // Clicks: 1 places the cursor (drag to select), 2 selects a word, 3 selects everything.
+  const press = useRef({ t: 0, x: 0, y: 0, n: 0, dragging: false, armed: false });
+
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();
     input.current?.focus();
-    const target = e.target as HTMLElement;
-    const itemEl = target.closest<HTMLElement>('[data-i]');
-    const blockEl = (itemEl?.parentElement ?? target).closest<HTMLElement>('[data-b]');
-    const block = blockEl ? blockIds.current.get(Number(blockEl.dataset.b)) : null;
-    if (itemEl && block && root.current?.contains(itemEl)) {
-      const r = itemEl.getBoundingClientRect();
-      const i = Number(itemEl.dataset.i);
-      ed.moveTo(block, e.clientX > r.left + r.width / 2 ? i + 1 : i, e.shiftKey);
-    } else if (block) ed.moveTo(block, block.items.length, e.shiftKey);
-    else ed.end();
+    const p = press.current;
+    const again = e.timeStamp - p.t < 450 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6;
+    p.n = again ? p.n + 1 : 1;
+    p.t = e.timeStamp;
+    p.x = e.clientX;
+    p.y = e.clientY;
+    p.dragging = false;
+    p.armed = false;
+    const spot = spotAt(e.target as Element, e.clientX);
+    if (p.n >= 3) ed.selectAll();
+    else if (p.n === 2 && spot) ed.selectWordAt(spot.block, spot.i);
+    else if (spot && e.shiftKey) ed.selectTo(spot.block, spot.i);
+    else if (spot) {
+      ed.beginDrag(spot.block, spot.i);
+      p.armed = true;
+      root.current?.setPointerCapture?.(e.pointerId);
+    } else ed.end();
     setVersion((v) => v + 1);
+  };
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    const p = press.current;
+    if (!p.armed) return;
+    // A small wobble is still a click (and a tap on a touch screen).
+    if (!p.dragging && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6) return;
+    p.dragging = true;
+    const view = root.current?.querySelector<HTMLElement>('.mf-render');
+    if (!view) return;
+    const r = view.getBoundingClientRect();
+    // Past the edge of a long expression: scroll it along.
+    if (e.clientX < r.left + 12) view.scrollLeft -= 10;
+    else if (e.clientX > r.right - 12) view.scrollLeft += 10;
+    const x = Math.min(Math.max(e.clientX, r.left + 1), r.right - 1);
+    const y = Math.min(Math.max(e.clientY, r.top + 1), r.bottom - 1);
+    let spot = spotAt(document.elementFromPoint(x, y), x);
+    // Left or right of all the math: the start or end of the whole line.
+    if (!spot) spot = { block: ed.root, i: e.clientX < r.left + r.width / 2 ? 0 : ed.root.items.length };
+    ed.dragTo(spot.block, spot.i);
+    setVersion((v) => v + 1);
+  };
+
+  const onPointerUp = (e: React.PointerEvent) => {
+    const p = press.current;
+    if (!p.armed) return;
+    p.armed = false;
+    p.dragging = false;
+    ed.endDrag();
+    if (root.current?.hasPointerCapture?.(e.pointerId)) root.current.releasePointerCapture(e.pointerId);
   };
 
   // ─── Render ───
@@ -302,7 +357,7 @@ export const MathField = forwardRef<FieldApi, Props>(function MathField({ value,
 
   const empty = ed.isEmpty();
   return (
-    <div ref={root} className={`mf ${focused ? 'is-focused' : ''} ${className}`} onPointerDown={onPointerDown}>
+    <div ref={root} className={`mf ${focused ? 'is-focused' : ''} ${className}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
       <textarea
         ref={input}
         className="mf-input"
