@@ -17,6 +17,7 @@ export type WindowType =
   | 'periodicTable'
   | 'nuclearDecay'
   | 'electronConfig'
+  | 'atomModel'
   | 'pointSlope'
   | 'systems'
   | 'quadratic'

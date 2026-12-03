@@ -36,6 +36,8 @@ const SHORT: Record<string, WindowType> = {
   decay: 'nuclearDecay',
   electron: 'electronConfig',
   electrons: 'electronConfig',
+  atom: 'atomModel',
+  bohr: 'atomModel',
   bowl: 'fishbowl',
   fish: 'fishbowl',
   ship: 'tripOnDaShip',

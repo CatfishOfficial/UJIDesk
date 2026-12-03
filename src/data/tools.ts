@@ -251,6 +251,17 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     // The Long/Short choice is a setting, not content.
     hasContent: (d) => hasArray(d.history) || Object.entries((d.inputs as Record<string, string>) ?? {}).some(([k, v]) => k !== 'form' && nonEmpty(v)),
   },
+  atomModel: {
+    type: 'atomModel',
+    title: 'Atom model',
+    description: 'Any element as a Bohr model: the nucleus, and electrons circling in shells.',
+    tip: 'Electrons doing laps.',
+    size: { w: 420, h: 560 },
+    min: { w: 300, h: 420 },
+    resizable: true,
+    initialData: () => ({ z: 6 }),
+    hasContent: () => false,
+  },
   pointSlope: problemTool(
     'pointSlope',
     'Point-slope form',

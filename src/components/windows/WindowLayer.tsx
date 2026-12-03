@@ -9,6 +9,7 @@ import { ClockItem } from '../../items/ClockItem';
 import { PeriodicTableTool } from '../../science/PeriodicTableTool';
 import { NuclearDecayTool } from '../../science/NuclearDecayTool';
 import { ElectronConfigTool } from '../../science/ElectronConfigTool';
+import { AtomModelTool } from '../../science/AtomModelTool';
 import { StandardToSlopeTool } from '../tools/StandardToSlopeTool';
 import { SlopeFromPointsTool } from '../tools/SlopeFromPointsTool';
 import { CalculatorTool } from '../tools/CalculatorTool';
@@ -68,6 +69,8 @@ function body(win: Win): ReactNode {
       return <NuclearDecayTool winId={win.id} />;
     case 'electronConfig':
       return <ElectronConfigTool winId={win.id} />;
+    case 'atomModel':
+      return <AtomModelTool winId={win.id} />;
     case 'pointSlope':
       return <PointSlopeTool winId={win.id} />;
     case 'systems':

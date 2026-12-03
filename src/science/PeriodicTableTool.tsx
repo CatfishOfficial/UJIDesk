@@ -5,6 +5,7 @@ import { CATEGORY_LABEL, ELEMENTS, blockOf, electronConfig, elementList, type Ca
 import { TRENDS, TREND_KEYS, compareTrend, fmtTrend, trendRange, trendValue, type Trend, type TrendComparison } from './trends';
 import { copyText } from '../components/tools/bridge';
 import { Seg } from '../components/tools/problem/fields';
+import { AtomCanvas } from './AtomCanvas';
 
 type Overlay = 'category' | 'block' | Trend;
 
@@ -244,6 +245,15 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
     } else openWindow('electronConfig', { data: { inputs, autoSolve: true }, near: winId });
   };
 
+  /** Shows the element as a Bohr model, reusing an open atom viewer. */
+  const atom = (e: Element) => {
+    const existing = Object.values(useWorkspace.getState().windows).find((w) => w.type === 'atomModel');
+    if (existing) {
+      updateData(existing.id, { z: e.z }, { record: false });
+      restore(existing.id);
+    } else openWindow('atomModel', { data: { z: e.z }, near: winId });
+  };
+
   const decay = (e: Element) => {
     const inputs = { el: e.symbol, a: String(Math.round(e.mass)), type: '' };
     const existing = Object.values(useWorkspace.getState().windows).find((w) => w.type === 'nuclearDecay');
@@ -383,10 +393,15 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
             </div>
           ) : shown ? (
             <>
-              <div className={`pt-card cat-${shown.category}`}>
-                <span className="pt-z">{shown.z}</span>
-                <span className="pt-card-sym">{shown.symbol}</span>
-                <span className="pt-card-mass">{fmtMass(shown)}</span>
+              <div className="pt-card-row">
+                <div className={`pt-card cat-${shown.category}`}>
+                  <span className="pt-z">{shown.z}</span>
+                  <span className="pt-card-sym">{shown.symbol}</span>
+                  <span className="pt-card-mass">{fmtMass(shown)}</span>
+                </div>
+                <button type="button" className="pt-atom" onClick={() => atom(shown)} title={`See ${shown.name} as an atom: electrons circling the nucleus`} aria-label={`Open ${shown.name} in the atom model`}>
+                  <AtomCanvas z={shown.z} compact />
+                </button>
               </div>
               <div className="pt-info">
                 <div className="pt-info-name">
@@ -433,6 +448,9 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
                     </button>
                     <button type="button" className="btn btn-sm" onClick={() => electrons(shown)} title="Work out its electron configuration, long and short, with steps">
                       <Orbit size={13} /> Electrons
+                    </button>
+                    <button type="button" className="btn btn-sm" onClick={() => atom(shown)} title="See it as a Bohr model, electrons circling the nucleus">
+                      <Orbit size={13} /> Atom
                     </button>
                     <button type="button" className="btn btn-sm" onClick={() => decay(shown)} title="Open in the nuclear decay tool">
                       <Atom size={13} /> Decay it

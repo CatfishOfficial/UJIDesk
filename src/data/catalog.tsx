@@ -48,6 +48,7 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('terminal', 'Instruments', { keywords: ['console', 'command line', 'shell', 'cli', 'uji core', 'python', 'code'] }),
   tool('periodicTable', 'Science', { keywords: ['chemistry', 'elements', 'electron configuration'] }),
   tool('nuclearDecay', 'Science', { keywords: ['alpha', 'beta', 'positron', 'radioactive', 'physics', 'chemistry'] }),
+  tool('atomModel', 'Science', { keywords: ['atom', 'bohr', 'bohr model', 'electron shells', 'orbit', 'nucleus', 'protons', 'neutrons', 'chemistry', 'periodic table'] }),
   tool('electronConfig', 'Science', { name: 'Electron config', keywords: ['electron configuration', 'orbitals', 'aufbau', 'noble gas', 'shorthand', 'ions', 'chemistry'] }),
   {
     id: 'sciCalc',
@@ -174,6 +175,15 @@ export const MATH_CATALOG: CatalogItem[] = [
     category: 'Science',
     keywords: ['electron configuration', 'orbitals', 'aufbau', 'noble gas', 'shorthand', 'ion', 'chemistry'],
     opens: 'electronConfig',
+  },
+  {
+    id: 'atomModel',
+    name: 'Atom model',
+    description: 'Any element as a Bohr model, with its electrons circling the nucleus shell by shell.',
+    icon: icon('atomModel'),
+    category: 'Science',
+    keywords: ['atom', 'bohr model', 'electron shells', 'orbit', 'nucleus', 'protons', 'neutrons', 'valence', 'chemistry'],
+    opens: 'atomModel',
   },
   {
     id: 'sciCalc',

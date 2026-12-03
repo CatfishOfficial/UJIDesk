@@ -64,6 +64,7 @@ const PRIMARY: Partial<Record<WindowType, string>> = {
   sequences: 'sequences',
   nuclearDecay: 'decay',
   electronConfig: 'electrons',
+  atomModel: 'atom',
   fishbowl: 'bowl',
   tripOnDaShip: 'ship',
   challenge: 'practice',

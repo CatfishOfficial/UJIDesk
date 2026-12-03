@@ -3597,7 +3597,8 @@ p.problem-error {
 .pt-el,
 .pt-chip,
 .pt-card,
-.pt-mini {
+.pt-mini,
+.atom-name {
   --cat-bg: color-mix(in srgb, var(--cat) 24%, var(--surface));
   --cat-edge: color-mix(in srgb, var(--cat) 55%, var(--surface));
 }
@@ -3822,6 +3823,28 @@ p.problem-error {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.pt-card-row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+.pt-atom {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.pt-atom:hover {
+  border-color: var(--line-strong);
+}
+.pt-atom .atom-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .pt-card {
   position: relative;
@@ -5378,4 +5401,109 @@ p.problem-error {
   border-radius: 0 0 var(--radius) var(--radius);
   cursor: pointer;
   z-index: 2;
+}
+
+/* ─── Atom model ─────────────────────────────────────── */
+
+.atom {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  overflow: auto;
+}
+.atom-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.atom-search {
+  flex: 1;
+  min-width: 0;
+}
+.atom-miss {
+  margin: 0;
+  font-size: 12px;
+  color: var(--coral);
+}
+.atom-stage {
+  position: relative;
+  flex: 1;
+  min-height: 180px;
+}
+.atom-stage .atom-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.atom-pause {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+.atom-facts {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.atom-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.atom-sym {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 4px;
+  border-radius: 8px;
+  border: 1.5px solid var(--cat-edge);
+  background: var(--cat-bg);
+  font-weight: 700;
+  font-size: 16px;
+}
+.atom-facts dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 10px;
+}
+.atom-facts dt {
+  color: var(--ink-3);
+}
+.atom-facts dd {
+  margin: 0;
+}
+.atom-outer {
+  color: var(--accent);
+  font-weight: 650;
+}
+.atom-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  vertical-align: 0;
+}
+.atom-dot.is-proton {
+  background: var(--coral);
+}
+.atom-dot.is-neutron {
+  background: var(--ink-4);
+}
+.atom-dot.is-outer {
+  background: var(--accent);
+}
+.atom-note {
+  margin: 0;
+}
+.atom-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }

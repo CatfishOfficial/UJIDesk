@@ -18,6 +18,7 @@ const TOOL_XP: Record<WindowType, PixelIconName> = {
   periodicTable: 'periodic',
   nuclearDecay: 'atom',
   electronConfig: 'orbitals',
+  atomModel: 'bohr',
   pointSlope: 'pointSlope',
   systems: 'systems',
   quadratic: 'quadratic',

@@ -375,6 +375,23 @@ const DRAW = {
       c.px(x0 + 3, 8, 'r');
     }
   },
+  bohr: (c: Canvas) => {
+    // a Bohr atom: two round shells around a red nucleus, electrons on the rings
+    for (let y = 0; y < 16; y++)
+      for (let x = 0; x < 16; x++) {
+        const d = Math.hypot(x - 7.5, y - 7.5);
+        if (Math.abs(d - 7) < 0.55 || Math.abs(d - 4.4) < 0.5) c.px(x, y, 'm');
+      }
+    c.rect(6, 6, 9, 9, 'r');
+    c.px(6, 6, 'p');
+    c.px(8, 7, 'M');
+    c.px(7, 8, 'M');
+    c.rect(1, 6, 2, 7, 'b');
+    c.rect(13, 8, 14, 9, 'b');
+    c.rect(7, 0, 8, 1, 'v');
+    c.rect(3, 10, 4, 11, 'v');
+    c.rect(11, 3, 12, 4, 'v');
+  },
   atom: (c: Canvas) => {
     for (let y = 0; y < 16; y++)
       for (let x = 0; x < 16; x++) {
