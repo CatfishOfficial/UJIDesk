@@ -328,14 +328,24 @@ export const deskCommands: Command[] = [
   {
     name: 'motion',
     group: 'settings',
-    usage: 'motion <system|reduced>',
-    summary: 'Turn animations down (or follow your device)',
-    complete: () => ['system', 'reduced'],
+    usage: 'motion <system|reduced|full>',
+    summary: 'Turn animations down, force them on, or follow your device',
+    complete: () => ['system', 'reduced', 'full'],
     run(ctx) {
       const v = ctx.argv[0]?.toLowerCase();
-      if (v !== 'system' && v !== 'reduced') return void ctx.print(`motion is ${ctx.env.settings().motion}`);
+      if (v !== 'system' && v !== 'reduced' && v !== 'full') {
+        if (v) {
+          ctx.print('Usage: motion system | reduced | full', 'err');
+          return 1;
+        }
+        const now = ctx.env.settings().motion;
+        const device = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        ctx.print(`motion is ${now}${now === 'system' ? ` (this device asks for ${device ? 'reduced' : 'full'} motion)` : ''}`);
+        return;
+      }
       ctx.env.setSettings({ motion: v });
-      ctx.print(`✓ motion ${v}.`, 'ok');
+      const note = { system: 'following this device', reduced: 'animations held still', full: "animating even if this device asks for reduced motion" }[v];
+      ctx.print(`✓ motion ${v}: ${note}.`, 'ok');
     },
   },
   {

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useWorkspace } from '../state/store';
+import { reducedMotion } from '../state/motion';
 import { atomFacts } from './bohr';
 
 /**
@@ -55,7 +56,7 @@ export function AtomCanvas({ z, paused = false, compact = false, className = '' 
     const c = canvas.current;
     const g = c?.getContext('2d');
     if (!c || !g || !facts) return;
-    const still = paused || appMotion === 'reduced' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const still = paused || reducedMotion(appMotion);
     let colors = readColors(c);
     let W = 0;
     let H = 0;

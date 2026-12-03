@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useWorkspace } from '../../../state/store';
+import { reducedMotion } from '../../../state/motion';
 
 /*
  * UJI Core's matrix rain (UJIFrame, MIT License, © CatfishOfficial): the same
@@ -69,7 +70,7 @@ export function MatrixRain({ color, label, onDone }: { color: string; label: str
     const g = c?.getContext('2d');
     if (!c || !g) return;
     const theme = paletteFor(color);
-    const still = appMotion === 'reduced' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const still = reducedMotion(appMotion);
     let raf = 0;
     let drops: number[] = [];
     let W = 0;

@@ -204,7 +204,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root:not([data-motion='full']) {
     --dur-fast: 0ms;
     --dur: 0ms;
   }

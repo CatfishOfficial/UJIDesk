@@ -60,7 +60,7 @@ button {
   animation: spin 0.9s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .spin {
+  :root:not([data-motion='full']) .spin {
     animation: none;
   }
 }
@@ -103,7 +103,7 @@ button {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .glisten::after {
+  :root:not([data-motion='full']) .glisten::after {
     display: none;
   }
 }

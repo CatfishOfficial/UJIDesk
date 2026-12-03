@@ -307,6 +307,10 @@ describe('settings and more tools', () => {
     expect(await eng.run('scale 300%')).toBe(1);
     await eng.run('motion reduced');
     expect(d.settings().motion).toBe('reduced');
+    await eng.run('motion full');
+    expect(d.settings().motion).toBe('full');
+    expect(await eng.run('motion fast')).toBe(1);
+    expect(d.settings().motion).toBe('full');
     await eng.run('tips off');
     expect(d.settings().tips).toBe(false);
     await eng.run('snap');

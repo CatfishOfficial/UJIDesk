@@ -2642,8 +2642,8 @@ p.problem-error {
   animation: rise-in var(--dur) var(--ease);
 }
 @media (prefers-reduced-motion: reduce) {
-  .bowl-object *,
-  .is-animated * {
+  :root:not([data-motion='full']) .bowl-object *,
+  :root:not([data-motion='full']) .is-animated * {
     animation: none !important;
   }
 }
@@ -3529,7 +3529,7 @@ p.problem-error {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .game-scene * {
+  :root:not([data-motion='full']) .game-scene * {
     animation: none !important;
   }
 }
@@ -4483,8 +4483,8 @@ p.problem-error {
   animation: guide-pulse 1.3s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .calc-key.is-guide,
-  .ekey.is-guide {
+  :root:not([data-motion='full']) .calc-key.is-guide,
+  :root:not([data-motion='full']) .ekey.is-guide {
     animation: none;
   }
 }
@@ -4950,7 +4950,7 @@ p.problem-error {
   animation: guide-done-fade 5s linear forwards;
 }
 @media (prefers-reduced-motion: reduce) {
-  .calc-guide.is-done {
+  :root:not([data-motion='full']) .calc-guide.is-done {
     animation: none;
   }
 }
@@ -5222,7 +5222,7 @@ p.problem-error {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .recog-caret {
+  :root:not([data-motion='full']) .recog-caret {
     animation: none;
   }
 }

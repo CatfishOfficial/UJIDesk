@@ -391,6 +391,7 @@ export function SettingsView() {
         <input type="checkbox" checked={settings.motion === 'reduced'} onChange={(e) => setSettings({ motion: e.target.checked ? 'reduced' : 'system' })} />
         <span>Reduce motion (also follows your system setting)</span>
       </label>
+      {settings.motion === 'full' && <p className="muted small">Animating even if this computer asks for less motion (the Terminal's <code>motion full</code>).</p>}
       <label className="setting">
         <input type="checkbox" checked={settings.tips !== false} onChange={(e) => setSettings({ tips: e.target.checked })} />
         <span>Show a tip when UJI opens</span>

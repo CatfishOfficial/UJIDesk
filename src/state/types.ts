@@ -115,7 +115,8 @@ export interface Settings {
   /** Dynamic follows the clock: dark from 7pm to 6am, like da Ship's night. */
   theme: ThemeChoice;
   grid: boolean;
-  motion: 'system' | 'reduced';
+  /** 'full' animates even when the device asks for reduced motion (see state/motion.ts). */
+  motion: 'system' | 'reduced' | 'full';
   backpackPos?: EdgePosition;
   /** Window arrangement: grid snapping, window snapping, alignment guides. All off by default. */
   arrange: ArrangeSettings;

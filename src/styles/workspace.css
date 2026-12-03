@@ -623,7 +623,7 @@
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  .bp-dot {
+  :root:not([data-motion='full']) .bp-dot {
     animation: none;
   }
 }
@@ -962,11 +962,11 @@
   opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {
-  .fire-behind,
-  .pixel-fire .fire-frame {
+  :root:not([data-motion='full']) .fire-behind,
+  :root:not([data-motion='full']) .pixel-fire .fire-frame {
     animation: none;
   }
-  .pixel-fire .fire-frame:not(.fire-frame-0) {
+  :root:not([data-motion='full']) .pixel-fire .fire-frame:not(.fire-frame-0) {
     opacity: 0;
   }
 }
@@ -2215,8 +2215,8 @@ button.arcade-card.is-ready:hover {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .is-arranging .win,
-  .is-arranging .bare {
+  :root:not([data-motion='full']) .is-arranging .win,
+  :root:not([data-motion='full']) .is-arranging .bare {
     transition: none;
   }
 }

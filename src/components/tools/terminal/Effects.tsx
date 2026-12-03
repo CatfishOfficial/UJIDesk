@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useWorkspace } from '../../../state/store';
+import { reducedMotion } from '../../../state/motion';
 
 /*
  * UJI Core's other animations (UJIFrame, MIT License, © CatfishOfficial):
@@ -10,7 +11,7 @@ import { useWorkspace } from '../../../state/store';
  * With reduced motion on, each is one still frame instead.
  */
 
-const stillMotion = (appMotion: string) => appMotion === 'reduced' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const stillMotion = (appMotion: string) => reducedMotion(appMotion);
 
 /** With `onDone`, any key or click ends the effect, and that key does nothing else. */
 function useEndOnInput(onDone?: () => void) {

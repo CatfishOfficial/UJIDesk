@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import { useWindowData, useWorkspace } from '../state/store';
 import { useUI } from '../state/ui';
+import { reducedMotion } from '../state/motion';
 import { FISH, FISH_BY_ID, FishSprite, type FishDef } from '../data/fish';
 import { DECOR_BY_ID, FOOD_BY_ID } from '../data/decor';
 import { Pixel } from '../data/pixel';
@@ -30,8 +31,7 @@ function useClock() {
   return now;
 }
 
-const prefersReducedMotion = () =>
-  document.documentElement.dataset.motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prefersReducedMotion = () => reducedMotion();
 
 export function TripOnDaShip({ winId }: { winId: string }) {
   const [d, update] = useWindowData<ShipData>(winId);
