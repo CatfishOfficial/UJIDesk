@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { terminal } from '../../terminal/session';
 import type { OutputLine, Span } from '../../terminal/types';
 import { MatrixRain } from './terminal/MatrixRain';
-import { FireEffect, FireworksEffect } from './terminal/Effects';
+import { FireEffect, FireworksEffect, LoadingBadge, stillMotion } from './terminal/Effects';
+import { useWorkspace } from '../../state/store';
 
 const CLASSIC = ['green', 'amber', 'blue', 'purple'];
 
@@ -35,6 +36,12 @@ export function TerminalTool({ winId }: { winId: string }) {
   const custom = color.startsWith('#');
   const look = custom ? 'classic' : CLASSIC.includes(color) ? `classic tty-${color}` : 'uji';
   const awaiting = state.awaiting;
+  // UJI Core's glitter: lively animates, static shows a still label (as lively does with reduced motion), focus shows nothing.
+  const still = stillMotion(useWorkspace((s) => s.settings.motion));
+  const glitter = eng.config('glitter');
+  const lively = glitter === 'lively' && !still;
+  // A question (a confirmation, input()) or a dismissable effect is never covered up.
+  const loading = !awaiting && !state.effect ? state.loading : null;
 
   const selected = () => {
     const el = input.current;
@@ -101,7 +108,11 @@ export function TerminalTool({ winId }: { winId: string }) {
           <Line key={l.id} line={l} run={(cmd) => eng.submit(cmd)} />
         ))}
       </div>
-      {(state.effect?.name === 'matrix' || state.effect?.name === 'glitter') && <MatrixRain color={color} label={state.effect.label} rainbow={state.effect.name === 'glitter'} onDone={() => eng.endEffect()} />}
+      {loading && !lively && glitter !== 'focus' && <BadgeUntilEnded label={loading.label} ending={!!loading.ending} onEnded={() => eng.fireDone()} />}
+      {loading && lively && !loading.fire && <MatrixRain color={color} label={loading.label} />}
+      {loading && lively && loading.fire && <FireEffect ending={loading.ending} onEnded={() => eng.fireDone()} />}
+      {state.fireworks > 0 && lively && <FireworksEffect key={state.fireworks} endAfter={1500} onEnded={() => eng.fireworksDone(state.fireworks)} />}
+      {state.effect?.name === 'matrix' && <MatrixRain color={color} label={state.effect.label} onDone={() => eng.endEffect()} />}
       {state.effect?.name === 'fire' && <FireEffect label={state.effect.label} onDone={() => eng.endEffect()} />}
       {state.effect?.name === 'fireworks' && <FireworksEffect label={state.effect.label} onDone={() => eng.endEffect()} />}
       <label className="tty-input-row">
@@ -129,6 +140,16 @@ export function TerminalTool({ winId }: { winId: string }) {
       </label>
     </div>
   );
+}
+
+/** The badge in place of the purge fire: it has nothing to burn down, so it's done as soon as the fire would start ending. */
+function BadgeUntilEnded({ label, ending, onEnded }: { label: string; ending: boolean; onEnded: () => void }) {
+  const done = useRef(onEnded);
+  done.current = onEnded;
+  useEffect(() => {
+    if (ending) done.current();
+  }, [ending]);
+  return <LoadingBadge label={label} />;
 }
 
 function Line({ line, run }: { line: OutputLine; run: (cmd: string) => void }) {

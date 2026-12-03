@@ -38,6 +38,7 @@ export const CONFIG: Record<string, ConfigDef> = {
   confirmTimeout: { values: ['never', '30', '60', '120'], def: 'never', help: 'Seconds before an unanswered confirmation cancels' },
   maxLoop: { values: ['safe', 'freedom'], def: 'safe', help: `Most times loop can repeat (safe = 50, freedom = ${LOOP_HARD_CAP})` },
   angle: { values: ['deg', 'rad'], def: 'deg', help: 'Angles for calc' },
+  glitter: { values: ['focus', 'lively', 'static'], def: 'focus', help: 'How slow things look: lively = matrix rain, purge fire and fireworks; static = a still label; focus = nothing over the output' },
 };
 
 interface Saved {
@@ -62,6 +63,10 @@ export interface Engine {
   interrupt(): void;
   /** The student dismissed the effect on screen (a key or a click). */
   endEffect(): void;
+  /** The purge fire has burnt down (the window drew it), so the purge can go on. */
+  fireDone(): void;
+  /** Fireworks number `id` have finished. */
+  fireworksDone(id: number): void;
   /** Ctrl+D: ends input for a program waiting on a line. */
   eof(): void;
   clear(): void;
@@ -84,7 +89,12 @@ export interface EngineOptions {
   env: DeskEnv;
   storage: KV;
   appName?: string;
+  /** Timings for config glitter, in ms (tests set them to 0). */
+  fx?: Partial<typeof FX>;
 }
+
+/** UJI Core's glitter timings: how long work runs before it shows, the purge fire, and the longest the fire may take to burn down. */
+const FX = { delay: 350, purge: 900, settle: 2500 };
 
 const lineText = (l: OutputLine) => l.spans.map((s) => s.text).join('');
 
@@ -116,7 +126,7 @@ export function createEngine(opts: EngineOptions): Engine {
   // ─── Output ───
   let lines: OutputLine[] = [];
   let seq = 1;
-  let state: EngineState = { busy: false, queued: 0, awaiting: null, effect: null };
+  let state: EngineState = { busy: false, queued: 0, awaiting: null, effect: null, loading: null, fireworks: 0 };
   let snap: Snapshot = { lines, state };
   const listeners = new Set<() => void>();
   const changed = () => {
@@ -309,6 +319,81 @@ export function createEngine(opts: EngineOptions): Engine {
       setState({ effect: { name, label } });
     });
 
+  // ─── Loading (UJI Core's glitter) ───
+  // The window decides the look from config glitter; this only says when.
+  const fx = { ...FX, ...opts.fx };
+  let loadDepth = 0;
+  let loadLabel = '';
+  let loadTimer: ReturnType<typeof setTimeout> | null = null;
+  let burning = false;
+  const startLoading = (label: string) => {
+    if (loadDepth++ > 0) return;
+    loadLabel = label;
+    // Quick work never flashes: it shows only once it has taken a moment.
+    loadTimer = setTimeout(() => {
+      loadTimer = null;
+      if (loadDepth > 0 && !burning) setState({ loading: { label: loadLabel } });
+    }, fx.delay);
+  };
+  // Bumped when a command ends, so a late stop from it can't end a later command's loading.
+  let loadGen = 0;
+  const stopLoading = (all = false) => {
+    if (all) loadGen++;
+    if (loadDepth === 0) return;
+    loadDepth = all ? 0 : loadDepth - 1;
+    if (loadDepth > 0) return;
+    if (loadTimer) clearTimeout(loadTimer);
+    loadTimer = null;
+    if (!burning && state.loading) setState({ loading: null });
+  };
+  const loading = (label: string) => {
+    startLoading(label);
+    const gen = loadGen;
+    let on = true;
+    return () => {
+      if (on && gen === loadGen) stopLoading();
+      on = false;
+    };
+  };
+
+  /** UJI Core's purge fire: it burns for a moment, then burns down, and only then does the purge happen. */
+  let fireOut: (() => void) | null = null;
+  const purgeFire = async (signal: AbortSignal) => {
+    // focus shows nothing, so there's nothing to wait for.
+    if (config('glitter') === 'focus') return;
+    burning = true;
+    const label = 'PURGING...';
+    setState({ loading: { label, fire: true } });
+    try {
+      await sleep(fx.purge, signal);
+      setState({ loading: { label, fire: true, ending: true } });
+      // The window says when it has burnt down; if it isn't drawing (minimised), don't wait long.
+      await new Promise<void>((resolve) => {
+        const t = setTimeout(() => fireOut?.(), fx.settle);
+        fireOut = () => {
+          clearTimeout(t);
+          fireOut = null;
+          resolve();
+        };
+      });
+    } finally {
+      burning = false;
+      fireOut = null;
+      setState({ loading: loadDepth > 0 && !loadTimer ? { label: loadLabel } : null });
+    }
+  };
+
+  /** UJI Core's lively preview: fireworks for a moment, while the terminal carries on. */
+  let fireworksSeq = 0;
+  const celebrate = () => {
+    const id = ++fireworksSeq;
+    setState({ fireworks: id });
+    // In case the window never says they're done (it was minimised).
+    setTimeout(() => {
+      if (state.fireworks === id) setState({ fireworks: 0 });
+    }, 8000);
+  };
+
   const lookup = (name: string) => commands.get(name);
   const isRaw = (name: string): RawMode => {
     const r = lookup(name)?.raw;
@@ -344,6 +429,7 @@ export function createEngine(opts: EngineOptions): Engine {
       confirm: (tier, what) => confirm(tier, what, signal),
       sleep: (ms) => sleep(ms, signal),
       effect: (name, label = 'press any key') => showEffect(name, label, signal),
+      loading,
       run: (line) => runLine(line, depth + 1, signal),
       config,
     };
@@ -363,10 +449,17 @@ export function createEngine(opts: EngineOptions): Engine {
       return 1;
     }
     let status = 0;
-    for (const seg of splitChain(line, isRaw)) {
-      if (signal.aborted) throw new Cancelled();
-      if (seg.after === '&&' && status !== 0) continue;
-      status = await runSegment(seg.text, depth, signal);
+    const segs = splitChain(line, isRaw);
+    // A typed chain is a sequence: UJI Core shows that it's running.
+    const done = depth === 0 && segs.length > 1 ? loading('RUNNING SEQUENCE...') : null;
+    try {
+      for (const seg of segs) {
+        if (signal.aborted) throw new Cancelled();
+        if (seg.after === '&&' && status !== 0) continue;
+        status = await runSegment(seg.text, depth, signal);
+      }
+    } finally {
+      done?.();
     }
     return status;
   };
@@ -419,6 +512,8 @@ export function createEngine(opts: EngineOptions): Engine {
     } finally {
       lastRun = { from, to: seq };
       if (current === ac) current = null;
+      // Nothing a command started keeps showing after it ends.
+      stopLoading(true);
       setState({ busy: false, queued: queue.length });
       const next = queue.shift();
       if (next !== undefined) {
@@ -484,6 +579,12 @@ export function createEngine(opts: EngineOptions): Engine {
       current?.abort();
       setState({ queued: 0 });
       print('^C', 'dim');
+    },
+    fireDone() {
+      fireOut?.();
+    },
+    fireworksDone(id) {
+      if (state.fireworks === id) setState({ fireworks: 0 });
     },
     endEffect() {
       endCurrentEffect?.();
@@ -775,7 +876,12 @@ export function createEngine(opts: EngineOptions): Engine {
           return 1;
         }
         let status = 0;
-        for (let i = 0; i < n; i++) status = await ctx.run(body);
+        const done = ctx.loading('RUNNING SEQUENCE...');
+        try {
+          for (let i = 0; i < n; i++) status = await ctx.run(body);
+        } finally {
+          done();
+        }
         return status;
       },
     },
@@ -796,10 +902,12 @@ export function createEngine(opts: EngineOptions): Engine {
         steps.forEach((s, i) => ctx.printSpans([{ text: `  ${i + 1}. `, style: 'dim' }, { text: s.text, style: 'hl' }]));
         if (!(await ctx.confirm(4))) return 1;
         sudo++;
+        const done = ctx.loading('RUNNING SEQUENCE...');
         try {
           return await ctx.run(body);
         } finally {
           sudo--;
+          done();
         }
       },
     },
@@ -832,10 +940,13 @@ export function createEngine(opts: EngineOptions): Engine {
           ctx.print(`Invalid value. "${key}" must be one of: ${def.values.join(', ')}`, 'err');
           return 1;
         }
+        const before = config(key);
         saved.config[key] = value;
         persist();
         changed();
         ctx.print(`✓ ${key} set to "${value}".`, 'ok');
+        if (key === 'glitter' && value === 'lively' && before !== 'lively') celebrate();
+        if (key === 'glitter' && value === 'focus' && before === 'lively') ctx.print('boringgg~ :(', 'dim');
       },
     },
     {
@@ -885,11 +996,13 @@ export function createEngine(opts: EngineOptions): Engine {
           const desks = env.desks();
           if (!desks.length) return void ctx.print('There are no saved desks.', 'dim');
           if (!(await ctx.confirm(3, `This will delete all ${desks.length} saved desk${desks.length === 1 ? '' : 's'} (${desks.slice(0, 4).map((d) => d.name).join(', ')}${desks.length > 4 ? ', …' : ''}), here and in your account. The board in front of you stays.`))) return 1;
+          await purgeFire(ctx.signal);
           const n = env.deskOps.removeAll();
           return void ctx.print(`✓ Deleted ${n} saved desk${n === 1 ? '' : 's'}. (The toast has Undo.)`, 'ok');
         }
         if (target === 'all') {
           if (!(await ctx.confirm(3, `This will permanently delete ALL saved data for this console (${targets.join(', ')}) and reset everything to defaults.`))) return 1;
+          await purgeFire(ctx.signal);
           saved.history = [];
           saved.aliases = {};
           saved.config = {};
@@ -902,6 +1015,7 @@ export function createEngine(opts: EngineOptions): Engine {
           return 1;
         }
         if (!(await ctx.confirm(target === 'config' ? 1 : 2, `This will permanently delete your saved ${target} and reset it to defaults.`))) return 1;
+        await purgeFire(ctx.signal);
         if (target === 'history') saved.history = [];
         if (target === 'aliases') saved.aliases = {};
         if (target === 'config') saved.config = {};

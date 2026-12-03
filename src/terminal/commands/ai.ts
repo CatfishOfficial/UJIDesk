@@ -24,12 +24,15 @@ export const aiCommands: Command[] = [
       }
       ctx.write('…', 'dim');
       let started = false;
+      // Until the first words arrive.
+      const thinking = ctx.loading('THINKING...');
       try {
         const result = await ctx.env.ask(prompt, {
           signal: ctx.signal,
           onText: (t) => {
             if (!started) {
               started = true;
+              thinking();
               ctx.takePartial();
               t = t.replace(/^\s+/, '');
             }

@@ -44,9 +44,14 @@ function explain(ctx: CommandContext, status: PyStatus): number {
   return status === 'ok' ? 0 : 1;
 }
 
+/** Says Python is starting (and shows it's loading, per config glitter) until it's ready. */
 const startingNote = (ctx: CommandContext) => {
   const p = ctx.env.python.getState().phase;
   if (p === 'off' || p === 'failed') ctx.print('Starting Python… (the first time downloads about 10 MB)', 'dim');
+  if (p === 'off' || p === 'failed' || p === 'loading') {
+    const done = ctx.loading('STARTING PYTHON...');
+    ctx.env.python.ensure().then(done, done);
+  }
 };
 
 /** Runs a whole program; `prefilled` lines go to input() before it asks. */

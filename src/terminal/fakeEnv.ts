@@ -159,7 +159,7 @@ export function fakeDesk(over: Partial<FakeDesk> = {}): FakeDesk {
 export function rig(over: Partial<FakeDesk> = {}, extra: Parameters<Engine['register']>[0] = []) {
   const desk = fakeDesk(over);
   const store = new Map<string, string>();
-  const eng = createEngine({ env: desk, storage: { get: (k) => store.get(k) ?? null, set: (k, v) => void store.set(k, v) } });
+  const eng = createEngine({ env: desk, storage: { get: (k) => store.get(k) ?? null, set: (k, v) => void store.set(k, v) }, fx: { delay: 0, purge: 0, settle: 0 } });
   eng.register(extra);
   const out = () => eng.getSnapshot().lines.map((l) => l.spans.map((s) => s.text).join('')).join('\n');
   return { eng, desk, store, out };

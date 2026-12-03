@@ -29,9 +29,17 @@ export interface EngineState {
   awaiting: null | { kind: 'line' | 'confirm'; prompt: string; mask: boolean };
   /** A full-window effect showing until it's dismissed (any key or click). */
   effect: null | { name: EffectName; label: string };
+  /**
+   * Something slow is going on (a chain, Python starting, a purge). How it
+   * looks depends on config glitter: rain or fire when lively, a small badge
+   * otherwise. `ending` asks the fire to burn down before it's gone.
+   */
+  loading: null | { label: string; fire?: boolean; ending?: boolean };
+  /** Fireworks playing over the output (switching glitter to lively); a new number each time. */
+  fireworks: number;
 }
 
-export type EffectName = 'matrix' | 'glitter' | 'fire' | 'fireworks';
+export type EffectName = 'matrix' | 'fire' | 'fireworks';
 
 export type ConfirmTier = 1 | 2 | 3 | 4 | 5;
 
@@ -79,6 +87,8 @@ export interface CommandContext {
   sleep(ms: number): Promise<void>;
   /** Shows a full-window effect until the student presses a key or clicks (or Ctrl+C). */
   effect(name: EffectName, label?: string): Promise<void>;
+  /** Shows that something slow is going on, until the returned function is called (or the command ends). */
+  loading(label: string): () => void;
   /** Runs another command line inside this one (loop, sudoseq, aliases). */
   run(line: string): Promise<number>;
   config(key: string): string;

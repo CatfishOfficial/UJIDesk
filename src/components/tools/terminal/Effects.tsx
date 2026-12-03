@@ -1,22 +1,28 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useWorkspace } from '../../../state/store';
 
 /*
  * UJI Core's other animations (UJIFrame, MIT License, © CatfishOfficial):
  * the purge fire that creeps in from the edges and the lively-mode fireworks.
- * Like the matrix rain, each is drawn over the terminal's output until any
- * key or click, and with reduced motion on it's one still frame instead.
+ * With config glitter lively, the fire burns while a purge runs and then burns
+ * down, and the fireworks play for a moment when lively is switched on. The
+ * hidden "fire" and "fireworks" commands preview them until any key or click.
+ * With reduced motion on, each is one still frame instead.
  */
 
-/** Any key or click ends the effect, and that key does nothing else. */
-function useEndOnInput(onDone: () => void) {
+const stillMotion = (appMotion: string) => appMotion === 'reduced' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** With `onDone`, any key or click ends the effect, and that key does nothing else. */
+function useEndOnInput(onDone?: () => void) {
   const done = useRef(onDone);
   done.current = onDone;
+  const on = !!onDone;
   useEffect(() => {
+    if (!on) return;
     const end = (e: Event) => {
       e.preventDefault();
       e.stopPropagation();
-      done.current();
+      done.current?.();
     };
     // A beat before listening, so the Enter that started it doesn't end it.
     const t = setTimeout(() => {
@@ -28,32 +34,44 @@ function useEndOnInput(onDone: () => void) {
       window.removeEventListener('keydown', end, true);
       window.removeEventListener('pointerdown', end, true);
     };
-  }, []);
+  }, [on]);
 }
 
 type Painter = {
   /** Size changed (and at the start): reset what depends on it. */
   size(W: number, H: number): void;
-  /** One frame. */
-  frame(g: CanvasRenderingContext2D, W: number, H: number): void;
+  /** One frame; true once it has ended and there's nothing left to draw. */
+  frame(g: CanvasRenderingContext2D, W: number, H: number): boolean | void;
+  /** Start ending: the fire burns down, the fireworks stop launching. */
+  end(): void;
   /** What reduced motion shows: one finished-looking frame. */
   still(g: CanvasRenderingContext2D, W: number, H: number): void;
 };
 
-/** The shared canvas plumbing: DPR, resizing, the frame loop, the label. */
-function useEffectCanvas(make: () => Painter, label: string) {
+/** The shared canvas plumbing: DPR, resizing, the frame loop, the label, and ending when asked. */
+function useEffectCanvas(make: () => Painter, label: string, ending = false, onEnded?: () => void) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const appMotion = useWorkspace((s) => s.settings.motion);
+  const endingRef = useRef(ending);
+  endingRef.current = ending;
+  const ended = useRef(onEnded);
+  ended.current = onEnded;
+  const still = stillMotion(appMotion);
+  // A still frame has nothing to wind down: it's over as soon as it's asked to end.
+  useEffect(() => {
+    if (still && ending) ended.current?.();
+  }, [still, ending]);
   useEffect(() => {
     const c = canvas.current;
     const g = c?.getContext('2d');
     if (!c || !g) return;
-    const still = appMotion === 'reduced' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const p = make();
+    let stopping = false;
     let W = 0;
     let H = 0;
     let raf = 0;
     const drawLabel = () => {
+      if (!label) return;
       g.save();
       g.shadowBlur = 0;
       g.globalAlpha = 1;
@@ -90,7 +108,16 @@ function useEffectCanvas(make: () => Painter, label: string) {
     if (still) paintStill();
     else {
       const loop = () => {
-        p.frame(g, W, H);
+        if (endingRef.current && !stopping) {
+          stopping = true;
+          p.end();
+        }
+        if (p.frame(g, W, H)) {
+          g.clearRect(0, 0, W, H);
+          raf = 0;
+          ended.current?.();
+          return;
+        }
         drawLabel();
         raf = requestAnimationFrame(loop);
       };
@@ -105,7 +132,7 @@ function useEffectCanvas(make: () => Painter, label: string) {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [label, appMotion]);
+  }, [label, still]);
   return canvas;
 }
 
@@ -126,6 +153,7 @@ function firePainter(): Painter {
   let rgt = mk(0);
   let perim: { lane: Lane; idx: number; x: number; y: number }[] = [];
   let phase: 'lighting' | 'rising' = 'lighting';
+  let falling = false;
   let spark = 0;
   let hCols = 0;
   let vRows = 0;
@@ -140,8 +168,9 @@ function firePainter(): Painter {
   };
   const tick = (lane: Lane) => {
     for (let i = 0; i < lane.h.length; i++) {
-      if (phase === 'rising' && Math.random() < 0.05) lane.t[i] = 2 + Math.random() * (MAX - 2);
-      lane.h[i] += (lane.t[i] - lane.h[i]) * 0.025 + (Math.random() - 0.48) * 0.5;
+      if (falling) lane.t[i] = 0;
+      else if (phase === 'rising' && Math.random() < 0.05) lane.t[i] = 2 + Math.random() * (MAX - 2);
+      lane.h[i] += (lane.t[i] - lane.h[i]) * (falling ? 0.07 : 0.025) + (falling ? 0 : (Math.random() - 0.48) * 0.5);
       lane.h[i] = Math.max(0, Math.min(MAX, lane.h[i]));
     }
   };
@@ -175,7 +204,7 @@ function firePainter(): Painter {
     frame(g, W, H) {
       g.clearRect(0, 0, W, H);
       g.font = `bold ${FS}px "JetBrains Mono Variable", ui-monospace, monospace`;
-      if (phase === 'lighting') {
+      if (phase === 'lighting' && !falling) {
         spark += perim.length / 40;
         const lit = Math.floor(spark);
         for (let p = 0; p < Math.min(lit, perim.length); p++) {
@@ -195,6 +224,10 @@ function firePainter(): Painter {
       }
       [bot, top, lft, rgt].forEach(tick);
       flames(g, W, H);
+      return falling && [bot, top, lft, rgt].every((l) => l.h.every((v) => v < 0.3));
+    },
+    end() {
+      falling = true;
     },
     still(g, W, H) {
       g.font = `bold ${FS}px "JetBrains Mono Variable", ui-monospace, monospace`;
@@ -214,6 +247,7 @@ function fireworksPainter(): Painter {
   let sparks: Spark[] = [];
   let frames = 0;
   let next = 0;
+  let launching = true;
   const burst = (r: Rocket) => {
     const n = 12 + Math.floor(Math.random() * 8);
     for (let k = 0; k < n; k++) {
@@ -244,7 +278,7 @@ function fireworksPainter(): Painter {
     frame(g, W, H) {
       g.clearRect(0, 0, W, H);
       prep(g);
-      if (frames >= next) {
+      if (launching && frames >= next) {
         rockets.push({ x: W * (0.15 + Math.random() * 0.7), y: H, vy: -(H / 60 + Math.random() * 3), targetY: H * (0.2 + Math.random() * 0.3), hue: Math.random() * 360 });
         next = frames + 9 + Math.floor(Math.random() * 6);
       }
@@ -268,6 +302,10 @@ function fireworksPainter(): Painter {
       g.shadowBlur = 0;
       g.textAlign = 'left';
       frames++;
+      return !launching && !rockets.length && !sparks.length;
+    },
+    end() {
+      launching = false;
     },
     still(g, W, H) {
       prep(g);
@@ -289,14 +327,45 @@ function fireworksPainter(): Painter {
   };
 }
 
-export function FireEffect({ label, onDone }: { label: string; onDone: () => void }) {
-  useEndOnInput(onDone);
-  const canvas = useEffectCanvas(firePainter, label);
-  return <canvas ref={canvas} className="tty-matrix tty-overlay" aria-label={`Fire around the terminal. ${label}.`} role="img" />;
+interface EffectProps {
+  /** Boxed in the middle; none for the glitter versions, as in UJI Core. */
+  label?: string;
+  /** The preview commands: any key or click calls this. */
+  onDone?: () => void;
+  /** Wind down (the fire burns out, the fireworks stop launching), then call onEnded. */
+  ending?: boolean;
+  onEnded?: () => void;
 }
 
-export function FireworksEffect({ label, onDone }: { label: string; onDone: () => void }) {
+/** The previews get a dark backdrop; the glitter versions play over the output (fireworks with a light veil, so pale sparks show on a light theme). */
+const effectClass = (onDone?: () => void, veil = false) => `tty-matrix ${onDone ? 'tty-overlay' : `is-glitter${veil ? ' is-veiled' : ''}`}`;
+
+export function FireEffect({ label = '', onDone, ending, onEnded }: EffectProps) {
   useEndOnInput(onDone);
-  const canvas = useEffectCanvas(fireworksPainter, label);
-  return <canvas ref={canvas} className="tty-matrix tty-overlay" aria-label={`Fireworks. ${label}.`} role="img" />;
+  const canvas = useEffectCanvas(firePainter, label, ending, onEnded);
+  return <canvas ref={canvas} className={effectClass(onDone)} aria-label={label ? `Fire around the terminal. ${label}.` : 'Fire around the terminal while it purges.'} role="img" />;
 }
+
+/** `endAfter`: stop launching after that many ms (the lively preview is 1.5 s), then end once the last sparks fall. */
+export function FireworksEffect({ label = '', onDone, endAfter, onEnded }: EffectProps & { endAfter?: number }) {
+  useEndOnInput(onDone);
+  const [ending, setEnding] = useState(false);
+  useEffect(() => {
+    if (!endAfter) return;
+    const t = setTimeout(() => setEnding(true), endAfter);
+    return () => clearTimeout(t);
+  }, [endAfter]);
+  const canvas = useEffectCanvas(fireworksPainter, label, ending, onEnded);
+  return <canvas ref={canvas} className={effectClass(onDone, true)} aria-label={label ? `Fireworks. ${label}.` : 'Fireworks.'} role="img" />;
+}
+
+/** static (and lively with reduced motion): UJI Core's small boxed label, holding still. */
+export function LoadingBadge({ label }: { label: string }) {
+  return (
+    <div className="tty-badge" role="status">
+      <span className="tty-badge-box">{label}</span>
+    </div>
+  );
+}
+
+export { stillMotion };

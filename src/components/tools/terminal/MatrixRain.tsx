@@ -4,8 +4,9 @@ import { useWorkspace } from '../../../state/store';
 /*
  * UJI Core's matrix rain (UJIFrame, MIT License, © CatfishOfficial): the same
  * characters, 13px columns, fading trail and boxed label, drawn over the
- * terminal's output until any key or click. With reduced motion on (the app's
- * setting or the system's), it's one still frame instead of falling rain.
+ * terminal's output: until any key or click for "matrix", or while something
+ * loads with config glitter lively. With reduced motion on (the app's setting
+ * or the system's), it's one still frame instead of falling rain.
  */
 
 interface Palette {
@@ -35,19 +36,21 @@ function paletteFor(color: string): Palette {
   return PALETTE.uji;
 }
 
-/** `rainbow` is UJI Core's glitter: the same rain, every column a moving hue. */
-export function MatrixRain({ color, label, onDone, rainbow = false }: { color: string; label: string; onDone: () => void; rainbow?: boolean }) {
+/** With `onDone`, any key or click ends it; without, it's loading rain that the terminal takes away when the work is done. */
+export function MatrixRain({ color, label, onDone }: { color: string; label: string; onDone?: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const appMotion = useWorkspace((s) => s.settings.motion);
   const done = useRef(onDone);
   done.current = onDone;
+  const dismissable = !!onDone;
 
   // Any key or click ends it, and that key does nothing else.
   useEffect(() => {
+    if (!dismissable) return;
     const end = (e: Event) => {
       e.preventDefault();
       e.stopPropagation();
-      done.current();
+      done.current?.();
     };
     // A beat before listening, so the Enter that ran "matrix" doesn't end it straight away.
     const t = setTimeout(() => {
@@ -59,7 +62,7 @@ export function MatrixRain({ color, label, onDone, rainbow = false }: { color: s
       window.removeEventListener('keydown', end, true);
       window.removeEventListener('pointerdown', end, true);
     };
-  }, []);
+  }, [dismissable]);
 
   useEffect(() => {
     const c = canvas.current;
@@ -68,7 +71,6 @@ export function MatrixRain({ color, label, onDone, rainbow = false }: { color: s
     const theme = paletteFor(color);
     const still = appMotion === 'reduced' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     let raf = 0;
-    let hue = 0;
     let drops: number[] = [];
     let W = 0;
     let H = 0;
@@ -92,7 +94,7 @@ export function MatrixRain({ color, label, onDone, rainbow = false }: { color: s
       const tw = g.measureText(label).width + 28;
       const tx = (W - tw) / 2;
       const ty = H / 2 - 13;
-      const glow = rainbow ? `hsl(${hue},100%,60%)` : theme.glow;
+      const glow = theme.glow;
       g.fillStyle = theme.bg;
       g.fillRect(tx, ty, tw, 26);
       g.strokeStyle = glow;
@@ -108,11 +110,10 @@ export function MatrixRain({ color, label, onDone, rainbow = false }: { color: s
       g.fillStyle = 'rgba(0,0,0,0.055)';
       g.fillRect(0, 0, W, H);
       g.font = `${FS}px "JetBrains Mono Variable", ui-monospace, monospace`;
-      if (rainbow) hue = (hue + 3) % 360;
       drops.forEach((y, i) => {
-        g.fillStyle = rainbow ? `hsl(${(hue + i * 14) % 360},100%,72%)` : theme.lead;
+        g.fillStyle = theme.lead;
         g.fillText(pick(), i * FS, y * FS);
-        g.fillStyle = rainbow ? `hsl(${(hue + i * 14 + 30) % 360},100%,45%)` : theme.trail;
+        g.fillStyle = theme.trail;
         if (y > 1) g.fillText(pick(), i * FS, (y - 1) * FS);
         if (y * FS > H && Math.random() > 0.97) drops[i] = 0;
         drops[i] += 0.55;
@@ -145,7 +146,7 @@ export function MatrixRain({ color, label, onDone, rainbow = false }: { color: s
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [color, label, appMotion, rainbow]);
+  }, [color, label, appMotion]);
 
-  return <canvas ref={canvas} className="tty-matrix" aria-label={`${rainbow ? 'Rainbow matrix rain' : 'Matrix rain'}. ${label}.`} role="img" />;
+  return <canvas ref={canvas} className={`tty-matrix ${dismissable ? '' : 'is-loading'}`} aria-label={`Matrix rain. ${label}.`} role="img" />;
 }

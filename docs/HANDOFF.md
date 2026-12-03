@@ -21,7 +21,7 @@ The owner left an agent working through the night: six pieces of beta feedback, 
 | `3e9c6af` | Terminal `export <window\|desk\|list> [--copy\|--print] [--ink]`: everything a window holds as JSON. A graph also gets an outline of its folders and lines, with each line's results. |
 | `7907e67` | Phase 3.3: `tokens`/`stats`, `fish` (`pick`), `decor` (`toggle`), `stickers` (`place`), `bowl`, `ship`. Ownership is checked in the command and again in `DeskEnv.arcadeOps`. |
 | `c255050` | Phase 3.4: `import` opens the backpack's photo reader. Its open state moved into `useUI.importOpen`. |
-| `d947bfa` | Phase 3.5: `glitter` (rainbow rain), `fire`, `fireworks`, ported from `~/UJIFrame/web/UJICore.js`. |
+| `d947bfa` | Phase 3.5: `fire`, `fireworks` and the rain, ported from `~/UJIFrame/web/UJICore.js`. Reworked the next morning so glitter is a config, as in UJI Core (see Phase 3 item 5). |
 | `69be7f2` | Phase 3.2: answers typed in advance for `input()`: the scratchpad's **Input** box and `py --input "a\nb"`, with a clear message when they run out. |
 
 **Checked in headless Chromium, not by the owner yet.** Ask the owner to try each of these on the deployed site:
@@ -34,7 +34,7 @@ The owner left an agent working through the night: six pieces of beta feedback, 
    - **Take it further**, then **Area under it**.
 2. Atom model: open it from the periodic table, and check it in dark mode.
 3. Sticky note: click into the text; no line should appear above the colour dots.
-4. Terminal: `export graph`, `fish`, `import`, `fireworks`, and `py --input "Ada" -c "print(input())"`.
+4. Terminal: `export graph`, `fish`, `import`, `config glitter lively` (then a slow chain like `wait 3s ; echo hi`, and a `purge`), and `py --input "Ada" -c "print(input())"`.
 5. Scratchpad: the Input box, on a narrow pad.
 
 **Notes for the next agent:**
@@ -164,7 +164,16 @@ Add `DeskEnv` methods for each, binding to `useWorkspace` actions that already e
 
 Add a `useUI` flag (for example `importOpen`) that opens the photo `RecognitionDialog` (rendered in `src/components/backpack/BackpackOverlay.tsx`). Then `import` sets the flag. The dialog stays the only place a photo is chosen. Pause it during practice like `solve`.
 
-### 5. Effects: DONE (`d947bfa`; `glitter` is UJI Core's rainbow rain)
+### 5. Effects: DONE (`d947bfa`, then reworked: glitter is a config, as in UJI Core)
+
+As shipped: `config glitter lively|focus|static`, the same as UJI Core.
+- **lively:** loading rain (no rainbow), the purge fire before a purge runs, and fireworks when switched on.
+- **static:** a still label.
+- **focus (default):** nothing. The owner asked for focus to show no overlay.
+
+The engine's `state.loading` / `state.fireworks` say *when*; `TerminalTool` decides the look. `matrix` is still a standalone effect, and `fire` / `fireworks` are hidden previews.
+
+The original brief:
 
 `matrix` exists (`components/tools/terminal/MatrixRain.tsx`, started with `ctx.effect('matrix')`). Add the remaining UJI Core effects the same way, each as a canvas over the terminal's output:
 - `fire`

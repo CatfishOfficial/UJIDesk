@@ -5448,6 +5448,41 @@ p.problem-error {
 .tty-overlay {
   background: rgba(12, 9, 18, 0.86);
 }
+/* config glitter: loading rain, the purge fire and the lively fireworks play over the output and can't be clicked away. */
+.tty-matrix.is-loading,
+.tty-matrix.is-glitter {
+  pointer-events: none;
+  cursor: default;
+}
+.tty-matrix.is-loading {
+  opacity: 0.78;
+}
+.tty-matrix.is-veiled {
+  background: rgba(12, 9, 18, 0.55);
+}
+/* static (and lively with reduced motion): UJI Core's small boxed label in the middle. */
+.tty-badge {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.tty-badge-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border: 1px solid var(--tty-accent);
+  border-radius: 6px;
+  background: var(--tty-bg);
+  color: var(--tty-accent);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
 
 /* ─── Atom model ─────────────────────────────────────── */
 

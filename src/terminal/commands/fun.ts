@@ -99,9 +99,18 @@ export const funCommands: Command[] = [
   // UJI Core's rain, until any key or click (src/components/tools/terminal/MatrixRain.tsx draws it).
   { name: 'matrix', group: 'fun', summary: 'You know what this does', run: (ctx) => ctx.effect('matrix') },
   // UJI Core's other animations (src/components/tools/terminal/Effects.tsx).
-  { name: 'glitter', group: 'fun', summary: 'The rain, but every colour at once', run: (ctx) => ctx.effect('glitter') },
-  { name: 'fire', group: 'fun', summary: 'Light the edges (nothing actually burns)', run: (ctx) => ctx.effect('fire') },
-  { name: 'fireworks', group: 'fun', summary: 'For when you finally get it', run: (ctx) => ctx.effect('fireworks') },
+  // Glitter is a setting, as in UJI Core: "config glitter lively" brings the rain, the purge fire and the fireworks.
+  {
+    name: 'glitter',
+    group: 'fun',
+    hidden: true,
+    usage: 'glitter [lively|focus|static]',
+    summary: 'Short for config glitter',
+    run: (ctx) => ctx.run(`config glitter${ctx.argv[0] ? ` ${ctx.argv[0]}` : ''}`),
+  },
+  // Previews of the purge fire and the lively fireworks, until a key or click (UJI Core's startpurge / startglitter).
+  { name: 'fire', group: 'fun', hidden: true, summary: 'Preview the purge fire', run: (ctx) => ctx.effect('fire') },
+  { name: 'fireworks', group: 'fun', hidden: true, summary: 'Preview the lively fireworks', run: (ctx) => ctx.effect('fireworks') },
   {
     name: 'blub',
     group: 'fun',
