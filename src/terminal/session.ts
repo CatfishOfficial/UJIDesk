@@ -10,6 +10,7 @@ import { fileCommands } from './commands/files';
 import { drawingCommands } from './commands/drawing';
 import { accountCommands } from './commands/account';
 import { exportCommands } from './commands/export';
+import { arcadeCommands } from './commands/arcade';
 import { askAI } from './ask';
 import { python } from '../python/runtime';
 import { deleteNote, duplicateNote, openNote, renameNote, useNotes } from '../state/notes';
@@ -23,6 +24,9 @@ import { redo, undo, undoEntry } from '../state/history';
 import { launchProblem } from '../state/problems';
 import { TOOLS } from '../data/tools';
 import { BACKPACK_ITEMS } from '../data/catalog';
+import { FISH } from '../data/fish';
+import { DECOR } from '../data/decor';
+import { STICKERS } from '../data/stickers';
 import { sendToGraph } from '../components/tools/bridge';
 import { windowLabel } from '../components/windows/windowLabel';
 import type { Win, WindowType } from '../state/types';
@@ -197,6 +201,42 @@ const env: DeskEnv = {
   feedback: { ready: feedbackReady, send: sendFeedback, load: loadFeedback },
 
   recent: () => useWorkspace.getState().recent.map((r) => ({ windowId: r.windowId, type: r.type, label: r.label, input: r.input, ts: r.ts })),
+  arcade: () => {
+    const p = useWorkspace.getState().progress;
+    return {
+      tokens: p.tokens,
+      tokensEarned: p.tokensEarned,
+      solved: p.solved,
+      setsFinished: p.setsFinished,
+      trips: p.trips,
+      tickets: { ...p.tickets },
+      fish: FISH.map((f) => ({ id: f.id, name: f.name, rarity: f.rarity, owned: p.fishOwned.includes(f.id), caught: p.catches[f.id] ?? 0, selected: p.fishSelected === f.id })),
+      decor: DECOR.map((d) => ({ id: d.id, name: d.name, owned: p.decorOwned.includes(d.id), shown: p.decorShown.includes(d.id) })),
+      stickers: STICKERS.map((s) => ({ kind: s.kind, name: s.name, have: !s.earn || p.stickersEarned.includes(s.kind), earn: s.earn })),
+    };
+  },
+  // Checked again here, so nothing from the terminal can reach what isn't owned.
+  arcadeOps: {
+    pickFish: (id) => {
+      const ws = useWorkspace.getState();
+      if (!ws.progress.fishOwned.includes(id)) return false;
+      ws.selectFish(id);
+      return true;
+    },
+    toggleDecor: (id) => {
+      const ws = useWorkspace.getState();
+      if (!ws.progress.decorOwned.includes(id)) return false;
+      ws.toggleDecor(id);
+      return true;
+    },
+    placeSticker: (kind) => {
+      const ws = useWorkspace.getState();
+      const s = STICKERS.find((x) => x.kind === kind);
+      if (!s || (s.earn && !ws.progress.stickersEarned.includes(kind))) return false;
+      ws.placeSticker(kind);
+      return true;
+    },
+  },
 };
 
 const storage = {
@@ -224,7 +264,7 @@ export function terminal(winId?: string): Engine {
   if (winId) selfId = winId;
   if (!engine) {
     engine = createEngine({ env, storage });
-    engine.register([...deskCommands, ...toolCommands, ...problemCommands, ...pythonCommands, ...aiCommands, ...fileCommands, ...exportCommands, ...drawingCommands, ...accountCommands, ...funCommands]);
+    engine.register([...deskCommands, ...toolCommands, ...problemCommands, ...pythonCommands, ...aiCommands, ...fileCommands, ...exportCommands, ...drawingCommands, ...accountCommands, ...arcadeCommands, ...funCommands]);
   }
   if (!welcomed) {
     welcomed = true;

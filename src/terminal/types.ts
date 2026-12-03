@@ -42,7 +42,7 @@ export class Cancelled extends Error {
   }
 }
 
-export type Group = 'shell' | 'windows' | 'tools' | 'problems' | 'files' | 'drawing' | 'account' | 'settings' | 'fun';
+export type Group = 'shell' | 'windows' | 'tools' | 'problems' | 'files' | 'drawing' | 'account' | 'arcade' | 'settings' | 'fun';
 
 export const GROUP_TITLE: Record<Group, string> = {
   shell: 'SHELL',
@@ -52,6 +52,7 @@ export const GROUP_TITLE: Record<Group, string> = {
   files: 'DESKS & NOTES',
   drawing: 'DRAWING',
   account: 'ACCOUNT',
+  arcade: 'ARCADE',
   settings: 'SETTINGS',
   fun: 'FUN',
 };

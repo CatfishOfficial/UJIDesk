@@ -1,5 +1,5 @@
 import { createEngine, type Engine } from './engine';
-import type { AccountInfo, DeskEnv, DeskInfo, DrawInfo, NoteInfo, Openable, RecentInfo, WinInfo } from './env';
+import type { AccountInfo, ArcadeInfo, DeskEnv, DeskInfo, DrawInfo, NoteInfo, Openable, RecentInfo, WinInfo } from './env';
 import type { Settings, WindowType } from '../state/types';
 import { fakePython } from '../python/fakeWorker';
 
@@ -16,7 +16,30 @@ export interface FakeDesk extends DeskEnv {
   drawState: DrawInfo;
   acct: AccountInfo;
   recents: RecentInfo[];
+  arcadeState: ArcadeInfo;
 }
+
+export const ARCADE: () => ArcadeInfo = () => ({
+  tokens: 42,
+  tokensEarned: 120,
+  solved: 37,
+  setsFinished: 4,
+  trips: 3,
+  tickets: { day: 1, night: 0 },
+  fish: [
+    { id: 'performative', name: 'Performative Male Fish', rarity: 'common', owned: true, caught: 2, selected: true },
+    { id: 'gold', name: 'Goldie', rarity: 'rare', owned: true, caught: 1, selected: false },
+    { id: 'secret', name: 'Secret Fish', rarity: 'legendary', owned: false, caught: 0, selected: false },
+  ],
+  decor: [
+    { id: 'books', name: "Women's literature", owned: true, shown: false },
+    { id: 'castle', name: 'Castle', owned: false, shown: false },
+  ],
+  stickers: [
+    { kind: 'nice', name: 'nice.', have: true },
+    { kind: 'streak', name: 'On a roll', have: false, earn: 'Finish 3 sets' },
+  ],
+});
 
 export const win = (id: string, type: WindowType, over: Partial<WinInfo> = {}): WinInfo => ({ id, type, title: type, label: type, z: 1, minimized: false, maximized: false, x: 0, y: 0, w: 300, h: 200, data: {}, ...over });
 
@@ -48,6 +71,14 @@ export function fakeDesk(over: Partial<FakeDesk> = {}): FakeDesk {
     drawState: { on: false, tool: 'pen', color: 'graphite', shapes: false, strokes: 0 },
     acct: { status: 'signedOut', email: null, sync: 'idle' },
     recents: [],
+    arcadeState: ARCADE(),
+    arcade: () => d.arcadeState,
+    // Like the real desk, these refuse anything not owned (the commands should refuse first).
+    arcadeOps: {
+      pickFish: (id) => (calls.push(['pickFish', id]), !!d.arcadeState.fish.find((f) => f.id === id)?.owned),
+      toggleDecor: (id) => (calls.push(['toggleDecor', id]), !!d.arcadeState.decor.find((f) => f.id === id)?.owned),
+      placeSticker: (kind) => (calls.push(['placeSticker', kind]), !!d.arcadeState.stickers.find((s) => s.kind === kind)?.have),
+    },
     now: () => 1_000_000,
     selfId: () => 'term',
     thisId: () => null,

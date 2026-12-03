@@ -134,6 +134,29 @@ export interface DeskEnv {
 
   /** Problems solved lately, newest first. */
   recent(): RecentInfo[];
+
+  /** Tokens, fish, decor and stickers, read-only. */
+  arcade(): ArcadeInfo;
+  /** Only ever acts on what the student already owns; each returns false (and does nothing) otherwise. */
+  arcadeOps: {
+    pickFish(id: string): boolean;
+    toggleDecor(id: string): boolean;
+    placeSticker(kind: string): boolean;
+  };
+}
+
+export interface ArcadeInfo {
+  tokens: number;
+  tokensEarned: number;
+  solved: number;
+  setsFinished: number;
+  trips: number;
+  tickets: { day: number; night: number };
+  /** The whole roster, in the bag's order. */
+  fish: { id: string; name: string; rarity: string; owned: boolean; caught: number; selected: boolean }[];
+  decor: { id: string; name: string; owned: boolean; shown: boolean }[];
+  /** `earn` is how to get a locked one; starter-sheet stickers are always there. */
+  stickers: { kind: string; name: string; have: boolean; earn?: string }[];
 }
 
 export interface DeskInfo {
