@@ -31,13 +31,13 @@ interface CalcData extends Record<string, unknown> {
   e?: EState;
 }
 
-/** Each model needs a different amount of room. */
 /** Room the tape keeps when a model is chosen: about four lines of history. */
 const TAPE_ROOM = 96;
 
+/** Each model needs a different amount of room: every key, plus TAPE_ROOM of tape (matches sizeFor in data/tools.ts). */
 const MODEL_SIZE: Record<CalcModel, { w: number; h: number }> = {
-  basic: { w: 300, h: 460 },
-  scientific: { w: 320, h: 700 },
+  basic: { w: 300, h: 556 },
+  scientific: { w: 320, h: 712 },
   exam: { w: 320, h: 600 },
 };
 
