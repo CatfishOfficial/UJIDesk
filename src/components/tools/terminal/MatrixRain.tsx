@@ -35,7 +35,8 @@ function paletteFor(color: string): Palette {
   return PALETTE.uji;
 }
 
-export function MatrixRain({ color, label, onDone }: { color: string; label: string; onDone: () => void }) {
+/** `rainbow` is UJI Core's glitter: the same rain, every column a moving hue. */
+export function MatrixRain({ color, label, onDone, rainbow = false }: { color: string; label: string; onDone: () => void; rainbow?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const appMotion = useWorkspace((s) => s.settings.motion);
   const done = useRef(onDone);
@@ -67,6 +68,7 @@ export function MatrixRain({ color, label, onDone }: { color: string; label: str
     const theme = paletteFor(color);
     const still = appMotion === 'reduced' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     let raf = 0;
+    let hue = 0;
     let drops: number[] = [];
     let W = 0;
     let H = 0;
@@ -90,12 +92,13 @@ export function MatrixRain({ color, label, onDone }: { color: string; label: str
       const tw = g.measureText(label).width + 28;
       const tx = (W - tw) / 2;
       const ty = H / 2 - 13;
+      const glow = rainbow ? `hsl(${hue},100%,60%)` : theme.glow;
       g.fillStyle = theme.bg;
       g.fillRect(tx, ty, tw, 26);
-      g.strokeStyle = theme.glow;
+      g.strokeStyle = glow;
       g.lineWidth = 1;
       g.strokeRect(tx + 0.5, ty + 0.5, tw - 1, 25);
-      g.fillStyle = theme.glow;
+      g.fillStyle = glow;
       g.textAlign = 'center';
       g.fillText(label, W / 2, ty + 17);
       g.textAlign = 'left';
@@ -105,10 +108,11 @@ export function MatrixRain({ color, label, onDone }: { color: string; label: str
       g.fillStyle = 'rgba(0,0,0,0.055)';
       g.fillRect(0, 0, W, H);
       g.font = `${FS}px "JetBrains Mono Variable", ui-monospace, monospace`;
+      if (rainbow) hue = (hue + 3) % 360;
       drops.forEach((y, i) => {
-        g.fillStyle = theme.lead;
+        g.fillStyle = rainbow ? `hsl(${(hue + i * 14) % 360},100%,72%)` : theme.lead;
         g.fillText(pick(), i * FS, y * FS);
-        g.fillStyle = theme.trail;
+        g.fillStyle = rainbow ? `hsl(${(hue + i * 14 + 30) % 360},100%,45%)` : theme.trail;
         if (y > 1) g.fillText(pick(), i * FS, (y - 1) * FS);
         if (y * FS > H && Math.random() > 0.97) drops[i] = 0;
         drops[i] += 0.55;
@@ -141,7 +145,7 @@ export function MatrixRain({ color, label, onDone }: { color: string; label: str
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [color, label, appMotion]);
+  }, [color, label, appMotion, rainbow]);
 
-  return <canvas ref={canvas} className="tty-matrix" aria-label={`Matrix rain. ${label}.`} role="img" />;
+  return <canvas ref={canvas} className="tty-matrix" aria-label={`${rainbow ? 'Rainbow matrix rain' : 'Matrix rain'}. ${label}.`} role="img" />;
 }

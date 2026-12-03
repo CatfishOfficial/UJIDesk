@@ -5402,6 +5402,10 @@ p.problem-error {
   cursor: pointer;
   z-index: 2;
 }
+/* Fire and fireworks draw on a clear canvas: a dark backdrop keeps them bright in the light theme too. */
+.tty-overlay {
+  background: rgba(12, 9, 18, 0.86);
+}
 
 /* ─── Atom model ─────────────────────────────────────── */
 

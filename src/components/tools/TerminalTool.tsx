@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { terminal } from '../../terminal/session';
 import type { OutputLine, Span } from '../../terminal/types';
 import { MatrixRain } from './terminal/MatrixRain';
+import { FireEffect, FireworksEffect } from './terminal/Effects';
 
 const CLASSIC = ['green', 'amber', 'blue', 'purple'];
 
@@ -100,7 +101,9 @@ export function TerminalTool({ winId }: { winId: string }) {
           <Line key={l.id} line={l} run={(cmd) => eng.submit(cmd)} />
         ))}
       </div>
-      {state.effect?.name === 'matrix' && <MatrixRain color={color} label={state.effect.label} onDone={() => eng.endEffect()} />}
+      {(state.effect?.name === 'matrix' || state.effect?.name === 'glitter') && <MatrixRain color={color} label={state.effect.label} rainbow={state.effect.name === 'glitter'} onDone={() => eng.endEffect()} />}
+      {state.effect?.name === 'fire' && <FireEffect label={state.effect.label} onDone={() => eng.endEffect()} />}
+      {state.effect?.name === 'fireworks' && <FireworksEffect label={state.effect.label} onDone={() => eng.endEffect()} />}
       <label className="tty-input-row">
         <span className="tty-prompt" aria-hidden="true">
           {awaiting ? awaiting.prompt || '?' : '>'}

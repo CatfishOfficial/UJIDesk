@@ -31,7 +31,7 @@ export interface EngineState {
   effect: null | { name: EffectName; label: string };
 }
 
-export type EffectName = 'matrix';
+export type EffectName = 'matrix' | 'glitter' | 'fire' | 'fireworks';
 
 export type ConfirmTier = 1 | 2 | 3 | 4 | 5;
 

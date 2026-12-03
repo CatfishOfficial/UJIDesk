@@ -98,6 +98,10 @@ export const funCommands: Command[] = [
   { name: 'fortune', group: 'fun', summary: 'A math fact', run: (ctx) => ctx.print(pick(FORTUNES), 'gold') },
   // UJI Core's rain, until any key or click (src/components/tools/terminal/MatrixRain.tsx draws it).
   { name: 'matrix', group: 'fun', summary: 'You know what this does', run: (ctx) => ctx.effect('matrix') },
+  // UJI Core's other animations (src/components/tools/terminal/Effects.tsx).
+  { name: 'glitter', group: 'fun', summary: 'The rain, but every colour at once', run: (ctx) => ctx.effect('glitter') },
+  { name: 'fire', group: 'fun', summary: 'Light the edges (nothing actually burns)', run: (ctx) => ctx.effect('fire') },
+  { name: 'fireworks', group: 'fun', summary: 'For when you finally get it', run: (ctx) => ctx.effect('fireworks') },
   {
     name: 'blub',
     group: 'fun',
