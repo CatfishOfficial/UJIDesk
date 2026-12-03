@@ -2000,6 +2000,12 @@ p.problem-error {
   flex-direction: column;
   height: 100%;
 }
+/* A narrow pad: the Type and Sketch buttons keep their icons, so Run and the rest still fit. */
+@container (max-width: 430px) {
+  .pad-tools .seg button span {
+    display: none;
+  }
+}
 .pad-tools {
   display: flex;
   align-items: center;
@@ -2145,6 +2151,42 @@ p.problem-error {
 }
 .pad-run {
   gap: 4px;
+}
+.pad-input-toggle {
+  gap: 3px;
+  padding: 0 6px;
+}
+.pad-input-count {
+  font-size: 11px;
+  font-weight: 650;
+}
+.pad-input-toggle[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+.pad-stdin {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.pad-stdin-label {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.pad-stdin textarea {
+  resize: vertical;
+  min-height: 2.6em;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.35;
 }
 .pad-run.is-stop {
   color: var(--coral);

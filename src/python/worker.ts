@@ -22,6 +22,8 @@ _uji_compiler = codeop.CommandCompiler()
 _uji_buffer = []
 _uji_repl_globals = {"__name__": "__main__", "__builtins__": builtins}
 _uji_prefilled = []
+# Whether this run came with lines typed in advance, so running out of them can say so.
+_uji_had_prefilled = [False]
 
 def _uji_input(prompt=""):
     if prompt:
@@ -33,7 +35,9 @@ def _uji_input(prompt=""):
         return line
     from pyodide.ffi import can_run_sync, run_sync
     if not can_run_sync():
-        raise EOFError("input() can't wait for typing in this browser yet; it works in Chrome and Edge")
+        if _uji_had_prefilled[0]:
+            raise EOFError("input() ran out of the lines typed in advance; add another line to the Input box (or to py --input)")
+        raise EOFError("input() can't wait for typing in this browser yet; it works in Chrome and Edge. Type the answers in advance: the Input box, or py --input")
     line = run_sync(_uji_read_line())
     if line is None:
         raise EOFError("input ended (Ctrl+D)")
@@ -59,6 +63,7 @@ def _uji_flush():
 
 def _uji_run(code, filename, prefilled):
     _uji_prefilled[:] = list(prefilled)
+    _uji_had_prefilled[0] = bool(_uji_prefilled)
     g = {"__name__": "__main__", "__builtins__": builtins, "__file__": filename}
     try:
         exec(compile(code, filename, "exec"), g)
@@ -76,6 +81,7 @@ def _uji_run(code, filename, prefilled):
 
 def _uji_repl(line, prefilled):
     _uji_prefilled[:] = list(prefilled)
+    _uji_had_prefilled[0] = bool(_uji_prefilled)
     _uji_buffer.append(line)
     source = "\n".join(_uji_buffer)
     try:

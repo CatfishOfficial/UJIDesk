@@ -49,15 +49,26 @@ const startingNote = (ctx: CommandContext) => {
   if (p === 'off' || p === 'failed') ctx.print('Starting Python… (the first time downloads about 10 MB)', 'dim');
 };
 
-/** Runs a whole program. */
-async function runProgram(ctx: CommandContext, code: string, filename: string): Promise<number> {
+/** Runs a whole program; `prefilled` lines go to input() before it asks. */
+async function runProgram(ctx: CommandContext, code: string, filename: string, prefilled: string[] = []): Promise<number> {
   if (!code.trim()) {
     ctx.print('There’s no code to run.', 'dim');
     return 1;
   }
   startingNote(ctx);
-  const status = await finish(ctx, ctx.env.python.run(code, termIO(ctx), { owner: 'Terminal', filename }));
+  const status = await finish(ctx, ctx.env.python.run(code, termIO(ctx), { owner: 'Terminal', filename, prefilled }));
   return explain(ctx, status);
+}
+
+/** `--input "Ada\n15"` at the start: answers for input(), split at \n (typed as two characters) or real line breaks. */
+export function takeInput(rest: string): { lines: string[] | null; rest: string } {
+  const m = /^\s*--input(?:=|\s+)("((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+))\s*/.exec(rest);
+  if (!m) return { lines: null, rest };
+  const raw = m[2] ?? m[3] ?? m[4] ?? '';
+  const text = raw.replace(/\\"/g, '"');
+  const lines = text.split(/\\n|\n/);
+  if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
+  return { lines, rest: rest.slice(m[0].length) };
 }
 
 /** The >>> prompt, until exit(), quit() or Ctrl+D. */
@@ -88,7 +99,7 @@ async function repl(ctx: CommandContext): Promise<number> {
 }
 
 /** The code in a scratchpad: one named, or the last one worked in, or the front-most with code. */
-function padCode(ctx: CommandContext, ref: string | undefined): { code: string; name: string } | null {
+function padCode(ctx: CommandContext, ref: string | undefined): { code: string; name: string; stdin: string[] } | null {
   const env = ctx.env;
   let id: string | undefined;
   if (ref) {
@@ -105,7 +116,10 @@ function padCode(ctx: CommandContext, ref: string | undefined): { code: string; 
     ctx.print(ref ? 'That isn’t a scratchpad.' : 'No scratchpad has code in it. "pad code" opens one in Code mode.', 'err');
     return null;
   }
-  return { code: typeof w.data.code === 'string' ? w.data.code : '', name: `${w.label || 'scratchpad'}.py` };
+  // The pad's own Input box, as the scratchpad's Run would use it.
+  const stdin = typeof w.data.stdin === 'string' ? w.data.stdin.replace(/\r/g, '').split('\n') : [];
+  if (stdin[stdin.length - 1] === '') stdin.pop();
+  return { code: typeof w.data.code === 'string' ? w.data.code : '', name: `${w.label || 'scratchpad'}.py`, stdin };
 }
 
 /** "unquote" a -c snippet given in quotes: py -c "print('hi')". */
@@ -119,7 +133,7 @@ export const pythonCommands: Command[] = [
     name: 'py',
     aliases: ['python', 'python3'],
     group: 'tools',
-    usage: 'py [-c code | pad | <script> | restart | --version]',
+    usage: 'py [--input "a\\nb"] [-c code | pad | <script> | restart | --version]',
     summary: 'Python: a >>> prompt, or run code',
     details: [
       'py                 the >>> prompt (exit() or Ctrl+D to leave)',
@@ -127,14 +141,26 @@ export const pythonCommands: Command[] = [
       'py pad             run the code in a scratchpad (Code mode)',
       'py hello           run a saved script named hello',
       'py restart         start Python over (clears every variable)',
+      'py --input "Ada\\n15" hello   answers for input() typed in advance (\\n between them)',
       'Ctrl+C stops a program. Only Python’s standard library is here for now.',
     ],
     raw: 'line',
     complete: (i, _a, env) => (i === 0 ? ['-c', 'pad', 'restart', '--version', ...env.notes().filter((n) => n.code).map((n) => n.name)] : []),
     async run(ctx) {
-      const first = ctx.argv[0];
-      if (!first) return repl(ctx);
-      if (first === '-c') return runProgram(ctx, unquote(ctx.rest.replace(/^\s*-c\s*/, '')), '<string>');
+      // Answers for input() typed in advance come first: py --input "Ada\n15" -c "…".
+      const given = takeInput(ctx.rest);
+      const rest = given.rest;
+      const argv = given.lines ? rest.trim().split(/\s+/).filter(Boolean) : ctx.argv;
+      const first = argv[0];
+      if (!first) {
+        if (given.lines) {
+          ctx.print('--input goes with something to run: py --input "…" -c "code", py --input "…" pad, or a script.', 'err');
+          return 1;
+        }
+        return repl(ctx);
+      }
+      const lines = given.lines ?? [];
+      if (first === '-c') return runProgram(ctx, unquote(rest.replace(/^\s*-c\s*/, '')), '<string>', lines);
       if (first === '--version' || first === '-V') {
         const st = ctx.env.python.getState();
         return void ctx.print(`Pyodide ${__PYODIDE_VERSION__}${st.python ? `, Python ${st.python}` : ' (Python 3.13; starts on first use)'}`);
@@ -144,16 +170,16 @@ export const pythonCommands: Command[] = [
         return void ctx.print('✓ Python will start fresh next time.', 'ok');
       }
       if (first === 'pad') {
-        const p = padCode(ctx, ctx.argv.slice(1).join(' ') || undefined);
-        return p ? runProgram(ctx, p.code, p.name) : 1;
+        const p = padCode(ctx, argv.slice(1).join(' ') || undefined);
+        return p ? runProgram(ctx, p.code, p.name, given.lines ?? p.stdin) : 1;
       }
-      const name = ctx.argv.join(' ').replace(/\.py$/i, '').toLowerCase();
+      const name = argv.join(' ').replace(/\.py$/i, '').toLowerCase();
       const note = ctx.env.notes().find((n) => n.code && n.name.toLowerCase().replace(/\.py$/i, '') === name);
       if (!note) {
-        ctx.print(`No saved script called "${ctx.argv.join(' ')}". Save a scratchpad's code as a note to run it here.`, 'err');
+        ctx.print(`No saved script called "${argv.join(' ')}". Save a scratchpad's code as a note to run it here.`, 'err');
         return 1;
       }
-      return runProgram(ctx, note.code ?? '', `${note.name.replace(/\.py$/i, '')}.py`);
+      return runProgram(ctx, note.code ?? '', `${note.name.replace(/\.py$/i, '')}.py`, lines);
     },
   },
   {
@@ -163,7 +189,7 @@ export const pythonCommands: Command[] = [
     summary: 'Run a scratchpad’s Python code here',
     run(ctx) {
       const p = padCode(ctx, ctx.argv.join(' ') || undefined);
-      return p ? runProgram(ctx, p.code, p.name) : 1;
+      return p ? runProgram(ctx, p.code, p.name, p.stdin) : 1;
     },
   },
 ];

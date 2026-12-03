@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rig, win } from './fakeEnv';
-import { pythonCommands } from './commands/python';
+import { pythonCommands, takeInput } from './commands/python';
 import { fakePython } from '../python/fakeWorker';
 import type { Command } from './types';
 
@@ -120,5 +120,36 @@ describe('py', () => {
     await eng.run('py restart');
     expect(workers[0].terminated).toBe(true);
     expect(out()).toContain('Python will start fresh');
+  });
+});
+
+describe('answers typed in advance', () => {
+  it('reads --input in its spellings', () => {
+    expect(takeInput('--input "Ada\\n15" -c "x"')).toEqual({ lines: ['Ada', '15'], rest: '-c "x"' });
+    expect(takeInput("--input 'one' pad")).toEqual({ lines: ['one'], rest: 'pad' });
+    expect(takeInput('--input=7 hello')).toEqual({ lines: ['7'], rest: 'hello' });
+    expect(takeInput('-c "print(1)"')).toEqual({ lines: null, rest: '-c "print(1)"' });
+  });
+
+  it('sends the lines along with the program', async () => {
+    const { eng, workers } = py();
+    await eng.run('py --input "Ada\\n15" -c "print hi"');
+    const run = workers[0].sent.find((m) => m.type === 'run');
+    expect(run).toMatchObject({ code: 'print hi', prefilled: ['Ada', '15'] });
+  });
+
+  it("uses a scratchpad's Input box for py pad, unless --input says otherwise", async () => {
+    const pad = win('p', 'scratchpad', { label: 'Pad', data: { code: 'print a', stdin: 'x\ny\n' } });
+    const { eng, workers } = py({ wins: [pad], windows: () => [pad], thisId: () => 'p' });
+    await eng.run('py pad');
+    await eng.run('py --input "z" pad');
+    const runs = workers[0].sent.filter((m) => m.type === 'run');
+    expect(runs.map((r) => (r as { prefilled: string[] }).prefilled)).toEqual([['x', 'y'], ['z']]);
+  });
+
+  it('says --input needs something to run', async () => {
+    const { eng, out } = py();
+    expect(await eng.run('py --input "a"')).toBe(1);
+    expect(out()).toContain('--input goes with something to run');
   });
 });

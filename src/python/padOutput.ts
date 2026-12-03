@@ -63,7 +63,8 @@ function watchClosing() {
 }
 
 /** Runs a pad's code (a fresh program each time). Resolves with how it ended. */
-export async function runPad(id: string, code: string, filename = 'scratchpad.py'): Promise<PyStatus> {
+/** `prefilled`: lines input() reads first (the pad's Input box). */
+export async function runPad(id: string, code: string, filename = 'scratchpad.py', prefilled: string[] = []): Promise<PyStatus> {
   if (jobs.has(id)) return 'busy';
   watchClosing();
   set(id, { chunks: [], status: 'running', asking: false });
@@ -85,7 +86,7 @@ export async function runPad(id: string, code: string, filename = 'scratchpad.py
           set(id, { asking: true });
         }),
     },
-    { owner: 'Scratchpad', filename },
+    { owner: 'Scratchpad', filename, prefilled },
   );
   jobs.set(id, entry);
   const status = await entry.job.done;
