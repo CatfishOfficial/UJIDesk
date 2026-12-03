@@ -5470,9 +5470,6 @@ p.problem-error {
 .tty-matrix.is-loading {
   opacity: 0.78;
 }
-.tty-matrix.is-veiled {
-  background: rgba(12, 9, 18, 0.55);
-}
 /* static (and lively with reduced motion): UJI Core's small boxed label in the middle. */
 .tty-badge {
   position: absolute;

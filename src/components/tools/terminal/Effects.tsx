@@ -239,8 +239,12 @@ function firePainter(): Painter {
 
 // ─── Fireworks ─────────────────────────────────────────────────────
 
-/** UJI Core's lively-mode preview: rockets climb, burst into coloured sparks, and fall. */
-function fireworksPainter(): Painter {
+/**
+ * UJI Core's lively-mode preview: rockets climb, burst into coloured sparks, and fall.
+ * `light` is the sparks' HSL lightness: pale on the preview's dark backdrop, deeper
+ * when they play straight over the output, so they show on a light terminal too.
+ */
+function fireworksPainter(light = 82): Painter {
   type Rocket = { x: number; y: number; vy: number; targetY: number; hue: number };
   type Spark = { x: number; y: number; vx: number; vy: number; hue: number; life: number };
   let rockets: Rocket[] = [];
@@ -259,8 +263,8 @@ function fireworksPainter(): Painter {
   const drawSparks = (g: CanvasRenderingContext2D) => {
     for (const p of sparks) {
       g.globalAlpha = Math.max(0, p.life);
-      g.shadowColor = `hsl(${p.hue},100%,82%)`;
-      g.fillStyle = `hsl(${p.hue},100%,82%)`;
+      g.shadowColor = `hsl(${p.hue},100%,${light}%)`;
+      g.fillStyle = `hsl(${p.hue},100%,${light}%)`;
       g.fillText('*', p.x, p.y);
     }
     g.globalAlpha = 1;
@@ -284,8 +288,8 @@ function fireworksPainter(): Painter {
       }
       rockets = rockets.filter((r) => {
         r.y += r.vy;
-        g.shadowColor = `hsl(${r.hue},100%,85%)`;
-        g.fillStyle = `hsl(${r.hue},100%,85%)`;
+        g.shadowColor = `hsl(${r.hue},100%,${light + 3}%)`;
+        g.fillStyle = `hsl(${r.hue},100%,${light + 3}%)`;
         g.fillText('*', r.x, r.y);
         if (r.y > r.targetY) return true;
         burst(r);
@@ -337,8 +341,8 @@ interface EffectProps {
   onEnded?: () => void;
 }
 
-/** The previews get a dark backdrop; the glitter versions play over the output (fireworks with a light veil, so pale sparks show on a light theme). */
-const effectClass = (onDone?: () => void, veil = false) => `tty-matrix ${onDone ? 'tty-overlay' : `is-glitter${veil ? ' is-veiled' : ''}`}`;
+/** The previews get a dark backdrop; the glitter versions play straight over the output, with no backdrop. */
+const effectClass = (onDone?: () => void) => `tty-matrix ${onDone ? 'tty-overlay' : 'is-glitter'}`;
 
 export function FireEffect({ label = '', onDone, ending, onEnded }: EffectProps) {
   useEndOnInput(onDone);
@@ -355,8 +359,9 @@ export function FireworksEffect({ label = '', onDone, endAfter, onEnded }: Effec
     const t = setTimeout(() => setEnding(true), endAfter);
     return () => clearTimeout(t);
   }, [endAfter]);
-  const canvas = useEffectCanvas(fireworksPainter, label, ending, onEnded);
-  return <canvas ref={canvas} className={effectClass(onDone, true)} aria-label={label ? `Fireworks. ${label}.` : 'Fireworks.'} role="img" />;
+  // The canvas effect only calls this once per mount, so a fresh arrow each render is fine.
+  const canvas = useEffectCanvas(() => fireworksPainter(onDone ? 82 : 52), label, ending, onEnded);
+  return <canvas ref={canvas} className={effectClass(onDone)} aria-label={label ? `Fireworks. ${label}.` : 'Fireworks.'} role="img" />;
 }
 
 /** static (and lively with reduced motion): UJI Core's small boxed label, holding still. */
