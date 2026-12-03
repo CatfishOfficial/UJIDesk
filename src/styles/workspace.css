@@ -487,10 +487,14 @@
 /* Sticky-note chrome: just paper, with controls that appear on demand */
 .chrome-sticky {
   border-color: transparent;
+  /* Keep the window's own background out from under that see-through border. */
+  background-clip: padding-box;
   box-shadow: 0 1px 2px rgba(60, 50, 20, 0.08), 0 8px 18px rgba(60, 50, 20, 0.08);
   border-radius: 4px;
 }
 .chrome-sticky.is-focused {
+  /* .win.is-focused would bring back a grey border around the paper. */
+  border-color: transparent;
   box-shadow: 0 2px 4px rgba(60, 50, 20, 0.1), 0 14px 30px rgba(60, 50, 20, 0.12);
 }
 .chrome-sticky .win-titlebar {

@@ -2162,6 +2162,10 @@ p.problem-error {
   line-height: 1.2;
   color: var(--sticky-ink);
 }
+.sticky-text:focus-visible {
+  /* No focus ring: the window body clips it to a stray line above the colour dots. */
+  box-shadow: none;
+}
 .sticky-text::placeholder {
   color: color-mix(in srgb, var(--sticky-ink) 35%, transparent);
 }
