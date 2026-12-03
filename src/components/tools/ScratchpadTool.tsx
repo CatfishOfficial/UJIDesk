@@ -106,7 +106,7 @@ export function ScratchpadTool({ winId }: { winId: string }) {
 
   return (
     <div className="pad">
-      <div className="pad-tools" role="toolbar" aria-label="Scratchpad tools">
+      <div className={`pad-tools ${mode === 'code' ? 'is-code' : ''}`} role="toolbar" aria-label="Scratchpad tools">
         <div className="seg">
           <button type="button" aria-pressed={mode === 'type'} onClick={() => setMode('type')} title="Type">
             <Type size={14} /> <span>Type</span>

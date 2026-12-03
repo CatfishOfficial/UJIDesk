@@ -2008,9 +2008,14 @@ p.problem-error {
   flex-direction: column;
   height: 100%;
 }
-/* A narrow pad: the Type and Sketch buttons keep their icons, so Run and the rest still fit. */
+/* A narrow pad: the Type and Sketch buttons keep their icons, so the rest still fit without squeezing. Code mode has more buttons (Input, Run, Terminal), so it needs more room for the labels. */
 @container (max-width: 430px) {
   .pad-tools .seg button span {
+    display: none;
+  }
+}
+@container (max-width: 476px) {
+  .pad-tools.is-code .seg button span {
     display: none;
   }
 }
