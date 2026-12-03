@@ -2,6 +2,7 @@ import { formatNumber } from '../expression';
 import { calledFunctions, findFunctionNames, freeVars, GraphSyntaxError, parseExpr, parseStatement, stripRestrictions, type Node, type Rel, type Statement } from './parse';
 import { CONSTANTS, compile, compileList, GraphError, listLen, newScope, pointParts, rootCtx, type Env, type Fn, type Scope } from './compile';
 import { fitLeastSquares, rSquared } from './regression';
+import { matchModel, type RegModelId } from './regModels';
 
 /**
  * The whole expression list at once: which lines define things (sliders,
@@ -46,7 +47,22 @@ export interface LineResult {
   value?: string;
   slider?: { name: string; value: number };
   defines?: string;
-  regression?: { params: { name: string; value: number }[]; r2: number };
+  regression?: {
+    params: { name: string; value: number }[];
+    r2: number;
+    /** Signed correlation, for a straight-line model. */
+    r?: number;
+    /** Which Fit-menu model the line is, when it's one. */
+    model?: RegModelId;
+    /** The list the model is drawn against (its "x" column), and the residual list's name. */
+    xName?: string;
+    residualName?: string;
+    /** Per data point: x (when there is one list), observed, predicted, and observed − predicted. */
+    xs?: number[];
+    observed: number[];
+    predicted: number[];
+    residuals: number[];
+  };
   /** A table's computed (formula-header) columns, by column index. */
   computed?: Record<number, number[]>;
   /** Per-cell problems in a table, as "col:row". */
@@ -195,6 +211,15 @@ export function runProgram(lines: LineSpec[], opts: { deg?: boolean } = {}): Lin
     regParams.set(i, params);
     for (const p of params) addDef(p, { line: i, kind: 'reg' });
   });
+  // Each regression's residuals as a list, e_1, e_2…, to plot against its x column, like (x_1, e_1).
+  const regResid = new Map<number, string>();
+  let nextResid = 1;
+  for (const i of regParams.keys()) {
+    while (defs.has(`e_${nextResid}`)) nextResid++;
+    const name = `e_${nextResid++}`;
+    regResid.set(i, name);
+    addDef(name, { line: i, kind: 'reg' });
+  }
   for (const [name, at] of defLines) {
     if (at.length < 2 || new Set(at).size === 1) continue;
     defs.delete(name);
@@ -340,17 +365,54 @@ export function runProgram(lines: LineSpec[], opts: { deg?: boolean } = {}): Lin
       q.forEach((v, k) => (p[k] = v));
       return Rf.map((f, k) => obs[k] - f(scope));
     };
-    // Try a few starts; nonlinear models (a·bˣ) care where they begin.
+    // The model's x column: the one list on the right that isn't being fitted.
+    const xName = [...freeVars(R)].find((v) => !params.includes(v) && listLen({ t: 'var', name: v }, ctx) > 0);
+    const xs = xName ? Array.from({ length: n }, (_, k) => compile({ t: 'var', name: xName }, { ...ctx, idx: k })(scope)) : undefined;
+    // A Fit-menu model starts from a guess made from the data; anything else from a few plain starts.
+    const starts: number[][] = [];
+    const preset = xName ? matchModel(R, params, xName) : null;
+    if (preset && xs) {
+      const ok = xs.map((x, k) => Number.isFinite(x) && Number.isFinite(obs[k]));
+      const px = xs.filter((_, k) => ok[k]);
+      const py = obs.filter((_, k) => ok[k]);
+      if (px.length < preset.model.min) throw new GraphError(`A ${preset.model.name.toLowerCase()} fit needs at least ${preset.model.min} points.`);
+      const g = preset.model.guess(px, py, !!opts.deg);
+      if (typeof g === 'string') throw new GraphError(g);
+      for (const slotVals of g) starts.push(params.map((name) => slotVals[preset.slots.indexOf(name)] ?? 1));
+    }
+    starts.push(params.map(() => 1), params.map(() => 0.5), params.map((_, k) => (k % 2 ? -1 : 2)));
+    // Try each start; nonlinear models (a·bˣ) care where they begin.
     let best: { params: number[]; sse: number } | null = null;
-    for (const start of [params.map(() => 1), params.map(() => 0.5), params.map((_, k) => (k % 2 ? -1 : 2))]) {
+    for (const start of starts) {
+      if (start.some((v) => !Number.isFinite(v))) continue;
       const fit = fitLeastSquares(residuals, start);
       if (fit.ok && (!best || fit.sse < best.sse)) best = fit;
     }
     if (!best || best.params.some((v) => !Number.isFinite(v))) throw new GraphError("That model wouldn't fit this data.");
-    residuals(best.params);
+    const res = residuals(best.params);
     const values = best.params.map((v) => (Math.abs(v - Math.round(v)) < 1e-10 ? Math.round(v) : v));
     params.forEach((name, k) => env.consts.set(name, num(values[k])));
-    results[i].regression = { params: params.map((name, k) => ({ name, value: values[k] })), r2: rSquared(obs, best.sse) };
+    const resName = regResid.get(i);
+    if (resName) env.consts.set(resName, { t: 'list', items: res.map(num) });
+    const r2 = rSquared(obs, best.sse);
+    // r for a straight line: its sign is the slope's.
+    let r: number | undefined;
+    if (preset?.model.id === 'linear' && Number.isFinite(r2)) {
+      const slope = best.params[params.indexOf(preset.slots[0])];
+      r = Math.sign(slope) * Math.sqrt(Math.max(0, r2));
+    }
+    results[i].regression = {
+      params: params.map((name, k) => ({ name, value: values[k] })),
+      r2,
+      r,
+      model: preset?.model.id,
+      xName,
+      residualName: resName,
+      xs,
+      observed: obs,
+      predicted: obs.map((y, k) => y - res[k]),
+      residuals: res,
+    };
   };
 
   for (const name of order) {
@@ -382,7 +444,11 @@ export function runProgram(lines: LineSpec[], opts: { deg?: boolean } = {}): Lin
       const usesPlotVar = d.kind === 'const' && [...deepNames(d.node)].find((v) => ['x', 'y'].includes(v));
       if (usesPlotVar && d.kind === 'const') e = new GraphError(`${name} can't change with ${usesPlotVar}. To graph it, write y = …; for a function, write ${name}(${usesPlotVar}) = ….`);
       broken.add(name);
-      if (d.kind === 'reg') for (const p of regParams.get(d.line) ?? []) broken.add(p);
+      if (d.kind === 'reg') {
+        for (const p of regParams.get(d.line) ?? []) broken.add(p);
+        const res = regResid.get(d.line);
+        if (res) broken.add(res);
+      }
       fail(d.line, e);
     }
   }

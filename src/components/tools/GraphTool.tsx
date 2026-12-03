@@ -21,6 +21,7 @@ import { runUndo } from "../../state/undo";
 import { useUI } from "../../state/ui";
 import { runProgram, type LineSpec, type Plot } from "../../math/graph/program";
 import { explainPlot, type SolverOffer } from "../../math/graph/explain";
+import { regressionText, type RegModelId } from "../../math/graph/regModels";
 import { GRAPH_COLORS, type GraphEquation } from "./bridge";
 import { GraphCanvas, zoomView, type CanvasApi } from "./graph/GraphCanvas";
 import { ExpressionRow, sliderRange, sliderText } from "./graph/ExpressionRow";
@@ -215,6 +216,24 @@ export function GraphTool({ winId }: { winId: string }) {
     const at = ids.indexOf(id);
     const to = ids[at + (dir === "up" ? -1 : 1)];
     if (to) fields.current.get(to)?.focus();
+  };
+
+  /** Names other lines define, so a new regression's unknowns don't collide with them. */
+  const takenNames = () => {
+    const taken = new Set<string>();
+    eqs.forEach((e, i) => {
+      const r = results[i];
+      if (r?.defines) taken.add(r.defines);
+      if (r?.slider) taken.add(r.slider.name);
+      for (const p of r?.regression?.params ?? []) taken.add(p.name);
+      for (const c of e.table?.cols ?? []) taken.add(c.name.replace(/\s+/g, ""));
+    });
+    return taken;
+  };
+  const fitTable = (id: string, model: RegModelId, x: string, y: string) => {
+    const row = newEq({ text: regressionText(model, x, y, takenNames()) });
+    insertAfter(id, [row]);
+    setSelected(row.id);
   };
 
   const addSliders = (names: string[], beforeId: string) => {
@@ -719,6 +738,13 @@ export function GraphTool({ winId }: { winId: string }) {
                       setCardFor(cardFor === e.id ? null : e.id);
                     }}
                     onDragStart={(ev) => startDrag(e.id, ev)}
+                    onAddLines={(texts) =>
+                      insertAfter(
+                        e.id,
+                        texts.map((text) => newEq({ text })),
+                      )
+                    }
+                    onFit={(model, x, y) => fitTable(e.id, model, x, y)}
                   />
                 </div>
               );
@@ -766,6 +792,8 @@ export function GraphTool({ winId }: { winId: string }) {
                 onPlay={() => {}}
                 onExplain={() => {}}
                 onDragStart={() => {}}
+                onAddLines={() => {}}
+                onFit={() => {}}
               />
             </div>,
           ]}

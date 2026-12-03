@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronRight, Copy, Eye, EyeOff, FolderClosed, GripVertical, Lightbulb, MoreHorizontal, Pause, Play, Plus, Trash2, X } from 'lucide-react';
 import { formatNumber } from '../../../math/expression';
 import type { LineResult } from '../../../math/graph/program';
+import { REG_MODELS, type RegModelId } from '../../../math/graph/regModels';
 import { MathField, type FieldApi } from './mathfield/MathField';
 import { GRAPH_COLORS, type GraphEquation } from '../bridge';
 import { DEFAULT_STYLE, type LineStyle } from './types';
@@ -24,6 +25,10 @@ export interface RowHandlers {
   onPlay: () => void;
   onExplain: () => void;
   onDragStart: (e: React.PointerEvent) => void;
+  /** Adds lines right after this one (a residual plot). */
+  onAddLines: (texts: string[]) => void;
+  /** A table's Fit menu: adds a regression line for the columns. */
+  onFit: (model: RegModelId, x: string, y: string) => void;
 }
 
 interface Props extends RowHandlers {
@@ -139,7 +144,7 @@ export function ExpressionRow(p: Props) {
             }}
           />
         )}
-        {kind === 'table' && <TableEditor eq={eq} result={result} onPatch={p.onPatch} />}
+        {kind === 'table' && <TableEditor eq={eq} result={result} onPatch={p.onPatch} onFit={p.onFit} />}
 
         {result?.slider && <SliderControl eq={eq} name={result.slider.name} value={p.liveValue ?? result.slider.value} playing={p.playing} onSlide={p.onSlide} onPlay={p.onPlay} onPatch={p.onPatch} />}
 
@@ -175,20 +180,7 @@ export function ExpressionRow(p: Props) {
           </div>
         )}
         {result?.value && status === 'ok' && <div className="gp-value">= {result.value}</div>}
-        {result?.regression && (
-          <div className="gp-regression">
-            {result.regression.params.map((r) => (
-              <span key={r.name}>
-                <i>{r.name}</i> = {formatNumber(+r.value.toPrecision(6))}
-              </span>
-            ))}
-            {Number.isFinite(result.regression.r2) && (
-              <span>
-                <i>r</i>² = {formatNumber(+result.regression.r2.toFixed(4))}
-              </span>
-            )}
-          </div>
-        )}
+        {result?.regression && <RegressionReadout reg={result.regression} onAddLines={p.onAddLines} />}
       </div>
 
       {!ghost && (
@@ -262,7 +254,142 @@ function SliderControl({ eq, name, value, playing, onSlide, onPlay, onPatch }: {
   );
 }
 
-function TableEditor({ eq, result, onPatch }: { eq: GraphEquation; result?: LineResult; onPatch: Props['onPatch'] }) {
+type Regression = NonNullable<LineResult['regression']>;
+
+const fmtStat = (v: number, digits = 4) => formatNumber(+v.toFixed(digits));
+const fmtVal = (v: number) => (Number.isFinite(v) ? formatNumber(+v.toPrecision(6)) : '');
+
+/** Under a regression line: the fitted letters, how well it fits, and its residuals. */
+function RegressionReadout({ reg, onAddLines }: { reg: Regression; onAddLines: (texts: string[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const linear = reg.r !== undefined;
+  const model = reg.model && REG_MODELS.find((m) => m.id === reg.model);
+  return (
+    <div className="gp-regression-wrap">
+      <div className="gp-regression">
+        {reg.params.map((r) => (
+          <span key={r.name}>
+            <i>{prettyNames(r.name)}</i> = {fmtVal(r.value)}
+          </span>
+        ))}
+        {Number.isFinite(reg.r2) && (
+          <span title="How much of the spread in y the model explains: 1 is a perfect fit">
+            {linear ? <i>r</i> : <i>R</i>}² = {fmtStat(reg.r2)}
+          </span>
+        )}
+        {linear && Number.isFinite(reg.r!) && (
+          <span title="Correlation: its sign matches the slope">
+            <i>r</i> = {fmtStat(reg.r!)}
+          </span>
+        )}
+      </div>
+      <div className="gp-regression-tools">
+        {model && <span className="gp-regression-model">{model.name}</span>}
+        <button type="button" className="btn btn-quiet btn-sm" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />} Residuals
+        </button>
+        {reg.residualName && reg.xName && (
+          <button type="button" className="btn btn-quiet btn-sm" onClick={() => onAddLines([`(${reg.xName}, ${reg.residualName})`])} title={`Adds (${prettyNames(reg.xName)}, ${prettyNames(reg.residualName)}): each point's residual against its x`}>
+            Plot residuals
+          </button>
+        )}
+      </div>
+      {open && (
+        <div className="gp-table-wrap">
+          <p className="gp-regression-note">
+            Residual = actual <i>y</i> − predicted <i>y</i>. A good model leaves residuals scattered around 0 with no pattern.
+            {reg.residualName && (
+              <>
+                {' '}They're in the list <i>{prettyNames(reg.residualName)}</i>.
+              </>
+            )}
+          </p>
+          <table className="gp-table gp-resid-table">
+            <thead>
+              <tr>
+                {reg.xs && <th>{prettyNames(reg.xName ?? 'x')}</th>}
+                <th>actual</th>
+                <th>predicted</th>
+                <th>residual</th>
+              </tr>
+            </thead>
+            <tbody>
+              {reg.observed.map((y, k) =>
+                Number.isFinite(y) ? (
+                  <tr key={k}>
+                    {reg.xs && <td>{fmtVal(reg.xs[k])}</td>}
+                    <td>{fmtVal(y)}</td>
+                    <td>{fmtVal(reg.predicted[k])}</td>
+                    <td className={reg.residuals[k] < 0 ? 'is-neg' : ''}>{fmtVal(reg.residuals[k])}</td>
+                  </tr>
+                ) : null,
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A table's Fit menu: pick a model (and which column is y, when there are several). */
+function FitMenu({ cols, onFit }: { cols: { name: string }[]; onFit: Props['onFit'] }) {
+  const [open, setOpen] = useState(false);
+  const names = cols.map((c) => c.name.replace(/\s+/g, '')).filter(Boolean);
+  const [yName, setYName] = useState('');
+  const x = names[0];
+  const ys = names.slice(1);
+  const y = ys.includes(yName) ? yName : ys[0];
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, [open]);
+  if (!x || !y) return null;
+  return (
+    <div className="gp-fit" ref={wrap}>
+      <button type="button" className="btn btn-quiet btn-sm" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)} title="Find the curve of best fit for these columns">
+        Fit a curve <ChevronDown size={12} />
+      </button>
+      {open && (
+        <div className="gp-popover gp-add-menu gp-fit-menu" role="menu" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+          {ys.length > 1 && (
+            <label className="gp-fit-y">
+              y column
+              <select value={y} onChange={(e) => setYName(e.target.value)}>
+                {ys.map((n) => (
+                  <option key={n} value={n}>
+                    {prettyNames(n)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {REG_MODELS.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onFit(m.id, x, y);
+                setOpen(false);
+              }}
+            >
+              <span>{m.name}</span>
+              <span className="gp-fit-shape">{m.shape}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TableEditor({ eq, result, onPatch, onFit }: { eq: GraphEquation; result?: LineResult; onPatch: Props['onPatch']; onFit: Props['onFit'] }) {
   const cols = eq.table?.cols ?? [];
   const rows = Math.max(0, ...cols.map((c) => c.cells.length)) + 1;
   const wrap = useRef<HTMLDivElement>(null);
@@ -281,64 +408,67 @@ function TableEditor({ eq, result, onPatch }: { eq: GraphEquation; result?: Line
   };
   const focusCell = (k: number, r: number) => wrap.current?.querySelector<HTMLInputElement>(`[data-cell="${k}:${r}"]`)?.focus();
   return (
-    <div className="gp-table-wrap" ref={wrap}>
-      <table className="gp-table">
-        <thead>
-          <tr>
-            {cols.map((c, k) => (
-              <th key={k}>
-                <input value={c.name} aria-label={`Column ${k + 1} name`} spellCheck={false} onChange={(e) => setCols(cols.map((cc, j) => (j === k ? { ...cc, name: e.target.value } : cc)))} />
+    <>
+      <div className="gp-table-wrap" ref={wrap}>
+        <table className="gp-table">
+          <thead>
+            <tr>
+              {cols.map((c, k) => (
+                <th key={k}>
+                  <input value={c.name} aria-label={`Column ${k + 1} name`} spellCheck={false} onChange={(e) => setCols(cols.map((cc, j) => (j === k ? { ...cc, name: e.target.value } : cc)))} />
+                </th>
+              ))}
+              <th className="gp-table-add">
+                <button type="button" className="btn btn-quiet btn-sm btn-icon" onClick={() => setCols([...cols, { name: nextColName(cols), cells: [] }], false)} aria-label="Add a column">
+                  <Plus size={12} />
+                </button>
               </th>
-            ))}
-            <th className="gp-table-add">
-              <button type="button" className="btn btn-quiet btn-sm btn-icon" onClick={() => setCols([...cols, { name: nextColName(cols), cells: [] }], false)} aria-label="Add a column">
-                <Plus size={12} />
-              </button>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: rows }, (_, r) => (
-            <tr key={r}>
-              {cols.map((c, k) => {
-                const computed = result?.computed?.[k];
-                const err = result?.cellErrors?.[`${k}:${r}`];
-                if (computed) {
-                  const v = computed[r];
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: rows }, (_, r) => (
+              <tr key={r}>
+                {cols.map((c, k) => {
+                  const computed = result?.computed?.[k];
+                  const err = result?.cellErrors?.[`${k}:${r}`];
+                  if (computed) {
+                    const v = computed[r];
+                    return (
+                      <td key={k} className="is-computed">
+                        {r < rows - 1 && Number.isFinite(v) ? formatNumber(+v.toPrecision(6)) : ''}
+                      </td>
+                    );
+                  }
                   return (
-                    <td key={k} className="is-computed">
-                      {r < rows - 1 && Number.isFinite(v) ? formatNumber(+v.toPrecision(6)) : ''}
+                    <td key={k} className={err ? 'has-error' : ''} title={err}>
+                      <input
+                        data-cell={`${k}:${r}`}
+                        value={c.cells[r] ?? ''}
+                        aria-label={`${c.name || `column ${k + 1}`}, row ${r + 1}`}
+                        inputMode="decimal"
+                        spellCheck={false}
+                        onChange={(e) => setCell(k, r, e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            focusCell(k, r + 1);
+                          } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            focusCell(k, r - 1);
+                          }
+                        }}
+                      />
                     </td>
                   );
-                }
-                return (
-                  <td key={k} className={err ? 'has-error' : ''} title={err}>
-                    <input
-                      data-cell={`${k}:${r}`}
-                      value={c.cells[r] ?? ''}
-                      aria-label={`${c.name || `column ${k + 1}`}, row ${r + 1}`}
-                      inputMode="decimal"
-                      spellCheck={false}
-                      onChange={(e) => setCell(k, r, e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === 'ArrowDown') {
-                          e.preventDefault();
-                          focusCell(k, r + 1);
-                        } else if (e.key === 'ArrowUp') {
-                          e.preventDefault();
-                          focusCell(k, r - 1);
-                        }
-                      }}
-                    />
-                  </td>
-                );
-              })}
-              <td />
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+                })}
+                <td />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <FitMenu cols={cols} onFit={onFit} />
+    </>
   );
 }
 
