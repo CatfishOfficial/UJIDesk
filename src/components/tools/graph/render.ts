@@ -726,13 +726,24 @@ function drawPoint(ctx: CanvasRenderingContext2D, px: number, py: number, s: Dra
   ctx.globalAlpha = 1;
 }
 
-/** Grey dots for a selected curve's points of interest, and labels for the ones asked about. */
-export function drawPois(ctx: CanvasRenderingContext2D, fr: Frame, pois: Poi[], labelled: Set<number>, hover: number | null, t: Theme, fmt: (p: Poi) => string) {
+/** Grey dots for a selected curve's points of interest (open circles for holes), and labels for the ones asked about. */
+export function drawPois(ctx: CanvasRenderingContext2D, fr: Frame, pois: Poi[], labelled: Set<number>, hover: number | null, t: Theme, fmt: (p: Poi) => string, holeColor?: string) {
   pois.forEach((p, i) => {
     const [px, py] = toPx(fr, p.x, p.y);
     if (px < -10 || py < -10 || px > fr.w + 10 || py > fr.h + 10) return;
     const big = hover === i || labelled.has(i);
     ctx.beginPath();
+    if (p.kind === 'hole') {
+      // A gap in the curve: paper inside, the curve's colour around.
+      ctx.arc(px, py, big ? 6 : 5, 0, Math.PI * 2);
+      ctx.fillStyle = t.bg;
+      ctx.fill();
+      ctx.strokeStyle = holeColor ?? t.label;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      if (big) drawTag(ctx, px, py, `hole ${fmt(p)}`, t);
+      return;
+    }
     ctx.arc(px, py, big ? 5.5 : 4.2, 0, Math.PI * 2);
     ctx.fillStyle = big ? t.label : t.poi;
     ctx.fill();
@@ -741,6 +752,39 @@ export function drawPois(ctx: CanvasRenderingContext2D, fr: Frame, pois: Poi[], 
     ctx.stroke();
     if (big) drawTag(ctx, px, py, fmt(p), t);
   });
+}
+
+export interface Guides {
+  /** Vertical asymptotes. */
+  xs: number[];
+  /** The horizontal or slant asymptote, y = m x + b. */
+  line?: { m: number; b: number };
+  color: string;
+}
+
+/** Dashed asymptotes for the selected curve. */
+export function drawGuides(ctx: CanvasRenderingContext2D, fr: Frame, g: Guides) {
+  ctx.save();
+  ctx.strokeStyle = g.color;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  for (const x of g.xs) {
+    const [px] = toPx(fr, x, 0);
+    if (px < -2 || px > fr.w + 2) continue;
+    ctx.moveTo(px, 0);
+    ctx.lineTo(px, fr.h);
+  }
+  if (g.line) {
+    const b = bounds(fr);
+    const [x1, y1] = toPx(fr, b.xmin, g.line.m * b.xmin + g.line.b);
+    const [x2, y2] = toPx(fr, b.xmax, g.line.m * b.xmax + g.line.b);
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+  }
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** A small label box beside a point. */

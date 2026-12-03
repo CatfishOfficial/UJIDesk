@@ -5,7 +5,7 @@ import { formatNumber } from '../expression';
  * another curve. Found numerically on what's in view: sample, bracket, refine.
  */
 
-export type PoiKind = 'root' | 'max' | 'min' | 'yint' | 'xint' | 'meet';
+export type PoiKind = 'root' | 'max' | 'min' | 'yint' | 'xint' | 'meet' | 'hole';
 
 export interface Poi {
   x: number;

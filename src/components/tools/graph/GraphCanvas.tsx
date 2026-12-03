@@ -2,7 +2,8 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, u
 import { meetFx, meetFxFy, poiLabel, poisFx, poisFy, poisImplicit, type Poi } from '../../../math/graph/analyze';
 import { formatNumber } from '../../../math/expression';
 import type { Plot } from '../../../math/graph/program';
-import { bounds, distanceTo, drawLayers, drawPaper, drawPois, drawTag, toPx, toWorld, sx, sy, type Frame, type Layer, type PaperOptions, type Polyline, type Theme, type View } from './render';
+import { analyzeRational } from '../../../math/graph/polyfit';
+import { bounds, distanceTo, drawGuides, drawLayers, drawPaper, drawPois, drawTag, toPx, toWorld, sx, sy, type Frame, type Layer, type PaperOptions, type Polyline, type Theme, type View } from './render';
 
 /**
  * The graph paper itself: draws the layers, and turns pointer input into
@@ -99,6 +100,25 @@ export const GraphCanvas = forwardRef<CanvasApi, Props>(function GraphCanvas({ v
   // A new selection starts with no labels pinned.
   useEffect(() => setLabelled(new Set()), [selected]);
 
+  // A selected rational function's asymptotes and holes (worked out once per change, not per view).
+  const rational = useMemo(() => {
+    if (!selected) return null;
+    const layer = layers.find((l) => l.id === selected);
+    const fxs = layer?.plots.filter((p) => p.type === 'fx' && !p.fill) ?? [];
+    if (!layer || fxs.length !== 1 || fxs[0].type !== 'fx') return null;
+    const info = analyzeRational(fxs[0].f, fxs[0].node);
+    if (!info) return null;
+    const a = info.asymptote;
+    return {
+      holes: info.holes,
+      guides: {
+        xs: info.poles.map((p) => p.x),
+        line: info.Q.length < 2 ? undefined : a.kind === 'horizontal' ? { m: 0, b: a.y } : a.kind === 'slant' ? { m: a.m, b: a.b } : undefined,
+        color: layer.style.color,
+      },
+    };
+  }, [selected, layers]);
+
   // Points of interest on the selected curve: crossings, turns, and where it meets other curves.
   const pois = useMemo<Poi[]>(() => {
     if (!selected || !size.w || live) return [];
@@ -119,8 +139,9 @@ export const GraphCanvas = forwardRef<CanvasApi, Props>(function GraphCanvas({ v
         for (const o of others.slice(0, 12)) if (o.type === 'fx') out.push(...meetFxFy(o.f, p.f, b));
       } else if (p.type === 'implicit') out.push(...poisImplicit(p.g, b));
     }
+    for (const h of rational?.holes ?? []) out.push({ x: h.x, y: h.y, kind: 'hole' });
     return out.filter((p) => p.x >= b.xmin && p.x <= b.xmax && p.y >= b.ymin && p.y <= b.ymax).slice(0, 60);
-  }, [selected, layers, v.cx, v.cy, v.scale, v.sy, size.w, size.h, live]);
+  }, [selected, layers, rational, v.cx, v.cy, v.scale, v.sy, size.w, size.h, live]);
 
   const poiKey = (p: Poi) => `${p.x},${p.y}`;
   const labelledIdx = useMemo(() => new Set(pois.map((p, i) => (labelled.has(poiKey(p)) ? i : -1)).filter((i) => i >= 0)), [pois, labelled]);
@@ -176,7 +197,8 @@ export const GraphCanvas = forwardRef<CanvasApi, Props>(function GraphCanvas({ v
     }
     window.clearTimeout(resample.current);
     if (moving) resample.current = window.setTimeout(() => setRedraw((n) => n + 1), 100);
-    drawPois(ctx, frame, pois, labelledIdx, hoverPoi, theme, poiLabel);
+    if (rational) drawGuides(ctx, frame, rational.guides);
+    drawPois(ctx, frame, pois, labelledIdx, hoverPoi, theme, poiLabel, rational?.guides.color);
     if (trace) {
       const [px, py] = toPx(frame, trace.x, trace.y);
       ctx.beginPath();

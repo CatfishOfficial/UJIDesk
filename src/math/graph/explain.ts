@@ -1,8 +1,10 @@
 import { KHAN, type KhanLink } from '../../data/khan';
 import type { WindowType } from '../../state/types';
-import { extremaIn, fmtCoord, poisFx, rootsIn, snap } from './analyze';
+import { extremaIn, fmtCoord, poisFx, snap } from './analyze';
 import { classifyConic, fitQuadric } from './conics';
 import { solveLinear } from './regression';
+import { analyzeRational, evalP, factorP, polyMarkup, wholeFraction, type Root } from './polyfit';
+import type { Node } from './parse';
 import type { Plot } from './program';
 
 /**
@@ -95,10 +97,10 @@ function polyText(c: number[], v: string, markup: boolean): string {
 const PROBE = [0.5, -1.7, 2.3, 3.9, -3.1, 6.2];
 const okNear = (a: number, b: number) => Math.abs(a - b) <= 1e-7 * (1 + Math.abs(a) + Math.abs(b));
 
-/** Coefficients (low → high) if f is a polynomial of degree ≤ 4. */
-export function polyCoeffs(f: (x: number) => number): number[] | null {
-  const base = [0, 1, -1, 2, -2];
-  for (let d = 0; d <= 4; d++) {
+/** Coefficients (low → high) if f is a polynomial of degree ≤ 10. */
+export function polyCoeffs(f: (x: number) => number, maxDeg = 10): number[] | null {
+  const base = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5];
+  for (let d = 0; d <= maxDeg; d++) {
     const xs = base.slice(0, d + 1);
     const ys = xs.map(f);
     if (!ys.every(Number.isFinite)) return null;
@@ -107,9 +109,10 @@ export function polyCoeffs(f: (x: number) => number): number[] | null {
       ys,
     );
     if (!c) continue;
-    const at = (x: number) => c.reduce((s, ck, k) => s + ck * x ** k, 0);
-    if (PROBE.every((x) => Number.isFinite(f(x)) && okNear(f(x), at(x)))) {
-      const t = c.map(tidy);
+    const t = c.map(tidy);
+    // Rounding grows with the degree, so the tidied coefficients get a say too.
+    const fits = (cs: number[]) => PROBE.every((x) => Number.isFinite(f(x)) && okNear(f(x), evalP(cs, x)));
+    if (fits(c) || fits(t)) {
       while (t.length > 1 && t[t.length - 1] === 0) t.pop();
       return t;
     }
@@ -183,7 +186,7 @@ function listOf(items: string[]): string {
 export function explainPlot(plot: Plot): Explanation | null {
   switch (plot.type) {
     case 'fx':
-      return explainFx(plot.f, !!plot.fill);
+      return explainFx(plot.f, !!plot.fill, plot.node);
     case 'fy':
       return explainFy(plot.f);
     case 'implicit':
@@ -200,7 +203,7 @@ export function explainPlot(plot: Plot): Explanation | null {
   }
 }
 
-function explainFx(f: (x: number) => number, shaded: boolean): Explanation {
+function explainFx(f: (x: number) => number, shaded: boolean, node?: Node): Explanation {
   const region = shaded ? ' The shading shows every point that makes the inequality true; a dashed edge means the edge itself is left out.' : '';
   const c = polyCoeffs(f);
   if (c) {
@@ -252,20 +255,7 @@ function explainFx(f: (x: number) => number, shaded: boolean): Explanation {
         ],
       };
     }
-    const deg = c.length - 1;
-    const name = deg === 3 ? 'cubic' : 'quartic';
-    const roots = rootsIn(f, -50, 50, 4000);
-    const turns = poisFx(f, -50, 50).filter((p) => p.kind === 'max' || p.kind === 'min');
-    return {
-      title: deg === 3 ? 'Cubic' : 'Quartic',
-      lines: [
-        `A **${name}**: a polynomial of degree ${deg}, $y = ${polyText(c, 'x', true)}$.`,
-        roots.length ? `It crosses the x-axis at ${listOf(roots.slice(0, 4).map((r) => pt(r, 0)))}.` : "It doesn't cross the x-axis.",
-        turns.length ? `It turns around at ${listOf(turns.slice(0, 4).map((p) => pt(p.x, p.y)))}.` : "It never turns around: it keeps going the same way.",
-        `${deg === 3 ? 'Like every cubic, its two ends head in opposite directions.' : 'Its two ends head the same way.'}${region}`,
-      ],
-      solvers: [],
-    };
+    return explainPoly(f, c, region);
   }
   const v = absShape(f);
   if (v) {
@@ -300,6 +290,8 @@ function explainFx(f: (x: number) => number, shaded: boolean): Explanation {
       solvers: [],
     };
   }
+  const rat = analyzeRational(f, node);
+  if (rat) return explainRational(f, rat, region);
   // Anything else: where it crosses, where it turns, where it's defined.
   const pois = poisFx(f, -20, 20);
   const roots = pois.filter((p) => p.kind === 'root');
@@ -314,6 +306,106 @@ function explainFx(f: (x: number) => number, shaded: boolean): Explanation {
   if (region) lines.push(region.trim());
   lines.push('Click the grey dots on the curve for exact coordinates.');
   return { title: 'Curve', lines, solvers: [] };
+}
+
+const POLY_NAMES: Record<number, string> = { 3: 'cubic', 4: 'quartic', 5: 'quintic' };
+const MULT_NAMES: Record<number, string> = { 2: 'double', 3: 'triple', 4: 'quadruple' };
+
+/** A root for a sentence: exact when known, else a rounded decimal. */
+function rootText(r: Root): string {
+  if (r.exact && !r.exact.includes('±')) return `$(${r.exact}, 0)$`;
+  return pt(r.x, 0);
+}
+
+/** Crossing and touching roots, said the way a teacher would. */
+function rootSentences(roots: Root[]): string[] {
+  if (!roots.length) return ["It never touches the x-axis: it has no real roots."];
+  const out: string[] = [];
+  const cross = roots.filter((r) => r.mult % 2 === 1);
+  const touch = roots.filter((r) => r.mult % 2 === 0);
+  if (cross.length) out.push(`It crosses the x-axis at ${listOf(cross.slice(0, 6).map(rootText))}${cross.length > 6 ? ' and more' : ''}.`);
+  if (touch.length) out.push(`It touches the x-axis without crossing at ${listOf(touch.map(rootText))}: ${touch.length === 1 ? 'a' : 'each a'} ${MULT_NAMES[touch[0].mult] ?? `${touch[0].mult}-fold`} root, so the curve bounces off.`);
+  const flat = cross.filter((r) => r.mult >= 3);
+  if (flat.length) out.push(`At ${listOf(flat.map(rootText))} it flattens out as it crosses (a ${MULT_NAMES[flat[0].mult] ?? `${flat[0].mult}-fold`} root).`);
+  const surds = [...new Set(roots.filter((r) => r.exact?.includes('±')).map((r) => r.exact!))];
+  for (const sd of surds) out.push(`Exactly, two of those roots are $x = ${sd}$.`);
+  return out;
+}
+
+/** A polynomial of degree 3 or more: roots, factored form, ends and turns. */
+function explainPoly(f: (x: number) => number, c: number[], region: string): Explanation {
+  const deg = c.length - 1;
+  const name = POLY_NAMES[deg] ?? `degree-${deg} polynomial`;
+  const lead = c[deg];
+  const { roots, factored } = factorP(c);
+  const turns = poisFx(f, -50, 50).filter((p) => p.kind === 'max' || p.kind === 'min');
+  const even = deg % 2 === 0;
+  const right = lead > 0 ? '∞' : '-∞';
+  const left = even ? right : lead > 0 ? '-∞' : '∞';
+  const lines = [
+    `A **${name}**: a polynomial of degree ${deg}, $y = ${polyMarkup(c)}$.`,
+    ...(factored ? [`Factored, it's $y = ${factored}$.`] : []),
+    ...rootSentences(roots),
+    `Its ends follow the leading term $${polyMarkup([...new Array(deg).fill(0), lead])}$: the degree is ${even ? 'even' : 'odd'} and the leading coefficient is ${lead > 0 ? 'positive' : 'negative'}, so as $x → ∞$, $y → ${right}$, and as $x → -∞$, $y → ${left}$.`,
+    turns.length
+      ? `It turns around ${turns.length === 1 ? 'once' : `${turns.length} times`} (a degree-${deg} polynomial can turn at most ${deg - 1} times): at ${listOf(turns.slice(0, 5).map((p) => pt(p.x, p.y)))}${turns.length > 5 ? ' and more' : ''}.`
+      : `It never turns around: it keeps going ${lead > 0 ? 'up' : 'down'} to the right.`,
+    `It crosses the y-axis at ${pt(0, c[0])}.${region}`,
+  ];
+  return { title: name[0].toUpperCase() + name.slice(1), lines, solvers: [] };
+}
+
+/** One polynomial over another: holes, asymptotes, zeros and domain. */
+function explainRational(f: (x: number) => number, r: NonNullable<ReturnType<typeof analyzeRational>>, region: string): Explanation {
+  const { P, Q, poles, holes, zeros, asymptote } = r;
+  // A polynomial with a hole: explain the polynomial, then the hole.
+  if (Q.length < 2) {
+    const base = explainFx((x) => evalP(P, x), false);
+    const hole = holes.map((h) => `$(${h.exact ?? niceM(h.x)}, ${niceM(h.y)})$`);
+    return {
+      ...base,
+      title: `${base.title} with ${holes.length === 1 ? 'a hole' : 'holes'}`,
+      lines: [
+        ...base.lines,
+        `But it has ${holes.length === 1 ? 'a **hole**' : '**holes**'} at ${listOf(hole)}: the expression divides by 0 there (a factor cancels from the top and bottom), so ${holes.length === 1 ? 'that point is' : 'those points are'} missing from the graph.${region}`,
+      ],
+      solvers: [],
+    };
+  }
+  const shown = wholeFraction(P, Q);
+  const lines = [`A **rational function**: one polynomial divided by another. With common factors cancelled, it's $y = {${polyMarkup(shown.P)}/${polyMarkup(shown.Q)}}$.`];
+  const xs = (list: { x: number; exact?: string }[]) => listOf(list.map((p) => `$x = ${p.exact && !p.exact.includes('±') ? p.exact : niceM(p.x)}$`));
+  if (poles.length) {
+    const same = poles.filter((p) => p.mult % 2 === 0);
+    lines.push(
+      `It has ${poles.length === 1 ? 'a **vertical asymptote**' : '**vertical asymptotes**'} at ${xs(poles)}: the bottom is 0 there and the top isn't, so the curve shoots off toward $±∞$ on either side.` +
+        (same.length ? ` At ${xs(same)} both sides go the same way (the bottom's factor is squared).` : ''),
+    );
+  } else lines.push("The bottom is never 0, so it has no vertical asymptotes.");
+  if (holes.length) lines.push(`It has ${holes.length === 1 ? 'a **hole**' : '**holes**'} at ${listOf(holes.map((h) => `$(${h.exact ?? niceM(h.x)}, ${niceM(h.y)})$`))}: the top and bottom are both 0 there, because a factor cancels. The curve passes right by, but that point is missing.`);
+  const degP = P.length - 1;
+  const degQ = Q.length - 1;
+  if (asymptote.kind === 'horizontal')
+    lines.push(
+      degP < degQ
+        ? `Far to the left and right it gets closer and closer to $y = 0$, its **horizontal asymptote**, because the bottom has the higher degree.`
+        : `Far to the left and right it levels off toward $y = ${niceM(asymptote.y)}$, its **horizontal asymptote**: the top and bottom have the same degree, so it's the ratio of their leading coefficients.`,
+    );
+  else if (asymptote.kind === 'slant') lines.push(`Its top is one degree higher than its bottom, so far out it follows the **slant asymptote** $y = ${polyMarkup([asymptote.b, asymptote.m])}$ (what you get by dividing the top by the bottom).`);
+  else lines.push(`Its top is ${degP - degQ} degrees higher than its bottom, so far out it has no flat or slanted asymptote: it follows $y = ${polyMarkup(asymptote.q)}$.`);
+  lines.push(...(zeros.length ? rootSentences(zeros) : ["It never touches the x-axis: the top is never 0 where the function is defined."]));
+  const y0 = f(0);
+  if (Number.isFinite(y0)) lines.push(`It crosses the y-axis at ${pt(0, y0)}.`);
+  else if (poles.some((p) => p.x === 0)) lines.push("It never crosses the y-axis: $x = 0$ is one of its asymptotes.");
+  const gaps = [...poles, ...holes].sort((p, q) => p.x - q.x);
+  if (gaps.length) lines.push(`Its domain is every real number except ${listOf(gaps.map((p) => `$${p.exact && !p.exact.includes('±') ? p.exact : niceM(p.x)}$`))}.${region}`);
+  else if (region) lines.push(region.trim());
+  const solvers: SolverOffer[] = [];
+  // Only quadratics that factor over the reals (x² + 1 doesn't).
+  const quad = (c: number[]) => c.length === 3 && c.every(Number.isInteger) && c[1] * c[1] - 4 * c[2] * c[0] >= 0;
+  if (quad(shown.P)) solvers.push({ type: 'factoring', label: 'Factor the top', inputs: { expr: squared(polyText(shown.P, 'x', false)) } });
+  if (quad(shown.Q)) solvers.push({ type: 'factoring', label: 'Factor the bottom', inputs: { expr: squared(polyText(shown.Q, 'x', false)) } });
+  return { title: 'Rational function', lines, solvers };
 }
 
 /** Where a curve like √(x − 2) starts. */
