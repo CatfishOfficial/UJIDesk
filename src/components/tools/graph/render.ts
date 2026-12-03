@@ -623,6 +623,24 @@ export function drawLayers(ctx: CanvasRenderingContext2D, fr: Frame, layers: Lay
           case 'param':
             lines = sampleParam(plot.x, plot.y, plot.range[0], plot.range[1], fr);
             break;
+          case 'area': {
+            // The integrand over [from, to], and the region between it and the x-axis.
+            const b = bounds(fr);
+            const lo = Math.max(plot.from, b.xmin - (b.xmax - b.xmin));
+            const hi = Math.min(plot.to, b.xmax + (b.xmax - b.xmin));
+            if (lo >= hi) break;
+            lines = sampleParam((x) => x, plot.f, lo, hi, fr);
+            fill = new Path2D();
+            for (const l of lines) {
+              if (l.length < 4) continue;
+              const [, y0] = toPx(fr, 0, 0);
+              fill.moveTo(l[0], y0);
+              for (let k = 0; k < l.length; k += 2) fill.lineTo(l[k], l[k + 1]);
+              fill.lineTo(l[l.length - 2], y0);
+              fill.closePath();
+            }
+            break;
+          }
           case 'point':
             pointsLater.push({ layer, plot });
             continue;

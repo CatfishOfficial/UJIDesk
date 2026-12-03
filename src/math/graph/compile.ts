@@ -43,7 +43,7 @@ export class GraphError extends Error {
 }
 
 export const SCOPE_VARS = new Set(['x', 'y', 't', 'θ', 'r']);
-export const CONSTANTS: Record<string, number> = { π: Math.PI, τ: 2 * Math.PI, e: Math.E };
+export const CONSTANTS: Record<string, number> = { π: Math.PI, τ: 2 * Math.PI, e: Math.E, '∞': Infinity };
 
 interface Ctx {
   env: Env;
@@ -293,6 +293,8 @@ export function listLen(n: Node, ctx: Ctx): number {
     case 'bigop':
     case 'int':
       return nz(listLen(n.from, ctx), listLen(n.to, ctx));
+    case 'lim':
+      return listLen(n.to, ctx);
     case 'neg':
     case 'fact':
     case 'deriv':
@@ -510,10 +512,214 @@ export function compile(n: Node, ctx: Ctx): Fn {
         return integrate(g, from(s), to(s));
       };
     }
+    case 'lim': {
+      const { to, body, cell } = limitParts(n, ctx);
+      return (s) => {
+        const g = (v: number) => {
+          cell.v = v;
+          return body(s);
+        };
+        return limitOf(g, to(s), n.side).value;
+      };
+    }
     case 'call':
       return compileCall(n, ctx);
   }
   throw new GraphError("I can't work that out.");
+}
+
+// ─── Limits ─────────────────────────────────────────────────────────
+
+function limitParts(n: Extract<Node, { t: 'lim' }>, ctx: Ctx) {
+  const to = compile(n.to, ctx);
+  const cell = { v: 0 };
+  const binds = new Map(ctx.binds);
+  binds.set(n.v, () => cell.v);
+  return { to, body: compile(n.body, { ...ctx, binds }), cell };
+}
+
+export interface Limit {
+  value: number;
+  left: number;
+  right: number;
+  /** Why there's no value. */
+  why?: 'disagree' | 'wild' | 'undefined' | 'leftOnly' | 'rightOnly';
+}
+
+const NICE_CONSTANTS = [Math.E, Math.PI, 1 / Math.E, Math.SQRT2, Math.sqrt(3), Math.LN2];
+
+/** A limit's value as the number it surely is: 1/2, e, π, or as computed. */
+function snapLimit(v: number): number {
+  if (!Number.isFinite(v)) return v;
+  if (Math.abs(v) < 1e-9) return 0;
+  for (let q = 1; q <= 64; q++) {
+    const p = Math.round(v * q);
+    if (Math.abs(p / q - v) <= 1e-7 * Math.max(1, Math.abs(v))) return p / q;
+  }
+  for (const c of NICE_CONSTANTS) for (const k of [1, -1, 2, -2, 0.5, -0.5]) if (Math.abs(v - k * c) <= 1e-7 * Math.abs(v)) return k * c;
+  return v;
+}
+
+/**
+ * Where g heads as its input closes in on a from one side (dir +1 from above),
+ * or grows toward ±∞. Steps in by factors of 10 and watches: values that keep
+ * growing are infinite, values that settle are extrapolated (Richardson), and
+ * anything else jumps around.
+ */
+function approach(g: (v: number) => number, a: number, dir: 1 | -1): { v: number; kind: 'ok' | 'wild' | 'undefined' } {
+  const xs = Number.isFinite(a) ? Array.from({ length: 9 }, (_, k) => a + dir * 10 ** -(k + 1) * Math.max(1, Math.abs(a))) : Array.from({ length: 9 }, (_, k) => Math.sign(a) * 10 ** (k + 1));
+  const v = xs.map(g);
+  if (v.slice(3).filter((y) => !Number.isNaN(y)).length < 4) return { v: NaN, kind: 'undefined' };
+  // Growing without bound, one sign: ±∞ (overflowing to Infinity counts).
+  const tail = v.slice(3);
+  const sgn = Math.sign(tail[tail.length - 1]);
+  if (sgn && tail.every((y) => Math.sign(y) === sgn)) {
+    const mags = tail.map(Math.abs);
+    const growing = mags.every((m, k) => k === 0 || m > mags[k - 1] || m === Infinity);
+    const steps = mags.slice(1).map((m, k) => m - mags[k]);
+    const notSlowing = steps.every((d, k) => k === 0 || !Number.isFinite(d) || d >= 0.5 * steps[k - 1]);
+    if (growing && notSlowing && mags[mags.length - 1] > 10) return { v: sgn * Infinity, kind: 'ok' };
+  }
+  // Settling: the first neighbours that agree closely, before rounding error takes over.
+  const d = v.map((y, k) => (k === 0 ? NaN : Math.abs(y - v[k - 1])));
+  for (let k = 1; k < v.length; k++) {
+    const prev = k >= 2 ? d[k - 1] : d[k];
+    const L0 = v[k];
+    if (!Number.isFinite(d[k]) || !Number.isFinite(prev)) continue;
+    if (d[k] > 1e-6 * (1 + Math.abs(L0)) || prev > 1e-2 * (1 + Math.abs(L0))) continue;
+    // Error shrinking 10× per step is like h; 100× is like h²: extrapolate it away.
+    const r = prev / d[k];
+    const delta = v[k] - v[k - 1];
+    let L = L0;
+    if (r > 5 && r < 20) L = L0 + delta / 9;
+    else if (r > 50 && r < 200) L = L0 + delta / 99;
+    return { v: snapLimit(L), kind: 'ok' };
+  }
+  // Settling slowly but steadily (like √x → 0): Aitken's extrapolation, if it holds still.
+  const aitken = (k: number) => {
+    const d1 = v[k] - v[k - 1];
+    const d0 = v[k - 1] - v[k - 2];
+    const ratio = d1 / d0;
+    if (!Number.isFinite(ratio) || ratio <= 0.01 || ratio >= 0.9) return NaN;
+    return v[k] - (d1 * d1) / (d1 - d0);
+  };
+  for (let k = 4; k < v.length; k++) {
+    const A1 = aitken(k);
+    const A0 = aitken(k - 1);
+    if (Number.isFinite(A1) && Number.isFinite(A0) && Math.abs(A1 - A0) <= 1e-5 * (1 + Math.abs(A1))) return { v: snapLimit(A1), kind: 'ok' };
+  }
+  return { v: NaN, kind: 'wild' };
+}
+
+const sameLimit = (p: number, q: number) => p === q || (Number.isFinite(p) && Number.isFinite(q) && Math.abs(p - q) <= 1e-6 * (1 + Math.abs(p)));
+
+/** lim g(v) as v → a (side +1 from above, −1 from below, 0 both). */
+export function limitOf(g: (v: number) => number, a: number, side: -1 | 0 | 1): Limit {
+  if (Number.isNaN(a)) return { value: NaN, left: NaN, right: NaN, why: 'undefined' };
+  if (!Number.isFinite(a)) {
+    const r = approach(g, a, 1);
+    return { value: r.v, left: r.v, right: r.v, why: r.kind === 'ok' ? undefined : r.kind };
+  }
+  const R = side >= 0 ? approach(g, a, 1) : { v: NaN, kind: 'undefined' as const };
+  const Lt = side <= 0 ? approach(g, a, -1) : { v: NaN, kind: 'undefined' as const };
+  if (side === 1) return { value: R.v, left: NaN, right: R.v, why: R.kind === 'ok' ? undefined : R.kind };
+  if (side === -1) return { value: Lt.v, left: Lt.v, right: NaN, why: Lt.kind === 'ok' ? undefined : Lt.kind };
+  if (R.kind === 'ok' && Lt.kind === 'ok') return sameLimit(R.v, Lt.v) ? { value: R.v, left: Lt.v, right: R.v } : { value: NaN, left: Lt.v, right: R.v, why: 'disagree' };
+  if (R.kind === 'ok' && Lt.kind === 'undefined') return { value: NaN, left: NaN, right: R.v, why: 'rightOnly' };
+  if (Lt.kind === 'ok' && R.kind === 'undefined') return { value: NaN, left: Lt.v, right: NaN, why: 'leftOnly' };
+  return { value: NaN, left: Lt.v, right: R.v, why: R.kind === 'wild' || Lt.kind === 'wild' ? 'wild' : 'undefined' };
+}
+
+const fmtLimit = (v: number) => (v === Infinity ? '∞' : v === -Infinity ? '−∞' : String(+v.toPrecision(10)).replace('-', '−'));
+
+/** A limit on its own line: its value, or why it doesn't have one. */
+export function limitValue(n: Extract<Node, { t: 'lim' }>, ctx: Ctx, scope: Scope): number {
+  const { to, body, cell } = limitParts(n, ctx);
+  const a = to(scope);
+  const res = limitOf(
+    (v) => {
+      cell.v = v;
+      return body(scope);
+    },
+    a,
+    n.side,
+  );
+  if (!Number.isNaN(res.value)) return res.value;
+  const at = fmtLimit(a);
+  const v = n.v;
+  switch (res.why) {
+    case 'disagree':
+      throw new GraphError(`From the left it heads to ${fmtLimit(res.left)}, but from the right to ${fmtLimit(res.right)}, so the limit doesn't exist. For one side, write ${v}→${at}^+ or ${v}→${at}^-.`);
+    case 'rightOnly':
+      throw new GraphError(`It's only defined to the right of ${at}. For the right-hand limit, write ${v}→${at}^+.`);
+    case 'leftOnly':
+      throw new GraphError(`It's only defined to the left of ${at}. For the left-hand limit, write ${v}→${at}^-.`);
+    case 'wild':
+      throw new GraphError(`It keeps jumping around as ${v} gets close to ${at}, so the limit doesn't exist.`);
+    default:
+      throw new GraphError(`It isn't defined near ${v} = ${at}.`);
+  }
+}
+
+// ─── Inverses ───────────────────────────────────────────────────────
+
+/** The inputs where g(v) = target: near 0 first, then further out. */
+export function solveFor(g: (v: number) => number, target: number): number[] {
+  if (!Number.isFinite(target)) return [];
+  const h = (v: number) => g(v) - target;
+  for (const [a, b, n] of [
+    [-20, 20, 400],
+    [-1000, 1000, 2000],
+  ]) {
+    const roots: number[] = [];
+    let x0 = a;
+    let y0 = h(a);
+    if (y0 === 0) roots.push(a);
+    for (let k = 1; k <= n; k++) {
+      const x1 = a + ((b - a) * k) / n;
+      const y1 = h(x1);
+      if (y1 === 0) roots.push(x1);
+      else if (Number.isFinite(y0) && Number.isFinite(y1) && y0 !== 0 && Math.sign(y0) !== Math.sign(y1)) {
+        let lo = x0;
+        let hi = x1;
+        let flo = y0;
+        for (let i = 0; i < 80; i++) {
+          const m = (lo + hi) / 2;
+          const fm = h(m);
+          if (!Number.isFinite(fm)) break;
+          if (Math.sign(fm) === Math.sign(flo)) {
+            lo = m;
+            flo = fm;
+          } else hi = m;
+        }
+        const r = (lo + hi) / 2;
+        // A jump across a pole changes sign too: only keep real crossings.
+        if (Math.abs(h(r)) < 1e-6 * (1 + Math.abs(target))) roots.push(Math.abs(r - Math.round(r)) < 1e-10 ? Math.round(r) : r);
+      }
+      x0 = x1;
+      y0 = y1;
+    }
+    const uniq = roots.filter((r, i) => i === 0 || Math.abs(r - roots[i - 1]) > 1e-9);
+    if (uniq.length) return uniq;
+  }
+  return [];
+}
+
+/** f⁻¹(v) on its own line: the one input, or why there isn't exactly one. */
+export function inverseValue(n: Extract<Node, { t: 'call' }>, ctx: Ctx, scope: Scope): number {
+  const f = ctx.env.fns.get(n.name);
+  const v = compile(n, ctx)(scope);
+  if (!Number.isNaN(v) || !f || f.params.length !== 1 || n.args.length !== 1) return v;
+  const target = compile(n.args[0], ctx)(scope);
+  const cellV = { v: 0 };
+  const g = compile(f.body, { ...ctx, binds: new Map([[f.params[0], () => cellV.v]]), stack: [...ctx.stack, n.name] });
+  const roots = solveFor((x) => {
+    cellV.v = x;
+    return g(scope);
+  }, target);
+  const t = fmtLimit(target);
+  if (!roots.length) throw new GraphError(`${n.name} never equals ${t}, so ${n.name}⁻¹(${t}) doesn't exist.`);
+  throw new GraphError(`${n.name} isn't one-to-one: ${n.name}(${f.params[0]}) = ${t} at ${f.params[0]} = ${roots.slice(0, 3).map(fmtLimit).join(' and ')}${roots.length > 3 ? ' and more' : ''}, so ${n.name}⁻¹(${t}) has more than one answer.`);
 }
 
 function compileCall(n: Extract<Node, { t: 'call' }>, ctx: Ctx): Fn {
@@ -612,6 +818,20 @@ function compileUserCall(n: Extract<Node, { t: 'call' }>, f: UserFn, ctx: Ctx): 
   const args = n.args.map((a) => compile(a, ctx));
   const primes = n.prime ?? 0;
   const inner = (binds: Map<string, Fn>) => compile(f.body, { env: ctx.env, binds, idx: ctx.idx, stack: [...ctx.stack, n.name] });
+  if (n.inv) {
+    // f⁻¹(v): the one input where f gives v.
+    if (f.params.length !== 1) throw new GraphError(`${n.name}⁻¹ only works for a function of one letter, like ${n.name}(x) = ….`);
+    const cell = { v: 0 };
+    const body = inner(new Map([[f.params[0], () => cell.v]]));
+    const a0 = args[0];
+    return (s) => {
+      const roots = solveFor((v) => {
+        cell.v = v;
+        return body(s);
+      }, a0(s));
+      return roots.length === 1 ? roots[0] : NaN;
+    };
+  }
   if (!primes) return inner(new Map(f.params.map((p, i) => [p, args[i]])));
   if (!f.params.length) throw new GraphError(`${n.name} has nothing to take the derivative over.`);
   // Differentiate with respect to the first parameter.

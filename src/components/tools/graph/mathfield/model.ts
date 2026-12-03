@@ -118,6 +118,8 @@ export function operandStart(items: Item[], end: number): number {
   while (i > 0) {
     const it = items[i - 1];
     if (it.k === 'ch' && (OPERATOR_STOP.has(it.c) || it.c === ' ' || it.c === ')')) break;
+    // lim_(x→0) 1/x is the limit of 1/x: a big operator stays out of the fraction.
+    if (it.k === 'big') break;
     i--;
   }
   return i;
@@ -160,13 +162,14 @@ export function parseItems(src: string): Item[] {
       i += der[0].length;
       continue;
     }
-    const big = /^(sum|prod|int)_/.exec(rest);
+    const big = /^(sum|prod|int|lim)_/.exec(rest);
     if (big) {
-      const it = item('big', 2, big[1]);
+      // A limit has only the box underneath: lim_(x→0).
+      const it = item('big', big[1] === 'lim' ? 1 : 2, big[1]);
       const lo = readOperand(s, i + big[0].length);
       parseInto(lo.text, it.blocks[0]);
       let j = lo.end;
-      if (s[j] === '^') {
+      if (big[1] !== 'lim' && s[j] === '^') {
         const hi = readOperand(s, j + 1);
         parseInto(hi.text, it.blocks[1]);
         j = hi.end;
@@ -215,6 +218,14 @@ export function parseItems(src: string): Item[] {
       parseInto(j > 0 ? s.slice(i + 1, j) : s.slice(i + 1), it.blocks[0]);
       out.push(it);
       i = j > 0 ? j + 1 : s.length;
+      continue;
+    }
+    // A limit's side: 0^+ and 0^- at the end of its box.
+    if (c === '^' && (s[i + 1] === '+' || s[i + 1] === '-') && (i + 2 === s.length || s[i + 2] === ')')) {
+      const it = item('sup', 1);
+      setItems(it.blocks[0], [ch(s[i + 1])]);
+      out.push(it);
+      i += 2;
       continue;
     }
     if (c === '^' || c === '_') {
@@ -299,7 +310,7 @@ export function toText(b: Block | Item[]): string {
         piece = `abs(${toText(it.blocks[0])})`;
         break;
       case 'big':
-        piece = `${it.c}_(${toText(it.blocks[0])})^(${toText(it.blocks[1])})`;
+        piece = it.c === 'lim' ? `lim_(${toText(it.blocks[0])})` : `${it.c}_(${toText(it.blocks[0])})^(${toText(it.blocks[1])})`;
         break;
     }
     out += piece;
@@ -327,6 +338,7 @@ const COMMANDS: { word: string; make: () => { item: Item; into: number } | strin
   { word: 'sum', make: () => ({ item: item('big', 2, 'sum'), into: 0 }), wordStart: true },
   { word: 'prod', make: () => ({ item: item('big', 2, 'prod'), into: 0 }), wordStart: true },
   { word: 'int', make: () => ({ item: item('big', 2, 'int'), into: 0 }), wordStart: true },
+  { word: 'lim', make: () => ({ item: item('big', 1, 'lim'), into: 0 }), wordStart: true },
 ];
 
 /** Typed at the end of an exponent or subscript, these leave it. */
@@ -432,10 +444,14 @@ export class Editor {
       this.insertItems([ch(c), ...sel, ch(c === '(' ? ')' : ']')]);
       return;
     }
-    // <= and >= become ≤ and ≥.
+    // <= and >= become ≤ and ≥, and -> an arrow (for limits).
     const prev = this.cur.block.items[this.cur.i - 1];
     if (c === '=' && prev?.k === 'ch' && (prev.c === '<' || prev.c === '>')) {
       prev.c = prev.c === '<' ? '≤' : '≥';
+      return;
+    }
+    if (c === '>' && prev?.k === 'ch' && prev.c === '-') {
+      prev.c = '→';
       return;
     }
     this.insertItems([ch(c)]);
@@ -495,9 +511,9 @@ export class Editor {
     if (sel.length) this.exitRight();
   }
 
-  big(op: 'sum' | 'prod' | 'int') {
+  big(op: 'sum' | 'prod' | 'int' | 'lim') {
     this.cutSelection();
-    this.place(item('big', 2, op), 0);
+    this.place(item('big', op === 'lim' ? 1 : 2, op), 0);
   }
 
   /** Backspace: deletes, steps into a box from the right, or unwraps an empty box. */
@@ -639,7 +655,7 @@ export class Editor {
     for (let b: Block | null = this.cur.block; b?.parent; b = b.parent.owner) {
       const p = b.parent;
       const k = p.blocks.indexOf(b);
-      const want = p.k === 'frac' ? (dir === 'up' ? 0 : 1) : p.k === 'big' ? (dir === 'up' ? 1 : 0) : p.k === 'nroot' ? (dir === 'up' ? 0 : 1) : -1;
+      const want = p.k === 'frac' ? (dir === 'up' ? 0 : 1) : p.k === 'big' && p.blocks.length === 2 ? (dir === 'up' ? 1 : 0) : p.k === 'nroot' ? (dir === 'up' ? 0 : 1) : -1;
       if (want >= 0 && want !== k) {
         const target = p.blocks[want];
         this.cur = { block: target, i: Math.min(this.cur.block === b ? this.cur.i : target.items.length, target.items.length) };

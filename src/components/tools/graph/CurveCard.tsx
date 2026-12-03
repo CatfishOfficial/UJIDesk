@@ -1,4 +1,4 @@
-import { ArrowUpRight, Lightbulb, X } from 'lucide-react';
+import { ArrowUpRight, Lightbulb, Plus, X } from 'lucide-react';
 import type { Explanation, SolverOffer } from '../../../math/graph/explain';
 import { RichText } from '../../ui/MathView';
 import { KhanLinks } from '../problem/KhanLinks';
@@ -13,6 +13,7 @@ export function CurveCard({
   color,
   meets,
   paused,
+  extras = [],
   onOpen,
   onClose,
 }: {
@@ -22,6 +23,8 @@ export function CurveCard({
   meets: { id: string; text: string; linear: string }[];
   /** A Challenge set is running: solvers are off limits. */
   paused: boolean;
+  /** Lines it can add to the graph: its derivative, its inverse, the area under it. */
+  extras?: { label: string; title: string; onClick: () => void }[];
   onOpen: (offer: SolverOffer) => void;
   onClose: () => void;
 }) {
@@ -56,6 +59,16 @@ export function CurveCard({
             ))}
           </div>
         ))}
+      {extras.length > 0 && (
+        <div className="gp-card-actions">
+          <span className="gp-card-label">Take it further</span>
+          {extras.map((x) => (
+            <button key={x.label} type="button" className="btn btn-sm gp-card-solver" onClick={x.onClick} title={x.title}>
+              <Plus size={12} aria-hidden="true" /> {x.label}
+            </button>
+          ))}
+        </div>
+      )}
       {exp.khan && exp.khan.length > 0 && <KhanLinks links={exp.khan.slice(0, 2)} title="Learn more" compact />}
     </section>
   );

@@ -179,3 +179,25 @@ describe('math field selection', () => {
     expect(e.selection()).toBeNull();
   });
 });
+
+describe('math field limits', () => {
+  it('types a limit: lim makes the box, -> makes the arrow, a fraction after it stays inside', () => {
+    const e = new Editor('');
+    for (const k of 'limx->0') e.type(k);
+    e.type('^');
+    e.type('+');
+    e.right();
+    e.right();
+    for (const k of '1/x') e.type(k);
+    expect(e.text()).toBe('lim_(x→0^(+))1/x');
+    expect(runProgram([{ id: 'a', text: e.text() }])[0].value).toBe('∞');
+  });
+
+  it('round-trips limits, one-sided ones too', () => {
+    for (const s of ['lim_(x→0^+) 1/x', 'lim_(x→∞) (1+1/x)^x', 'lim_(h→0) ((2+h)^2 - 4)/h']) {
+      const back = toText(fromText(s));
+      expect(runProgram([{ id: 'a', text: back }])[0].value, `${s} → ${back}`).toBe(runProgram([{ id: 'a', text: s }])[0].value);
+      expect(toText(fromText(back))).toBe(back);
+    }
+  });
+});

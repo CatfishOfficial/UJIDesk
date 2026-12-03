@@ -11,7 +11,7 @@ import { Block, Editor, type Item } from './model';
 export type FieldCmd =
   | { t: 'type'; s: string }
   | { t: 'frac' | 'sup' | 'sub' | 'sqrt' | 'nroot' | 'abs' | 'left' | 'right' | 'back' | 'clear' | 'enter' }
-  | { t: 'big'; op: 'sum' | 'prod' | 'int' };
+  | { t: 'big'; op: 'sum' | 'prod' | 'int' | 'lim' };
 
 export interface FieldApi {
   focus: () => void;
@@ -37,7 +37,7 @@ interface Props {
 }
 
 const FN_WORDS = [...BUILTINS, 'log', 'ln', 'sin', 'cos', 'tan', 'arcsin', 'arccos', 'arctan', 'mod', 'nCr', 'nPr'].sort((a, b) => b.length - a.length);
-const OPS = new Set(['+', '-', '=', '<', '>', '≤', '≥', '~', '·', ':']);
+const OPS = new Set(['+', '-', '=', '<', '>', '≤', '≥', '~', '·', ':', '→']);
 const SHOW: Record<string, string> = { '-': '−', '·': '·', '*': '·', "'": '′' };
 
 /** Which letters in a block are part of a function name (shown upright). */
@@ -343,6 +343,15 @@ export const MathField = forwardRef<FieldApi, Props>(function MathField({ value,
           </span>
         );
       case 'big':
+        if (it.c === 'lim')
+          return (
+            <span data-i={i} className={`mf-big mf-lim${s}`}>
+              <span className="mf-lim-word" aria-hidden="true">
+                lim
+              </span>
+              {renderBlock(it.blocks[0], 'mf-big-lo')}
+            </span>
+          );
         return (
           <span data-i={i} className={`mf-big${s}`}>
             {renderBlock(it.blocks[1], 'mf-big-hi')}

@@ -22,6 +22,8 @@ import { useUI } from "../../state/ui";
 import { runProgram, type LineSpec, type Plot } from "../../math/graph/program";
 import { explainPlot, type SolverOffer } from "../../math/graph/explain";
 import { regressionText, type RegModelId } from "../../math/graph/regModels";
+import { areaBounds, calculusFor } from "../../math/graph/calculusLines";
+import { findFunctionNames } from "../../math/graph/parse";
 import { GRAPH_COLORS, type GraphEquation } from "./bridge";
 import { GraphCanvas, zoomView, type CanvasApi } from "./graph/GraphCanvas";
 import { ExpressionRow, sliderRange, sliderText } from "./graph/ExpressionRow";
@@ -516,6 +518,61 @@ export function GraphTool({ winId }: { winId: string }) {
         (m): m is { id: string; text: string; linear: string } => !!m.linear,
       );
   }, [explanation, layers]);
+  // Its derivative, inverse and area, as lines the card can add.
+  const calcExtras = useMemo(() => {
+    const eq = eqs.find((e) => e.id === cardFor);
+    const layer = layers.find((l) => l.id === cardFor);
+    if (!eq || !layer || layer.plots.length !== 1) return [];
+    const plot = layer.plots[0];
+    const c = calculusFor(
+      eq.text,
+      findFunctionNames(eqs.map((e) => ((e.kind ?? "expr") === "expr" ? e.text : ""))),
+      plot,
+    );
+    if (!c || plot.type !== "fx") return [];
+    const add = (texts: string[], message: string) => {
+      insertAfter(
+        eq.id,
+        texts.map((text) => newEq({ text, folder: eq.folder })),
+      );
+      toast(message);
+    };
+    return [
+      {
+        label: "Its derivative",
+        title: `Adds ${c.derivative}: the slope of this curve at every x`,
+        onClick: () => add([c.derivative], "Added its derivative: its height at each x is this curve's slope there."),
+      },
+      {
+        label: "Its inverse",
+        title: `Adds ${c.inverse}: this curve reflected in the line y = x`,
+        onClick: () =>
+          add(
+            [c.inverse],
+            c.oneToOne
+              ? "Added its inverse, the curve reflected in y = x. It passes the horizontal line test, so the inverse is a function too."
+              : "Added its inverse, the curve reflected in y = x. It fails the horizontal line test (some heights come from two x values), so the inverse isn't a function.",
+          ),
+      },
+      {
+        label: "Area under it",
+        title: "Adds a definite integral with sliders for where it starts and ends",
+        onClick: () => {
+          const taken = takenNames();
+          const pick = (want: string) => {
+            const l = [want, "p", "q", "s", "u", "v", "w", "k", "h"].find((n) => !taken.has(n))!;
+            taken.add(l);
+            return l;
+          };
+          const a = pick("a");
+          const b = pick("b");
+          const [lo, hi] = areaBounds(plot.f);
+          add([`${a} = ${lo}`, `${b} = ${hi}`, c.area(a, b)], `Drag ${a} and ${b} to change where the area starts and ends.`);
+        },
+      },
+    ];
+  }, [cardFor, eqs, layers, results]);
+
   const openSolver = (o: SolverOffer) =>
     useWorkspace
       .getState()
@@ -902,6 +959,7 @@ export function GraphTool({ winId }: { winId: string }) {
               }
               meets={meets}
               paused={challenge}
+              extras={calcExtras}
               onOpen={openSolver}
               onClose={() => setCardFor(null)}
             />

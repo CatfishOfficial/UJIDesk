@@ -1891,6 +1891,14 @@ p.problem-error {
 .mf-big-lo {
   font-size: 0.62em;
 }
+.mf-lim {
+  margin-right: 0.25em;
+}
+.mf-lim-word {
+  font-family: var(--font-math);
+  font-style: normal;
+  line-height: 1.1;
+}
 
 /* ─── Math keypad ─────────────────────────────────────── */
 

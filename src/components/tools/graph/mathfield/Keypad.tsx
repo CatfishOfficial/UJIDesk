@@ -41,6 +41,15 @@ const PADS: Record<'123' | 'abc' | 'f(x)', Key[][]> = {
     [T('sin('), T('cos('), T('tan('), T('ln('), T('log('), { label: <>log<sub>a</sub></>, cmd: { t: 'type', s: 'log_' }, aria: 'log base' }, { label: <>e<sup>x</sup></>, cmd: { t: 'type', s: 'e^' }, aria: 'e to the power' }],
     [T('arcsin(', 'sin⁻¹', 'inverse sine'), T('arccos(', 'cos⁻¹', 'inverse cosine'), T('arctan(', 'tan⁻¹', 'inverse tangent'), { label: <><sup>n</sup>√</>, cmd: { t: 'nroot' }, aria: 'nth root' }, T('!', 'n!', 'factorial'), O('{'), O('}')],
     [{ label: '∑', cmd: { t: 'big', op: 'sum' }, aria: 'sum' }, { label: '∏', cmd: { t: 'big', op: 'prod' }, aria: 'product' }, { label: '∫', cmd: { t: 'big', op: 'int' }, aria: 'integral' }, T('d/dx', 'd/dx', 'derivative'), T('mean('), T('nCr('), O(':')],
+    [
+      { label: 'lim', cmd: { t: 'big', op: 'lim' }, aria: 'limit' },
+      O('→', '→', 'approaches'),
+      T('∞', '∞', 'infinity'),
+      { label: <>a<sup>+</sup></>, cmd: { t: 'type', s: '^+' }, aria: 'from the right' },
+      { label: <>f<sup>−1</sup></>, cmd: { t: 'type', s: '^(-1)' }, aria: 'inverse function' },
+      T("'", 'f′', 'prime'),
+      T(' dx', 'dx', 'd x, to end an integral'),
+    ],
   ],
 };
 

@@ -195,6 +195,30 @@ export function explainPlot(plot: Plot): Explanation | null {
       return { title: 'Polar curve', lines: ['Polar curves are drawn by angle: for each angle $θ$ around the origin, $r$ says how far out to go.', `This one is traced for $θ$ from $${piText(plot.range[0])}$ to $${piText(plot.range[1])}$.`], solvers: [] };
     case 'param':
       return { title: 'Parametric curve', lines: ['A parametric curve is traced over time: at each moment $t$, the point is at $(x(t), y(t))$.', `This one is traced for $t$ from $${piText(plot.range[0])}$ to $${piText(plot.range[1])}$.`], solvers: [] };
+    case 'area': {
+      const { from, to, value, v } = plot;
+      // Whether any of the region dips under the axis.
+      let under = false;
+      let over = false;
+      for (let k = 0; k <= 200; k++) {
+        const y = plot.f(from + ((to - from) * k) / 200);
+        if (y < 0) under = true;
+        if (y > 0) over = true;
+      }
+      return {
+        title: 'Definite integral',
+        lines: [
+          `The shading is the region between the curve and the x-axis, from $${v} = ${niceM(from)}$ to $${v} = ${niceM(to)}$.`,
+          over && under
+            ? `The integral adds it up with signs: the part above the x-axis counts as positive and the part under it as negative, so it comes to $${niceM(value)}$.`
+            : under
+              ? `It's all under the x-axis, so the integral is negative: $${niceM(value)}$. The area itself is $${niceM(Math.abs(value))}$.`
+              : `That area is the integral: $${niceM(value)}$.`,
+          'Change the limits to watch it grow or shrink.',
+        ],
+        solvers: [],
+      };
+    }
     case 'point': {
       const { x, y } = plot;
       const where = x === 0 && y === 0 ? 'the origin' : x === 0 ? 'the y-axis' : y === 0 ? 'the x-axis' : `quadrant ${x > 0 ? (y > 0 ? 'I' : 'IV') : y > 0 ? 'II' : 'III'}`;

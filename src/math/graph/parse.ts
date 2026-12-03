@@ -17,7 +17,7 @@ export type Rel = Cmp | '~';
 export type Node =
   | { t: 'num'; v: number }
   | { t: 'var'; name: string }
-  | { t: 'call'; name: string; args: Node[]; prime?: number }
+  | { t: 'call'; name: string; args: Node[]; prime?: number; inv?: boolean }
   | { t: 'neg'; a: Node }
   | { t: 'bin'; op: '+' | '-' | '*' | '/' | '^'; a: Node; b: Node }
   | { t: 'fact'; a: Node }
@@ -29,6 +29,8 @@ export type Node =
   | { t: 'deriv'; v: string; a: Node }
   | { t: 'bigop'; op: 'sum' | 'prod'; v: string; from: Node; to: Node; body: Node }
   | { t: 'int'; v: string; from: Node; to: Node; body: Node }
+  /** lim_(v→to) body; side +1 is from above (to⁺), −1 from below (to⁻), 0 both. */
+  | { t: 'lim'; v: string; to: Node; side: -1 | 0 | 1; body: Node }
   | { t: 'index'; a: Node; i: Node }
   | { t: 'member'; a: Node; m: 'x' | 'y' };
 
@@ -62,7 +64,8 @@ const ALIASES: Record<string, string> = {
 const GREEK: Record<string, string> = { theta: 'θ', phi: 'φ', alpha: 'α', beta: 'β', tau: 'τ', pi: 'π' };
 
 /** Words recognized inside a run of letters, longest first, so "cosh" beats "cos" and "pix" is π·x. */
-const WORDS = [...BUILTINS, ...Object.keys(ALIASES), ...Object.keys(GREEK), 'prod', 'int', 'sum'].sort((a, b) => b.length - a.length);
+const INFINITY_WORDS = ['infinity', 'infty', 'inf'];
+const WORDS = [...BUILTINS, ...Object.keys(ALIASES), ...Object.keys(GREEK), ...INFINITY_WORDS, 'prod', 'int', 'sum', 'lim'].sort((a, b) => b.length - a.length);
 
 const LETTER = /[A-Za-zα-ωΑ-Ω]/;
 const SUPER: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
@@ -71,7 +74,7 @@ type Tok =
   | { k: 'num'; v: number }
   | { k: 'id'; v: string; prime?: number }
   | { k: 'fn'; v: string }
-  | { k: 'bigop'; v: 'sum' | 'prod' | 'int' }
+  | { k: 'bigop'; v: 'sum' | 'prod' | 'int' | 'lim' }
   | { k: 'deriv'; v: string }
   | { k: 'op'; v: string };
 
@@ -86,6 +89,7 @@ export function normalizeGraphText(src: string): string {
     .replace(/[∑Σ]/g, 'sum')
     .replace(/∏/g, 'prod')
     .replace(/∫/g, 'int')
+    .replace(/->/g, '→')
     .replace(/…/g, '...')
     .replace(/′/g, "'")
     .replace(/½/g, '(1/2)')
@@ -127,8 +131,8 @@ function lex(src: string): Tok[] {
       i = j;
       continue;
     }
-    if (c === 'π') {
-      out.push({ k: 'id', v: 'π' });
+    if (c === 'π' || c === '∞') {
+      out.push({ k: 'id', v: c });
       i++;
       continue;
     }
@@ -159,7 +163,8 @@ function lex(src: string): Tok[] {
         const w = WORDS.find((n) => lower.startsWith(n));
         if (w) {
           p += w.length;
-          if (w === 'sum' || w === 'prod' || w === 'int') out.push({ k: 'bigop', v: w });
+          if (w === 'sum' || w === 'prod' || w === 'int' || w === 'lim') out.push({ k: 'bigop', v: w });
+          else if (INFINITY_WORDS.includes(w)) out.push({ k: 'id', v: '∞' });
           else if (GREEK[w]) out.push({ k: 'id', v: GREEK[w] });
           else out.push({ k: 'fn', v: ALIASES[w] ?? w });
           continue;
@@ -198,7 +203,7 @@ function lex(src: string): Tok[] {
       i += 2;
       continue;
     }
-    if ('+-*/^()[]{},:!|.=<>~_'.includes(c)) {
+    if ('+-*/^()[]{},:!|.=<>~_→'.includes(c)) {
       out.push({ k: 'op', v: c });
       i++;
       continue;
@@ -387,6 +392,53 @@ class Parser {
     throw new GraphSyntaxError('Something is missing there.');
   }
 
+  /** lim_(x→2) body, lim_(x→0^+) body, lim_(x→∞) body. */
+  limit(): Node {
+    this.expectOp('_', 'A limit needs to say where the letter goes, like lim_(x→2) (type -> for the arrow).');
+    const close = this.isOp('(') ? ')' : this.isOp('{') ? '}' : null;
+    if (!close) throw new GraphSyntaxError('Put where the letter goes in brackets, like lim_(x→2).');
+    this.i++;
+    const id = this.peek();
+    if (!id || id.k !== 'id') throw new GraphSyntaxError('A limit needs a letter that moves, like x→2.');
+    this.i++;
+    this.expectOp('→', 'Put an arrow between the letter and where it goes, like x→2 (type -> for the arrow).');
+    // Find the closing bracket, to spot a one-sided ^+ or ^- just before it.
+    let depth = 0;
+    let j = this.i;
+    for (; j < this.toks.length; j++) {
+      const t = this.toks[j];
+      if (t.k !== 'op') continue;
+      if ('([{'.includes(t.v)) depth++;
+      else if (')]}'.includes(t.v)) {
+        if (!depth) break;
+        depth--;
+      }
+    }
+    if (j >= this.toks.length) throw new GraphSyntaxError('A bracket is never closed.');
+    let end = j;
+    let side: -1 | 0 | 1 = 0;
+    const sign = (k: number) => {
+      const t = this.toks[k];
+      return t?.k === 'op' && (t.v === '+' || t.v === '-') ? t.v : null;
+    };
+    const opAt = (k: number, v: string) => this.toks[k]?.k === 'op' && (this.toks[k] as { v: string }).v === v;
+    if (j - this.i >= 2 && sign(j - 1) && opAt(j - 2, '^')) {
+      side = sign(j - 1) === '+' ? 1 : -1;
+      end = j - 2;
+    } else if (j - this.i >= 4 && sign(j - 2) && opAt(j - 4, '^') && ((opAt(j - 3, '(') && opAt(j - 1, ')')) || (opAt(j - 3, '{') && opAt(j - 1, '}')))) {
+      // 0^(+), the way the math field writes it.
+      side = sign(j - 2) === '+' ? 1 : -1;
+      end = j - 4;
+    }
+    if (end <= this.i) throw new GraphSyntaxError('Say where the letter goes, like x→2.');
+    const sub = new Parser(this.toks.slice(this.i, end), this.fnNames);
+    const to = sub.expr();
+    if (sub.i < end - this.i) throw new GraphSyntaxError("Didn't expect that in where the limit goes.");
+    this.i = j + 1;
+    if (!this.peek()) throw new GraphSyntaxError('A limit needs something after it, like lim_(x→0) sin(x)/x.');
+    return { t: 'lim', v: id.v, to, side, body: this.term() };
+  }
+
   /** The limits of a sum, product or integral: _(n=1)^(10) or _(0)^(1). */
   limits(withVar: boolean, name: string): { v: string; from: Node; to: Node } {
     this.expectOp('_', `${name} needs limits, like ${withVar ? 'sum_(n=1)^(10)' : 'int_(0)^(1)'}.`);
@@ -419,6 +471,7 @@ class Parser {
       case 'deriv':
         return { t: 'deriv', v: t.v, a: this.term() };
       case 'bigop': {
+        if (t.v === 'lim') return this.limit();
         if (t.v === 'int') {
           const { from, to } = this.limits(false, 'An integral');
           this.stopAtD++;
@@ -437,6 +490,14 @@ class Parser {
       case 'fn':
         return this.fnCall(t.v);
       case 'id': {
+        // f^(-1)(x), f^-1(x): the inverse of a function you've defined.
+        if (this.fnNames.has(t.v) && !t.prime && this.isOp('^')) {
+          const at = this.i;
+          this.i++;
+          const exp = this.atom();
+          if (exp.t === 'neg' && exp.a.t === 'num' && exp.a.v === 1 && this.isOp('(')) return { t: 'call', name: t.v, args: this.args(t.v), inv: true };
+          this.i = at;
+        }
         if (this.fnNames.has(t.v) && (this.isOp('(') || t.prime)) {
           const args = this.args(t.v);
           return { t: 'call', name: t.v, args, prime: t.prime };
@@ -646,6 +707,10 @@ export function freeVars(n: Node, out = new Set<string>(), bound: Set<string> = 
       go(n.body, new Set([...bound, n.v]));
       break;
     }
+    case 'lim':
+      go(n.to);
+      go(n.body, new Set([...bound, n.v]));
+      break;
     case 'index':
       go(n.a);
       go(n.i);
@@ -706,10 +771,74 @@ export function walk(n: Node, fn: (m: Node) => void) {
       walk(n.to, fn);
       walk(n.body, fn);
       break;
+    case 'lim':
+      walk(n.to, fn);
+      walk(n.body, fn);
+      break;
     case 'index':
       walk(n.a, fn);
       walk(n.i, fn);
       break;
+  }
+}
+
+const PREC: Partial<Record<Node['t'], number>> = { num: 5, var: 5, call: 5, list: 5, tuple: 5, range: 5, piece: 5, index: 5, member: 5, fact: 5 };
+const BIN_PREC = { '+': 1, '-': 1, '*': 2, '/': 2, '^': 4 } as const;
+const precOf = (n: Node) => (n.t === 'bin' ? BIN_PREC[n.op] : n.t === 'neg' ? 3 : (PREC[n.t] ?? 0));
+
+/** A tree back as text the parser reads the same way, with brackets only where they're needed. */
+export function nodeText(n: Node): string {
+  const wrap = (m: Node, min: number) => (precOf(m) >= min ? nodeText(m) : `(${nodeText(m)})`);
+  switch (n.t) {
+    case 'num':
+      return String(+n.v.toPrecision(12));
+    case 'var':
+      return n.name;
+    case 'call': {
+      const args = n.args.map(nodeText);
+      if (n.name === 'log' && args.length === 2) return `log_(${args[1]})(${args[0]})`;
+      return `${n.name}${n.inv ? '^(-1)' : ''}${"'".repeat(n.prime ?? 0)}(${args.join(', ')})`;
+    }
+    case 'neg':
+      return `-${wrap(n.a, 4)}`;
+    case 'fact':
+      return `${wrap(n.a, 5)}!`;
+    case 'bin': {
+      if (n.op === '^') return `${wrap(n.a, 5)}^${precOf(n.b) >= 5 && nodeText(n.b).length === 1 ? nodeText(n.b) : `(${nodeText(n.b)})`}`;
+      // A fraction's top and bottom are bracketed unless they're one thing.
+      if (n.op === '/') return `${wrap(n.a, 5)}/${wrap(n.b, 5)}`;
+      if (n.op === '*') {
+        const a = wrap(n.a, 2);
+        const b = wrap(n.b, 3);
+        // 2x, 3sin(x), 2(x + 1): a number in front reads best without a dot.
+        return n.a.t === 'num' && (n.b.t === 'var' || n.b.t === 'call' || b.startsWith('(')) ? `${a}${b}` : `${a}*${b}`;
+      }
+      return `${wrap(n.a, 1)} ${n.op} ${wrap(n.b, n.op === '-' ? 2 : 1)}`;
+    }
+    case 'list':
+      return `[${n.items.map(nodeText).join(', ')}]`;
+    case 'tuple':
+      return `(${n.items.map(nodeText).join(', ')})`;
+    case 'range':
+      return `[${nodeText(n.start)}${n.next ? `, ${nodeText(n.next)}` : ''}...${nodeText(n.end)}]`;
+    case 'piece': {
+      const cases = n.cases.map((c) => (n.restrict ? nodeText(c.cond) : `${nodeText(c.cond)}: ${nodeText(c.val)}`));
+      return `{${[...cases, ...(n.other ? [nodeText(n.other)] : [])].join(', ')}}`;
+    }
+    case 'cmp':
+      return n.args.map((a, i) => (i ? ` ${n.ops[i - 1]} ` : '') + nodeText(a)).join('');
+    case 'deriv':
+      return `d/d${n.v}(${nodeText(n.a)})`;
+    case 'bigop':
+      return `${n.op}_(${n.v}=${nodeText(n.from)})^(${nodeText(n.to)}) ${wrap(n.body, 2)}`;
+    case 'int':
+      return `int_(${nodeText(n.from)})^(${nodeText(n.to)}) ${wrap(n.body, 2)} d${n.v}`;
+    case 'lim':
+      return `lim_(${n.v}→${nodeText(n.to)}${n.side ? `^${n.side > 0 ? '+' : '-'}` : ''}) ${wrap(n.body, 2)}`;
+    case 'index':
+      return `${wrap(n.a, 5)}[${nodeText(n.i)}]`;
+    case 'member':
+      return `${wrap(n.a, 5)}.${n.m}`;
   }
 }
 

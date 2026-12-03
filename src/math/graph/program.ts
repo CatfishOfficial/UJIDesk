@@ -1,6 +1,6 @@
 import { formatNumber } from '../expression';
 import { calledFunctions, findFunctionNames, freeVars, GraphSyntaxError, parseExpr, parseStatement, stripRestrictions, type Node, type Rel, type Statement } from './parse';
-import { CONSTANTS, compile, compileList, GraphError, listLen, newScope, pointParts, rootCtx, type Env, type Fn, type Scope } from './compile';
+import { CONSTANTS, compile, compileList, GraphError, inverseValue, limitValue, listLen, newScope, pointParts, rootCtx, type Env, type Fn, type Scope } from './compile';
 import { fitLeastSquares, rSquared } from './regression';
 import { matchModel, type RegModelId } from './regModels';
 
@@ -35,7 +35,9 @@ export type Plot =
   | { type: 'polar'; r: (θ: number) => number; range: [number, number] }
   | { type: 'param'; x: (t: number) => number; y: (t: number) => number; range: [number, number] }
   /** A point; `drag` names the sliders its coordinates come from. */
-  | { type: 'point'; x: number; y: number; drag?: { x?: string; y?: string } };
+  | { type: 'point'; x: number; y: number; drag?: { x?: string; y?: string } }
+  /** A definite integral's region: between f and the x-axis, from `from` to `to`. */
+  | { type: 'area'; f: (x: number) => number; from: number; to: number; value: number; v: string };
 
 export interface LineResult {
   status: 'empty' | 'note' | 'ok' | 'error';
@@ -85,7 +87,7 @@ const message = (e: unknown) => (e instanceof GraphSyntaxError || e instanceof G
 
 /** A value for the end of a line: 5, (1, 2) or [1, 2, 3]. */
 export function valueText(n: Node): string {
-  if (n.t === 'num') return formatNumber(n.v);
+  if (n.t === 'num') return n.v === Infinity ? '∞' : n.v === -Infinity ? '−∞' : formatNumber(n.v);
   if (n.t === 'tuple') return `(${n.items.map(valueText).join(', ')})`;
   if (n.t === 'list') {
     const shown = n.items.slice(0, 12).map(valueText);
@@ -127,6 +129,8 @@ export function substitute(n: Node, name: string, by: Node): Node {
     case 'bigop':
     case 'int':
       return n.v === name ? { ...n, from: s(n.from), to: s(n.to) } : { ...n, from: s(n.from), to: s(n.to), body: s(n.body) };
+    case 'lim':
+      return n.v === name ? { ...n, to: s(n.to) } : { ...n, to: s(n.to), body: s(n.body) };
     case 'index':
       return { ...n, a: s(n.a), i: s(n.i) };
   }
@@ -312,6 +316,9 @@ export function runProgram(lines: LineSpec[], opts: { deg?: boolean } = {}): Lin
   /** Evaluates a constant expression: a number, a list, or a point. */
   const evalConst = (node: Node): Node => {
     const ctx = rootCtx(env);
+    // On its own line, a limit or an inverse says why it has no value.
+    if (node.t === 'lim') return num(limitValue(node, ctx, scope));
+    if (node.t === 'call' && node.inv) return num(inverseValue(node, ctx, scope));
     const pp = pointParts(node, ctx);
     if (pp) {
       const coord = (c: Node): Node => {
@@ -459,17 +466,32 @@ export function runProgram(lines: LineSpec[], opts: { deg?: boolean } = {}): Lin
   const sliderName = (n: Node) => (n.t === 'var' && defs.get(n.name)?.kind === 'const' && (defs.get(n.name) as { slider: boolean }).slider ? n.name : undefined);
 
   const fx = (e: Node, fill?: { side: Side; strict: boolean }): Plot[] =>
-    Array.from({ length: copies([e]) }, (_, idx) => {
-      const fn = compile(e, rootCtx(env, idx));
-      const s = newScope();
-      return { type: 'fx', f: (x: number) => ((s.x = x), fn(s)), fill, node: stripRestrictions(e) } as Plot;
-    });
+    // y = f⁻¹(x) is f reflected in the line y = x: drawn exactly as x = f(y).
+    !fill && e.t === 'call' && e.inv && e.args.length === 1 && e.args[0].t === 'var' && e.args[0].name === 'x' && env.fns.get(e.name)?.params.length === 1
+      ? fy({ t: 'call', name: e.name, args: [{ t: 'var', name: 'y' }] })
+      : Array.from({ length: copies([e]) }, (_, idx) => {
+        const fn = compile(e, rootCtx(env, idx));
+        const s = newScope();
+        return { type: 'fx', f: (x: number) => ((s.x = x), fn(s)), fill, node: stripRestrictions(e) } as Plot;
+      });
   const fy = (e: Node, fill?: { side: Side; strict: boolean }): Plot[] =>
     Array.from({ length: copies([e]) }, (_, idx) => {
       const fn = compile(e, rootCtx(env, idx));
       const s = newScope();
       return { type: 'fy', f: (y: number) => ((s.y = y), fn(s)), fill } as Plot;
     });
+  /** A definite integral as a shaded region, when its body only needs its own letter. */
+  const area = (e: Extract<Node, { t: 'int' }>): Plot[] => {
+    if ([...deepNames(e.body)].some((v) => v !== e.v && !known(v))) return [];
+    const s = newScope();
+    const a = compile(e.from, ctx0)(s);
+    const b = compile(e.to, ctx0)(s);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || a === b) return [];
+    const cell = { v: 0 };
+    const body = compile(e.body, { ...ctx0, binds: new Map([[e.v, () => cell.v]]) });
+    const value = compile(e, ctx0)(s);
+    return [{ type: 'area', f: (x: number) => ((cell.v = x), body(s)), from: Math.min(a, b), to: Math.max(a, b), value, v: e.v }];
+  };
   const setXY = (s: Scope, x: number, y: number) => {
     s.x = x;
     s.y = y;
@@ -568,7 +590,7 @@ export function runProgram(lines: LineSpec[], opts: { deg?: boolean } = {}): Lin
       if (!sv.size) {
         need([e]);
         results[i].value = valueText(evalConst(e));
-        return [];
+        return e.t === 'int' ? area(e) : [];
       }
       if (within(sv, ['x'])) {
         need([e], ['x']);
@@ -650,6 +672,7 @@ export function runProgram(lines: LineSpec[], opts: { deg?: boolean } = {}): Lin
         if (def.kind === 'const') {
           const pp = pointParts(def.node, ctx0);
           if (pp) r.plots = points(pp, def.node.t === 'tuple' ? [def.node.items[0], def.node.items[1]] : undefined);
+          else if (def.node.t === 'int') r.plots = area(def.node);
           return;
         }
       }
