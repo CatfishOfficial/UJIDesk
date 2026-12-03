@@ -24,6 +24,9 @@ const SCROLLBACK = 2000;
 const LINE_MAX = 4000;
 /** loop's ceiling however it's configured, so nothing can spin a laptop forever. */
 const LOOP_HARD_CAP = 500;
+/** sudoconfig scale's range, in percent (the plain scale command keeps to 80–150). */
+const SCALE_MIN = 50;
+const SCALE_MAX = 200;
 
 export interface ConfigDef {
   values: string[];
@@ -954,7 +957,7 @@ export function createEngine(opts: EngineOptions): Engine {
       group: 'shell',
       hidden: true,
       usage: 'sudoconfig <key> <exact value>',
-      summary: 'Bypass the preset list (maxLoop, color)',
+      summary: 'Bypass the preset list (maxLoop, color, scale)',
       run(ctx) {
         const [key, value] = ctx.argv;
         if (!key || value === undefined) return void ctx.print('Usage: sudoconfig <key> <exact value> — bypasses the preset list for keys that support it.', 'err');
@@ -975,7 +978,17 @@ export function createEngine(opts: EngineOptions): Engine {
           changed();
           return void ctx.print(`✓ color set to "${saved.config.color}" (exact value via sudoconfig).`, 'ok');
         }
-        ctx.print(`"${key}" doesn't support exact values via sudoconfig. Supported: maxLoop, color.`, 'err');
+        if (key === 'scale') {
+          // The whole desk's size, to the exact percent (or a tenth of one): wider than scale's 80%–150%,
+          // but not so far that the desk stops fitting on a screen or its text can't be read.
+          const pct = Number(value.replace(/%$/, ''));
+          if (!Number.isFinite(pct)) return void ctx.print('scale must be a percent (e.g. sudoconfig scale 115 or 87.5%).', 'err');
+          if (pct < SCALE_MIN || pct > SCALE_MAX) return void ctx.print(`scale goes from ${SCALE_MIN}% to ${SCALE_MAX}%: smaller can't be read, bigger doesn't fit.`, 'err');
+          const next = Math.round(pct * 10) / 1000;
+          env.setSettings({ uiScale: next });
+          return void ctx.print(`✓ scale set to ${Math.round(next * 1000) / 10}% (exact value via sudoconfig).`, 'ok');
+        }
+        ctx.print(`"${key}" doesn't support exact values via sudoconfig. Supported: maxLoop, color, scale.`, 'err');
       },
     },
     {

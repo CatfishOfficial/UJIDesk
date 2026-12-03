@@ -513,6 +513,8 @@ function TextSizePresets() {
           </button>
         ))}
       </div>
+      {/* An exact size from the Terminal (scale 110%, sudoconfig scale 87.5): shown, so no preset looks wrongly unpicked. */}
+      {!active && <span className="muted small">{Math.round(scale * 1000) / 10}%</span>}
     </div>
   );
 }

@@ -159,6 +159,19 @@ describe('the terminal engine', () => {
     expect(out()).toContain('capped at 500');
   });
 
+  it('sudoconfig scale sets the exact size, within reason', async () => {
+    const { eng, desk, out } = rig();
+    await eng.run('sudoconfig scale 87.5%');
+    expect(desk.settings().uiScale).toBe(0.875);
+    await eng.run('sudoconfig scale 175');
+    expect(desk.settings().uiScale).toBe(1.75);
+    await eng.run('sudoconfig scale 20');
+    expect(out()).toContain('from 50% to 200%');
+    expect(desk.settings().uiScale).toBe(1.75);
+    await eng.run('sudoconfig scale big');
+    expect(desk.settings().uiScale).toBe(1.75);
+  });
+
   it('config: shows, sets, refuses, and has opinions about light mode', async () => {
     const { eng, out } = rig();
     await eng.run('config color amber');

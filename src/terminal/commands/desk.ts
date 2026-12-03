@@ -319,6 +319,7 @@ export const deskCommands: Command[] = [
       const next = named[v] ?? (Number.isFinite(pct) ? (pct > 10 ? pct / 100 : pct) : NaN);
       if (!(next >= 0.8 && next <= 1.5)) {
         ctx.print('Usage: scale small | normal | big | giant, or a size from 80% to 150%', 'err');
+        ctx.print('(Some sizes only answer to sudo.)', 'dim');
         return 1;
       }
       ctx.env.setSettings({ uiScale: Math.round(next * 100) / 100 });

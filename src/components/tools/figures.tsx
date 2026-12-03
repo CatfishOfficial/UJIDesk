@@ -87,7 +87,8 @@ function FigInput({ edit, unknown, x, y, W, H, anchor }: { edit: FigEdit; unknow
         aria-invalid={edit.invalid || undefined}
         autoComplete="off"
         spellCheck={false}
-        style={{ width: `${Math.max(edit.letter ? 1 : 1.5, [...shown].length) + 0.6}ch` }}
+        // Room for the text plus the chip's padding and border.
+        style={{ width: `calc(${Math.max(edit.letter ? 1 : 1.5, [...shown].length) + 0.4}ch + 8px)` }}
       />
       {edit.suffix && <span className="fig-in-fix">{edit.suffix}</span>}
     </label>
