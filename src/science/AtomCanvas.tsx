@@ -6,8 +6,12 @@ import { atomFacts } from './bohr';
  * A Bohr model of one atom: the nucleus (protons and neutrons) in the middle
  * and each shell's electrons circling it, inner shells faster. The outermost
  * shell is picked out, since that's where the chemistry happens. With reduced
- * motion (or paused) it holds still.
+ * motion (or paused) it holds still. Pointing at it slows it smoothly to a
+ * stop, so it's easy to count the electrons; moving away starts it again.
  */
+
+/** Seconds for the spin to ease most of the way to stopped (or back up to speed). */
+const EASE = 0.3;
 
 interface Colors {
   ink: string;
@@ -43,6 +47,9 @@ export function AtomCanvas({ z, paused = false, compact = false, className = '' 
   const facts = atomFacts(z);
   // The angle each shell has turned through, kept across re-renders so pausing doesn't jump.
   const turned = useRef<number[]>([]);
+  // How fast it's spinning (1 = full speed, 0 = stopped), and whether the pointer is on it.
+  const speed = useRef(1);
+  const hovered = useRef(false);
 
   useEffect(() => {
     const c = canvas.current;
@@ -129,15 +136,37 @@ export function AtomCanvas({ z, paused = false, compact = false, className = '' 
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      // Ease toward stopped while pointed at, and back up to speed after.
+      const target = hovered.current ? 0 : 1;
+      speed.current += (target - speed.current) * (1 - Math.exp(-dt / EASE));
+      if (Math.abs(target - speed.current) < 0.002) speed.current = target;
       // Inner shells go round faster, like the real (much faster) thing.
-      turned.current = turned.current.map((a, k) => a + dt * (1.1 / (k + 1) ** 0.9));
+      turned.current = turned.current.map((a, k) => a + dt * speed.current * (1.1 / (k + 1) ** 0.9));
       draw();
+      // Fully stopped: rest until the pointer leaves.
+      raf = speed.current === 0 ? 0 : requestAnimationFrame(frame);
+    };
+    const wake = () => {
+      if (still || raf) return;
+      last = performance.now();
       raf = requestAnimationFrame(frame);
     };
+    // Mouse and pen only: a finger has no hover, and a tap shouldn't stop it.
+    const enter = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      hovered.current = true;
+      wake();
+    };
+    const leave = () => {
+      hovered.current = false;
+      wake();
+    };
+    c.addEventListener('pointerenter', enter);
+    c.addEventListener('pointerleave', leave);
 
     size();
     draw();
-    if (!still) raf = requestAnimationFrame(frame);
+    if (!still && speed.current > 0) raf = requestAnimationFrame(frame);
     const ro = new ResizeObserver(() => {
       size();
       draw();
@@ -151,6 +180,8 @@ export function AtomCanvas({ z, paused = false, compact = false, className = '' 
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     return () => {
       cancelAnimationFrame(raf);
+      c.removeEventListener('pointerenter', enter);
+      c.removeEventListener('pointerleave', leave);
       ro.disconnect();
       mo.disconnect();
     };
