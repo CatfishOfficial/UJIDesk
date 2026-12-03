@@ -178,6 +178,9 @@ export function CalculatorTool({ winId }: { winId: string }) {
   };
 
   const shownResult = data.fresh && data.exact && lastExact && !('error' in lastExact) && lastExact.exact ? lastExact.exact : null;
+  // Exact mode with nothing exact to show (asin(7/12) has no neat form): say so, so a/b doesn't look broken.
+  const notWhole = (value: string) => !/^[−-]?\d+$/.test(value);
+  const noExact = data.exact && !error && (data.fresh ? !!lastExact && !('error' in lastExact) && !lastExact.exact && notWhole(lastExact.value) : !!preview && !preview.exact && notWhole(preview.value));
 
   return (
     <div className="calc">
@@ -273,8 +276,13 @@ export function CalculatorTool({ winId }: { winId: string }) {
                 <span className="calc-exact">
                   = <MathView m={preview.exact} />
                 </span>
+              ) : noExact && data.fresh ? (
+                <span className="calc-no-exact">no exact form: the decimal is the answer</span>
               ) : preview ? (
-                `= ${preview.value}`
+                <>
+                  = {preview.value}
+                  {noExact && <span className="calc-no-exact is-after">(no exact form)</span>}
+                </>
               ) : (
                 '\u00a0'
               )}

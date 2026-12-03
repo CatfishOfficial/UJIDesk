@@ -877,6 +877,14 @@ p.problem-error {
   font-size: 16px;
   color: var(--accent-ink);
 }
+.calc-no-exact {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.calc-no-exact.is-after {
+  margin-left: 0.5em;
+}
 .calc-error {
   color: var(--coral);
   font-family: var(--font-ui);

@@ -96,7 +96,9 @@ describe('tool commands', () => {
     await eng.run('calc 1/3 + 1/6');
     expect(out()).toContain('= 0.5   (exactly 1/2)');
     await eng.run('calc sin(30)');
-    expect(out()).toMatch(/= 0\.5\s*$/m);
+    expect(out()).toMatch(/= 0\.5   \(exactly 1\/2\)\s*$/m);
+    await eng.run('calc ln(2)');
+    expect(out()).toMatch(/= 0\.69314718056\s*$/m);
     expect(await eng.run('calc 2 +')).toBe(1);
   });
 
