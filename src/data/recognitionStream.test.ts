@@ -11,7 +11,7 @@ const FULL = JSON.stringify({
 
 describe('the reading while it is still being written', () => {
   it('reads the words, then the figure, from JSON cut off anywhere', () => {
-    let last = { text: '', figure: '' };
+    let last: { text: string; figure: string; end: number | null } = { text: '', figure: '', end: null };
     for (let n = 0; n <= FULL.length; n++) {
       const p = partialReading(FULL.slice(0, n));
       // It only ever grows: nothing shown is taken back.
@@ -19,7 +19,15 @@ describe('the reading while it is still being written', () => {
       expect(p.text.length).toBeGreaterThanOrEqual(last.text.length);
       last = p;
     }
-    expect(last).toEqual({ text: 'Find the measure of ∠RWU. "Not to scale."', figure: 'm∠T = 98°. W is on RT.' });
+    expect(last).toMatchObject({ text: 'Find the measure of ∠RWU. "Not to scale."', figure: 'm∠T = 98°. W is on RT.' });
+  });
+
+  it('knows where the reading ends, so a reply stuck repeating itself after it can be stopped', () => {
+    const at = FULL.indexOf('"notMath"') - 1;
+    expect(partialReading(FULL).end).toBe(at);
+    // Before the figure's closing quote, the reading isn't finished.
+    expect(partialReading(FULL.slice(0, at - 1)).end).toBeNull();
+    expect(partialReading('{"text":"Find x."').end).toBeNull();
   });
 
   it('never shows half an escape', () => {
@@ -30,9 +38,9 @@ describe('the reading while it is still being written', () => {
   });
 
   it('nothing yet, or not the shape it expects: an empty reading', () => {
-    expect(partialReading('')).toEqual({ text: '', figure: '' });
-    expect(partialReading('{"te')).toEqual({ text: '', figure: '' });
-    expect(partialReading('{"notMath":true}')).toEqual({ text: '', figure: '' });
+    expect(partialReading('')).toEqual({ text: '', figure: '', end: null });
+    expect(partialReading('{"te')).toEqual({ text: '', figure: '', end: null });
+    expect(partialReading('{"notMath":true}')).toEqual({ text: '', figure: '', end: null });
   });
 });
 

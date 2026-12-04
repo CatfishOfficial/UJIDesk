@@ -74,6 +74,9 @@ const EXAMPLES: Inputs[] = [
   { ...EMPTY, mode: 'lengths', tri: 'XYZ', mid1: 'L', mid2: 'M', mid3: 'N', side1: '10', side2: '14', side3: '12', find: 'LMN' },
 ];
 
+/** Settings New problem keeps: angles or lengths. */
+const KEEP = ['mode'];
+
 function fromRecognized(text: string): Inputs | null {
   const d = detectProblem(text);
   return d?.type === 'midsegment' ? { ...EMPTY, ...d.inputs } : null;
@@ -89,6 +92,7 @@ export function MidsegmentTool({ winId }: { winId: string }) {
       examples={EXAMPLES}
       recognition="midsegment"
       fromRecognized={fromRecognized}
+      keepOnNew={KEEP}
       renderInputs={({ inputs, setInput, invalidField, firstRef }) => <MidInputs inputs={inputs} setInput={setInput} invalidField={invalidField} firstRef={firstRef} />}
     />
   );

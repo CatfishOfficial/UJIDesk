@@ -273,6 +273,12 @@ describe('problem detection', () => {
     // Sides only: legs touch the right angle, the hypotenuse doesn't.
     expect(detectProblem('Right triangle ABC has a right angle at C. AB = 13 and AC = 5. Find BC.')).toEqual({ type: 'pythag', inputs: { a: '5', b: '', c: '13' } });
     expect(detectProblem('Triangle XYZ: angle Y = 90, XY = 6, YZ = 8')).toEqual({ type: 'pythag', inputs: { a: '6', b: '8', c: '' } });
+    // Readings of a figure with no letters: the side across from the right angle is the hypotenuse.
+    const careful = 'Find the length of the third side. If necessary, round to the nearest tenth. 9 on one leg. 15 on the side opposite the right angle. right angle.';
+    expect(detectProblem(careful)).toEqual({ type: 'pythag', inputs: { a: '9', b: '', c: '15', form: 'tenth' } });
+    expect(detectProblem('Find the third side. One leg = 9. The other side (hypotenuse?) = 15.')?.inputs).toMatchObject({ a: '9', b: '', c: '15' });
+    expect(detectProblem('Find x. Right angle between 9 and x. 15.')?.inputs).toMatchObject({ a: '9', c: '15' });
+    expect(detectProblem('Find the hypotenuse. Right angle between 5 and 12.')?.inputs).toMatchObject({ a: '5', b: '12', c: '' });
     // An area question about a right triangle is still an area question; a cylinder isn't a circle.
     expect(detectProblem('Find the area of right triangle ABC with right angle at B, AB = 6, BC = 8')?.type).not.toMatch(/trig|pythag/);
     expect(detectProblem('Find the volume of a cylinder with radius 3 cm and height 5 cm.')).toBeNull();

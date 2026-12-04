@@ -28,6 +28,9 @@ type Stage = 'source' | 'camera' | 'review';
 
 const ANY_COPY = { label: 'The problem', placeholder: UI_EXAMPLES.importAny };
 
+/** When the reader got the problem down but stopped before filling in the tool. */
+const STOPPED_NOTE = 'The reader stopped early, but here’s what it read. Check it, then use it.';
+
 function copyFor(kind: RecognitionKind) {
   return RECOGNIZABLE_BY_KIND[kind] ?? ANY_COPY;
 }
@@ -174,17 +177,41 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
       setTier(null);
     }
     const fail = (message: string) => (want === 'careful' ? setRetryError(message) : setReadError(message));
+    // The last reading streamed in, so a read that breaks off still leaves the student what it saw.
+    let live = '';
+    const onPartial = (t: string) => {
+      live = t;
+      setLiveText(t);
+    };
+    /** The reading so far, put in the box to check and use, with a note on why there's no tool guess. */
+    const keepLive = (note: string): boolean => {
+      if (!live.trim()) return false;
+      setTier(want);
+      setReadError(note);
+      setRetryError(null);
+      setUnplaced(false);
+      setText(live);
+      setReadText(live);
+      setUncertain([]);
+      setStructured(null);
+      return true;
+    };
+    // However the network behaves, the spinner never runs forever: the server answers within a minute.
+    const ctrl = new AbortController();
+    const watchdog = setTimeout(() => ctrl.abort(), 70_000);
     try {
       const res = await fetch('/api/recognize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image: dataUrl, kind, tier: want }),
+        signal: ctrl.signal,
       });
       // The reading shows up as the model writes it; the final result replaces it below.
-      const reply = await readReply(res, setLiveText, setThinking);
+      const reply = await readReply(res, onPartial, setThinking);
       const ok = reply.ok;
-      const data = reply.data as { error?: string; notMath?: boolean; text?: unknown; uncertain?: unknown; structured?: unknown };
+      const data = reply.data as { error?: string; notMath?: boolean; text?: unknown; uncertain?: unknown; structured?: unknown; partial?: unknown };
       if (!ok) {
+        if (keepLive(STOPPED_NOTE)) return;
         fail(data?.error || (want === 'careful' ? "The careful read didn't work. Fix the reading by hand below." : "Couldn't read that photo. Type it in below."));
         if (want === 'quick') setTier('quick');
         return;
@@ -203,16 +230,21 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
         if (guess.setup) useUI.getState().toast(`From your photo: ${guess.setup}`);
         return;
       }
-      setReadError(null);
+      // The reader stopped after the reading (too slow, or stuck): the reading is all there is.
+      setReadError(data.partial ? STOPPED_NOTE : null);
+      setRetryError(null);
       setUnplaced(false);
       setText(read);
       setReadText(read);
       setUncertain(unclear);
       setStructured(guess);
     } catch {
-      fail("Couldn't reach the reader. Type it in below.");
-      if (want === 'quick') setTier('quick');
+      if (!keepLive(STOPPED_NOTE)) {
+        fail(ctrl.signal.aborted ? 'The reader took too long. Try again, or type it in below.' : "Couldn't reach the reader. Type it in below.");
+        if (want === 'quick') setTier('quick');
+      }
     } finally {
+      clearTimeout(watchdog);
       setReading(false);
       setLiveText('');
       setThinking('');

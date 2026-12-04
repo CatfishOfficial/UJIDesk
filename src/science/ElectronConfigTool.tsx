@@ -56,6 +56,8 @@ function solve(inputs: Inputs): SolvedView {
   };
 }
 
+/** Settings New problem keeps: the long or noble-gas form. */
+const KEEP_FORM = ['form'];
 const fromRecognizedElectrons = (text: string): Inputs | null => readElectronProblem(text);
 
 const EXAMPLES: Inputs[] = [
@@ -78,6 +80,7 @@ export function ElectronConfigTool({ winId }: { winId: string }) {
       examples={EXAMPLES}
       recognition="electron"
       fromRecognized={fromRecognizedElectrons}
+      keepOnNew={KEEP_FORM}
       renderInputs={(args) => <ElectronInputs {...args} />}
     />
   );

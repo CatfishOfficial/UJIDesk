@@ -7,7 +7,7 @@ import { z } from 'zod/v4';
 // map .js back to the .ts source).
 import { clientIp, limiter, originAllowed, underLimit } from './_lib.js';
 import { TOOLS } from '../src/data/tools.js';
-import { RECOGNIZABLE_TOOLS, UI_EXAMPLES, isOwnExample, locateUncertain, partialReading, readTier, settleGuess, thinkingLine, withFigure, type RecognitionKind, type RecognitionTier, type RecognizableTool } from '../src/data/recognitionSchema.js';
+import { MAX_AFTER_READING, RECOGNIZABLE_TOOLS, UI_EXAMPLES, isOwnExample, locateUncertain, partialReading, readTier, settleGuess, thinkingLine, withFigure, type RecognitionKind, type RecognitionTier, type RecognizableTool } from '../src/data/recognitionSchema.js';
 
 /**
  * Reads one math/science problem out of a photo and transcribes it as plain
@@ -38,7 +38,13 @@ type Effort = 'minimal' | 'low' | 'medium' | 'high';
 const EFFORTS: readonly Effort[] = ['minimal', 'low', 'medium', 'high'];
 const effortFrom = (v: string | undefined, fallback: Effort): Effort => (EFFORTS.includes(v as Effort) ? (v as Effort) : fallback);
 
-const TIERS: Record<RecognitionTier, { model: string; effort: Effort; maxTokens: number; timeout: number; ask: string }> = {
+/**
+ * `timeout` is the SDK's: how long to wait for the reply to start. `deadline`
+ * is the whole read, start to finish, kept under the function's 60-second
+ * limit (vercel.json) so the student always hears back from here, with
+ * whatever was read so far, instead of the platform cutting the line.
+ */
+const TIERS: Record<RecognitionTier, { model: string; effort: Effort; maxTokens: number; timeout: number; deadline: number; ask: string }> = {
   quick: {
     // gpt-5-mini, not nano: nano kept misplacing lettered points on figures (which side W is on).
     model: process.env.RECOGNIZE_MODEL || 'gpt-5-mini',
@@ -48,6 +54,7 @@ const TIERS: Record<RecognitionTier, { model: string; effort: Effort; maxTokens:
     effort: effortFrom(process.env.RECOGNIZE_EFFORT, 'minimal'),
     maxTokens: 4000,
     timeout: 25_000,
+    deadline: 30_000,
     ask: 'Read the problem in this photo.',
   },
   careful: {
@@ -55,6 +62,7 @@ const TIERS: Record<RecognitionTier, { model: string; effort: Effort; maxTokens:
     effort: effortFrom(process.env.RECOGNIZE_EFFORT_CAREFUL, 'medium'),
     maxTokens: 12000,
     timeout: 50_000,
+    deadline: 52_000,
     ask: 'Read the problem in this photo. A quicker reader already tried and got something wrong, so take your time: read every label and value on the figure, check exactly which side each labeled point sits on, and fill in every field the problem gives.',
   },
 };
@@ -202,6 +210,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   let lastSent = 0;
   let thinking = '';
   let sentAny = false;
+  // The reply so far, kept out here so a read that stalls or runs away can still hand back its reading.
+  let raw = '';
+  let stopped: 'deadline' | 'runaway' | null = null;
+  const deadline = setTimeout(() => {
+    stopped = 'deadline';
+    current?.abort();
+  }, t.deadline);
+  res.on('close', () => clearTimeout(deadline));
   /** One read through the Responses API, streaming the reading and what the model is thinking. */
   const read = (withSummaries: boolean) => {
     const stream = openai().responses.stream(
@@ -242,10 +258,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     });
     // The words come first in the response, then the figure's facts: show both as they arrive.
-    let raw = '';
+    raw = '';
     stream.on('response.output_text.delta', (e) => {
       raw += e.delta;
       const p = partialReading(raw);
+      // Past the reading, the rest is short. A model stuck repeating itself there gets stopped, and the reading kept.
+      if (p.end !== null && raw.length - p.end > MAX_AFTER_READING && !stopped) {
+        stopped = 'runaway';
+        stream.abort();
+        return;
+      }
       const now = withFigure(p.text, p.figure);
       // A few updates a second is smooth enough, without resending the whole reading per token.
       if (!now || now === shown || Date.now() - lastSent < 60) return;
@@ -257,20 +279,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return stream.finalResponse();
   };
 
-  try {
-    let response;
-    try {
-      response = await read(!summariesRefused);
-    } catch (err) {
-      // Reasoning summaries need a verified OpenAI organization. Without one, read without them from now on.
-      if (summariesRefused || sentAny || !isSummaryRefusal(err)) throw err;
-      summariesRefused = true;
-      console.warn('reasoning summaries refused; reading without them', err);
-      response = await read(false);
-    }
-    const parsed = response.output_parsed;
-    if (!parsed) return fail();
-
+  const finish = (parsed: z.infer<typeof RecognizeResult>) => {
     // A screenshot of UJI's own import window or backpack: the only "problem" is its grey example text.
     const notMath = parsed.notMath || isOwnExample(parsed.text);
     // The student sees, edits and routes one reading: the words, then the figure's facts.
@@ -286,9 +295,53 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       structured: notMath || !parsed.structured ? null : settleGuess({ ...parsed.structured, setup: parsed.setup }, text, uncertain.length).guess,
     });
     res.end();
+  };
+
+  /**
+   * A read that didn't finish cleanly (too slow, cut off at its token limit, or
+   * stuck repeating itself after the reading) still hands back what it read: the
+   * whole reply if it's complete after all, otherwise the words and the figure's
+   * facts with no tool guess. The tool then reads its numbers from that text.
+   */
+  const salvage = (): boolean => {
+    try {
+      const whole = RecognizeResult.safeParse(JSON.parse(raw));
+      if (whole.success) {
+        finish(whole.data);
+        return true;
+      }
+    } catch {
+      // Not complete JSON: fall back to the reading itself.
+    }
+    const p = partialReading(raw);
+    const text = withFigure(p.text, p.figure);
+    if (!text.trim() || isOwnExample(p.text)) return false;
+    send({ type: 'done', text, tier, notMath: false, uncertain: [], structured: null, partial: true });
+    res.end();
+    return true;
+  };
+
+  try {
+    let response;
+    try {
+      response = await read(!summariesRefused);
+    } catch (err) {
+      // Reasoning summaries need a verified OpenAI organization. Without one, read without them from now on.
+      if (stopped || summariesRefused || sentAny || !isSummaryRefusal(err)) throw err;
+      summariesRefused = true;
+      console.warn('reasoning summaries refused; reading without them', err);
+      response = await read(false);
+    }
+    clearTimeout(deadline);
+    const parsed = response.output_parsed;
+    if (parsed) return finish(parsed);
+    console.warn('recognize: no parsed result', response.status, response.incomplete_details);
+    if (!salvage()) fail();
   } catch (err) {
+    clearTimeout(deadline);
     if (res.writableEnded || res.destroyed) return;
-    console.error('recognize failed', err);
-    fail();
+    if (stopped) console.warn(`recognize stopped (${stopped}) after ${raw.length} chars`);
+    else console.error('recognize failed', err);
+    if (!salvage()) fail();
   }
 }

@@ -98,16 +98,44 @@ function detectTrig(t: string): Record<string, string> | null {
   return Object.values(out).filter(Boolean).length >= 2 ? out : null;
 }
 
+const N_ = String.raw`(-?\d*\.?\d+(?:\/\d+)?)`;
+const isNum = (v: string) => new RegExp(`^${N_}$`).test(v);
+
+/**
+ * Right triangles by their sides. The hypotenuse can be named ("hypotenuse 15",
+ * "the other side (hypotenuse?) = 15") or placed: the side opposite (across
+ * from) the right angle. A figure read as "right angle between 9 and x" makes
+ * those two the legs, so any other length is the hypotenuse.
+ */
 function detectPythag(t: string): Record<string, string> | null {
-  const s = t.toLowerCase();
+  const s = t.toLowerCase().replace(/[−–]/g, '-');
   // "Area of a right triangle with legs 6 and 8" is the area tool's.
-  if (!/pythag|hypotenuse|\blegs?\b|right triangle/.test(s) || /\b(area|perimeter)\b/.test(s)) return null;
-  const c = after(s, /hyp/);
-  const rest = nums(s.replace(/hyp\w*\s*(?:is|of|=|:)?\s*-?\d*\.?\d+(?:\/\d+)?/, ' '));
+  if (!/pythag|hypotenuse|\blegs?\b|right triangle|right angle/.test(s) || /\b(area|perimeter)\b/.test(s)) return null;
+  const named = new RegExp(String.raw`hyp\w*\??\)?\s*(?:is|of|=|:)?\s*${N_}`).exec(s);
+  const across =
+    new RegExp(String.raw`${N_}\s+(?:is\s+)?(?:on\s+)?(?:the\s+)?(?:side\s+)?(?:opposite|across\s+from)\s+the\s+right\s+angle`).exec(s) ??
+    new RegExp(String.raw`(?:opposite|across\s+from)\s+the\s+right\s+angle\s*(?:is|=|:)?\s*${N_}`).exec(s);
+  const between = /right\s+angle\s+between\s+(\S+)\s+and\s+([^\s.,;]+)/.exec(s);
+  const legs = between ? [between[1], between[2]].filter(isNum) : [];
+  let c = named?.[1] ?? across?.[1] ?? '';
+  const all = nums(s);
+  // Every length except the hypotenuse (once) is a leg candidate.
+  const rest = [...all];
+  if (c && rest.includes(c)) rest.splice(rest.indexOf(c), 1);
+  if (!c && legs.length) {
+    // The legs meet at the right angle; a length that isn't one of them is across from it.
+    const others = [...all];
+    for (const l of legs) if (others.includes(l)) others.splice(others.indexOf(l), 1);
+    if (others.length === 1) {
+      c = others[0];
+      rest.splice(0, rest.length, ...legs);
+    }
+  }
   const a = after(s, /\ba\s*=/) || rest[0] || '';
   const b = after(s, /\bb\s*=/) || (c ? '' : rest[1] ?? '');
   if ([a, b, c].filter(Boolean).length < 2) return null;
-  return { a, b, c };
+  const form = /nearest\s+tenth/.test(s) ? 'tenth' : /radical|exact/.test(s) ? 'radical' : '';
+  return { a, b, c, ...(form ? { form } : {}) };
 }
 
 /**

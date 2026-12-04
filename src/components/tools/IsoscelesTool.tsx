@@ -70,6 +70,9 @@ const EXAMPLES: Inputs[] = [
   { ...EMPTY, marked: 'all', tri: 'DEF', side1: '4x - 3', side2: '2x + 7', find: 'DE' },
 ];
 
+/** Settings New problem keeps: what's marked the same. */
+const KEEP = ['marked'];
+
 function fromRecognized(text: string): Inputs | null {
   const d = detectProblem(text);
   return d?.type === 'isosceles' ? { ...EMPTY, ...d.inputs } : null;
@@ -85,6 +88,7 @@ export function IsoscelesTool({ winId }: { winId: string }) {
       examples={EXAMPLES}
       recognition="isosceles"
       fromRecognized={fromRecognized}
+      keepOnNew={KEEP}
       renderInputs={({ inputs, setInput, setInputs, invalidField, firstRef }) => <IsoInputs inputs={inputs} setInput={setInput} setInputs={setInputs} invalidField={invalidField} firstRef={firstRef} />}
     />
   );

@@ -81,6 +81,9 @@ const EXAMPLES: Inputs[] = [
   { ...PYTHAG_EMPTY, a: '1', b: '1' },
 ];
 
+/** Settings New problem keeps: the shape (one triangle, two, a trapezoid) and the answer form. */
+const KEEP = ['mode', 'form'];
+
 function fromRecognized(text: string): Inputs | null {
   const d = detectProblem(text);
   return d?.type === 'pythag' ? { ...PYTHAG_EMPTY, ...d.inputs } : null;
@@ -98,6 +101,7 @@ export function PythagTool({ winId }: { winId: string }) {
       examples={EXAMPLES}
       recognition="pythag"
       fromRecognized={fromRecognized}
+      keepOnNew={KEEP}
       renderInputs={({ inputs, setInput, setInputs, invalidField, firstRef }) => {
         const mode = pyMode(inputs);
         const chooseMode = (m: PyMode) => {

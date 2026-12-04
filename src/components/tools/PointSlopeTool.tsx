@@ -84,6 +84,9 @@ const EXAMPLES: Inputs[] = [
   { mode: 'points', x1: '−2', y1: '5', m: '', x2: '4', y2: '−1' },
 ];
 
+/** Settings New problem keeps: a point and a slope, or two points. */
+const KEEP = ['mode'];
+
 function fromRecognized(text: string): Inputs | null {
   const d = detectProblem(text);
   if (d?.type === 'pointSlope') return d.inputs;
@@ -101,6 +104,7 @@ export function PointSlopeTool({ winId }: { winId: string }) {
       examples={EXAMPLES}
       recognition="pointSlope"
       fromRecognized={fromRecognized}
+      keepOnNew={KEEP}
       renderInputs={({ inputs, setInput, setInputs, invalidField, firstRef }) => {
         const mode = inputs.mode === 'points' ? 'points' : 'slope';
         const paste = (e: React.ClipboardEvent<HTMLInputElement>) => {

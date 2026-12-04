@@ -509,14 +509,24 @@ function partialString(json: string, from: number): { value: string; end: number
  * its "text" and then its "figure" (they come first, in that order), read out
  * of JSON that may stop anywhere.
  */
-export function partialReading(json: string): { text: string; figure: string } {
+export function partialReading(json: string): { text: string; figure: string; end: number | null } {
   const t = /^\s*\{\s*"text"\s*:\s*"/.exec(json);
-  if (!t) return { text: '', figure: '' };
+  if (!t) return { text: '', figure: '', end: null };
   const text = partialString(json, t[0].length);
-  if (text.end === null) return { text: text.value, figure: '' };
+  if (text.end === null) return { text: text.value, figure: '', end: null };
   const f = /^\s*,\s*"figure"\s*:\s*"/.exec(json.slice(text.end));
-  return { text: text.value, figure: f ? partialString(json, text.end + f[0].length).value : '' };
+  if (!f) return { text: text.value, figure: '', end: null };
+  const figure = partialString(json, text.end + f[0].length);
+  // `end`: just past the figure's closing quote, once the whole reading is in.
+  return { text: text.value, figure: figure.value, end: figure.end };
 }
+
+/**
+ * Everything the reader writes after the reading (a setup note, unsure bits and
+ * the tool's fields) fits in a couple of thousand characters. Far more than that
+ * means the model is stuck repeating itself: stop it and keep the reading.
+ */
+export const MAX_AFTER_READING = 5000;
 
 /**
  * One short line for "what it's thinking": the model's own heading for the

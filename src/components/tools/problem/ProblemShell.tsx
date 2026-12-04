@@ -32,6 +32,8 @@ interface Props {
   examples: Inputs[];
   recognition: RecognitionKind;
   fromRecognized: (text: string) => Inputs | null;
+  /** Settings rather than parts of the problem (a shape, a mode, an answer form): New problem keeps them. */
+  keepOnNew?: string[];
 }
 
 const sameInputs = (a: Inputs | null, b: Inputs) => !!a && Object.keys(b).every((k) => (a[k] ?? '').trim() === (b[k] ?? '').trim());
@@ -40,7 +42,7 @@ const sameInputs = (a: Inputs | null, b: Inputs) => !!a && Object.keys(b).every(
  * Shared shell for reusable problem instruments: input, solve, result, work,
  * lesson, next problem and history. A single window handles problem after problem.
  */
-export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, examples, recognition, fromRecognized }: Props) {
+export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, examples, recognition, fromRecognized, keepOnNew = [] }: Props) {
   const [data, update] = useWindowData<ProblemData>(winId);
   const mode = useWorkspace((s) => s.mode);
   const setMode = useWorkspace((s) => s.setMode);
@@ -87,10 +89,11 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
     pushRecent({ windowId: winId, type, label: view.label, input: target, ts: Date.now() });
   };
 
-  /** Clears for the next problem, but keeps the last answer visible until a new one replaces it. */
+  /** Clears for the next problem (keeping the tool's settings), but keeps the last answer visible until a new one replaces it. */
   const nextProblem = () => {
+    const kept = Object.fromEntries(keepOnNew.filter((k) => k in emptyInputs).map((k) => [k, inputs[k] ?? emptyInputs[k]]));
     update({
-      inputs: { ...emptyInputs },
+      inputs: { ...emptyInputs, ...kept },
       solved: null,
       lesson: null,
       previous: solvedView?.ok ? { label: solvedView.label, answerPlain: solvedView.answerPlain } : data.previous,

@@ -39,6 +39,9 @@ const EXAMPLES: Inputs[] = [
   { ...EMPTY, shape: 'parallelogram', b: '7', h: '4', s1: '5' },
 ];
 
+/** Settings New problem keeps: the shape and the units. */
+const KEEP = ['shape', 'unit'];
+
 function fromRecognized(text: string): Inputs | null {
   const d = detectProblem(text);
   return d?.type === 'area' ? { ...EMPTY, ...d.inputs } : null;
@@ -59,6 +62,7 @@ export function AreaTool({ winId }: { winId: string }) {
       examples={EXAMPLES}
       recognition="area"
       fromRecognized={fromRecognized}
+      keepOnNew={KEEP}
       renderInputs={({ inputs, setInput, invalidField, firstRef }) => {
         const shape = ((inputs.shape as Shape) || 'rectangle') as Shape;
         const def = SHAPES.find((s) => s.id === shape)!;
