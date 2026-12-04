@@ -125,9 +125,12 @@ export function MoleculeCanvas({ lewis, geometry, polarity, dipoles, label }: { 
       const fogAt = (z: number) => (bg ? FOG * Math.max(0, Math.min(1, (reach - z) / (2 * reach))) : 0);
       const tint = (col: RGB, z: number) => (bg ? mix(col, bg, fogAt(z)) : col);
       const proj = local.map(project);
+      const radii = proj.map((p, i) => Math.max(4, balls[i] * s * p.k));
 
       type Item = { z: number; paint: () => void };
       const items: Item[] = [];
+      /** Per atom: its bond halves' stretch over its own ball, faded in as the bond turns toward the viewer. */
+      const overlays: { facing: number; paint: () => void }[][] = lewis.atoms.map(() => []);
 
       // Each tube in two halves, so a bond running front to back layers right against both balls.
       for (const t of tubes) {
@@ -135,11 +138,13 @@ export function MoleculeCanvas({ lewis, geometry, polarity, dipoles, label }: { 
         const B = local[t.b];
         const ab: Vec = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
         const L = Math.hypot(...ab) || 1;
+        // How much the bond points at the viewer, going from a to b (−1 to 1).
+        const toward = applyMat(m, [ab[0] / L, ab[1] / L, ab[2] / L])[2];
         for (const [from, dir] of [
           [t.a, 1],
           [t.b, -1],
         ] as const) {
-          // From where the tube leaves the ball's surface to a touch past the middle (the nearer half covers the seam).
+          // From where the tube leaves the ball's surface to the middle (a hair past it on screen, so the halves meet).
           const off2 = t.off[0] ** 2 + t.off[1] ** 2 + t.off[2] ** 2;
           const inset = Math.sqrt(Math.max(0, balls[from] ** 2 - off2)) * 0.9;
           const along = (d: number): Vec => {
@@ -147,30 +152,41 @@ export function MoleculeCanvas({ lewis, geometry, polarity, dipoles, label }: { 
             return [A[0] + ab[0] * f + t.off[0], A[1] + ab[1] * f + t.off[1], A[2] + ab[2] * f + t.off[2]];
           };
           const startD = inset;
-          const endD = L * 0.52;
+          const endD = L * 0.5;
           if (endD <= startD) continue;
           const P = project(along(startD));
           const Q = project(along(endD));
           const z = (P.z + Q.z) / 2 - 0.01;
           const col = tint(mix(atomRgb[from], bondInk, 0.5), z);
-          items.push({ z, paint: () => tube(g, P, Q, Math.max(2, t.w * s * P.k), Math.max(2, t.w * s * Q.k), col) });
+          const paint = () => tube(g, P, Q, Math.max(2, t.w * s * P.k), Math.max(2, t.w * s * Q.k), col, 0.75);
+          const own = proj[from];
+          const ownR = Math.max(0, radii[from] - 0.75);
+          // The part off its own ball layers by depth as usual; the part over it is the ball's to fade (no pop as the bond swings past side-on).
+          items.push({
+            z,
+            paint: () => {
+              g.save();
+              g.beginPath();
+              g.rect(0, 0, W, H);
+              g.arc(own.x, own.y, ownR, 0, Math.PI * 2);
+              g.clip('evenodd');
+              paint();
+              g.restore();
+            },
+          });
+          overlays[from].push({ facing: toward * dir, paint });
         }
       }
 
       lewis.atoms.forEach((a, i) => {
         const p = proj[i];
-        const r = Math.max(4, balls[i] * s * p.k);
+        const r = radii[i];
         items.push({
           z: p.z,
           paint: () => {
             const col = atomRgb[i];
             const f = fogAt(p.z);
             const fog = (c: RGB) => (bg ? mix(c, bg, f) : c);
-            // A soft shadow just below and right, so it floats.
-            g.beginPath();
-            g.arc(p.x + r * 0.1, p.y + r * 0.16, r * 1.02, 0, Math.PI * 2);
-            g.fillStyle = `rgba(0,0,0,${(0.13 * (1 - f / FOG / 2)).toFixed(3)})`;
-            g.fill();
             const grad = g.createRadialGradient(p.x - r * 0.35, p.y - r * 0.4, r * 0.05, p.x, p.y, r);
             grad.addColorStop(0, rgb(fog(mix(col, [255, 255, 255], 0.85))));
             grad.addColorStop(0.18, rgb(fog(mix(col, [255, 255, 255], 0.4))));
@@ -183,10 +199,22 @@ export function MoleculeCanvas({ lewis, geometry, polarity, dipoles, label }: { 
             g.lineWidth = 0.75;
             g.strokeStyle = rgb(fog(mix(col, [0, 0, 0], 0.5)), 0.45);
             g.stroke();
+            // Its bonds that point toward the viewer, over the ball, fading through side-on.
+            const before = g.globalAlpha;
+            for (const o of overlays[i]) {
+              const k = smoothstep(-0.12, 0.22, o.facing);
+              if (k <= 0) continue;
+              g.save();
+              g.beginPath();
+              g.arc(p.x, p.y, r, 0, Math.PI * 2);
+              g.clip();
+              g.globalAlpha = before * k;
+              o.paint();
+              g.restore();
+            }
             // The letter fades in as the ball gets big enough to hold it, instead of popping.
             const show = Math.max(0, Math.min(1, (r - 8) / 3));
             if (show > 0) {
-              const before = g.globalAlpha;
               g.globalAlpha = before * show;
               g.font = `700 ${Math.round(Math.min(16, r * 0.8))}px ${css.getPropertyValue('--font-ui') || 'system-ui'}`;
               g.textAlign = 'center';
@@ -200,6 +228,14 @@ export function MoleculeCanvas({ lewis, geometry, polarity, dipoles, label }: { 
       });
 
       g.globalAlpha = 0.25 + 0.75 * eased;
+      // Soft shadows first, under everything, so they never flick on and off over a bond.
+      proj.forEach((p, i) => {
+        const r = radii[i];
+        g.beginPath();
+        g.arc(p.x + r * 0.1, p.y + r * 0.16, r * 1.02, 0, Math.PI * 2);
+        g.fillStyle = `rgba(0,0,0,${(0.13 * (1 - fogAt(p.z) / FOG / 2)).toFixed(3)})`;
+        g.fill();
+      });
       items.sort((x, y) => x.z - y.z).forEach((it) => it.paint());
 
       if (dipoles) {
@@ -347,8 +383,16 @@ export function MoleculeCanvas({ lewis, geometry, polarity, dipoles, label }: { 
   return <canvas ref={canvas} className="mol-canvas" role="img" aria-label={label} />;
 }
 
-/** A tapered, shaded tube from P to Q (lit from the upper left), rounded at P where it leaves its ball. */
-function tube(g: CanvasRenderingContext2D, P: { x: number; y: number }, Q: { x: number; y: number }, wP: number, wQ: number, col: RGB) {
+/** 0 below e0, 1 above e1, an S-curve between. */
+function smoothstep(e0: number, e1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+
+/** A tapered, shaded tube from P to Q (lit from the upper left), rounded at P where it leaves its ball, and run `ext` pixels past Q. */
+function tube(g: CanvasRenderingContext2D, P: { x: number; y: number }, Q0: { x: number; y: number }, wP: number, wQ: number, col: RGB, ext = 0) {
+  const d0 = Math.hypot(Q0.x - P.x, Q0.y - P.y);
+  const Q = d0 > 0.5 ? { x: Q0.x + ((Q0.x - P.x) / d0) * ext, y: Q0.y + ((Q0.y - P.y) / d0) * ext } : Q0;
   const dx = Q.x - P.x;
   const dy = Q.y - P.y;
   const d = Math.hypot(dx, dy);
