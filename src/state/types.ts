@@ -18,6 +18,7 @@ export type WindowType =
   | 'nuclearDecay'
   | 'electronConfig'
   | 'atomModel'
+  | 'bonding'
   | 'pointSlope'
   | 'systems'
   | 'quadratic'

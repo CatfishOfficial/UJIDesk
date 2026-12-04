@@ -5881,3 +5881,237 @@ p.problem-error {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* ─── Bonding ─────────────────────────────────────────── */
+
+.bond {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  font-size: 13px;
+  text-align: left;
+}
+.bond-form .field {
+  width: 100%;
+  height: 36px;
+  font-size: 16px;
+}
+.bond-empty p {
+  margin: 0 0 8px;
+}
+.bond-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bond-chips .chip-btn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.bond-chips .chip-btn:hover {
+  border-color: var(--line-strong);
+}
+.bond-chips .chip-btn.is-on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.bond-chips .chip-btn .muted {
+  font-weight: 400;
+  font-size: 12px;
+}
+.bond-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bond-error {
+  margin: 0;
+  color: var(--coral);
+}
+.bond-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.bond-formula {
+  font-family: var(--font-math, var(--font-ui));
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+}
+.bond-head-text {
+  flex: 1;
+  min-width: 0;
+}
+.bond-name {
+  font-weight: 650;
+}
+.bond-kind {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  background: var(--surface-3);
+  color: var(--ink-2);
+}
+.bond-kind.is-ionic {
+  background: color-mix(in srgb, var(--coral) 18%, var(--surface));
+  color: var(--coral);
+}
+.bond-kind.is-covalent {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  color: var(--accent-ink);
+}
+.bond-why {
+  margin: 0;
+  color: var(--ink-2);
+}
+.bond-charge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bond-panels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.bond-figure {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.bond-figure figcaption {
+  text-align: center;
+}
+.bond-3d {
+  flex-basis: 220px;
+}
+.mol-canvas {
+  width: 100%;
+  height: 210px;
+  cursor: grab;
+  touch-action: none;
+}
+.mol-canvas:active {
+  cursor: grabbing;
+}
+.bond-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.lewis {
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+}
+.lw-sym {
+  font-family: var(--font-math, var(--font-ui));
+  font-size: 18px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+.lw-sym.is-h {
+  font-weight: 600;
+}
+.lw-bond {
+  stroke: var(--ink-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.lw-dot {
+  fill: var(--ink-2);
+}
+.lw-dot.is-moved {
+  fill: var(--coral);
+}
+.lw-fc,
+.lw-charge {
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--accent-ink);
+}
+.lw-bracket {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.6;
+}
+.lw-caption {
+  font-size: 11px;
+  fill: var(--ink-3);
+}
+.bond-steps,
+.bond-notes {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink-2);
+}
+.bond-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 0;
+}
+.bond-facts dt {
+  color: var(--ink-3);
+}
+.bond-facts dd {
+  margin: 0;
+}
+.bond-polar {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  background: var(--surface-3);
+}
+.bond-polar.is-polar {
+  background: color-mix(in srgb, var(--coral) 18%, var(--surface));
+  color: var(--coral);
+}
+.bond-comp summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
+.bond-comp table {
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.bond-comp td {
+  padding: 2px 12px 2px 0;
+}
+.bond-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

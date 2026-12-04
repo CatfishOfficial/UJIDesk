@@ -274,6 +274,17 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     initialData: () => ({ z: 6 }),
     hasContent: () => false,
   },
+  bonding: {
+    type: 'bonding',
+    title: 'Bonding',
+    description: 'How atoms bond: ionic or covalent, with Lewis dot diagrams, a 3D model, the shape and polarity.',
+    tip: 'Atoms, holding hands (or stealing electrons).',
+    size: { w: 540, h: 660 },
+    min: { w: 360, h: 420 },
+    resizable: true,
+    initialData: () => ({ input: '' }),
+    hasContent: (d) => nonEmpty(d.input),
+  },
   pointSlope: problemTool(
     'pointSlope',
     'Point-slope form',

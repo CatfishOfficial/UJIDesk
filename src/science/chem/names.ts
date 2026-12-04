@@ -29,8 +29,11 @@ export function anionName(el: Element): string {
   return IDE[el.symbol] ?? `${el.name.toLowerCase().replace(/(ine|ium|ogen|on|en|ur|us|ic)$/, '')}ide`;
 }
 
+/** Metals with only one charge need no numeral: zinc chloride, silver nitrate. */
+const ONE_CHARGE = new Set(['Zn', 'Ag', 'Cd', 'Sc', 'Y']);
+
 /** Transition metals (and a few others) need the charge in the name: iron(III). */
-export const needsNumeral = (el: Element) => (el.group !== null && el.group >= 3 && el.group <= 12) || ['Sn', 'Pb'].includes(el.symbol);
+export const needsNumeral = (el: Element) => !ONE_CHARGE.has(el.symbol) && ((el.group !== null && el.group >= 3 && el.group <= 12) || ['Sn', 'Pb', 'Tl', 'Bi'].includes(el.symbol));
 
 export function cationName(el: Element, charge: number): string {
   const base = el.name.toLowerCase();

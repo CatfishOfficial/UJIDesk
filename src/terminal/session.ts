@@ -70,6 +70,7 @@ const PRIMARY: Partial<Record<WindowType, string>> = {
   nuclearDecay: 'decay',
   electronConfig: 'electrons',
   atomModel: 'atom',
+  bonding: 'bond',
   fishbowl: 'bowl',
   tripOnDaShip: 'ship',
   challenge: 'practice',

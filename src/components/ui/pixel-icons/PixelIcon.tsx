@@ -392,6 +392,19 @@ const DRAW = {
     c.rect(3, 10, 4, 11, 'v');
     c.rect(11, 3, 12, 4, 'v');
   },
+  bond: (c: Canvas) => {
+    // two atoms joined by a double bond, like a ball-and-stick model
+    c.hline(6, 10, 6, 'K');
+    c.hline(6, 10, 9, 'K');
+    c.disc(4, 7.5, 3.9, 'K');
+    c.disc(4, 7.5, 3.1, 'r');
+    c.disc(11.5, 7.5, 3.9, 'K');
+    c.disc(11.5, 7.5, 3.1, 'b');
+    c.px(3, 5, 'p');
+    c.px(2, 6, 'p');
+    c.px(10, 5, 'W');
+    c.px(9, 6, 'W');
+  },
   atom: (c: Canvas) => {
     for (let y = 0; y < 16; y++)
       for (let x = 0; x < 16; x++) {

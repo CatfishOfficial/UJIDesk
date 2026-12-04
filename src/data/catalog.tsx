@@ -27,6 +27,9 @@ const tool = (type: WindowType, category: string, extra: Partial<BackpackItem> =
   ...extra,
 });
 
+/** What a student might type when looking for the bonding tool. */
+const BOND_WORDS = ['bond', 'bonding', 'ionic', 'covalent', 'lewis', 'dot diagram', 'lewis structure', 'molecule', 'compound', 'formula', 'polarity', 'polar', 'vsepr', 'shape', 'molar mass', 'chemistry'];
+
 export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('standardToSlope', 'Lines', { name: 'Standard → y = mx + b', keywords: ['lineshift', 'standard form', 'slope intercept'] }),
   tool('slopeFromPoints', 'Lines', { name: 'Slope from points', keywords: ['riserun', 'rise over run'] }),
@@ -50,6 +53,9 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('nuclearDecay', 'Science', { keywords: ['alpha', 'beta', 'positron', 'radioactive', 'physics', 'chemistry'] }),
   tool('atomModel', 'Science', { keywords: ['atom', 'bohr', 'bohr model', 'electron shells', 'orbit', 'nucleus', 'protons', 'neutrons', 'chemistry', 'periodic table'] }),
   tool('electronConfig', 'Science', { name: 'Electron config', keywords: ['electron configuration', 'orbitals', 'aufbau', 'noble gas', 'shorthand', 'ions', 'chemistry'] }),
+  tool('bonding', 'Science', { keywords: BOND_WORDS }),
+  { ...tool('bonding', 'Science'), id: 'ionicBonding', name: 'Ionic bonding', description: 'A metal gives its electrons to a nonmetal: Lewis dot diagrams and the formula from the charges.', keywords: ['ionic', 'ions', 'electron transfer', 'crisscross', 'lewis dot', 'salt'], action: { kind: 'open', type: 'bonding', data: { input: 'NaCl' } } },
+  { ...tool('bonding', 'Science'), id: 'covalentBonding', name: 'Covalent bonding', description: 'Nonmetals share electrons: Lewis structures, a 3D model, the shape and polarity.', keywords: ['covalent', 'shared electrons', 'lewis structure', 'vsepr', 'polarity', 'molecule shape'], action: { kind: 'open', type: 'bonding', data: { input: 'H2O' } } },
   {
     id: 'sciCalc',
     name: 'Scientific calculator',
@@ -175,6 +181,35 @@ export const MATH_CATALOG: CatalogItem[] = [
     category: 'Science',
     keywords: ['electron configuration', 'orbitals', 'aufbau', 'noble gas', 'shorthand', 'ion', 'chemistry'],
     opens: 'electronConfig',
+  },
+  {
+    id: 'bonding',
+    name: 'Bonding',
+    description: 'Type a formula or pick elements: ionic or covalent, Lewis dot diagrams, a 3D model, shape and polarity, molar mass.',
+    icon: icon('bonding'),
+    category: 'Science',
+    keywords: BOND_WORDS,
+    opens: 'bonding',
+  },
+  {
+    id: 'ionicBonding',
+    name: 'Ionic bonding',
+    description: 'A metal gives its electrons to a nonmetal: Lewis dot diagrams before and after, and the formula from the charges.',
+    icon: icon('bonding'),
+    category: 'Science',
+    keywords: ['ionic', 'ions', 'electron transfer', 'crisscross', 'lewis dot', 'salt'],
+    opens: 'bonding',
+    data: { input: 'NaCl' },
+  },
+  {
+    id: 'covalentBonding',
+    name: 'Covalent bonding',
+    description: 'Nonmetals share electrons: Lewis structures, a 3D model you can turn, the shape and polarity.',
+    icon: icon('bonding'),
+    category: 'Science',
+    keywords: ['covalent', 'shared electrons', 'lewis structure', 'vsepr', 'polarity', 'molecule shape'],
+    opens: 'bonding',
+    data: { input: 'H2O' },
   },
   {
     id: 'atomModel',
