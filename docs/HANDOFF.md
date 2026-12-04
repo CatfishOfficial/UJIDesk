@@ -6,6 +6,37 @@ Read the README's **Terminal**, **Python** and **Scratchpad Code mode** rows (un
 
 ---
 
+## Science batch, 2026-12-03 (afternoon)
+
+Six pieces of beta feedback, plus the owner's request to redesign how the periodic table lays out. The owner said to push each feature to `main`; that held for this batch only.
+
+| Commit | What shipped |
+| --- | --- |
+| `5fb5823` | `config` lists and changes the desk's settings too (theme, grid, motion, tips, scale, snapping). There is one table, `terminal/appSettings.ts`, shared with the `theme` and `scale` commands. `purge config` still resets only the terminal's own settings. |
+| `76e9939` | Atom model: a charge stepper, a **Usual ion** button, and **Valence electrons** and **Charge** rows. Ions are drawn and named (chloride ion, iron(III) ion). New functions: `bohr.ts` `ionFacts` / `valenceOf` / `commonCharge`, and `chem/names.ts`. |
+| `a1daad8` | The periodic table always fits its window. `science/ptLayout.ts` (tested) works out one cell size from width *and* height. The panel goes beside the table, under it, or folds into a strip with a details card; narrow windows get menus in the top bar. |
+| `dae1260` | New **Bonding** window, with catalog entries for Bonding, Ionic bonding and Covalent bonding. The engine is `science/chem/`: `formula`, `ionic`, `lewis` (finds the skeleton by trying trees and scoring them), `vsepr` (shapes and 3D positions), `polarity`, `compounds`, `analyze`. The window is `BondingTool.tsx`, `bonding/LewisDiagram.tsx` (SVG) and `bonding/MoleculeCanvas.tsx` (3D). |
+| `fa47333` | Periodic table: a **Bond** button; formulas in the search box (case matters, so CO ≠ Co) with a compound card; suggestions for the picked elements. |
+| (this one) | Terminal `bond` and `molar`. |
+
+**Checked in headless Chromium, not by the owner yet.** Please try:
+1. **Periodic table:**
+   - resize it from tiny up to full screen;
+   - nothing should scroll or clip;
+   - in small windows, try the Details strip.
+2. **Bonding:**
+   - H2O, CO2, C2H4, CH4O, NaCl, MgCl2, Fe, O (switch iron's charge) and SF4;
+   - drag the 3D model and turn on Show dipoles;
+   - check dark mode.
+3. **Periodic table, compounds:** type H2O in the search box and press Bond; shift-pick Na and Cl and press Bond.
+4. **Atom model:** Usual ion on Na and on Cl.
+5. **Terminal:** `config`, `config theme dark`, `bond H2O`, `molar Ca(OH)2`.
+
+**Notes for the next agent:**
+- **Lewis limits:** up to 5 backbone atoms (anything but H and halogens) and 16 atoms in all. Anything bigger, polyatomic ions, and metals together get "facts" (molar mass and composition) with the reason.
+- **H₂SO₄-style acids** are drawn with octets (S +2), not expanded double bonds. That was deliberate, to keep to the octet rule as taught.
+- **Polarity** ignores bonds with ΔEN < 0.4, the usual classroom cut-off, so O₃ comes out nonpolar.
+
 ## Overnight, 2026-12-02 to 03
 
 The owner left an agent working through the night: six pieces of beta feedback, a terminal `export` the owner asked for, then the safe parts of Phase 3. That night the owner said to push each finished feature straight to `main`; that applied only to that night. Every push had both typechecks, all tests (434 → 506) and a production build passing.

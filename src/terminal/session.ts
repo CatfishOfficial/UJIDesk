@@ -11,6 +11,7 @@ import { drawingCommands } from './commands/drawing';
 import { accountCommands } from './commands/account';
 import { exportCommands } from './commands/export';
 import { arcadeCommands } from './commands/arcade';
+import { chemCommands } from './commands/chem';
 import { askAI } from './ask';
 import { python } from '../python/runtime';
 import { deleteNote, duplicateNote, openNote, renameNote, useNotes } from '../state/notes';
@@ -270,7 +271,7 @@ export function terminal(winId?: string): Engine {
   if (winId) selfId = winId;
   if (!engine) {
     engine = createEngine({ env, storage });
-    engine.register([...deskCommands, ...toolCommands, ...problemCommands, ...pythonCommands, ...aiCommands, ...fileCommands, ...exportCommands, ...drawingCommands, ...accountCommands, ...arcadeCommands, ...funCommands]);
+    engine.register([...deskCommands, ...toolCommands, ...chemCommands, ...problemCommands, ...pythonCommands, ...aiCommands, ...fileCommands, ...exportCommands, ...drawingCommands, ...accountCommands, ...arcadeCommands, ...funCommands]);
   }
   if (!welcomed) {
     welcomed = true;
