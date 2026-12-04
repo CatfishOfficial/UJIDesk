@@ -9,11 +9,10 @@ import { applyMat, dragTurn, fromYawPitch, orthonormalize, sideOf, turnBy, type 
 /**
  * A ball-and-stick model drawn on a canvas: drag to tumble it any way, flick
  * it and it coasts, and it turns slowly on its own (slowing to a stop under
- * the pointer, like the atom model). Matte and pastel to match the periodic
- * table: balls in its colours with an edge ring and ink letters, bonds soft
- * grey tubes leaning toward each atom's colour; far parts sit a little
- * smaller and fainter. With dipoles on,
- * each polar bond gets an arrow toward its more electronegative atom, and the
+ * the pointer, like the atom model). Solid pastel balls in the periodic
+ * table's colours, bonds soft grey tubes leaning toward each atom's colour;
+ * far parts sit a little smaller and in shade. With dipoles on, each polar
+ * bond gets an arrow toward its more electronegative atom, and the
  * molecule's overall pull a bigger one. Reduced motion holds it still, with
  * no coasting; dragging still turns it.
  */
@@ -22,19 +21,18 @@ type RGB = [number, number, number];
 
 /**
  * Ball colours: the usual model-kit hues (O red, N blue, S yellow…), taken
- * from the periodic table's own category colours so the Bonding window
- * matches it, then softened toward the surface the way its tiles are.
+ * from the periodic table's own category colours and lightened to solid
+ * pastels, the same in light and dark themes.
  */
 const HUE: Record<string, string> = {
-  H: '#c9c7d0', C: '#6b6975', N: '#6f9be0', O: '#e8735a', F: '#a9d08f', Cl: '#8fbf7f', Br: '#c98a6a', I: '#b48be0',
-  S: '#e3bf4f', P: '#f0a04b', B: '#e8a89a', Si: '#d4b896', Xe: '#57b0a5', Kr: '#57b0a5', Se: '#e3a04f', As: '#b48be0', Na: '#a88be0', K: '#a88be0',
+  H: '#ececf2', C: '#7f7d8c', N: '#8fb2ee', O: '#ef8f7a', F: '#b9dca0', Cl: '#9fcf8f', Br: '#d39a7c', I: '#c3a2ea',
+  S: '#efd06a', P: '#f4b26a', B: '#f0b8aa', Si: '#dcc4a4', Xe: '#78c4ba', Kr: '#78c4ba', Se: '#efb36a', As: '#c3a2ea', Na: '#b9a0ea', K: '#b9a0ea',
 };
-const colorOf = (sym: string): RGB => hexRgb(HUE[sym] ?? '#e88fb6')!;
+const colorOf = (sym: string): RGB => hexRgb(HUE[sym] ?? '#ef9fc2')!;
 const WHITE: RGB = [255, 255, 255];
 const BLACK: RGB = [0, 0, 0];
-/** How much of the surface colour is mixed into a ball (pastel) and into its edge ring. */
-const SOFT = 0.45;
-const EDGE = 0.12;
+/** Dark ink on a light ball, white on a dark one (carbon). */
+const letterOn = (c: RGB) => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 150 ? '#2a2932' : '#ffffff');
 
 /** Seconds for the auto-spin to ease most of the way to stopped (or back up). */
 const EASE = 0.3;
@@ -45,7 +43,7 @@ const GROW = 0.25;
 /** How much nearer parts swell and farther ones shrink. */
 const PERSP = 0.28;
 /** At most this much of the background colour on the farthest parts. */
-const FOG = 0.22;
+const FOG = 0.18;
 /** A single bond's thickness, in the model's units. */
 const BOND = 0.13;
 /** A ball's radius, as a share of the atom's covalent radius. */
@@ -75,7 +73,7 @@ export function MoleculeCanvas({ lewis, geometry, polarity, dipoles, label }: { 
     const css = getComputedStyle(c);
     const readInk = (cs: CSSStyleDeclaration) => {
       const v = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
-      return { bond: v('--ink-3', '#8a8893'), accent: v('--accent', '#6d74cf'), coral: v('--coral', '#e0705a'), bg: v('--surface', '#fff'), text: v('--ink', '#24232b') };
+      return { accent: v('--accent', '#6d74cf'), coral: v('--coral', '#e0705a') };
     };
     let ink = readInk(css);
     let W = 0;
@@ -124,18 +122,14 @@ export function MoleculeCanvas({ lewis, geometry, polarity, dipoles, label }: { 
       const eased = 1 - (1 - grow) ** 3;
       const s = (Math.min(W, H) / 2 / reach) * 0.83 * (0.85 + 0.15 * eased);
       const m = rot.current;
-      const bg = hexRgb(ink.bg);
-      const bondInk = hexRgb(ink.bond) ?? [138, 136, 147];
-      const surf = bg ?? WHITE;
-      const textInk = ink.text;
       const project = (p: Vec) => {
         const [x, y, z] = applyMat(m, p);
         const k = 1 + (z / reach) * PERSP;
         return { x: W / 2 + x * s * k, y: H / 2 - y * s * k, z, k };
       };
-      /** 0 at the front, 1 at the back: how much background to mix in. */
-      const fogAt = (z: number) => (bg ? FOG * Math.max(0, Math.min(1, (reach - z) / (2 * reach))) : 0);
-      const tint = (col: RGB, z: number) => (bg ? mix(col, bg, fogAt(z)) : col);
+      /** 0 at the front, up to FOG at the back: how much the far side sinks into shade (solid, never see-through). */
+      const fogAt = (z: number) => FOG * Math.max(0, Math.min(1, (reach - z) / (2 * reach)));
+      const tint = (col: RGB, z: number) => mix(col, BLACK, fogAt(z));
       const proj = local.map(project);
       const radii = proj.map((p, i) => Math.max(4, balls[i] * s * p.k));
 
@@ -170,7 +164,7 @@ export function MoleculeCanvas({ lewis, geometry, polarity, dipoles, label }: { 
           const Q = project(along(endD));
           const z = (P.z + Q.z) / 2 - 0.01;
           // Soft grey, leaning a little toward its atom's colour, like the Lewis diagram's lines with a hint of the ball.
-          const col = tint(mix(mix(atomRgb[from], bondInk, 0.6), surf, 0.25), z);
+          const col = tint(mix(atomRgb[from], [176, 174, 186], 0.55), z);
           const paint = () => tube(g, P, Q, Math.max(2, t.w * s * P.k), Math.max(2, t.w * s * Q.k), col, 0.75);
           const own = proj[from];
           const ownR = Math.max(0, radii[from] - 0.75);
@@ -198,22 +192,21 @@ export function MoleculeCanvas({ lewis, geometry, polarity, dipoles, label }: { 
           z: p.z,
           paint: () => {
             const f = fogAt(p.z);
-            const fog = (c: RGB) => (bg ? mix(c, bg, f) : c);
-            // Like a periodic-table tile: the hue softened toward the surface, with a stronger edge, and matte
-            // (a broad, gentle light from the upper left; no shiny spot).
-            const fill = mix(atomRgb[i], surf, SOFT);
-            const grad = g.createRadialGradient(p.x - r * 0.3, p.y - r * 0.35, 0, p.x - r * 0.1, p.y - r * 0.1, r * 1.15);
-            grad.addColorStop(0, rgb(fog(mix(fill, WHITE, 0.2))));
-            grad.addColorStop(0.55, rgb(fog(fill)));
-            grad.addColorStop(1, rgb(fog(mix(fill, BLACK, 0.12))));
+            const fill = tint(atomRgb[i], p.z);
+            // A solid pastel ball, like a ceramic model-kit piece: lit from the upper left with a soft
+            // (not glassy) highlight, rolling into shade toward the lower right, with a quiet darker edge.
+            const grad = g.createRadialGradient(p.x - r * 0.38, p.y - r * 0.42, r * 0.04, p.x - r * 0.12, p.y - r * 0.14, r * 1.12);
+            grad.addColorStop(0, rgb(mix(fill, WHITE, 0.5)));
+            grad.addColorStop(0.18, rgb(mix(fill, WHITE, 0.2)));
+            grad.addColorStop(0.55, rgb(fill));
+            grad.addColorStop(0.88, rgb(mix(fill, BLACK, 0.2)));
+            grad.addColorStop(1, rgb(mix(fill, BLACK, 0.28)));
             g.beginPath();
             g.arc(p.x, p.y, r, 0, Math.PI * 2);
             g.fillStyle = grad;
             g.fill();
-            g.beginPath();
-            g.arc(p.x, p.y, Math.max(1, r - 0.6), 0, Math.PI * 2);
-            g.lineWidth = 1.2;
-            g.strokeStyle = rgb(fog(mix(atomRgb[i], surf, EDGE)), 0.85);
+            g.lineWidth = 1;
+            g.strokeStyle = rgb(mix(fill, BLACK, 0.4), 0.55);
             g.stroke();
             // Its bonds that point toward the viewer, over the ball, fading through side-on.
             const before = g.globalAlpha;
@@ -231,12 +224,12 @@ export function MoleculeCanvas({ lewis, geometry, polarity, dipoles, label }: { 
             // The letter fades in as the ball gets big enough to hold it, instead of popping.
             const show = Math.max(0, Math.min(1, (r - 8) / 3));
             if (show > 0) {
-              // Ink letters in the Lewis diagram's font, like the table's tiles; fainter with the ball at the back.
-              g.globalAlpha = before * show * (1 - f * 1.5);
+              // Letters in the Lewis diagram's font, dark on light balls, a little softer at the back.
+              g.globalAlpha = before * show * (1 - f);
               g.font = `700 ${Math.round(Math.min(17, r * 0.85))}px ${css.getPropertyValue('--font-math').trim() || css.getPropertyValue('--font-ui').trim() || 'serif'}`;
               g.textAlign = 'center';
               g.textBaseline = 'middle';
-              g.fillStyle = textInk;
+              g.fillStyle = letterOn(atomRgb[i]);
               g.fillText(a.el.symbol, p.x, p.y + 1);
               g.globalAlpha = before;
             }
@@ -409,8 +402,8 @@ function tube(g: CanvasRenderingContext2D, P: { x: number; y: number }, Q0: { x:
   if (d < 0.5) {
     // Pointing straight at the viewer: just its round end.
     const grad = g.createRadialGradient(P.x - w * 0.15, P.y - w * 0.15, 0, P.x, P.y, w / 2);
-    grad.addColorStop(0, rgb(mix(col, WHITE, 0.18)));
-    grad.addColorStop(1, rgb(mix(col, BLACK, 0.12)));
+    grad.addColorStop(0, rgb(mix(col, WHITE, 0.3)));
+    grad.addColorStop(1, rgb(mix(col, BLACK, 0.25)));
     g.beginPath();
     g.arc(P.x, P.y, w / 2, 0, Math.PI * 2);
     g.fillStyle = grad;
@@ -428,10 +421,10 @@ function tube(g: CanvasRenderingContext2D, P: { x: number; y: number }, Q0: { x:
   const my = (P.y + Q.y) / 2;
   const half = (wP + wQ) / 4;
   const grad = g.createLinearGradient(mx + nx * half, my + ny * half, mx - nx * half, my - ny * half);
-  // Matte: a gentle roll from lit to shaded, no bright stripe.
-  grad.addColorStop(0, rgb(mix(col, WHITE, 0.1)));
-  grad.addColorStop(0.35, rgb(mix(col, WHITE, 0.2)));
-  grad.addColorStop(1, rgb(mix(col, BLACK, 0.14)));
+  // Rounded like the balls: a soft lit band, rolling into shade on the far side.
+  grad.addColorStop(0, rgb(mix(col, BLACK, 0.06)));
+  grad.addColorStop(0.3, rgb(mix(col, WHITE, 0.3)));
+  grad.addColorStop(1, rgb(mix(col, BLACK, 0.3)));
   g.fillStyle = grad;
   g.beginPath();
   g.moveTo(P.x + nx * (wP / 2), P.y + ny * (wP / 2));
