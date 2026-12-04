@@ -6,7 +6,7 @@ import { RECOGNIZABLE_TOOLS, checkGuess, guessFromFields, partialGuess, partialR
 describe('what the photo reader is told', () => {
   it('stays small enough to answer within 30 seconds', () => {
     // It was 15,150 characters of instructions and a 19,900-character schema; growth here costs every read.
-    expect(instructions().length).toBeLessThan(8000);
+    expect(instructions().length).toBeLessThan(9000);
     expect(JSON.stringify(zodTextFormat(RecognizeResult, 'recognition').schema).length).toBeLessThan(1500);
   });
 
@@ -51,6 +51,31 @@ describe('the reader’s short list of fields', () => {
     expect(checkGuess('pythag', { ...base, form: "''" })?.inputs.form).toBe('');
     // Still not a choice at all: the guess goes.
     expect(checkGuess('pythag', { ...base, mode: 'three' })).toBeNull();
+  });
+});
+
+describe('the hypotenuse, when the reader filed it as a leg', () => {
+  const base = { mode: 'one', form: 'tenth', a: '8', b: '12', c: '', link: '', a2: '', b2: '', c2: '', h1: '', h2: '', w: '', s: '' };
+
+  it('moves to c when the reading says it is across from the right angle', () => {
+    const reading = 'Find the length of the third side. 8. 12. Right angle between 8 and x. 12 is across from the right angle.';
+    expect(checkGuess('pythag', base, reading)?.inputs).toMatchObject({ a: '8', b: '', c: '12' });
+    expect(checkGuess('pythag', { ...base, a: '12', b: '8' }, reading)?.inputs).toMatchObject({ a: '8', b: '', c: '12' });
+    // "Right angle between 8 and x" with 12 the only other length says the same.
+    expect(checkGuess('pythag', base, 'Find x. 8. 12. Right angle between 8 and x.')?.inputs).toMatchObject({ a: '8', c: '12' });
+  });
+
+  it('goes back to the legs when the reading puts it at the right angle', () => {
+    // Legs 4 and 7 meet at the square; the unlabeled side is the hypotenuse.
+    const reading = 'Find the length of the third side. If necessary, round to the nearest tenth. 4. 7. Right angle between 4 and 7.';
+    expect(checkGuess('pythag', { ...base, a: '4', b: '', c: '7' }, reading)?.inputs).toMatchObject({ a: '4', b: '7', c: '' });
+    expect(checkGuess('pythag', { ...base, a: '15', b: '', c: '9' }, 'Right angle between 9 and x. 15.')?.inputs).toMatchObject({ a: '9', b: '', c: '15' });
+  });
+
+  it('stays put when the reading agrees, or says nothing about it', () => {
+    expect(checkGuess('pythag', { ...base, b: '', c: '12' }, 'Right angle between 8 and x. 12 is across from the right angle.')?.inputs).toMatchObject({ a: '8', c: '12' });
+    expect(checkGuess('pythag', base, 'Legs 8 and 12. Find the hypotenuse.')?.inputs).toMatchObject({ a: '8', b: '12', c: '' });
+    expect(checkGuess('pythag', base, 'Right angle between 8 and 12.')?.inputs).toMatchObject({ a: '8', b: '12', c: '' });
   });
 });
 

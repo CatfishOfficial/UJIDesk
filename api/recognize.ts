@@ -51,21 +51,22 @@ const TIERS: Record<RecognitionTier, { model: string; effort: Effort; maxTokens:
   quick: {
     // gpt-5-mini, not nano: nano kept misplacing lettered points on figures (which side W is on).
     model: process.env.RECOGNIZE_MODEL || 'gpt-5-mini',
-    // Most of a read's wait is the model thinking before it writes anything, so
-    // the first read barely thinks at all. Reasoning also counts against
-    // max_output_tokens. When this misreads, the careful read thinks it through.
-    effort: effortFrom(process.env.RECOGNIZE_EFFORT, 'minimal'),
-    maxTokens: 2000,
-    timeout: 15_000,
-    deadline: 20_000,
+    // Low, not minimal: with no thinking at all it saw the right angle and still
+    // filed the side across from it as a leg. Getting it right beats being quick,
+    // and the smaller prompt and reply leave room in the 30 seconds for this.
+    // Reasoning counts against max_output_tokens.
+    effort: effortFrom(process.env.RECOGNIZE_EFFORT, 'low'),
+    maxTokens: 5000,
+    timeout: 20_000,
+    deadline: 27_000,
     ask: 'Read the problem in this photo.',
   },
   careful: {
     model: process.env.RECOGNIZE_MODEL_CAREFUL || 'gpt-5-mini',
-    // Low, not medium: medium could think past the 30 seconds before writing a word.
-    effort: effortFrom(process.env.RECOGNIZE_EFFORT_CAREFUL, 'low'),
-    maxTokens: 6000,
-    timeout: 22_000,
+    // Medium: a real second look. If it runs out of time, the quick reading stays on screen.
+    effort: effortFrom(process.env.RECOGNIZE_EFFORT_CAREFUL, 'medium'),
+    maxTokens: 10000,
+    timeout: 25_000,
     deadline: 28_000,
     ask: 'Read the problem in this photo. A quicker reader already tried and got something wrong, so take your time: read every label and value on the figure, check exactly which side each labeled point sits on, and fill in every field the problem gives.',
   },

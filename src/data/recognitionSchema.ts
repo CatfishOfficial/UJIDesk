@@ -145,7 +145,7 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
       form: { label: 'Answer as', hint: 'radical: simplest radical or exact form; tenth: nearest tenth', options: ['', 'radical', 'tenth'] },
       a: num('Leg a', 'a leg (touches the right angle); triangle 1\'s in mode two'),
       b: num('Leg b', 'the other leg'),
-      c: num('Hypotenuse c', 'across from the right angle; triangle 1\'s in mode two'),
+      c: num('Hypotenuse c', 'the side not touching the right-angle corner (often the longest); triangle 1\'s in mode two'),
       link: { label: 'Shared side is', hint: 'mode two: what the shared side is in triangle 2 (c: its hypotenuse; a or b: a leg)', options: ['', 'a', 'b', 'c'] },
       a2: num('Triangle 2 leg a', 'mode two: triangle 2'),
       b2: num('Triangle 2 leg b', 'mode two: triangle 2'),
@@ -403,8 +403,64 @@ export function checkGuess(type: unknown, inputs: unknown, reading?: string): St
     const madeUp = !options && seen && [...fieldNumbers(v)].some((n) => !seen.has(n)) && !(tool.type === 'sequences' && f === 'terms' && termsFromStory(v, seen));
     out[f] = madeUp ? '' : v;
   }
+  if (tool.type === 'pythag' && reading !== undefined) placeHypotenuse(out, reading);
   // A shape or mode with no numbers to go with it isn't a problem yet.
   return tool.fields.some((f) => !tool.spec[f].options && out[f]) ? { type: tool.type, inputs: out } : null;
+}
+
+/**
+ * The value the reading says is across from the right angle ("12 is across
+ * from the right angle", "hypotenuse = 12", "right angle between 8 and x"
+ * with 12 the only other number), or null when it doesn't say.
+ */
+export function hypotenuseIn(reading: string): string | null {
+  const s = reading.toLowerCase().replace(/[−–]/g, '-');
+  const N = String.raw`(\d*\.?\d+(?:/\d+)?)`;
+  const said =
+    new RegExp(String.raw`hyp\w*\??\)?\s*(?:is|of|=|:)?\s*${N}`).exec(s) ??
+    new RegExp(String.raw`${N}\s+(?:is\s+)?(?:on\s+)?(?:the\s+)?(?:side\s+)?(?:opposite|across\s+from)\s+the\s+right\s+angle`).exec(s) ??
+    new RegExp(String.raw`(?:opposite|across\s+from)\s+the\s+right\s+angle\s*(?:is|=|:)?\s*${N}`).exec(s);
+  if (said) return said[1];
+  // The two legs meet at the right angle; with one of them x, a single other length is the hypotenuse.
+  const between = /right\s+angle\s+between\s+(\S+)\s+and\s+([^\s.,;]+)/.exec(s);
+  if (!between) return null;
+  const legs = [between[1], between[2]];
+  if (!legs.some((l) => /^[a-z]$/.test(l))) return null;
+  const others = (s.replace(between[0], ' ').match(/\d*\.?\d+(?:\/\d+)?/g) ?? []).filter((n) => !legs.includes(n));
+  return new Set(others).size === 1 ? others[0] : null;
+}
+
+/**
+ * A one-triangle guess with the hypotenuse in a leg's box, when the reading
+ * itself says which side is across from the right angle: the fields follow
+ * the reading. (A quick reader can see the right angle and still file the
+ * long side as a leg.) Only values already in the guess are moved.
+ */
+function placeHypotenuse(out: Record<string, string>, reading: string) {
+  if (out.mode && out.mode !== 'one') return;
+  // The other way round: a side that meets the right angle filed as the hypotenuse goes back to the legs.
+  const legs = legsIn(reading);
+  if (out.c && legs.includes(out.c)) {
+    // Whatever else it gave, off the right angle, is the hypotenuse.
+    const other = [out.a, out.b].find((v) => v && !legs.includes(v)) ?? '';
+    out.a = legs[0];
+    out.b = legs[1] ?? '';
+    out.c = other;
+    return;
+  }
+  const h = hypotenuseIn(reading);
+  if (!h || out.c === h || (out.a !== h && out.b !== h)) return;
+  const rest = [out.a, out.b, out.c].filter(Boolean);
+  rest.splice(rest.indexOf(h), 1);
+  out.c = h;
+  out.a = rest[0] ?? '';
+  out.b = rest[1] ?? '';
+}
+
+/** The numbers the reading puts at the right angle ("right angle between 4 and 7" is both; "between 9 and x" is 9). */
+export function legsIn(reading: string): string[] {
+  const between = /right\s+angle\s+between\s+(\S+)\s+and\s+([^\s.,;]+)/i.exec(reading.replace(/[−–]/g, '-'));
+  return between ? [between[1], between[2]].filter((v) => /^\d*\.?\d+(?:\/\d+)?$/.test(v)) : [];
 }
 
 /**
