@@ -537,6 +537,38 @@ const DRAW = {
     c.hline(10, 12, 8, 'K');
     c.px(7, 3, 'u');
   },
+  // Solve for x: a balance, the same on both sides.
+  balance: (c: Canvas) => {
+    c.vline(8, 4, 12, 'M');
+    c.rect(5, 13, 11, 13, 'd');
+    c.hline(2, 14, 4, 'Y');
+    c.px(8, 3, 'y');
+    c.line(3, 5, 2, 8, 'M');
+    c.line(3, 5, 4, 8, 'M');
+    c.hline(1, 5, 9, 'b');
+    c.hline(2, 4, 10, 'B');
+    c.line(13, 5, 12, 8, 'M');
+    c.line(13, 5, 14, 8, 'M');
+    c.hline(11, 15, 9, 'o');
+    c.hline(12, 14, 10, 'O');
+  },
+  // Triangle angles: a pale triangle with each corner's angle marked in its own colour.
+  angles: (c: Canvas) => {
+    for (let y = 3; y <= 13; y++) {
+      const half = Math.round(((y - 3) * 6.5) / 10);
+      for (let x = 8 - half; x <= 7 + half; x++) c.px(x, y, y === 13 ? 'q' : x <= 8 - half ? 'a' : 'A');
+    }
+    c.px(7, 5, 'r');
+    c.px(8, 5, 'r');
+    c.px(7, 6, 'R');
+    c.px(8, 6, 'R');
+    c.px(3, 12, 'y');
+    c.px(4, 12, 'y');
+    c.px(4, 11, 'Y');
+    c.px(11, 12, 'g');
+    c.px(12, 12, 'g');
+    c.px(11, 11, 'G');
+  },
   // The Terminal: a dark screen with a green >_ prompt.
   terminal: (c: Canvas) => {
     c.box(1, 2, 14, 13, DARK);

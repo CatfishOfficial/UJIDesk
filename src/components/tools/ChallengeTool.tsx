@@ -22,7 +22,8 @@ import { parsePointsInput, solveSlopeFromPoints } from '../../math/slopeFromPoin
 import { solveStandardToSlope } from '../../math/standardToSlope';
 import { detectProblem } from '../../math/detect';
 import { TOPICS, type NewTopic } from '../../math/challengeTopics';
-import { DotPlot, IsoscelesFigure, MidsegmentFigure, PointPlot, RightTriangle, ShapeFigure, TermStrip, type ShapeKind } from './figures';
+import { AngleSumFigure, DotPlot, IsoscelesFigure, MidsegmentFigure, PointPlot, RightTriangle, ShapeFigure, TermStrip, type ShapeKind } from './figures';
+import { figureAngles as triangleShape, solveTriangleAngles, triLetters } from '../../math/triangleAngles';
 import { figureAngles, readAngleName, readNames } from '../../math/midsegment';
 import { isoShape, readWant as readIsoWant } from '../../math/isosceles';
 import { Rational } from '../../math/rational';
@@ -83,6 +84,8 @@ const DETECTED_TOPIC: Partial<Record<string, NewTopic>> = {
   trig: 'trig',
   midsegment: 'midsegment',
   isosceles: 'isosceles',
+  linearEq: 'linearEq',
+  triangleAngles: 'triangleAngles',
   stats: 'stats',
   sequences: 'sequences',
 };
@@ -529,6 +532,22 @@ function ChallengeFigure({ problem }: { problem: ChallengeProblem }) {
             angleLabels={[1, 2, 3].map((k) => (s[`ang${k}`] ? { text: /^[\d.]+$/.test(s[`ang${k}`]) ? `${s[`ang${k}`]}°` : s[`ang${k}`] } : null))}
             sideLabels={[1, 2, 3].map((k) => (s[`side${k}`] ? { text: s[`side${k}`] } : null))}
             ask={want && !('error' in want) && (want.kind === 'side' || want.kind === 'angle') ? want : undefined}
+          />
+        );
+        break;
+      }
+      case 'triangleAngles': {
+        const v = triLetters(s);
+        const val = (t: string | undefined) => (t ? { text: /^[\d.]+$/.test(t) ? `${t}°` : t } : null);
+        const r = solveTriangleAngles(s);
+        const ask = r.kind === 'ok' ? (r.asked.kind === 'angle' ? r.asked.i : r.asked.kind === 'ext' ? 'ext' : undefined) : undefined;
+        fig = (
+          <AngleSumFigure
+            v={v}
+            angles={triangleShape(s)}
+            angleLabels={[1, 2, 3].map((k) => val(s[`ang${k}`]))}
+            exterior={s.mode === 'exterior' ? val(s.ext) : undefined}
+            ask={ask}
           />
         );
         break;

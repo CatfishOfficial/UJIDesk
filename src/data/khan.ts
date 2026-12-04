@@ -106,6 +106,18 @@ export const KHAN = {
     K('video', 'Finding angles in isosceles triangles', 'https://www.khanacademy.org/math/geometry/hs-geo-congruence/hs-geo-working-with-triangles/v/another-isosceles-example-problem'),
     K('practice', 'Find angles in isosceles triangles', 'https://www.khanacademy.org/e/find-angles-in-isosceles-triangles'),
   ],
+  linearEq: [
+    K('video', 'Intro to equations with variables on both sides', 'https://www.khanacademy.org/math/pre-algebra/xb4832e56:multi-step-equations/xb4832e56:equations-with-variables-on-both-sides/v/equations-3'),
+    K('video', 'Equation with variables on both sides: fractions', 'https://www.khanacademy.org/math/algebra/x2f8bb11595b61c86:solve-equations-inequalities/x2f8bb11595b61c86:linear-equations-variables-both-sides/v/solving-equations-with-the-distributive-property-2'),
+    K('article', 'Multi-step equations review', 'https://www.khanacademy.org/math/algebra/x2f8bb11595b61c86:solve-equations-inequalities/x2f8bb11595b61c86:linear-equations-parentheses/a/multi-step-equations-review'),
+    K('practice', 'Equations with variables on both sides', 'https://www.khanacademy.org/math/math1/x89d82521517266d4:eq-ineq/x89d82521517266d4:both-sides/e/linear_equations_3'),
+  ],
+  triangleAngles: [
+    K('video', 'Angles in a triangle sum to 180° proof', 'https://www.khanacademy.org/math/geometry-home/congruence/theorems-concerning-triangle-properties/v/proof-sum-of-measures-of-angles-in-a-triangle-are-180'),
+    K('article', 'Angles of a triangle (review)', 'https://en.khanacademy.org/math/grade-8-math/x37b9516354b6ae1a:geometry/x37b9516354b6ae1a:triangle-angles/a/triangle-angles-review'),
+    K('video', 'Triangle exterior angle example', 'https://en.khanacademy.org/math/mr-class-9/xdc44757038a09aa4:triangles/xdc44757038a09aa4:theorems-of-angles-of-triangles/v/triangle-angle-example-1'),
+    K('practice', 'Finding angle measures using triangles', 'https://www.khanacademy.org/math/geometry/hs-geo-foundations/hs-geo-polygons/e/angles_2'),
+  ],
   decay: [
     K('video', 'Writing nuclear equations for alpha, beta & gamma decay', 'https://en.khanacademy.org/science/physics/quantum-physics/in-in-nuclei/v/alpha-beta-and-gamma-decay'),
     K('video', 'Types of decay (incl. positron emission)', 'https://www.khanacademy.org/science/in-in-class-12th-physics-india/nuclei/in-in-nuclear-physics/v/types-of-decay'),

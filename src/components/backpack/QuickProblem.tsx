@@ -31,6 +31,8 @@ const SHORT: Record<string, string> = {
   trig: 'Right-triangle trig',
   midsegment: 'Triangle midsegments',
   isosceles: 'Isosceles triangles',
+  linearEq: 'Solve for x',
+  triangleAngles: 'Triangle angles',
   stats: 'Mean, median, mode',
   sequences: 'Sequences & series',
 };

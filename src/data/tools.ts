@@ -318,6 +318,23 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     { marked: 'angles', tri: '', same: '', ang1: '', ang2: '', ang3: '', side1: '', side2: '', side3: '', find: '' },
     { w: 480, h: 620 },
   ),
+  linearEq: problemTool(
+    'linearEq',
+    'Solve for x',
+    'One-variable equations, x on both sides, brackets and fractions: step by step, with a check.',
+    'Whatever you do to one side, do to the other.',
+    { eq: '' },
+    { w: 440, h: 600 },
+  ),
+  // Matches TRI_ANGLE_EMPTY in math/triangleAngles.ts (written out: this file stays import-free).
+  triangleAngles: problemTool(
+    'triangleAngles',
+    'Triangle angles',
+    'Angle sum and exterior angles: a missing angle, or x in the angles.',
+    'Three corners, one straight line, 180° every time.',
+    { mode: 'sum', tri: '', ang1: '', ang2: '', ang3: '', ext: '' },
+    { w: 460, h: 600 },
+  ),
   stats: problemTool('stats', 'Mean, median, mode', 'Summary statistics for a list of numbers.', 'Three kinds of average walk into a bar. They disagree.', { list: '' }),
   sequences: problemTool('sequences', 'Sequences & series', 'Arithmetic and geometric: next term, nth term, sums.', 'Spot the pattern before it spots you.', { terms: '', n: '' }),
   // A UJI Core command line (src/terminal/). What it shows lives in the session, never in window

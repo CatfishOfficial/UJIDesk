@@ -13,13 +13,15 @@ import { solveStats } from './stats';
 import { aSub, solveSequence } from './sequences';
 import { angleNameFor, MID_EMPTY, numText, readNames, segName, sideName, solveMidsegment, type AngleWhat, type MidNames } from './midsegment';
 import { ISO_EMPTY, ISO_SIDE_ORDER, isoSide, pairText, readMarked, readPair, sidesInOrder, solveIsosceles } from './isosceles';
+import { readLinearEq, solveLinearEq } from './linearEq';
+import { TRI_ANGLE_EMPTY, solveTriangleAngles } from './triangleAngles';
 
 /**
  * Practice topics for the newer tools. Each problem is stored as the same
  * inputs its tool takes (a "spec"), so checking reuses the real solver and
  * a student's own problem works exactly like a generated one.
  */
-export type NewTopic = 'pointSlope' | 'systems' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'isosceles' | 'stats' | 'sequences';
+export type NewTopic = 'pointSlope' | 'systems' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'isosceles' | 'linearEq' | 'triangleAngles' | 'stats' | 'sequences';
 export type Spec = Record<string, string>;
 type Difficulty = 'gentle' | 'regular' | 'spicy';
 
@@ -669,5 +671,137 @@ const isosceles: TopicDef = {
   },
 };
 
-export const TOPICS: Record<NewTopic, TopicDef> = { pointSlope, systems, quadratic, factoring, pythag, area, trig, midsegment, isosceles, stats, sequences };
+// ─── Solve for x ────────────────────────────────────────────────────
+
+/** "3x + 4", "x − 2", "−2x", "7": for building equations. */
+const side = (a: number, b: number) => (a === 0 ? String(b) : `${a === 1 ? '' : a === -1 ? '-' : a}x${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`}`);
+
+function linSolved(s: Spec) {
+  const read = readLinearEq(s.eq ?? '');
+  if (!read.ok) return null;
+  const r = solveLinearEq(read.value);
+  return r.kind === 'one' ? r : null;
+}
+
+const linearEq: TopicDef = {
+  label: 'Solve for x',
+  generate: (r, d) => {
+    const x = d === 'gentle' ? int(r, 1, 10) : nonZero(r, -9, 12);
+    if (d === 'gentle') {
+      const a = int(r, 2, 7);
+      const b = nonZero(r, -12, 12);
+      return { eq: `${side(a, b)} = ${a * x + b}` };
+    }
+    if (d === 'regular' || r() < 0.5) {
+      // x on both sides.
+      const c = int(r, 1, 6);
+      const a = c + int(r, 1, 5);
+      const b = nonZero(r, -15, 15);
+      const e = (a - c) * x + b;
+      return r() < 0.5 ? { eq: `${side(a, b)} = ${side(c, e)}` } : { eq: `${side(c, e)} = ${side(a, b)}` };
+    }
+    // Brackets: k(x + m) = cx + e.
+    const k = int(r, 2, 5);
+    const m = nonZero(r, -6, 6);
+    // Fewer x's on the right than the k on the left, so they don't cancel.
+    const c = int(r, 1, k - 1);
+    const e = k * (x + m) - c * x;
+    return { eq: `${k}(x ${m > 0 ? '+' : '-'} ${Math.abs(m)}) = ${side(c, e)}` };
+  },
+  prompt: (s) => ({ text: 'Solve for x:', math: s.eq }),
+  fields: () => [{ key: 'x', label: 'x' }],
+  check: (s, a) => {
+    const r = linSolved(s);
+    return r ? { x: exactValue(a.x ?? '', r.x) } : {};
+  },
+  hints: (s) => {
+    const r = linSolved(s);
+    if (!r) return [];
+    const key = r.steps.find((st) => st.id === 'move') ?? r.steps[0];
+    return ['Gather the x terms on one side and the numbers on the other: same move on both sides.', `${key.title}: $${key.eq}$.`, `Answer: $${r.answer}$.`];
+  },
+  answers: (s) => {
+    const r = linSolved(s);
+    return r ? { x: r.x.toString() } : {};
+  },
+};
+
+// ─── Triangle angles ────────────────────────────────────────────────
+
+const TRI_LETTERS = ['ABC', 'DEF', 'PQR', 'XYZ', 'JKL', 'RST', 'LMN'];
+const triAsk = (s: Spec) => {
+  const r = solveTriangleAngles(s);
+  if (r.kind === 'error') return 'x';
+  return r.asked.kind === 'x' ? r.variable ?? 'x' : r.asked.kind === 'ext' ? 'the exterior angle' : r.asked.kind === 'angle' ? `m∠${r.v[r.asked.i]}` : 'x';
+};
+
+const triangleAngles: TopicDef = {
+  label: 'Triangle angles',
+  generate: (r, d) => {
+    const tri = pick(r, TRI_LETTERS);
+    const base: Spec = { ...TRI_ANGLE_EMPTY, tri };
+    for (;;) {
+      if (d === 'gentle') {
+        const A = int(r, 25, 95);
+        const B = int(r, 20, 150 - A);
+        const blank = int(r, 0, 2);
+        const vals = [A, B, 180 - A - B];
+        if (vals[blank] < 15) continue;
+        const out: Spec = { ...base };
+        [0, 1, 2].forEach((i) => (out[`ang${i + 1}`] = i === blank ? '' : String(vals[i])));
+        return out;
+      }
+      const x = int(r, 4, 20);
+      const a = [int(r, 1, 5), int(r, 1, 5), int(r, 1, 5)];
+      if (d === 'regular') {
+        const b = [int(r, -20, 30), int(r, -20, 30)];
+        const v0 = a[0] * x + b[0];
+        const v1 = a[1] * x + b[1];
+        const b2 = 180 - v0 - v1 - a[2] * x;
+        const v2 = a[2] * x + b2;
+        if ([v0, v1, v2].some((v) => v < 15 || v > 140)) continue;
+        // Now and then one angle is a plain number.
+        const plain = r() < 0.4 ? int(r, 0, 2) : -1;
+        const vals = [linText(a[0], b[0]), linText(a[1], b[1]), linText(a[2], b2)];
+        if (plain >= 0) vals[plain] = String([v0, v1, v2][plain]);
+        if (vals.every((t) => !t.includes('x'))) continue;
+        return { ...base, ang1: vals[0], ang2: vals[1], ang3: vals[2] };
+      }
+      // Exterior angle at the middle corner: equal to the two remote angles.
+      const A = a[0] * x + int(r, -10, 25);
+      const C = int(r, 25, 80);
+      const ext = A + C;
+      if (A < 15 || ext > 165) continue;
+      // More x's than the remote angle has, so they don't cancel.
+      const ae = a[0] + int(r, 1, 3);
+      const be = ext - ae * x;
+      return { ...base, mode: 'exterior', ang1: linText(a[0], A - a[0] * x), ang3: String(C), ext: linText(ae, be) };
+    }
+  },
+  prompt: (s) => {
+    const v = [...(s.tri || 'ABC')];
+    const T = v.join('');
+    const val = (t: string) => `${t}${/^\d+$/.test(t) ? '°' : ''}`;
+    const vals = [0, 1, 2].filter((i) => s[`ang${i + 1}`]).map((i) => `m∠${v[i]} = ${val(s[`ang${i + 1}`])}`);
+    if (s.mode === 'exterior' && s.ext) vals.unshift(`"exterior angle at ${v[1]}" = ${val(s.ext)}`);
+    return { text: `In △${T}, find ${triAsk(s)}:`, math: vals.join(',  ') };
+  },
+  fields: (s) => [{ key: 'x', label: triAsk(s) }],
+  check: (s, a) => {
+    const r = solveTriangleAngles(s);
+    return r.kind === 'error' ? {} : { x: exactValue((a.x ?? '').replace(/°/g, ''), r.value) };
+  },
+  hints: (s) => {
+    const r = solveTriangleAngles(s);
+    if (r.kind === 'error') return [];
+    const key = r.steps[Math.min(1, r.steps.length - 1)];
+    return [r.rule === 'sum' ? 'The three angles of a triangle add up to 180°.' : 'An exterior angle equals the two interior angles away from it.', `${key.title}: $${key.eq}$.`, `Answer: $${r.answer}$.`];
+  },
+  answers: (s) => {
+    const r = solveTriangleAngles(s);
+    return r.kind === 'error' ? {} : { x: r.value.toString() };
+  },
+};
+
+export const TOPICS: Record<NewTopic, TopicDef> = { pointSlope, systems, quadratic, factoring, pythag, area, trig, midsegment, isosceles, linearEq, triangleAngles, stats, sequences };
 export const NEW_TOPICS = Object.keys(TOPICS) as NewTopic[];

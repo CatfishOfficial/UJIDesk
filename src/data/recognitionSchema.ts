@@ -8,7 +8,7 @@ import { TOOLS } from './tools.js';
  * the model's prompt and response schema, and to validate whatever it comes back
  * with). Keeping it dependency-free is what makes that second import safe.
  */
-export type RecognitionKind = 'equation' | 'points' | 'any' | 'nuclear' | 'electron' | 'pointSlope' | 'system' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'isosceles' | 'list' | 'sequence';
+export type RecognitionKind = 'equation' | 'points' | 'any' | 'nuclear' | 'electron' | 'pointSlope' | 'system' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'isosceles' | 'linearEq' | 'triangleAngles' | 'list' | 'sequence';
 
 export interface RecognizableField {
   /** Short name for the review step ("Base 1: 4"). */
@@ -237,6 +237,31 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
       side3: { label: 'Side 1–2', hint: 'sides, numbered as in midsegment' },
       find: { label: 'Find', hint: 'a side (NO), a corner (M), x, or perimeter' },
     },
+  },
+  {
+    type: 'triangleAngles',
+    kind: 'triangleAngles',
+    label: 'The angles',
+    placeholder: 'angles x, 3x and 2x',
+    example: 'The angles of a triangle measure x, 3x and 2x. Find x.',
+    when: 'A triangle\'s angles with no marks or right angle: the angle sum (a missing angle, or x in the angles) or an exterior angle.',
+    spec: {
+      mode: { label: 'Theorem', hint: 'exterior when an angle outside the triangle is used', options: ['sum', 'exterior'] },
+      tri: { label: 'Triangle', hint: 'corner letters (exterior mode: the exterior angle\'s corner in the middle)' },
+      ang1: { label: 'Angle 1', hint: 'angles inside, in tri\'s order (number or x-expression); exterior: ang2 is beside it' },
+      ang2: { label: 'Angle 2', hint: 'angles inside, in tri\'s order (number or x-expression); exterior: ang2 is beside it' },
+      ang3: { label: 'Angle 3', hint: 'angles inside, in tri\'s order (number or x-expression); exterior: ang2 is beside it' },
+      ext: { label: 'Exterior angle', hint: 'the exterior angle' },
+    },
+  },
+  {
+    type: 'linearEq',
+    kind: 'linearEq',
+    label: 'The equation',
+    placeholder: '6x − 2 = 2x + 22',
+    example: '6x - 2 = 2x + 22',
+    when: 'A linear equation in one letter to solve (x on one or both sides, brackets, fractions).',
+    spec: { eq: { label: 'Equation', hint: 'the equation' } },
   },
   {
     type: 'stats',

@@ -5491,6 +5491,10 @@ p.problem-error {
 .fig-mid {
   max-width: 330px;
 }
+/* Triangle angles: the triangle, and the exterior angle when there is one */
+.fig-tri {
+  max-width: 330px;
+}
 
 /* Import: ask the stronger reader when the quick one got it wrong */
 .recog-retry {

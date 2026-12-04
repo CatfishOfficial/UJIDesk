@@ -14,6 +14,8 @@ import type { StatsResult } from './stats';
 import type { SeqResult } from './sequences';
 import { innerName, numText, segName, sideName, triName, type MidResult } from './midsegment';
 import { isoSide, sidesInOrder, type IsoResult } from './isosceles';
+import type { LinEqResult } from './linearEq';
+import type { TriAngleResult } from './triangleAngles';
 
 /**
  * The teaching wrapped around a lesson, following the usual classroom arc:
@@ -405,6 +407,67 @@ export function guideIsosceles(r: IsoResult): LessonGuide {
     ],
     check: r.uses.sides && r.sides[q] ? `The legs, ${S(q)} and ${S(rr)}, should both come out ${numText(r.sides[q]!)}. ${S(p)} is the base and can be different.` : allAngles ? `The three angles should add up to 180°: ${deg(0)} + ${deg(1)} + ${deg(2)} = 180°, with ∠${v[q]} = ∠${v[rr]}.` : `∠${v[q]} and ∠${v[rr]} should come out the same.`,
     khan: KHAN.isosceles,
+  };
+}
+
+export function guideLinearEq(label: string, r: Extract<LinEqResult, { kind: 'one' | 'none' | 'all' }>): LessonGuide {
+  const v = r.v;
+  return {
+    goal: `Solve ${label} for ${v}.`,
+    idea: `An equation is a **balance**: both sides are equal. Doing the same thing to both sides keeps it balanced, so you undo what's been done to ${v} one step at a time: gather the ${v} terms on one side and the numbers on the other, then divide by the number in front of ${v}.`,
+    plan: [
+      'Simplify each side: distribute, then combine like terms.',
+      `Move the ${v} terms to one side: subtract the smaller one from both sides.`,
+      'Move the numbers to the other side: do the opposite of what is added or subtracted.',
+      `Divide both sides by the number in front of ${v}.`,
+      'Check: put the answer back into the original equation.',
+    ],
+    vocab: [
+      { term: 'like terms', meaning: `terms with the same variable part, like 6${v} and 2${v}, or 4 and −9` },
+      { term: 'coefficient', meaning: `the number in front of ${v}: 6 in 6${v}` },
+      { term: 'inverse operation', meaning: 'the one that undoes another: subtracting undoes adding, dividing undoes multiplying' },
+    ],
+    watch: ['Do the same thing to both sides, every time.', 'Distribute to every term inside the parentheses, signs included.', 'Subtracting a negative is the same as adding.'],
+    check:
+      r.kind === 'one'
+        ? `Put ${v} = ${P(r.x)} back in: the left side comes out ${P(r.check.left)} and the right side ${P(r.check.right)}. They match, so it's right.`
+        : r.kind === 'none'
+          ? `The ${v} terms cancel and leave ${P(r.b1)} = ${P(r.b2)}, which is never true: try any number for ${v} and the sides won't match.`
+          : `The ${v} terms cancel and leave ${P(r.b1)} = ${P(r.b2)}, always true: any number you try for ${v} makes the sides match.`,
+    khan: KHAN.linearEq,
+  };
+}
+
+export function guideTriangleAngles(r: Extract<TriAngleResult, { kind: 'ok' }>): LessonGuide {
+  const { v } = r;
+  const T = v.join('');
+  const xv = r.variable ?? 'x';
+  const asked = r.asked.kind === 'x' ? xv : r.asked.kind === 'ext' ? 'the exterior angle' : r.asked.kind === 'angle' ? `m∠${v[r.asked.i]}` : 'whether the angles fit';
+  const sum = r.rule === 'sum';
+  return {
+    goal: `Find ${asked} in △${T}.`,
+    idea: sum
+      ? 'The **Triangle Angle Sum Theorem**: the three angles of any triangle add up to **180°**. Line the three corners up and they make a straight line.'
+      : 'An **exterior angle** sits outside the triangle, between one side and the next side carried on past the corner. It makes a straight line (180°) with the angle beside it, and the **Exterior Angle Theorem** says it equals the two angles **away** from it, added.',
+    plan: [
+      sum ? 'Write the three angles added together, equal to 180.' : r.rule === 'exterior' ? 'Write the exterior angle equal to the two remote angles added.' : 'Write the exterior angle plus the angle beside it, equal to 180.',
+      ...(r.x ? [`Solve that equation for ${xv}: combine like terms, then undo each step.`, `Put ${xv} back into each angle.`] : ['Add the angles you know.', 'Find the missing one from that.']),
+      'Check that the angles fit the theorem.',
+    ],
+    vocab: [
+      { term: 'interior angle', meaning: 'an angle inside the triangle, at a corner' },
+      { term: 'exterior angle', meaning: 'the angle outside a corner, between one side and the next side extended' },
+      { term: 'remote interior angles', meaning: 'the two inside angles that are not beside the exterior angle' },
+    ],
+    watch: [
+      ...(r.x ? [`${xv} is a step on the way: if the question wants an angle, put ${xv} back in.`] : []),
+      'The exterior angle matches the two angles away from it, not the one beside it.',
+      'Every angle in a triangle is more than 0° and less than 180°.',
+    ],
+    check: r.angles.every(Boolean)
+      ? `The three angles, ${r.angles.map((a) => `${P(a!)}°`).join(', ')}, add up to 180°${r.ext ? `, and the exterior angle ${P(r.ext)}° is ${P(r.angles[0]!)}° + ${P(r.angles[2]!)}°` : ''}.`
+      : 'The angles should fit the theorem you used.',
+    khan: KHAN.triangleAngles,
   };
 }
 

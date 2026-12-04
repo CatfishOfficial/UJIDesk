@@ -4,6 +4,7 @@ import { readElectronProblem } from '../science/electrons';
 import { degree, parsePoly } from './poly';
 import { parseNumberList } from './surd';
 import { solveSequence } from './sequences';
+import { readLinearEq } from './linearEq';
 
 export type ProblemType =
   | 'nuclearDecay'
@@ -19,6 +20,8 @@ export type ProblemType =
   | 'trig'
   | 'midsegment'
   | 'isosceles'
+  | 'linearEq'
+  | 'triangleAngles'
   | 'stats'
   | 'sequences';
 
@@ -291,6 +294,57 @@ function detectMidsegment(t: string): Record<string, string> | null {
  * angle i at corner i, side i across from it. With no letters at all ("the
  * vertex angle of an isosceles triangle is 40°"), the legs meet at A.
  */
+/** An angle's value as written, if it is one: a number, or an expression in one letter ("2x + 10"). */
+function angleExpr(raw: string): string | null {
+  const t = raw.replace(/°|degrees?/gi, '').trim();
+  if (!t || !/\d|^[a-z]$|\d?[a-z]/i.test(t)) return null;
+  const p = parsePoly(t);
+  return p.ok && !p.value.isEquation && degree(p.value.poly) <= 1 ? t : null;
+}
+
+/**
+ * A triangle's angles: "The angles of a triangle measure x, 3x and 2x",
+ * "In triangle ABC, m∠A = 50° and m∠B = 60°. Find m∠C.", "The exterior angle
+ * at C is 115° and its remote interior angles are 40° and x." Marked or right
+ * triangles belong to the isosceles, midsegment and right-triangle tools.
+ */
+function detectTriangleAngles(t: string): Record<string, string> | null {
+  const s = t.replace(/[−–]/g, '-').replace(/º/g, '°');
+  const low = s.toLowerCase();
+  if (!/angle/.test(low) || !/triangle|△|exterior angle|angle sum/.test(low)) return null;
+  if (/\b(area|perimeter|midpoints?|midsegments?|isosceles|equilateral|congruent|hypotenuse|legs?|sin|cos|tan)\b|≅|right angle|\b90\s*°/.test(low)) return null;
+  const END = String.raw`(?=\s*(?:,|;|\.\s|\.$|\?|$|\band\b|\bfind\b))`;
+  const tri = /(?:triangle|△|Δ)\s*([A-Z]{3})\b/.exec(s)?.[1] ?? '';
+  const named = [...s.matchAll(new RegExp(String.raw`(?:m\s*)?(?:∠|\bangle\s+)([A-Z])\s*(?:=|is|measures)\s*([^,;]+?)\s*(?:°|degrees)?${END}`, 'g'))]
+    .map((m) => ({ at: m[1], expr: angleExpr(m[2]) }))
+    .filter((n): n is { at: string; expr: string } => !!n.expr);
+  const extM = new RegExp(String.raw`exterior\s+angle(?:\s+at\s+([A-Z]))?\s*(?:=|is|measures|of)\s*([^,;]+?)\s*(?:°|degrees)?${END}`, 'i').exec(s);
+  const ext = extM ? angleExpr(extM[2]) : null;
+  const listM = /(?:remote\s+interior\s+)?angles?(?:\s+of\s+(?:a|the|this)\s+triangle)?\s*(?:are|measure|measures|:|=)\s+(.+?)(?:\.\s|\.$|\?|$|\bfind\b|\bwhat\b)/i.exec(s);
+  const list = listM ? listM[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+/).map(angleExpr).filter((e): e is string => !!e) : [];
+
+  if (ext) {
+    // The exterior angle sits at corner 2 of 3 (index 1); the other two corners are the remote ones.
+    const at = extM![1];
+    const letters = tri && at && tri.includes(at) ? [tri[(tri.indexOf(at) + 2) % 3], at, tri[(tri.indexOf(at) + 1) % 3]].join('') : '';
+    const out: Record<string, string> = { mode: 'exterior', tri: letters, ang1: '', ang2: '', ang3: '', ext };
+    if (letters && named.length) for (const n of named) out[`ang${letters.indexOf(n.at) + 1}`] = n.expr;
+    else if (/remote/i.test(s) && list.length) [out.ang1, out.ang3] = [list[0] ?? '', list[1] ?? ''];
+    else if (named.length) [out.ang1, out.ang3] = [named[0]?.expr ?? '', named[1]?.expr ?? ''];
+    return [out.ang1, out.ang2, out.ang3].some(Boolean) ? out : null;
+  }
+  if (named.length >= 2) {
+    const order = tri || [...new Set(named.map((n) => n.at))].join('');
+    const letters = order.length === 3 ? order : order.length === 2 ? order + 'ABCPQRXYZ'.split('').find((c) => !order.includes(c)) : '';
+    if (!letters) return null;
+    const out: Record<string, string> = { mode: 'sum', tri: letters, ang1: '', ang2: '', ang3: '', ext: '' };
+    for (const n of named) if (letters.includes(n.at)) out[`ang${letters.indexOf(n.at) + 1}`] = n.expr;
+    return out;
+  }
+  if (list.length >= 2 && list.length <= 3) return { mode: 'sum', tri: '', ang1: list[0], ang2: list[1], ang3: list[2] ?? '', ext: '' };
+  return null;
+}
+
 function detectIsosceles(t: string): Record<string, string> | null {
   const s = t.replace(/[−–]/g, '-').replace(/º/g, '°');
   const low = s.toLowerCase();
@@ -452,6 +506,8 @@ export function detectProblem(text: string): DetectedProblem | null {
   if (mid) return { type: 'midsegment', inputs: mid };
   const iso = detectIsosceles(t);
   if (iso) return { type: 'isosceles', inputs: iso };
+  const angles = detectTriangleAngles(t);
+  if (angles) return { type: 'triangleAngles', inputs: angles };
 
   const labeled = detectLabeledRightTriangle(t);
   if (labeled) return labeled;
@@ -477,6 +533,12 @@ export function detectProblem(text: string): DetectedProblem | null {
   if (p.ok && degree(p.value.poly) >= 2) {
     if (wantsFactor || !p.value.isEquation) return { type: 'factoring', inputs: { expr: polySrc } };
     if (degree(p.value.poly) === 2) return { type: 'quadratic', inputs: { eq: polySrc } };
+  }
+
+  // One unknown to solve for: "6x − 2 = 2x + 22". Not "x = 4" alone, which is already solved (or a vertical line).
+  if (t.includes('=') && !/^\s*[a-z]\s*=\s*-?[\d./]+\s*$/i.test(t)) {
+    const one = readLinearEq(t);
+    if (one.ok) return { type: 'linearEq', inputs: { eq: t } };
   }
 
   if (t.includes('=')) {

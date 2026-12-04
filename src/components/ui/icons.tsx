@@ -29,6 +29,8 @@ const TOOL_XP: Record<WindowType, PixelIconName> = {
   trig: 'trig',
   midsegment: 'midsegment',
   isosceles: 'isosceles',
+  linearEq: 'balance',
+  triangleAngles: 'angles',
   stats: 'stats',
   sequences: 'sums',
   terminal: 'terminal',

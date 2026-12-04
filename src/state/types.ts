@@ -28,6 +28,8 @@ export type WindowType =
   | 'trig'
   | 'midsegment'
   | 'isosceles'
+  | 'linearEq'
+  | 'triangleAngles'
   | 'stats'
   | 'sequences'
   | 'terminal'

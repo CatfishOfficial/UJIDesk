@@ -996,3 +996,92 @@ export function IsoscelesFigure({
     </Fig>
   );
 }
+
+/**
+ * Any triangle, drawn from its angles (corner 0 bottom left, 1 bottom right,
+ * 2 on top), with each angle's value inside its corner. With `exterior`, the
+ * base carries on past corner 1 and the exterior angle there gets an arc and
+ * its value. The angle being asked for is drawn in the accent.
+ */
+export function AngleSumFigure({
+  v,
+  angles,
+  angleLabels = [],
+  vertexLabels,
+  exterior,
+  ask,
+}: {
+  v: [string, string, string];
+  /** Degrees at each corner, for the shape. */
+  angles: [number, number, number];
+  angleLabels?: (Label | null)[];
+  vertexLabels?: Label[];
+  /** The exterior angle at corner 1: its label (null for an unlabeled one), or undefined for none. */
+  exterior?: Label | null;
+  ask?: number | 'ext';
+}) {
+  const W = 280;
+  const H = 190;
+  const PAD = 26;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const b = Math.sin(rad(angles[1])) / Math.sin(rad(angles[2]));
+  const raw: Pt2[] = [
+    [0, 0],
+    [1, 0],
+    [b * Math.cos(rad(angles[0])), -b * Math.sin(rad(angles[0]))],
+  ];
+  const withExt = exterior !== undefined;
+  // The base carried on past corner 1, a little over a third of its length.
+  const extRaw: Pt2 = [1.42, 0];
+  const pts = withExt ? [...raw, extRaw] : raw;
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const spanX = Math.max(...xs) - Math.min(...xs);
+  const spanY = Math.max(...ys) - Math.min(...ys) || 1;
+  const scale = Math.min((W - 2 * PAD) / spanX, (H - 2 * PAD) / spanY);
+  const ox = (W - spanX * scale) / 2 - Math.min(...xs) * scale;
+  const oy = (H - spanY * scale) / 2 - Math.min(...ys) * scale;
+  const to = ([x, y]: Pt2): Pt2 => [ox + x * scale, oy + y * scale];
+  const P = raw.map(to);
+  const E = to(extRaw);
+  const G: Pt2 = [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3];
+  const arcPath = (Y: Pt2, A: Pt2, C: Pt2, r: number) => {
+    const t1 = Math.atan2(A[1] - Y[1], A[0] - Y[0]);
+    let diff = Math.atan2(C[1] - Y[1], C[0] - Y[0]) - t1;
+    while (diff <= -Math.PI) diff += 2 * Math.PI;
+    while (diff > Math.PI) diff -= 2 * Math.PI;
+    const t2 = t1 + diff;
+    return { d: `M ${Y[0] + r * Math.cos(t1)} ${Y[1] + r * Math.sin(t1)} A ${r} ${r} 0 0 ${diff > 0 ? 1 : 0} ${Y[0] + r * Math.cos(t2)} ${Y[1] + r * Math.sin(t2)}`, mid: t1 + diff / 2 };
+  };
+  const others = (i: number) => [0, 1, 2].filter((k) => k !== i).map((k) => P[k]) as [Pt2, Pt2];
+  const label = (i: number): Label | null => {
+    const l = angleLabels[i];
+    if (l) return { ...l, unknown: ask === i };
+    return ask === i ? { text: '?', unknown: true } : null;
+  };
+  const extArc = withExt ? arcPath(P[1], E, P[2], 16) : null;
+  const extLabel: Label | null = exterior ? { ...exterior, unknown: ask === 'ext' } : ask === 'ext' ? { text: '?', unknown: true } : null;
+  const what = withExt ? `Triangle ${v.join('')} with an exterior angle at ${v[1]}` : `Triangle ${v.join('')}`;
+  return (
+    <Fig W={W} H={H} className="fig-tri" label={what}>
+      {withExt && <line x1={P[1][0]} y1={P[1][1]} x2={E[0]} y2={E[1]} className="fig-shape" />}
+      <polygon points={P.map((p) => p.join(',')).join(' ')} className="fig-shape" />
+      {[0, 1, 2].map((i) => {
+        const [A, C] = others(i);
+        return <path key={`arc${i}`} d={arcPath(P[i], A, C, 13).d} className={`fig-arc ${ask === i ? 'is-unknown' : ''}`} />;
+      })}
+      {extArc && <path d={extArc.d} className={`fig-arc ${ask === 'ext' ? 'is-unknown' : ''}`} />}
+      {P.map((p, i) => {
+        const q = along(p, sub2(p, G), 12);
+        return <Tag key={`v${i}`} x={q[0]} y={q[1]} label={vertexLabels?.[i] ?? { text: v[i] }} />;
+      })}
+      {[0, 1, 2].map((i) => {
+        const l = label(i);
+        if (!l) return null;
+        const q = along(P[i], sub2(G, P[i]), 32);
+        return <Tag key={`a${i}`} x={q[0]} y={q[1]} label={l} />;
+      })}
+      {extArc && extLabel && <Tag x={P[1][0] + 36 * Math.cos(extArc.mid)} y={P[1][1] + 36 * Math.sin(extArc.mid)} label={extLabel} />}
+    </Fig>
+  );
+}

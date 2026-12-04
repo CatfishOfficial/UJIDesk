@@ -37,6 +37,7 @@ const TOPICS: { id: string; name: string; items: Formula[] }[] = [
     name: 'Algebra',
     items: [
       { name: 'Distributive property', m: 'a(b + c) = ab + ac' },
+      { name: 'Solving an equation', m: 'ax + b = cx + d  ⇒  x = {d - b/a - c}', note: 'Same move on both sides: x terms to one side, numbers to the other, then divide.', keywords: 'solve linear equation variables both sides balance' },
       { name: 'Difference of squares', m: 'a² - b² = (a + b)(a - b)' },
       { name: 'Exponent rules', m: 'aᵐ · aⁿ = aᵐ⁺ⁿ,   (aᵐ)ⁿ = aᵐⁿ', keywords: 'powers' },
       { name: 'Quadratic formula', m: 'x = {-b ± √{b^2 - 4ac}/2a}', keywords: 'roots quadratics' },
@@ -80,6 +81,7 @@ const TOPICS: { id: string; name: string; items: Formula[] }[] = [
       { name: 'SOH CAH TOA', m: 'sin θ = {opp/hyp},  cos θ = {adj/hyp},  tan θ = {opp/adj}', keywords: 'trig trigonometry' },
       { name: 'Midsegment theorem', m: 'DE ∥ BC,   DE = {1/2}BC', note: 'D and E are the midpoints of AB and AC.', keywords: 'midpoint midsegment medial triangle parallel' },
       { name: 'Triangle angle sum', m: '∠A + ∠B + ∠C = 180°', keywords: 'angles interior' },
+      { name: 'Exterior angle theorem', m: '"exterior" ∠ = ∠A + ∠C', note: 'An exterior angle at B equals the two interior angles away from it, and makes 180° with ∠B.', keywords: 'exterior remote interior angles' },
       { name: 'Base angles theorem', m: 'AB = AC  ⇔  ∠B = ∠C', note: 'In an isosceles triangle, the angles across from the congruent sides are congruent, and the other way around.', keywords: 'isosceles base angles legs vertex congruent' },
       { name: 'Equilateral triangle', m: 'AB = BC = CA,   ∠A = ∠B = ∠C = 60°', keywords: 'equilateral equiangular' },
     ],

@@ -47,6 +47,8 @@ export const PRACTICE_TOPIC: Partial<Record<ProblemType, ChallengeTopic>> = {
   trig: 'trig',
   midsegment: 'midsegment',
   isosceles: 'isosceles',
+  linearEq: 'linearEq',
+  triangleAngles: 'triangleAngles',
   stats: 'stats',
   sequences: 'sequences',
 };
@@ -135,6 +137,23 @@ export function similarProblem(type: ProblemType, current: Inputs, seed = Math.f
       return until(
         () => TOPICS.isosceles.generate(r, marked === 'all' ? 'spicy' : 'regular'),
         (s) => s.marked === marked && differs(s),
+      );
+    }
+    case 'linearEq': {
+      // The same kind: brackets stay brackets, x on both sides stays on both sides.
+      const eq = current.eq ?? '';
+      const level = /\(/.test(eq) ? 'spicy' : (eq.split('=')[1] ?? '').includes('x') ? 'regular' : 'gentle';
+      return until(
+        () => TOPICS.linearEq.generate(r, level),
+        (s) => differs(s) && (level !== 'spicy' || s.eq.includes('(')),
+      );
+    }
+    case 'triangleAngles': {
+      const mode = current.mode === 'exterior' ? 'exterior' : 'sum';
+      const withX = ['ang1', 'ang2', 'ang3', 'ext'].some((k) => /[a-z]/i.test(current[k] ?? ''));
+      return until(
+        () => TOPICS.triangleAngles.generate(r, mode === 'exterior' ? 'spicy' : withX ? 'regular' : 'gentle'),
+        (s) => s.mode === mode && differs(s),
       );
     }
     case 'stats':

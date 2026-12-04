@@ -31,6 +31,8 @@ import { AreaTool } from '../tools/AreaTool';
 import { TrigTool } from '../tools/TrigTool';
 import { MidsegmentTool } from '../tools/MidsegmentTool';
 import { IsoscelesTool } from '../tools/IsoscelesTool';
+import { LinearEqTool } from '../tools/LinearEqTool';
+import { TriangleAnglesTool } from '../tools/TriangleAnglesTool';
 import { StatsTool } from '../tools/StatsTool';
 import { SequencesTool } from '../tools/SequencesTool';
 import { FeedbackTool } from '../tools/FeedbackTool';
@@ -92,6 +94,10 @@ function body(win: Win): ReactNode {
       return <MidsegmentTool winId={win.id} />;
     case 'isosceles':
       return <IsoscelesTool winId={win.id} />;
+    case 'linearEq':
+      return <LinearEqTool winId={win.id} />;
+    case 'triangleAngles':
+      return <TriangleAnglesTool winId={win.id} />;
     case 'stats':
       return <StatsTool winId={win.id} />;
     case 'sequences':
