@@ -41,8 +41,8 @@ function turnOnto(v: Vec, a: Vec, b: Vec): Vec {
 
 const R3 = Math.sqrt(3) / 2;
 /**
- * Where the domains point, for 1–6 domains. Lone pairs take the first slots
- * (the ones VSEPR gives them: equatorial for 5, opposite each other for 6),
+ * Where the domains point, for 1–7 domains. Lone pairs take the first slots
+ * (the ones VSEPR gives them: equatorial for 5, opposite each other for 6, an end for 7),
  * bonds the rest.
  */
 const TEMPLATES: Record<number, Vec[]> = {
@@ -77,6 +77,12 @@ const TEMPLATES: Record<number, Vec[]> = {
     [0, 1, 0],
     [0, -1, 0],
   ],
+  // Pentagonal bipyramid: the two ends first (a lone pair takes one, as in XeF₆), then five around the middle.
+  7: [
+    [0, 0, 1],
+    [0, 0, -1],
+    ...[0, 1, 2, 3, 4].map((k) => [Math.cos((2 * Math.PI * k) / 5), Math.sin((2 * Math.PI * k) / 5), 0] as Vec),
+  ],
 };
 
 interface ShapeInfo {
@@ -104,6 +110,10 @@ const SHAPES: Record<number, Record<number, ShapeInfo>> = {
     0: { name: 'octahedral', angle: '90°' },
     1: { name: 'square pyramidal', angle: 'about 90°' },
     2: { name: 'square planar', angle: '90°' },
+  },
+  7: {
+    0: { name: 'pentagonal bipyramidal', angle: '72° and 90°' },
+    1: { name: 'pentagonal pyramidal', angle: 'about 72° and 90° (the real XeF₆ twists into a distorted octahedron)' },
   },
 };
 
@@ -152,7 +162,7 @@ export function geometryOf(l: Lewis): Geometry {
     const { bonded, lonePairs: lp } = dom[i];
     const total = bonded.length + lp;
     if (!total) return;
-    const tpl = TEMPLATES[Math.min(6, total)] ?? TEMPLATES[6];
+    const tpl = TEMPLATES[Math.min(7, total)] ?? TEMPLATES[7];
     const lpSlots = tpl.slice(0, lp);
     const bondSlots = tpl.slice(lp);
     const kids = bonded.filter((j) => j !== from);

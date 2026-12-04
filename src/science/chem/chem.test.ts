@@ -73,6 +73,11 @@ describe('covalent molecules: Lewis structures, shapes and polarity', () => {
     expect(shape('ClF3')).toBe('T-shaped');
     expect(shape('SF4')).toBe('seesaw');
     expect(shape('XeF2')).toBe('linear');
+    // Seven electron groups (six bonds and a lone pair): every F gets its own spot, none on top of another.
+    expect(shape('XeF6')).toBe('pentagonal pyramidal');
+    const P = covalent('XeF6').geometry.positions;
+    const gaps = P.flatMap((p, i) => P.slice(i + 1).map((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])));
+    expect(Math.min(...gaps)).toBeGreaterThan(1.5);
   });
 
   it('polar or not', () => {
