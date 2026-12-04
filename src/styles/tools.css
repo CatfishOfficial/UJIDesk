@@ -3751,43 +3751,53 @@ p.problem-error {
   border-color: var(--cat);
   color: #fff;
 }
+/*
+ * The table always fits: PeriodicTableTool measures the space and sets --cell
+ * (a tile's width), --row and --gap from ptLayout.ts, so tiles, text and gaps
+ * all scale together and nothing scrolls. The panel goes beside the table,
+ * under it, or (small windows) folds into a strip with a card over the table.
+ */
 .pt-body {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
   gap: 14px;
-  overflow: auto;
+  overflow: hidden;
 }
-@container (max-width: 760px) {
-  .pt-body {
-    flex-direction: column;
-  }
-  .pt-detail {
-    width: auto !important;
-    flex-direction: row !important;
-  }
+.pt.is-below .pt-body,
+.pt.is-compact .pt-body {
+  flex-direction: column;
+  gap: 8px;
+}
+.pt-stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .pt-grid {
-  flex: 1;
-  min-width: 500px;
+  flex: none;
   display: grid;
-  grid-template-columns: repeat(18, minmax(26px, 1fr));
-  grid-template-rows: repeat(7, auto) 8px repeat(2, auto);
-  gap: 2px;
-  align-content: start;
+  grid-template-columns: repeat(18, var(--cell, 30px));
+  grid-template-rows: repeat(7, var(--row, 32px)) calc(var(--row, 32px) * 0.4) repeat(2, var(--row, 32px));
+  gap: var(--gap, 2px);
   /* shift-click picks several; don't let it drag a text selection across the table */
   user-select: none;
 }
 .pt-el {
   position: relative;
-  aspect-ratio: 1 / 1.08;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2px 1px 1px;
-  border-radius: 5px;
+  padding: 0 1px;
+  border-radius: max(3px, calc(var(--cell, 30px) * 0.12));
   border: 1px solid var(--cat-edge);
   background: var(--cat-bg);
   color: var(--ink);
@@ -3795,6 +3805,7 @@ p.problem-error {
 }
 .pt-el:hover,
 .pt-el:focus-visible {
+  overflow: visible;
   transform: scale(1.14);
   z-index: 2;
   box-shadow: var(--shadow-2);
@@ -3822,11 +3833,11 @@ p.problem-error {
   background: transparent;
   color: var(--ink-3);
 }
-/* A trend's value, in place of the name; kept at every size since it's the point of the overlay. */
+/* A trend's value, in place of the name: shown from the small size up, since it's the point of the overlay. */
 .pt-val {
   max-width: 100%;
-  margin-top: 2px;
-  font-size: clamp(7px, 0.7cqw, 12px);
+  margin-top: 1px;
+  font-size: calc(var(--cell, 30px) * 0.19);
   line-height: 1;
   white-space: nowrap;
   overflow: hidden;
@@ -3834,59 +3845,161 @@ p.problem-error {
 }
 .pt-el .pt-z {
   position: absolute;
-  top: 2px;
-  left: 4px;
-  /* Scales with the table (the window body is a size container), so it's readable full screen. */
-  font-size: clamp(10px, 0.95cqw, 15px);
+  top: calc(var(--cell, 30px) * 0.05);
+  left: calc(var(--cell, 30px) * 0.09);
+  font-size: max(8px, calc(var(--cell, 30px) * 0.21));
   font-weight: 650;
   line-height: 1;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 .pt-sym {
-  font-size: clamp(14px, 1.75cqw, 30px);
+  font-size: calc(var(--cell, 30px) * 0.42);
   font-weight: 700;
   line-height: 1;
   /* sits a little low so the atomic number has the top-left corner to itself */
-  margin-top: clamp(9px, 0.9cqw, 12px);
+  margin-top: calc(var(--cell, 30px) * 0.17);
 }
 .pt-name {
   max-width: 100%;
-  margin-top: 2px;
-  font-size: clamp(7px, 0.62cqw, 11px);
+  margin-top: 1px;
+  font-size: calc(var(--cell, 30px) * 0.15);
   color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@container (max-width: 980px) {
-  .pt-name {
-    display: none;
-  }
+/* Tiers from the measured size: tiny tiles keep just the symbol, small ones drop the name. */
+.pt-grid.is-tiny .pt-z,
+.pt-grid.is-tiny .pt-val,
+.pt-grid.is-tiny .pt-name,
+.pt-grid.is-small .pt-name {
+  display: none;
+}
+.pt-grid.is-tiny .pt-sym {
+  margin-top: 0;
+  font-size: calc(var(--cell, 30px) * 0.46);
 }
 .pt-gap-label {
   display: grid;
   place-items: center;
   border: 1px dashed var(--line-strong);
-  border-radius: 5px;
-  font-size: clamp(8px, 0.75cqw, 13px);
+  border-radius: max(3px, calc(var(--cell, 30px) * 0.12));
+  font-size: max(7px, calc(var(--cell, 30px) * 0.2));
   color: var(--ink-3);
+  overflow: hidden;
 }
 .pt-detail {
-  width: 230px;
   flex: none;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow-y: auto;
+  /* Its text scales with its own width (beside the table it's 220–320px wide). */
+  container-type: inline-size;
+}
+/* Under the table: one row (card, facts, actions), scrolling inside if it must. */
+.pt.is-below .pt-detail {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+  container-type: normal;
+}
+.pt.is-below .pt-card-row {
+  flex: none;
+  --pt-card: 112px;
+}
+.pt.is-below .pt-info {
+  flex: 1;
+}
+/* A small window: the panel is a card over the table, opened from the strip. */
+.pt.is-compact .pt-detail.is-folded {
+  display: none;
+}
+.pt.is-compact .pt-detail.is-open {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  padding: 12px 40px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  animation: rise-in var(--dur) var(--ease);
+}
+.pt-detail-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.pt-strip {
+  flex: none;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--ink);
+  text-align: left;
+  font-size: 13px;
+}
+.pt-strip:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.pt-strip-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pt-strip-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.pt-mark-select {
+  flex: none;
+  width: auto;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+/* A narrow window: search and two menus on one row. */
+.pt.is-narrow .pt-top {
+  flex-wrap: nowrap;
+}
+.pt.is-narrow .pt-search {
+  flex: 1;
+  width: auto;
+  min-width: 100px;
+}
+.pt.is-narrow .pt-heat-rule {
+  display: none;
+}
+.pt-grid.is-tiny .pt-gap-label {
+  font-size: 0;
 }
 .pt-card-row {
   display: flex;
   gap: 6px;
-  align-items: stretch;
+  align-items: flex-start;
+  /* The card and the mini atom: two squares that grow with the panel. */
+  --pt-card: clamp(96px, 44cqi, 136px);
 }
 .pt-atom {
-  flex: 1;
-  min-width: 0;
+  position: relative;
+  flex: none;
+  width: var(--pt-card);
+  aspect-ratio: 1;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -3897,13 +4010,15 @@ p.problem-error {
   border-color: var(--line-strong);
 }
 .pt-atom .atom-canvas {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
 }
 .pt-card {
   position: relative;
-  width: 112px;
+  width: var(--pt-card, 112px);
   aspect-ratio: 1;
   flex: none;
   display: flex;
@@ -3923,7 +4038,7 @@ p.problem-error {
   color: var(--ink-2);
 }
 .pt-card-sym {
-  font-size: 42px;
+  font-size: calc(var(--pt-card, 112px) * 0.38);
   font-weight: 700;
   line-height: 1;
 }
@@ -3940,7 +4055,7 @@ p.problem-error {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 18px;
+  font-size: clamp(16px, 6.8cqi, 21px);
   font-weight: 650;
 }
 .pt-info-cat {
@@ -3953,7 +4068,7 @@ p.problem-error {
   grid-template-columns: auto 1fr;
   gap: 4px 12px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: clamp(12px, 4.6cqi, 14px);
 }
 .pt-facts dt {
   color: var(--ink-3);
@@ -3973,7 +4088,6 @@ p.problem-error {
 }
 /* Several picked: a list that scrolls on its own instead of stretching the table. */
 .pt-detail.is-multi {
-  width: 250px;
   min-height: 0;
   max-height: 100%;
 }

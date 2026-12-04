@@ -1,11 +1,12 @@
-import { Fragment, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Atom, Copy, Orbit, Search, X } from 'lucide-react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Atom, ChevronDown, ChevronUp, Copy, Orbit, Search, X } from 'lucide-react';
 import { useWindowData, useWorkspace } from '../state/store';
 import { CATEGORY_LABEL, ELEMENTS, blockOf, electronConfig, elementList, type Category, type Element } from './elements';
 import { TRENDS, TREND_KEYS, compareTrend, fmtTrend, trendRange, trendValue, type Trend, type TrendComparison } from './trends';
 import { copyText } from '../components/tools/bridge';
 import { Seg } from '../components/tools/problem/fields';
 import { AtomCanvas } from './AtomCanvas';
+import { fitTable, type TableLayout } from './ptLayout';
 
 type Overlay = 'category' | 'block' | Trend;
 
@@ -162,7 +163,33 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
   const updateData = useWorkspace((s) => s.updateData);
   const restore = useWorkspace((s) => s.restore);
   const gridRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
+  // The table is sized to fit: measure the tool and the space under its top bar, then fit (ptLayout.ts).
+  const [fit, setFit] = useState<TableLayout | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const body = bodyRef.current;
+    if (!root || !body) return;
+    const measure = () => {
+      const next = fitTable({ w: root.clientWidth, h: root.clientHeight }, { w: body.clientWidth, h: body.clientHeight });
+      setFit((f) => (f && f.place === next.place && f.cell === next.cell && f.panel === next.panel ? f : next));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(root);
+    ro.observe(body);
+    return () => ro.disconnect();
+  }, []);
+  const place = fit?.place ?? 'side';
+  const compact = place === 'compact';
+  const narrow = fit?.narrow ?? false;
+  // The details card over a small table closes with Esc, or when it's no longer small.
+  useEffect(() => {
+    if (!compact) setDetailsOpen(false);
+  }, [compact]);
   const q = (d.q ?? '').trim().toLowerCase();
   /** "Fe, Cu, O" in the search box picks those elements instead of filtering. */
   const isList = q.includes(',');
@@ -263,8 +290,14 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
     } else openWindow('nuclearDecay', { data: { inputs, autoSolve: true }, near: winId });
   };
 
+  /** A tile's zoom grows inward at the table's edges, so it never spills out. */
+  const origin = (e: Element) => `${e.col === 1 ? 'left' : e.col === 18 ? 'right' : 'center'} ${e.row === 1 ? 'top' : e.row === 10 ? 'bottom' : 'center'}`;
+  const legendItems = overlay === 'block' ? BLOCKS.map((b) => [b, `blk-${b}`, `${b}-block`]) : CATEGORIES.map((c) => [c, `cat-${c}`, CATEGORY_LABEL[c]]);
+  const gridStyle = fit ? ({ '--cell': `${fit.cell}px`, '--row': `${fit.rowH}px`, '--gap': `${fit.gap}px` } as CSSProperties) : undefined;
+  const panelStyle = fit && place === 'side' ? { width: fit.panel } : fit && place === 'below' ? { height: fit.panel } : undefined;
+
   return (
-    <div className="pt">
+    <div className={`pt is-${place} ${narrow ? 'is-narrow' : ''}`} ref={rootRef}>
       <div className="pt-top">
         <label className="inv-search pt-search">
           <Search size={15} aria-hidden="true" />
@@ -277,66 +310,133 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
             title="Type one element to find it, or several separated by commas to pick them all"
           />
         </label>
-        <Seg value={overlay} options={OVERLAYS} onChange={setOverlay} label="Color the table by" className="seg-sm pt-overlay" />
-      </div>
-      <div className="pt-legend" role="group" aria-label={isTrend(overlay) ? `${TRENDS[overlay].label} scale` : 'Highlight; shift-click for several'}>
-        {isTrend(overlay) ? (
-          <HeatLegend t={overlay} />
+        {narrow ? (
+          <select className="field pt-mark-select" value={overlay} onChange={(e) => setOverlay(e.target.value as Overlay)} aria-label="Color the table by">
+            {OVERLAYS.map((o) => (
+              <option key={o.id} value={o.id}>
+                Color: {o.label}
+              </option>
+            ))}
+          </select>
         ) : (
-          (overlay === 'block' ? BLOCKS.map((b) => [b, `blk-${b}`, `${b}-block`]) : CATEGORIES.map((c) => [c, `cat-${c}`, CATEGORY_LABEL[c]])).map(([k, cls, label]) => (
-            <button
-              key={k}
-              type="button"
-              className={`pt-chip ${cls}`}
-              aria-pressed={marks.includes(k)}
-              onClick={(ev) => mark(k, ev.shiftKey || ev.ctrlKey || ev.metaKey)}
-              title="Click to highlight; shift-click to highlight several"
-            >
-              {label}
-            </button>
-          ))
+          <Seg value={overlay} options={OVERLAYS} onChange={setOverlay} label="Color the table by" className="seg-sm pt-overlay" />
+        )}
+        {narrow && !isTrend(overlay) && (
+          <select className="field pt-mark-select" value={marks.length === 1 ? marks[0] : ''} onChange={(e) => update({ highlight: e.target.value ? [e.target.value] : [], q: '' })} aria-label="Highlight">
+            <option value="">Highlight: none</option>
+            {legendItems.map(([k, , label]) => (
+              <option key={k} value={k}>
+                {label}
+              </option>
+            ))}
+          </select>
         )}
       </div>
-
-      <div className="pt-body">
-        <div className="pt-grid" ref={gridRef} role="grid" aria-label="Periodic table">
-          {ELEMENTS.map((e) => {
-            const { cls, style, value } = look(e);
-            return (
+      {/* A narrow window has these as a menu in the top bar instead, so it stays one row. */}
+      {(isTrend(overlay) || !narrow) && (
+        <div className="pt-legend" role="group" aria-label={isTrend(overlay) ? `${TRENDS[overlay].label} scale` : 'Highlight; shift-click for several'}>
+          {isTrend(overlay) ? (
+            <HeatLegend t={overlay} />
+          ) : (
+            legendItems.map(([k, cls, label]) => (
               <button
-                key={e.z}
+                key={k}
                 type="button"
-                data-z={e.z}
-                className={`pt-el ${cls} ${dimmed(e) ? 'is-dim' : ''} ${picked.includes(e.z) ? 'is-selected' : ''}`}
-                style={{ gridRow: e.row, gridColumn: e.col, ...style }}
-                onClick={(ev) => pick(e.z, ev.shiftKey || ev.ctrlKey || ev.metaKey)}
-                onMouseEnter={() => setHover(e.z)}
-                onMouseLeave={() => setHover(null)}
-                onKeyDown={(ev) => {
-                  if (ev.key.startsWith('Arrow')) {
-                    ev.preventDefault();
-                    move(e, ev.key);
-                  }
-                }}
-                aria-label={`${e.name}, ${e.symbol}, atomic number ${e.z}${isTrend(overlay) ? `, ${TRENDS[overlay].label.toLowerCase()} ${fmtTrend(overlay, trendValue(overlay, e))}` : ''}`}
-                title={`${e.name} · ${isTrend(overlay) ? fmtTrend(overlay, trendValue(overlay, e)) : fmtMass(e)}`}
+                className={`pt-chip ${cls}`}
+                aria-pressed={marks.includes(k)}
+                onClick={(ev) => mark(k, ev.shiftKey || ev.ctrlKey || ev.metaKey)}
+                title="Click to highlight; shift-click to highlight several"
               >
-                <span className="pt-z">{e.z}</span>
-                <span className="pt-sym">{e.symbol}</span>
-                {value !== undefined ? <span className="pt-val">{value}</span> : <span className="pt-name">{e.name}</span>}
+                {label}
               </button>
-            );
-          })}
-          <span className="pt-gap-label" style={{ gridRow: 6, gridColumn: 3 }} aria-hidden="true">
-            57–71
-          </span>
-          <span className="pt-gap-label" style={{ gridRow: 7, gridColumn: 3 }} aria-hidden="true">
-            89–103
-          </span>
-          <span className="pt-spacer" style={{ gridRow: 8, gridColumn: '1 / -1' }} aria-hidden="true" />
+            ))
+          )}
+        </div>
+      )}
+
+      <div className="pt-body" ref={bodyRef}>
+        <div className="pt-stage">
+          <div className={`pt-grid is-${fit?.tier ?? 'small'}`} ref={gridRef} role="grid" aria-label="Periodic table" style={gridStyle}>
+            {ELEMENTS.map((e) => {
+              const { cls, style, value } = look(e);
+              return (
+                <button
+                  key={e.z}
+                  type="button"
+                  data-z={e.z}
+                  className={`pt-el ${cls} ${dimmed(e) ? 'is-dim' : ''} ${picked.includes(e.z) ? 'is-selected' : ''}`}
+                  style={{ gridRow: e.row, gridColumn: e.col, transformOrigin: origin(e), ...style }}
+                  onClick={(ev) => pick(e.z, ev.shiftKey || ev.ctrlKey || ev.metaKey)}
+                  onMouseEnter={() => setHover(e.z)}
+                  onMouseLeave={() => setHover(null)}
+                  onKeyDown={(ev) => {
+                    if (ev.key.startsWith('Arrow')) {
+                      ev.preventDefault();
+                      move(e, ev.key);
+                    }
+                  }}
+                  aria-label={`${e.name}, ${e.symbol}, atomic number ${e.z}${isTrend(overlay) ? `, ${TRENDS[overlay].label.toLowerCase()} ${fmtTrend(overlay, trendValue(overlay, e))}` : ''}`}
+                  title={`${e.name} · ${isTrend(overlay) ? fmtTrend(overlay, trendValue(overlay, e)) : fmtMass(e)}`}
+                >
+                  <span className="pt-z">{e.z}</span>
+                  <span className="pt-sym">{e.symbol}</span>
+                  {value !== undefined ? <span className="pt-val">{value}</span> : <span className="pt-name">{e.name}</span>}
+                </button>
+              );
+            })}
+            <span className="pt-gap-label" style={{ gridRow: 6, gridColumn: 3 }} aria-hidden="true">
+              57–71
+            </span>
+            <span className="pt-gap-label" style={{ gridRow: 7, gridColumn: 3 }} aria-hidden="true">
+              89–103
+            </span>
+            <span className="pt-spacer" style={{ gridRow: 8, gridColumn: '1 / -1' }} aria-hidden="true" />
+          </div>
         </div>
 
-        <aside className={`pt-detail ${shown || pickedEls.length ? '' : 'is-empty'} ${pickedEls.length > 1 ? 'is-multi' : ''}`} aria-live="polite">
+        {compact && (
+          // A small window: one line about what's picked; the full details open over the table.
+          <button type="button" className="pt-strip" onClick={() => setDetailsOpen(true)} aria-expanded={detailsOpen} disabled={!shown && !pickedEls.length}>
+            {pickedEls.length > 1 ? (
+              <span className="pt-strip-text">
+                <b>{pickedEls.length} elements</b> {pickedEls.map((e) => e.symbol).join(', ')}
+              </span>
+            ) : shown ? (
+              <>
+                <span className={`pt-mini pt-mini-sm cat-${shown.category}`} aria-hidden="true">
+                  {shown.symbol}
+                </span>
+                <span className="pt-strip-text">
+                  <b>{shown.name}</b> {shown.z} · {fmtMass(shown)}
+                </span>
+              </>
+            ) : (
+              <span className="pt-strip-text muted">Tap an element to see it</span>
+            )}
+            {(shown || pickedEls.length > 0) && (
+              <span className="pt-strip-more">
+                Details <ChevronUp size={13} />
+              </span>
+            )}
+          </button>
+        )}
+
+        <aside
+          className={`pt-detail ${shown || pickedEls.length ? '' : 'is-empty'} ${pickedEls.length > 1 ? 'is-multi' : ''} ${compact ? (detailsOpen ? 'is-open' : 'is-folded') : ''}`}
+          style={panelStyle}
+          aria-live="polite"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && detailsOpen) {
+              e.stopPropagation();
+              setDetailsOpen(false);
+            }
+          }}
+        >
+          {compact && (
+            <button type="button" className="btn btn-quiet btn-sm btn-icon pt-detail-x" onClick={() => setDetailsOpen(false)} aria-label="Fold the details away" title="Back to the table (Esc)">
+              <ChevronDown size={15} />
+            </button>
+          )}
           {pickedEls.length > 1 ? (
             <div className="pt-multi">
               <div className="pt-info-name">
