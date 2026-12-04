@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useWorkspace } from '../state/store';
 import { reducedMotion } from '../state/motion';
-import { atomFacts } from './bohr';
+import { ionFacts } from './bohr';
 
 /**
  * A Bohr model of one atom: the nucleus (protons and neutrons) in the middle
@@ -42,10 +42,11 @@ function readColors(el: Element): Colors {
   };
 }
 
-export function AtomCanvas({ z, paused = false, compact = false, className = '' }: { z: number; paused?: boolean; compact?: boolean; className?: string }) {
+/** `charge` draws an ion: a cation's outer electrons gone, an anion's extra ones added to its outer shell. */
+export function AtomCanvas({ z, charge = 0, paused = false, compact = false, className = '' }: { z: number; charge?: number; paused?: boolean; compact?: boolean; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const appMotion = useWorkspace((s) => s.settings.motion);
-  const facts = atomFacts(z);
+  const facts = ionFacts(z, charge) ?? ionFacts(z, 0);
   // The angle each shell has turned through, kept across re-renders so pausing doesn't jump.
   const turned = useRef<number[]>([]);
   // How fast it's spinning (1 = full speed, 0 = stopped), and whether the pointer is on it.
@@ -113,7 +114,7 @@ export function AtomCanvas({ z, paused = false, compact = false, className = '' 
         g.textBaseline = 'middle';
         g.lineWidth = 3;
         g.strokeStyle = colors.bg;
-        const label = facts.el.symbol;
+        const label = facts.label;
         g.strokeText(label, cx, cy);
         g.fillStyle = colors.ink;
         g.fillText(label, cx, cy);
@@ -186,8 +187,8 @@ export function AtomCanvas({ z, paused = false, compact = false, className = '' 
       ro.disconnect();
       mo.disconnect();
     };
-  }, [z, paused, appMotion, compact]);
+  }, [z, charge, paused, appMotion, compact]);
 
   if (!facts) return null;
-  return <canvas ref={canvas} className={`atom-canvas ${className}`} role="img" aria-label={`Bohr model of ${facts.el.name}: ${facts.protons} protons and ${facts.neutrons} neutrons in the nucleus, electrons in shells of ${facts.shells.join(', ')}`} />;
+  return <canvas ref={canvas} className={`atom-canvas ${className}`} role="img" aria-label={`Bohr model of ${facts.charge ? `the ${facts.label} ion` : facts.el.name}: ${facts.protons} protons and ${facts.neutrons} neutrons in the nucleus, electrons in shells of ${facts.shells.join(', ')}`} />;
 }

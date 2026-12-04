@@ -5715,6 +5715,30 @@ p.problem-error {
 .atom-facts dd {
   margin: 0;
 }
+.atom-charge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.atom-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 2px;
+}
+.atom-charge-value {
+  min-width: 2.2em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.atom-ion-btn {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+}
 .atom-outer {
   color: var(--accent);
   font-weight: 650;
