@@ -1,6 +1,6 @@
 import { resolveTool, resolveWindows } from '../address';
 import type { Command, CommandContext } from '../types';
-import type { ThemeChoice } from '../../state/types';
+import { APP_SETTINGS, parseScale } from '../appSettings';
 import type { BagView } from '../../state/ui';
 
 /** The windows a reference means, or null after saying why not. */
@@ -236,11 +236,12 @@ export const deskCommands: Command[] = [
     run(ctx) {
       const t = ctx.argv[0]?.toLowerCase();
       if (!t) return void ctx.print(`theme is ${ctx.env.settings().theme}`);
-      if (!['light', 'dark', 'dynamic'].includes(t)) {
+      const change = APP_SETTINGS.theme.set(t, ctx.env.settings());
+      if (typeof change === 'string') {
         ctx.print('Usage: theme light | dark | dynamic', 'err');
         return 1;
       }
-      ctx.env.setSettings({ theme: t as ThemeChoice });
+      ctx.env.setSettings(change);
       ctx.print(`✓ theme set to ${t}.`, 'ok');
     },
   },
@@ -314,15 +315,13 @@ export const deskCommands: Command[] = [
       const v = ctx.argv[0]?.toLowerCase();
       const now = ctx.env.settings().uiScale ?? 1;
       if (!v) return void ctx.print(`scale is ${Math.round(now * 100)}%`);
-      const named: Record<string, number> = { small: 0.85, normal: 1, big: 1.25, giant: 1.5 };
-      const pct = Number(v.replace(/%$/, ''));
-      const next = named[v] ?? (Number.isFinite(pct) ? (pct > 10 ? pct / 100 : pct) : NaN);
-      if (!(next >= 0.8 && next <= 1.5)) {
+      const next = parseScale(v);
+      if (typeof next === 'string') {
         ctx.print('Usage: scale small | normal | big | giant, or a size from 80% to 150%', 'err');
         ctx.print('(Some sizes only answer to sudo.)', 'dim');
         return 1;
       }
-      ctx.env.setSettings({ uiScale: Math.round(next * 100) / 100 });
+      ctx.env.setSettings({ uiScale: next });
       ctx.print(`✓ scale ${Math.round(next * 100)}%.`, 'ok');
     },
   },

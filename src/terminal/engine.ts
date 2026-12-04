@@ -10,6 +10,7 @@
 import { afterFirstWord, firstWord, splitChain, tokenize, type RawMode } from './parse';
 import { Cancelled, GROUP_TITLE, type Command, type CommandContext, type ConfirmTier, type EffectName, type EngineState, type Group, type KV, type OutputLine, type Span, type Style } from './types';
 import type { DeskEnv } from './env';
+import { APP_SETTINGS, appSetting } from './appSettings';
 
 /** UJI Core's confirmation passphrases: part of its personality, kept exactly. */
 export const TIER_PHRASES: Record<2 | 3 | 4, string> = {
@@ -918,13 +919,30 @@ export function createEngine(opts: EngineOptions): Engine {
       name: 'config',
       group: 'shell',
       usage: 'config [key] [value]',
-      summary: 'View or change terminal settings, e.g. config color amber',
-      complete: (i, argv) => (i === 0 ? Object.keys(CONFIG) : i === 1 ? (CONFIG[argv[0]]?.values ?? []) : []),
+      summary: 'View or change settings, the terminal’s and the desk’s, e.g. config theme dark',
+      complete: (i, argv) => (i === 0 ? [...Object.keys(CONFIG), ...Object.keys(APP_SETTINGS)] : i === 1 ? (CONFIG[argv[0]]?.values ?? appSetting(argv[0] ?? '')?.[1].values.filter((v) => !v.includes('–')) ?? []) : []),
       run(ctx) {
         const [key, value] = ctx.argv;
         if (!key) {
-          ctx.print('Current config:', 'dim');
+          ctx.print('Terminal:', 'dim');
           ctx.table(Object.entries(CONFIG).map(([k, d]) => [k, config(k), `(${d.values.join(' | ')})`]), { styles: ['hl', 'ok', 'dim'] });
+          ctx.print('Desk (the same as Settings):', 'dim');
+          const now = env.settings();
+          ctx.table(Object.entries(APP_SETTINGS).map(([k, d]) => [k, d.get(now), `(${d.values.join(' | ')})`]), { styles: ['hl', 'ok', 'dim'] });
+          return;
+        }
+        // The desk's settings: theme, grid, motion, tips, scale, snapping.
+        const app = CONFIG[key] ? null : appSetting(key);
+        if (app) {
+          const [name, d] = app;
+          if (value === undefined) return void ctx.print(`${name} = ${d.get(env.settings())}   ${d.help}`);
+          const change = d.set(value.toLowerCase(), env.settings());
+          if (typeof change === 'string') {
+            ctx.print(change, 'err');
+            return 1;
+          }
+          env.setSettings(change);
+          ctx.print(`✓ ${name} set to "${d.get(env.settings())}".`, 'ok');
           return;
         }
         const def = CONFIG[key];
@@ -1035,6 +1053,7 @@ export function createEngine(opts: EngineOptions): Engine {
         persist();
         changed();
         ctx.print(`✓ ${target} purged.`, 'ok');
+        if (target === 'config') ctx.print('(That’s the terminal’s own settings. The desk’s, like theme and scale, stay as they are.)', 'dim');
       },
     },
     {
