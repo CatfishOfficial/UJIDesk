@@ -196,9 +196,9 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
       setStructured(null);
       return true;
     };
-    // However the network behaves, the spinner never runs forever: the server answers within a minute.
+    // Every read answers within 30 seconds (the server stops itself just before), however the network behaves.
     const ctrl = new AbortController();
-    const watchdog = setTimeout(() => ctrl.abort(), 70_000);
+    const watchdog = setTimeout(() => ctrl.abort(), 30_000);
     try {
       const res = await fetch('/api/recognize', {
         method: 'POST',
@@ -432,7 +432,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
           {reading && (
             <p className="recog-honest" aria-live="polite">
               <Loader2 size={14} className="spin" aria-hidden="true" />{' '}
-              {reading === 'careful' ? 'Reading it again, more carefully. This one takes a little longer…' : 'Reading your photo…'}
+              {reading === 'careful' ? 'Reading it again, more carefully…' : 'Reading your photo…'}
             </p>
           )}
           {reading && thinking && !liveText && (
@@ -503,7 +503,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
           {/* The quick reader goes first; when it misreads, the student can ask for a careful one, once per photo. */}
           {image && !reading && tier === 'quick' && (
             <div className="recog-retry">
-              <button type="button" className="btn btn-sm" onClick={() => void recognizeImage(image, 'careful')} title="Reads the same photo again, thinking it through much more. It takes a little longer.">
+              <button type="button" className="btn btn-sm" onClick={() => void recognizeImage(image, 'careful')} title="Reads the same photo again, thinking it through more. Still under 30 seconds.">
                 <Sparkles size={14} aria-hidden="true" /> Not right? Read it more carefully
               </button>
               {retryError && <p className="field-error">{retryError}</p>}

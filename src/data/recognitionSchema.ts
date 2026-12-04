@@ -56,8 +56,12 @@ function fieldsOf(type: WindowType): string[] {
   return Object.keys(data.inputs ?? {});
 }
 
-const NUM = 'A plain number as written: whole, decimal or fraction (4, -2.5, 3/4), no units.';
-const num = (label: string, what: string): RecognizableField => ({ label, hint: `${what} ${NUM}` });
+// Hints are for the reader only (the review step shows labels), so they stay short: the
+// prompt's general rules cover how to write values (as written, no units, nothing worked out).
+const num = (label: string, hint: string): RecognizableField => ({ label, hint });
+/** Corners and sides of a lettered triangle, the way midsegment and isosceles number them. */
+const ANGLES = "angles at tri's 1st, 2nd, 3rd letters, in degrees (number or x-expression)";
+const SIDES = "sides across from those corners: side1 joins tri's 2nd and 3rd letters (ST for RST), side2 1st–3rd, side3 1st–2nd (number or x-expression)";
 
 const BASE: Omit<RecognizableTool, 'fields'>[] = [
   {
@@ -66,8 +70,8 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The equation',
     placeholder: '3x + 4y = 12',
     example: '3x + 4y = 12',
-    when: 'One linear equation in x and y to rewrite as y = mx + b, or to find its slope and y-intercept.',
-    spec: { eq: { label: 'Equation', hint: 'The linear equation as written, with x and y (e.g. 3x + 4y = 12).' } },
+    when: 'One linear equation in x and y, to rewrite as y = mx + b or find its slope and intercept.',
+    spec: { eq: { label: 'Equation', hint: 'the equation' } },
   },
   {
     type: 'slopeFromPoints',
@@ -75,12 +79,12 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The two points',
     placeholder: '(2, 3) and (4, 7)',
     example: '(2, 3) and (4, 7)',
-    when: 'Two points, when the question asks only for the slope, not for the line\'s equation. Also a slope, steepness, grade or rate of change in a story (a ladder, ramp, roof or hill; a value at two times), set up as two points.',
+    when: 'Two points when only the slope is asked; a slope, grade or rate of change in a story, as two points.',
     spec: {
-      x1: num('x₁', 'x of the first point.'),
-      y1: num('y₁', 'y of the first point.'),
-      x2: num('x₂', 'x of the second point.'),
-      y2: num('y₂', 'y of the second point.'),
+      x1: num('x₁', 'the two points'),
+      y1: num('y₁', 'the two points'),
+      x2: num('x₂', 'the two points'),
+      y2: num('y₂', 'the two points'),
     },
   },
   {
@@ -89,14 +93,14 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The point and slope',
     placeholder: '(2, 3), slope 4',
     example: '(2, 3), slope 4',
-    when: 'Writing the equation of a line: through a point with a given slope (mode "slope"), or through two points (mode "points", e.g. "write the equation of the line through (1, 2) and (3, 8)"). Also a story with a starting amount and a steady rate (a fee plus a cost per mile), as the point (0, start) with the rate as the slope, and a story giving two moments, as two points.',
+    when: "A line's equation from a point and a slope, or two points; a start amount plus a steady rate.",
     spec: {
-      mode: { label: 'Given', hint: '"slope" when the problem gives one point and a slope; "points" when it gives two points (the line through them).', options: ['slope', 'points'] },
-      x1: num('x₁', 'x of the (first) point.'),
-      y1: num('y₁', 'y of the (first) point.'),
-      m: { label: 'Slope', hint: 'The slope when mode is "slope": a number or fraction (2, -3/4), or "undefined" for a vertical line. Empty when mode is "points".' },
-      x2: num('x₂', 'x of the second point when mode is "points"; empty otherwise.'),
-      y2: num('y₂', 'y of the second point when mode is "points"; empty otherwise.'),
+      mode: { label: 'Given', hint: 'a point and a slope, or two points', options: ['slope', 'points'] },
+      x1: num('x₁', 'the (first) point'),
+      y1: num('y₁', 'the (first) point'),
+      m: { label: 'Slope', hint: 'mode slope (or "undefined")' },
+      x2: num('x₂', 'mode points'),
+      y2: num('y₂', 'mode points'),
     },
   },
   {
@@ -105,10 +109,10 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The two equations',
     placeholder: '2x + 3y = 12, x − y = 1',
     example: '2x + 3y = 12, x - y = 1',
-    when: 'Two linear equations in x and y to solve together. Also a story with two unknowns and two facts about them (tickets, coins, ages, two numbers), written as two equations.',
+    when: 'Two linear equations in x and y solved together; a story with two unknowns, one equation per fact.',
     spec: {
-      eq1: { label: 'Equation 1', hint: 'The first equation in x and y (e.g. 2x + 3y = 12).' },
-      eq2: { label: 'Equation 2', hint: 'The second equation in x and y (e.g. x - y = 1).' },
+      eq1: { label: 'Equation 1', hint: 'first equation' },
+      eq2: { label: 'Equation 2', hint: 'second equation' },
     },
   },
   {
@@ -117,8 +121,8 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The equation',
     placeholder: 'x² − 5x + 6 = 0',
     example: 'x^2 - 5x + 6 = 0',
-    when: 'A quadratic equation (an x² term and an = sign) to solve: its roots, zeros or solutions. Also a story that leads to one (a rectangle with x in both sides and a given area, a height formula set to a value), written as that equation.',
-    spec: { eq: { label: 'Equation', hint: 'The quadratic equation to solve, with an = sign and ^ for powers (e.g. x^2 - 5x + 6 = 0).' } },
+    when: 'A quadratic equation (x² and =) to solve; a story leading to one, written as that equation.',
+    spec: { eq: { label: 'Equation', hint: 'with = and ^' } },
   },
   {
     type: 'factoring',
@@ -126,8 +130,8 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The expression',
     placeholder: 'x² + 5x + 6',
     example: '2x^2 + 7x + 3',
-    when: 'A quadratic expression to factor (no = sign, or it says to factor).',
-    spec: { expr: { label: 'Expression', hint: 'The polynomial to factor, with no = sign and ^ for powers (e.g. 2x^2 + 7x + 3).' } },
+    when: 'A quadratic expression to factor (no = sign).',
+    spec: { expr: { label: 'Expression', hint: 'with ^, no =' } },
   },
   {
     type: 'pythag',
@@ -135,29 +139,21 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The sides',
     placeholder: 'legs 3 and 4',
     example: 'legs 5 and 12',
-    when: 'A right triangle where only sides matter: a missing side, or whether three lengths make a right triangle. No angle besides the right angle is given or asked for. Stories too: a ladder against a wall, a rectangle\'s diagonal, walking north then east. Also multi-step figures (mode "two"): two right triangles that share a side, or a rectangle with a right triangle on one side and its diagonal drawn; and a right trapezoid (mode "trap"): a four-sided shape with right angles at both ends of one side, x on the slanted side. It wins over "area" for these unless the area or perimeter is asked for.',
+    when: 'A right triangle with only sides: a missing side, or is it right (ladders, a rectangle\'s diagonal); also two right triangles sharing a side, and right trapezoids. Not for its area.',
     spec: {
-      mode: {
-        label: 'Shape',
-        hint: '"one" for a single right triangle. "two" for two right triangles sharing a side (a rectangle cut by a diagonal counts as a right triangle: its sides are the legs and the diagonal is the hypotenuse). "trap" for a right trapezoid: two parallel sides standing on right angles at the ends of a third side, and a slanted fourth side.',
-        options: ['one', 'two', 'trap'],
-      },
-      form: { label: 'Answer as', hint: '"radical" when the problem asks for simplest radical form (or exact form); "tenth" when it asks to round to the nearest tenth; empty otherwise.', options: ['', 'radical', 'tenth'] },
-      a: num('Leg a', 'Mode "one": one leg, a side touching the right angle. Mode "two": a leg of triangle 1, the triangle with two sides given. Empty if it is the side to find, or (mode "two") the side shared with triangle 2.'),
-      b: num('Leg b', 'The other leg (of triangle 1 in mode "two"). Empty if it is the side to find or the shared side.'),
-      c: num('Hypotenuse c', 'The hypotenuse (of triangle 1 in mode "two"): the side across from the right angle, not touching it. Empty if it is the side to find or the shared side.'),
-      link: {
-        label: 'Shared side is',
-        hint: 'Mode "two" only: which side of triangle 2 (the triangle with x) the shared side is. "c" when it sits across from triangle 2\'s right angle (its hypotenuse); "a" or "b" when it touches that right angle (a leg: "a" unless a2 is already used by the other given leg). Empty for modes "one" and "trap".',
-        options: ['', 'a', 'b', 'c'],
-      },
-      a2: num('Triangle 2 leg a', 'Mode "two" only: triangle 2\'s leg a. Empty when link is "a" (it is the shared side) or it is x.'),
-      b2: num('Triangle 2 leg b', 'Mode "two" only: triangle 2\'s leg b. Empty when link is "b" or it is x.'),
-      c2: num('Triangle 2 hypotenuse', 'Mode "two" only: triangle 2\'s hypotenuse, across from its right angle. Empty when link is "c" or it is x.'),
-      h1: num('Left side', 'Mode "trap" only: one of the two parallel sides (the left one as drawn).'),
-      h2: num('Right side', 'Mode "trap" only: the other parallel side.'),
-      w: num('Width', 'Mode "trap" only: the side both parallel sides stand on at right angles. Empty if it is x.'),
-      s: num('Slanted side', 'Mode "trap" only: the fourth, slanted side. Empty if it is x.'),
+      mode: { label: 'Shape', hint: 'one triangle; two right triangles sharing a side (a rectangle cut by its diagonal counts); a right trapezoid, x on the slanted side', options: ['one', 'two', 'trap'] },
+      form: { label: 'Answer as', hint: 'radical: simplest radical or exact form; tenth: nearest tenth', options: ['', 'radical', 'tenth'] },
+      a: num('Leg a', 'a leg (touches the right angle); triangle 1\'s in mode two'),
+      b: num('Leg b', 'the other leg'),
+      c: num('Hypotenuse c', 'across from the right angle; triangle 1\'s in mode two'),
+      link: { label: 'Shared side is', hint: 'mode two: what the shared side is in triangle 2 (c: its hypotenuse; a or b: a leg)', options: ['', 'a', 'b', 'c'] },
+      a2: num('Triangle 2 leg a', 'mode two: triangle 2'),
+      b2: num('Triangle 2 leg b', 'mode two: triangle 2'),
+      c2: num('Triangle 2 hypotenuse', 'mode two: triangle 2'),
+      h1: num('Left side', 'mode trap: a parallel side'),
+      h2: num('Right side', 'mode trap: the other parallel side'),
+      w: num('Width', 'mode trap: the side both stand on at right angles'),
+      s: num('Slanted side', 'mode trap: the slanted side'),
     },
   },
   {
@@ -166,21 +162,21 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The shape and sizes',
     placeholder: 'circle with radius 5 cm',
     example: 'area of a rectangle 6 by 4 cm',
-    when: 'The area, perimeter or circumference of a rectangle, square, triangle, parallelogram, trapezoid or circle, including a right triangle\'s area, and in stories (a garden, room, pool or pizza).',
+    when: 'Area, perimeter or circumference of a flat shape; stories too (a garden, a pizza).',
     spec: {
-      shape: { label: 'Shape', hint: 'Which shape the problem is about.', options: ['rectangle', 'square', 'triangle', 'parallelogram', 'trapezoid', 'circle'] },
-      unit: { label: 'Units', hint: 'The length unit given, or empty if none is.', options: ['', 'mm', 'cm', 'm', 'km', 'in', 'ft', 'yd', 'mi'] },
-      l: num('Length', 'Rectangle only: the length.'),
-      w: num('Width', 'Rectangle only: the width.'),
-      s: num('Side', 'Square only: the side.'),
-      b: num('Base', 'Triangle or parallelogram: the base.'),
-      h: num('Height', 'Triangle, parallelogram or trapezoid: the perpendicular height.'),
-      s1: num('Side', 'Optional, for the perimeter: a triangle\'s second side, a parallelogram\'s slanted side, or a trapezoid\'s first leg.'),
-      s2: num('Side', 'Optional, for the perimeter: a triangle\'s third side or a trapezoid\'s second leg.'),
-      b1: num('Base 1', 'Trapezoid only: one of the parallel sides.'),
-      b2: num('Base 2', 'Trapezoid only: the other parallel side.'),
-      r: num('Radius', 'Circle only: the radius.'),
-      d: num('Diameter', 'Circle only: the diameter, when no radius is given.'),
+      shape: { label: 'Shape', hint: 'the shape', options: ['rectangle', 'square', 'triangle', 'parallelogram', 'trapezoid', 'circle'] },
+      unit: { label: 'Units', hint: 'the length unit given', options: ['', 'mm', 'cm', 'm', 'km', 'in', 'ft', 'yd', 'mi'] },
+      l: num('Length', 'rectangle'),
+      w: num('Width', 'rectangle'),
+      s: num('Side', 'square'),
+      b: num('Base', 'triangle or parallelogram'),
+      h: num('Height', 'perpendicular height'),
+      s1: num('Side', 'optional, for a perimeter: another side'),
+      s2: num('Side', 'optional, for a perimeter: another side'),
+      b1: num('Base 1', 'trapezoid: a parallel side'),
+      b2: num('Base 2', 'trapezoid: the other parallel side'),
+      r: num('Radius', 'circle'),
+      d: num('Diameter', 'circle, when no radius'),
     },
   },
   {
@@ -189,12 +185,12 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The angle and side',
     placeholder: 'angle 35°, hypotenuse 10',
     example: 'angle 35 degrees, hypotenuse 10',
-    when: 'A right triangle with an acute angle given or asked for: a side from an angle and a side, or an angle from two sides (SOH CAH TOA). Stories too: angles of elevation and depression, ramps, ladders and shadows.',
+    when: 'A right triangle with an acute angle given or asked for (SOH CAH TOA); elevation and depression stories.',
     spec: {
-      angle: num('Angle A', 'Angle A: the acute angle the problem gives, in degrees, no ° sign. Empty when the problem asks for the angle; then A is the angle it asks for. opp and adj are named from A.'),
-      opp: num('Opposite', 'The side across from angle A: with lettered corners, the side that touches the right angle but not A. Empty if not given.'),
-      adj: num('Adjacent', 'The side between angle A and the right angle: with lettered corners, the side joining those two corners. Empty if not given.'),
-      hyp: num('Hypotenuse', 'The side across from the right angle: with lettered corners, the side that doesn\'t touch it. Empty if not given.'),
+      angle: num('Angle A', "the acute angle given; if it's asked, empty, and A is that angle"),
+      opp: num('Opposite', 'across from A'),
+      adj: num('Adjacent', 'between A and the right angle'),
+      hyp: num('Hypotenuse', 'across from the right angle'),
     },
   },
   {
@@ -203,23 +199,23 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The triangle and its midpoints',
     placeholder: 'D and E are midpoints of AB and AC, BC = 18',
     example: 'In triangle ABC, D and E are the midpoints of AB and AC. BC = 18. Find DE.',
-    when: 'A triangle with the midpoints of its sides joined (a midsegment, or an inner triangle "formed by connecting the midpoints"): an angle at a midpoint or in the inner triangle, a midsegment or side (half or double, or x in their expressions), or a perimeter. It wins over "trig" and "area" whenever midpoints are joined.',
+    when: 'A triangle with its side midpoints joined (or a labeled point on each side, joined): an angle, a length, x or a perimeter. Wins over trig and area.',
     spec: {
-      mode: { label: 'Finding', hint: '"angles" when the question asks for an angle measure; "lengths" when it asks for a length, x in a length expression, or a perimeter.', options: ['angles', 'lengths'] },
-      tri: { label: 'Big triangle', hint: 'The three corner letters of the big triangle (the one whose sides have the midpoints), in the order the problem names it, e.g. RST. Empty if its corners are unlabeled.' },
-      mid1: { label: 'Midpoint of side 2–3', hint: 'The letter at the midpoint of the side joining the 2nd and 3rd letters of tri (for RST: the midpoint of ST). Read it from the problem or the figure. Empty if unlabeled.' },
-      mid2: { label: 'Midpoint of side 1–3', hint: 'The letter at the midpoint of the side joining the 1st and 3rd letters of tri (for RST: the midpoint of RT). Empty if unlabeled.' },
-      mid3: { label: 'Midpoint of side 1–2', hint: 'The letter at the midpoint of the side joining the 1st and 2nd letters of tri (for RST: the midpoint of RS). Empty if unlabeled.' },
-      ang1: { label: 'Angle at corner 1', hint: 'The big triangle\'s angle at the 1st letter of tri (∠R for RST), in degrees with no ° sign: a number, or an expression in x exactly as written (2x + 5). Empty if not given.' },
-      ang2: { label: 'Angle at corner 2', hint: 'The big triangle\'s angle at the 2nd letter of tri (∠S for RST), in degrees with no ° sign: a number, or an expression in x exactly as written. Empty if not given.' },
-      ang3: { label: 'Angle at corner 3', hint: 'The big triangle\'s angle at the 3rd letter of tri (∠T for RST), in degrees with no ° sign: a number, or an expression in x exactly as written. Empty if not given.' },
-      side1: { label: 'Side 2–3', hint: 'Length of the big triangle\'s side joining the 2nd and 3rd letters of tri (ST for RST): a number, or an expression in x exactly as written (3x - 1). Empty if not given.' },
-      side2: { label: 'Side 1–3', hint: 'Length of the side joining the 1st and 3rd letters of tri (RT for RST): a number or an expression in x as written. Empty if not given.' },
-      side3: { label: 'Side 1–2', hint: 'Length of the side joining the 1st and 2nd letters of tri (RS for RST): a number or an expression in x as written. Empty if not given.' },
-      seg1: { label: 'Midsegment ∥ side 2–3', hint: 'Length of the midsegment parallel to side 2–3, the one joining mid2 and mid3: a number or an expression in x as written. Empty if not given.' },
-      seg2: { label: 'Midsegment ∥ side 1–3', hint: 'Length of the midsegment parallel to side 1–3, the one joining mid1 and mid3: a number or an expression in x as written. Empty if not given.' },
-      seg3: { label: 'Midsegment ∥ side 1–2', hint: 'Length of the midsegment parallel to side 1–2, the one joining mid1 and mid2: a number or an expression in x as written. Empty if not given.' },
-      find: { label: 'Find', hint: 'What the question asks for, in the problem\'s own letters: an angle\'s three letters without ∠ (RWU), a segment\'s two letters (DE), x, or a triangle\'s three letters for its perimeter (UVW). Empty if it doesn\'t say.' },
+      mode: { label: 'Finding', hint: 'what is asked', options: ['angles', 'lengths'] },
+      tri: { label: 'Big triangle', hint: 'its corner letters in the problem\'s order (RST)' },
+      mid1: { label: 'Midpoint of side 2–3', hint: 'midpoint letters on side1, side2, side3' },
+      mid2: { label: 'Midpoint of side 1–3', hint: 'midpoint letters on side1, side2, side3' },
+      mid3: { label: 'Midpoint of side 1–2', hint: 'midpoint letters on side1, side2, side3' },
+      ang1: { label: 'Angle at corner 1', hint: ANGLES },
+      ang2: { label: 'Angle at corner 2', hint: ANGLES },
+      ang3: { label: 'Angle at corner 3', hint: ANGLES },
+      side1: { label: 'Side 2–3', hint: SIDES },
+      side2: { label: 'Side 1–3', hint: SIDES },
+      side3: { label: 'Side 1–2', hint: SIDES },
+      seg1: { label: 'Midsegment ∥ side 2–3', hint: 'midsegments parallel to side1, side2, side3' },
+      seg2: { label: 'Midsegment ∥ side 1–3', hint: 'midsegments parallel to side1, side2, side3' },
+      seg3: { label: 'Midsegment ∥ side 1–2', hint: 'midsegments parallel to side1, side2, side3' },
+      find: { label: 'Find', hint: 'an angle\'s 3 letters (RWU), a segment\'s 2, x, or a triangle\'s 3 for its perimeter' },
     },
   },
   {
@@ -228,25 +224,18 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The triangle and its marks',
     placeholder: '∠M ≅ ∠O, MN = 23, MO = 32. Find NO.',
     example: 'In triangle MNO, angle M is congruent to angle O. MN = 23, MO = 32. Find NO.',
-    when: 'A triangle with two angles or two sides marked congruent (the same arcs drawn in two angles with no measure on them, or the same tick marks across two sides), or called isosceles or equilateral, asking for a side, an angle, x in their expressions, or the perimeter. It wins over "trig" when no right angle is marked, and over "area" unless the area is asked for.',
+    when: 'Two angles or two sides of a triangle marked congruent (matching arcs or ticks), or isosceles or equilateral: a side, an angle, x or the perimeter.',
     spec: {
-      marked: {
-        label: 'Marked the same',
-        hint: '"angles" when two angles are marked congruent (matching arcs, or ∠M ≅ ∠O); "sides" when two sides are (matching tick marks, MN ≅ NO, or "isosceles with AB = AC"); "all" for an equilateral triangle (all three sides marked, or called equilateral).',
-        options: ['angles', 'sides', 'all'],
-      },
-      tri: { label: 'Triangle', hint: 'The three corner letters, in the order the problem names the triangle (MNO); with no name, in alphabetical order. Empty if the corners are unlabeled.' },
-      same: {
-        label: 'Which two',
-        hint: 'The two that are marked the same: for "angles", their corner letters like "∠M, ∠O"; for "sides", the two sides like "MN, NO". Empty for "all", or when it only says isosceles without saying which sides.',
-      },
-      ang1: { label: 'Angle at corner 1', hint: 'The angle at the 1st letter of tri (∠M for MNO), in degrees with no ° sign: a number, or an expression in x exactly as written (2x + 10). Empty if not given.' },
-      ang2: { label: 'Angle at corner 2', hint: 'The angle at the 2nd letter of tri (∠N for MNO), in degrees with no ° sign: a number or an expression in x as written. Empty if not given.' },
-      ang3: { label: 'Angle at corner 3', hint: 'The angle at the 3rd letter of tri (∠O for MNO), in degrees with no ° sign: a number or an expression in x as written. Empty if not given.' },
-      side1: { label: 'Side 2–3', hint: 'Length of the side joining the 2nd and 3rd letters of tri (NO for MNO), the side across from corner 1: a number, or an expression in x as written. Empty if not given.' },
-      side2: { label: 'Side 1–3', hint: 'Length of the side joining the 1st and 3rd letters of tri (MO for MNO), across from corner 2: a number or an expression in x as written. Empty if not given.' },
-      side3: { label: 'Side 1–2', hint: 'Length of the side joining the 1st and 2nd letters of tri (MN for MNO), across from corner 3: a number or an expression in x as written. Empty if not given.' },
-      find: { label: 'Find', hint: 'What the question asks for, in the problem\'s own letters: a side\'s two letters (NO), an angle\'s corner letter (M) or three letters without ∠, x, or "perimeter". Empty if it doesn\'t say.' },
+      marked: { label: 'Marked the same', hint: 'two angles, two sides, or all sides (equilateral)', options: ['angles', 'sides', 'all'] },
+      tri: { label: 'Triangle', hint: 'corner letters in the problem\'s order (MNO), else alphabetical' },
+      same: { label: 'Which two', hint: 'the marked pair: "∠M, ∠O" or "MN, NO"' },
+      ang1: { label: 'Angle at corner 1', hint: 'angles, numbered as in midsegment' },
+      ang2: { label: 'Angle at corner 2', hint: 'angles, numbered as in midsegment' },
+      ang3: { label: 'Angle at corner 3', hint: 'angles, numbered as in midsegment' },
+      side1: { label: 'Side 2–3', hint: 'sides, numbered as in midsegment' },
+      side2: { label: 'Side 1–3', hint: 'sides, numbered as in midsegment' },
+      side3: { label: 'Side 1–2', hint: 'sides, numbered as in midsegment' },
+      find: { label: 'Find', hint: 'a side (NO), a corner (M), x, or perimeter' },
     },
   },
   {
@@ -255,8 +244,8 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The numbers',
     placeholder: '3, 7, 7, 2, 9',
     example: 'mean of 3, 7, 7, 2, 9',
-    when: 'The mean, median, mode or range of a list of numbers, including data given in a story.',
-    spec: { list: { label: 'Numbers', hint: 'All the data values, comma-separated (e.g. 3, 7, 7, 2, 9).' } },
+    when: 'Mean, median, mode or range of a list of numbers, or of data in a story.',
+    spec: { list: { label: 'Numbers', hint: 'every value, comma-separated' } },
   },
   {
     type: 'sequences',
@@ -264,10 +253,10 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The terms',
     placeholder: '3, 7, 11, 15, …',
     example: '3, 7, 11, 15, …',
-    when: 'An arithmetic or geometric sequence: the next term, the nth term, or a sum. Also a story that starts at a value and adds or multiplies by the same amount each step (2 more seats each row, doubling every hour), written as its first terms.',
+    when: 'An arithmetic or geometric sequence: next term, nth term or a sum; a story with a steady step.',
     spec: {
-      terms: { label: 'Terms', hint: 'The given terms in order, comma-separated (e.g. 3, 7, 11, 15). For a story, the first three written out from its start and step (20 seats, 2 more each row: 20, 22, 24).' },
-      n: { label: 'Find term', hint: 'Only a term number the problem names, as a whole number (10 for "the 10th term", 12 for "a12"). Empty for "the next term", a sum, or anything else — never count terms to work one out.' },
+      terms: { label: 'Terms', hint: 'in order, comma-separated' },
+      n: { label: 'Find term', hint: 'a term number the problem names; never counted' },
     },
   },
   {
@@ -276,11 +265,11 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The nuclide and decay',
     placeholder: 'Po-210 alpha decay',
     example: 'Po-210 alpha decay',
-    when: 'Alpha, beta-minus or positron decay of a given nuclide.',
+    when: 'Alpha, beta-minus or positron decay of a nuclide.',
     spec: {
-      el: { label: 'Element', hint: 'The parent element\'s symbol (e.g. Po).' },
-      a: { label: 'Mass number', hint: 'The parent\'s mass number, a whole number (e.g. 210).' },
-      type: { label: 'Decay', hint: '"alpha"; "beta" for beta-minus (electron) emission; "positron" for beta-plus (positron) emission.', options: ['alpha', 'beta', 'positron'] },
+      el: { label: 'Element', hint: 'parent symbol (Po)' },
+      a: { label: 'Mass number', hint: 'parent mass number (210)' },
+      type: { label: 'Decay', hint: 'beta is beta-minus; positron is beta-plus', options: ['alpha', 'beta', 'positron'] },
     },
   },
   {
@@ -289,11 +278,11 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
     label: 'The atom or ion',
     placeholder: 'electron configuration of Fe3+',
     example: 'electron configuration of Fe3+',
-    when: 'Writing the electron configuration (full, noble-gas shorthand, or orbital notation) of an atom or ion.',
+    when: "An atom's or ion's electron configuration (full, noble-gas or orbital).",
     spec: {
-      el: { label: 'Atom or ion', hint: 'The element\'s symbol only (e.g. Fe), without the charge.' },
-      charge: { label: 'Charge', hint: 'The ion\'s charge as written, like 2+ or 3- (1+ for a single plus). Empty for a neutral atom.' },
-      form: { label: 'Form', hint: '"short" when the problem asks for noble-gas, shorthand, abbreviated or condensed notation; otherwise "long".', options: ['long', 'short'] },
+      el: { label: 'Atom or ion', hint: 'symbol only (Fe)' },
+      charge: { label: 'Charge', hint: 'as written (2+, 3-); empty if neutral' },
+      form: { label: 'Form', hint: 'short: noble-gas, shorthand or condensed', options: ['long', 'short'] },
     },
   },
 ];
@@ -406,8 +395,10 @@ export function checkGuess(type: unknown, inputs: unknown, reading?: string): St
   const seen = reading === undefined ? null : allowedNumbers(reading);
   const out: Record<string, string> = {};
   for (const f of tool.fields) {
-    const v = typeof given[f] === 'string' ? (given[f] as string).trim() : '';
+    const typed = typeof given[f] === 'string' ? (given[f] as string).trim() : '';
     const options = tool.spec[f].options;
+    // A choice matches however it's cased or quoted ("One", "'tenth'", "''" for blank).
+    const v = options ? options.find((o) => o.toLowerCase() === typed.replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').toLowerCase()) ?? typed : typed;
     if (options && !options.includes(v)) return null;
     const madeUp = !options && seen && [...fieldNumbers(v)].some((n) => !seen.has(n)) && !(tool.type === 'sequences' && f === 'terms' && termsFromStory(v, seen));
     out[f] = madeUp ? '' : v;
@@ -522,11 +513,68 @@ export function partialReading(json: string): { text: string; figure: string; en
 }
 
 /**
+ * The reader names a tool and lists only the fields the problem gives, as
+ * { name, value } pairs, so it doesn't write out every blank field of every
+ * tool. This turns that back into a guess for checkGuess: field names matched
+ * to the tool's own (any case), blanks filled in there. Null for no tool.
+ */
+export function guessFromFields(tool: unknown, fields: unknown): { type: string; inputs: Record<string, string> } | null {
+  const t = RECOGNIZABLE_TOOLS.find((x) => x.type === tool);
+  if (!t || !Array.isArray(fields)) return null;
+  const inputs: Record<string, string> = {};
+  for (const item of fields) {
+    const { name, value } = (item ?? {}) as { name?: unknown; value?: unknown };
+    if (typeof name !== 'string' || typeof value !== 'string') continue;
+    const f = t.fields.find((k) => k.toLowerCase() === name.trim().toLowerCase());
+    if (f && !inputs[f]) inputs[f] = value;
+  }
+  return { type: t.type, inputs };
+}
+
+/** From `from` (just inside an opening bracket), the index just past its matching close, skipping strings; null if not there yet. */
+function closeOf(json: string, from: number, open: string, close: string): number | null {
+  let depth = 1;
+  for (let i = from; i < json.length; i++) {
+    const c = json[i];
+    if (c === '"') {
+      const s = partialString(json, i + 1);
+      if (s.end === null) return null;
+      i = s.end - 1;
+    } else if (c === open) depth++;
+    else if (c === close && --depth === 0) return i + 1;
+  }
+  return null;
+}
+
+/**
+ * The tool and fields from a reply that broke off later (stuck writing its
+ * setup or unsure bits, or out of time): there once its "fields" list is
+ * closed. Null before then.
+ */
+export function partialGuess(json: string): { tool: string; fields: unknown[] } | null {
+  const t = /"tool"\s*:\s*"/.exec(json);
+  if (!t) return null;
+  const tool = partialString(json, t.index + t[0].length);
+  if (tool.end === null) return null;
+  const f = /"fields"\s*:\s*\[/.exec(json.slice(tool.end));
+  if (!f) return null;
+  const start = tool.end + f.index + f[0].length;
+  const end = closeOf(json, start, '[', ']');
+  if (end === null) return null;
+  try {
+    const fields = JSON.parse(json.slice(start - 1, end));
+    return Array.isArray(fields) ? { tool: tool.value, fields } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Everything the reader writes after the reading (a setup note, unsure bits and
  * the tool's fields) fits in a couple of thousand characters. Far more than that
  * means the model is stuck repeating itself: stop it and keep the reading.
  */
-export const MAX_AFTER_READING = 5000;
+export const MAX_AFTER_READING = 2500;
 
 /**
  * One short line for "what it's thinking": the model's own heading for the

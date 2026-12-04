@@ -13,7 +13,10 @@ import { ASK_MAX_CHARS, ASK_MODEL, type AskLine } from '../src/data/ai.js';
  */
 
 let client: OpenAI | null = null;
-const openai = () => (client ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 1, timeout: 45_000 }));
+// No retries, and 20 s to start answering: every answer has to be done within 30 seconds.
+const openai = () => (client ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 0, timeout: 20_000 }));
+/** The whole answer, start to finish; then it ends there, keeping what was said. */
+const DEADLINE = 30_000;
 
 // Per-IP: a burst of questions, then a wait (api/_lib.ts; fails open until Redis is connected).
 const ratelimit = limiter(15, '10 m', 'ask');
@@ -52,6 +55,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
+  const started = Date.now();
   const { prompt } = (req.body ?? {}) as { prompt?: unknown };
   const question = typeof prompt === 'string' ? prompt.trim() : '';
   if (!question) {
@@ -94,16 +98,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.on('close', () => {
     if (!res.writableEnded) stream.abort();
   });
-  stream.on('response.output_text.delta', (e) => send({ type: 'text', text: e.delta }));
+  // The moderation check above already took some of the 30 seconds.
+  let late = false;
+  let said = false;
+  const deadline = setTimeout(() => {
+    late = true;
+    stream.abort();
+  }, Math.max(5_000, DEADLINE - (Date.now() - started)));
+  stream.on('response.output_text.delta', (e) => {
+    said = true;
+    send({ type: 'text', text: e.delta });
+  });
 
   try {
     const final = await stream.finalResponse();
+    clearTimeout(deadline);
     send({ type: 'done', cut: final.status === 'incomplete' });
     res.end();
   } catch (err) {
+    clearTimeout(deadline);
     if (res.writableEnded || res.destroyed) return;
-    console.error('ask failed', err);
-    send({ type: 'error', error: "The AI didn't answer. Try again in a moment." });
+    // Out of time: what it said so far stands, marked as cut short.
+    if (late && said) send({ type: 'done', cut: true });
+    else {
+      if (!late) console.error('ask failed', err);
+      send({ type: 'error', error: late ? 'The AI took too long. Try again in a moment.' : "The AI didn't answer. Try again in a moment." });
+    }
     res.end();
   }
 }
