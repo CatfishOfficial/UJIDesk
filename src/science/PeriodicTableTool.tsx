@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Atom, ChevronDown, ChevronUp, Copy, Orbit, Search, X } from 'lucide-react';
+import { Atom, ChevronDown, ChevronUp, Copy, Link2, Orbit, Search, X } from 'lucide-react';
 import { useWindowData, useWorkspace } from '../state/store';
 import { CATEGORY_LABEL, ELEMENTS, blockOf, electronConfig, elementList, type Category, type Element } from './elements';
 import { TRENDS, TREND_KEYS, compareTrend, fmtTrend, trendRange, trendValue, type Trend, type TrendComparison } from './trends';
@@ -7,6 +7,9 @@ import { copyText } from '../components/tools/bridge';
 import { Seg } from '../components/tools/problem/fields';
 import { AtomCanvas } from './AtomCanvas';
 import { fitTable, type TableLayout } from './ptLayout';
+import { atomCount, molarMass, parseFormula, subscript, type Formula } from './chem/formula';
+import { knownName, molecularName, suggest } from './chem/compounds';
+import { sendToBonding } from './BondingTool';
 
 type Overlay = 'category' | 'block' | Trend;
 
@@ -68,6 +71,34 @@ function Config({ text }: { text: string }) {
         );
       })}
     </span>
+  );
+}
+
+/**
+ * A compound typed in the search box (H2O, NaCl, CO): case matters, so "Co"
+ * stays cobalt and "CO" is carbon monoxide. Null for anything else.
+ */
+function compoundOf(text: string): { f: Formula; pretty: string; name: string | null; mass: number } | null {
+  const raw = text.trim();
+  if (!raw || raw.includes(',') || ELEMENTS.some((e) => e.symbol === raw)) return null;
+  const r = parseFormula(raw);
+  if (!r.ok || atomCount(r.formula) < 2) return null;
+  return { f: r.formula, pretty: subscript(r.formula.text), name: knownName(r.formula) ?? molecularName(r.formula), mass: molarMass(r.formula) };
+}
+
+/** The compound card: formula, name, molar mass, and Bond. */
+function CompoundCard({ c, onBond }: { c: NonNullable<ReturnType<typeof compoundOf>>; onBond: () => void }) {
+  return (
+    <div className="pt-compound">
+      <span className="pt-compound-formula">{c.pretty}</span>
+      <span className="pt-compound-text">
+        <b>{c.name ? c.name.charAt(0).toUpperCase() + c.name.slice(1) : 'A compound'}</b>
+        <span className="muted small"> {c.mass.toFixed(2)} g/mol</span>
+      </span>
+      <button type="button" className="btn btn-sm btn-primary" onClick={onBond} title="See how its atoms bond: Lewis diagram, shape, polarity">
+        <Link2 size={13} /> Bond
+      </button>
+    </div>
   );
 }
 
@@ -191,8 +222,10 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
     if (!compact) setDetailsOpen(false);
   }, [compact]);
   const q = (d.q ?? '').trim().toLowerCase();
-  /** "Fe, Cu, O" in the search box picks those elements instead of filtering. */
-  const isList = q.includes(',');
+  /** A formula in the search box (H2O) picks its elements and shows the compound. */
+  const compound = useMemo(() => compoundOf(d.q ?? ''), [d.q]);
+  /** "Fe, Cu, O" in the search box picks those elements instead of filtering (so does a formula). */
+  const isList = q.includes(',') || !!compound;
   const picked = useMemo(() => (Array.isArray(d.selected) ? d.selected : d.selected ? [d.selected] : []), [d.selected]);
   const pickedEls = picked.map((z) => ELEMENTS[z - 1]).filter(Boolean);
   const selected = pickedEls.length === 1 ? pickedEls[0] : null;
@@ -225,8 +258,15 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
     return { cls: 'is-heat', style, value: v.toFixed(TRENDS[overlay].digits) };
   };
 
-  const search = (text: string) =>
-    update(text.includes(',') ? { q: text, selected: elementList(text).map((e) => e.z), highlight: [] } : { q: text });
+  const search = (text: string) => {
+    const c = compoundOf(text);
+    if (c) return update({ q: text, selected: c.f.parts.map((p) => p.el.z), highlight: [] });
+    // Leaving a typed compound drops what it picked ("CO" → "Co" is cobalt, on its own).
+    update(text.includes(',') ? { q: text, selected: elementList(text).map((e) => e.z), highlight: [] } : { q: text, ...(compound ? { selected: [] } : {}) });
+  };
+  /** To the bonding tool: the typed compound, or the picked elements. */
+  const bond = () => sendToBonding(compound ? compound.f.text : pickedEls.map((e) => e.symbol).join(', '), winId);
+  const ideas = pickedEls.length > 1 && !compound ? suggest(pickedEls).slice(0, 3) : [];
 
   const pick = (z: number, add: boolean) => {
     const next = toggle(picked, z, add);
@@ -306,8 +346,8 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
             type="search"
             value={d.q ?? ''}
             onChange={(e) => search(e.target.value)}
-            placeholder="Find, or list: Fe, Cu, O"
-            title="Type one element to find it, or several separated by commas to pick them all"
+            placeholder="Find, list (Fe, Cu, O) or H2O"
+            title="Type one element to find it, several separated by commas to pick them all, or a formula like H2O to see the compound"
           />
         </label>
         {narrow ? (
@@ -397,7 +437,11 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
         {compact && (
           // A small window: one line about what's picked; the full details open over the table.
           <button type="button" className="pt-strip" onClick={() => setDetailsOpen(true)} aria-expanded={detailsOpen} disabled={!shown && !pickedEls.length}>
-            {pickedEls.length > 1 ? (
+            {compound ? (
+              <span className="pt-strip-text">
+                <b>{compound.pretty}</b> {compound.name ?? ''} · {compound.mass.toFixed(2)} g/mol
+              </span>
+            ) : pickedEls.length > 1 ? (
               <span className="pt-strip-text">
                 <b>{pickedEls.length} elements</b> {pickedEls.map((e) => e.symbol).join(', ')}
               </span>
@@ -445,6 +489,7 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
                   <X size={13} />
                 </button>
               </div>
+              {compound && <CompoundCard c={compound} onBond={bond} />}
               <Seg
                 value={view}
                 options={[
@@ -481,7 +526,22 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
                   ))}
                 </ul>
               )}
+              {ideas.length > 0 && (
+                <div className="pt-ideas">
+                  <span className="muted small">Compounds of these:</span>
+                  {ideas.map((k) => (
+                    <button key={k.formula} type="button" className="chip-btn" onClick={() => sendToBonding(k.formula, winId)} title={`${k.name}: see how it bonds`}>
+                      {subscript(k.formula)}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="pt-actions">
+                {!compound && (
+                  <button type="button" className="btn btn-sm" onClick={bond} title="How these elements bond: ionic or covalent, Lewis diagram, shape">
+                    <Link2 size={13} /> Bond
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn btn-sm"
@@ -493,6 +553,7 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
             </div>
           ) : shown ? (
             <>
+              {compound && <CompoundCard c={compound} onBond={bond} />}
               <div className="pt-card-row">
                 <div className={`pt-card cat-${shown.category}`}>
                   <span className="pt-z">{shown.z}</span>
@@ -555,6 +616,11 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
                     <button type="button" className="btn btn-sm" onClick={() => decay(shown)} title="Open in the nuclear decay tool">
                       <Atom size={13} /> Decay it
                     </button>
+                    {!compound && (
+                      <button type="button" className="btn btn-sm" onClick={bond} title={`How ${shown.name.toLowerCase()} bonds (H₂, O₂, Cl₂…), and the compounds it makes`}>
+                        <Link2 size={13} /> Bond
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

@@ -3966,6 +3966,44 @@ p.problem-error {
   font-size: 12px;
   font-weight: 600;
 }
+/* A formula typed in the search: the compound, with Bond. */
+.pt-compound {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.pt-compound-formula {
+  font-family: var(--font-math, var(--font-ui));
+  font-size: 22px;
+  font-weight: 700;
+}
+.pt-compound-text {
+  flex: 1;
+  min-width: 0;
+}
+.pt-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.pt-ideas .chip-btn {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+}
+.pt-ideas .chip-btn:hover {
+  border-color: var(--accent);
+}
 .pt-mark-select {
   flex: none;
   width: auto;
