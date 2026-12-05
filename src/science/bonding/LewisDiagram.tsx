@@ -178,6 +178,28 @@ function DotAtom({ x, y, el, dots, moved = 0, bracket, charge }: { x: number; y:
   );
 }
 
+/**
+ * One atom on its own, before bonding: its symbol and valence dots. Helium's two
+ * sit together as a pair, since its one shell is full.
+ */
+export function AtomLewis({ el, dots, className = '' }: { el: Element; dots: number; className?: string }) {
+  const n = Math.max(0, Math.min(dots, 8));
+  return (
+    <svg className={`lewis lewis-atom ${className}`} viewBox="0 0 64 64" role="img" aria-label={`Lewis dot structure of ${el.name.toLowerCase()}: ${n} valence electron${n === 1 ? '' : 's'}`}>
+      {el.z === 2 ? (
+        <>
+          <text x={32} y={32} className="lw-sym" textAnchor="middle" dominantBaseline="central">
+            {el.symbol}
+          </text>
+          <Dots cx={32} cy={32} d={E} n={2} />
+        </>
+      ) : (
+        <DotAtom x={32} y={32} el={el} dots={n} />
+      )}
+    </svg>
+  );
+}
+
 /** Marks which of an anion's dots came from the metal. */
 function MovedDots({ x, y, dots, moved }: { x: number; y: number; dots: number; moved: number }) {
   // Dots go round N, E, S, W once, then again: the k-th dot's side and slot.

@@ -46,6 +46,10 @@ describe('ions, valence electrons and common charges', () => {
     expect(valenceOf(elementByZ(17)!).count).toBe(7);
     expect(valenceOf(elementByZ(26)!)).toMatchObject({ count: 2 });
     expect(valenceOf(elementByZ(26)!).note).toContain('d electrons');
+    // The dots the periodic table draws: one per valence electron.
+    const v = (z: number) => valenceOf(elementByZ(z)!).count;
+    expect([v(1), v(2), v(10), v(11), v(31), v(82), v(24)]).toEqual([1, 2, 8, 1, 3, 4, 1]);
+    expect(valenceOf(elementByZ(11)!).note).toBeUndefined();
   });
 
   it('knows each group’s usual charge', () => {

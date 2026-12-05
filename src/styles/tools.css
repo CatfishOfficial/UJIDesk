@@ -4118,6 +4118,18 @@ p.problem-error {
 .pt-config sup {
   font-size: 0.7em;
 }
+/* The element on its own, with its valence dots, beside how many there are. */
+.pt-lewis-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pt-lewis {
+  flex: none;
+  width: clamp(44px, 16cqi, 56px);
+  height: auto;
+  max-height: none;
+}
 .pt-actions {
   display: flex;
   gap: 6px;

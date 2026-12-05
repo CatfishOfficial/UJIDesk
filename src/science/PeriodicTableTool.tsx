@@ -10,6 +10,8 @@ import { fitTable, type TableLayout } from './ptLayout';
 import { atomCount, molarMass, parseFormula, subscript, type Formula } from './chem/formula';
 import { knownName, molecularName, suggest } from './chem/compounds';
 import { sendToBonding } from './BondingTool';
+import { AtomLewis } from './bonding/LewisDiagram';
+import { valenceOf } from './bohr';
 
 type Overlay = 'category' | 'block' | Trend;
 
@@ -230,6 +232,7 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
   const pickedEls = picked.map((z) => ELEMENTS[z - 1]).filter(Boolean);
   const selected = pickedEls.length === 1 ? pickedEls[0] : null;
   const shown = pickedEls.length > 1 ? null : (selected ?? (hover ? ELEMENTS[hover - 1] : null));
+  const valence = shown ? valenceOf(shown) : { count: 0 };
 
   const matches = useMemo(() => {
     if (!q || isList) return null;
@@ -594,6 +597,15 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
                       <Config text={electronConfig(shown.z)} />
                     </button>
                     {shown.z >= 104 && <span className="muted small"> (predicted)</span>}
+                  </dd>
+                  <dt>Lewis dots</dt>
+                  <dd className="pt-lewis-row">
+                    <AtomLewis el={shown} dots={valence.count} className="pt-lewis" />
+                    <span>
+                      {valence.count} valence electron{valence.count === 1 ? '' : 's'}
+                      {valence.note && <span className="muted small"> ({valence.note})</span>}
+                      {shown.z >= 104 && <span className="muted small"> (predicted)</span>}
+                    </span>
                   </dd>
                   {TREND_KEYS.map((t) => (
                     <Fragment key={t}>
