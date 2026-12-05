@@ -15,6 +15,8 @@ interface AccountState {
   dialog: AuthMode | null;
   /** Account sync (see sync.ts): whether this device's stuff is saved to the account yet. */
   sync: 'idle' | 'saving' | 'saved' | 'offline' | 'error';
+  /** False while the account project has no notes table: saved notes stay on this device only. */
+  notesBackedUp: boolean;
   openDialog: (mode: AuthMode) => void;
   closeDialog: () => void;
 }
@@ -25,6 +27,7 @@ export const useAccount = create<AccountState>()((set) => ({
   userId: null,
   dialog: null,
   sync: 'idle',
+  notesBackedUp: true,
   openDialog: (dialog) => set({ dialog }),
   closeDialog: () => set({ dialog: null }),
 }));

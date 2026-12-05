@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { Copy, FilePlus2, MoreHorizontal, Pencil, Search, Trash2 } from 'lucide-react';
 import { useWorkspace } from '../../state/store';
 import { useUI } from '../../state/ui';
+import { useAccount } from '../../state/account';
 import { deleteNote, duplicateNote, isScript, noteMatches, openNote, renameNote, useNotes, type SavedNote } from '../../state/notes';
 import { INKS, freehandPath } from '../drawing/ink';
 import { ContextMenu, MenuItem, MenuSeparator } from '../ui/ContextMenu';
@@ -66,6 +67,7 @@ function contents(n: SavedNote): string {
 
 export function NotesView() {
   const notes = useNotes((s) => s.notes);
+  const localOnly = useAccount((s) => s.status === 'signedIn' && !s.notesBackedUp);
   const setBackpack = useUI((s) => s.setBackpack);
   const [query, setQuery] = useState('');
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -90,6 +92,7 @@ export function NotesView() {
     <div className="bag-view notes">
       <h3 className="bag-h3">Notes</h3>
       <p className="muted small">Scratchpad pages you’ve saved, text and sketches. Open one to pick up where you left off. Press Save in any scratchpad to add one.</p>
+      {localOnly && <p className="small notes-local">Notes aren’t backed up to accounts yet, so these are only on this device for now.</p>}
 
       <div className="notes-bar">
         {notes.length > 3 && (

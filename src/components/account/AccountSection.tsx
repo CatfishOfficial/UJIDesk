@@ -16,8 +16,10 @@ export function AccountSection() {
   const status = useAccount((s) => s.status);
   const email = useAccount((s) => s.email);
   const sync = useAccount((s) => s.sync);
+  const notesBackedUp = useAccount((s) => s.notesBackedUp);
   const open = useAccount((s) => s.openDialog);
   if (status === 'off') return null;
+  const note = sync === 'saved' && !notesBackedUp ? 'Everything is saved to your account except your notes. Those stay on this device for now.' : SYNC_NOTE[sync];
   return (
     <>
       <div className="inv-group-name">Account</div>
@@ -40,9 +42,9 @@ export function AccountSection() {
           <p className="account-who">
             Signed in as <strong>{email}</strong>
           </p>
-          {SYNC_NOTE[sync] && (
+          {note && (
             <p className={`small account-sync is-${sync}`} aria-live="polite">
-              {SYNC_NOTE[sync]}
+              {note}
             </p>
           )}
           <div className="account-actions">

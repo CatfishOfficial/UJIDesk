@@ -153,9 +153,14 @@ export const toNoteRow = (userId: string, n: SavedNote) => ({
 /**
  * Notes live in their own table (supabase/migrations/0002_notes.sql). A project
  * that hasn't added it yet answers "no such table": notes then stay on the
- * device for this session, and everything else still syncs.
+ * device, everything else still syncs, and the student is told (notesBackedUp).
+ * The table is asked for again every few minutes, so adding it starts notes
+ * syncing without a reload.
  */
-let notesOff = false;
+export const NOTES_RECHECK_MS = 3 * 60_000;
+/** When the notes table was last found missing, or 0 while it's there. */
+let notesMissingAt = 0;
+const skipNotes = () => notesMissingAt > 0 && Date.now() - notesMissingAt < NOTES_RECHECK_MS;
 const isMissingTable = (e: { code?: string } | null) => !!e && (e.code === 'PGRST205' || e.code === '42P01');
 
 /** This device's board, kept as a desk when the account already had a different one. */
@@ -271,15 +276,16 @@ async function syncOnce() {
     const [stateRes, desksRes, notesRes] = await Promise.all([
       supabase.from('user_state').select('progress, settings, board, flags, rev').eq('user_id', userId).maybeSingle(),
       supabase.from('desks').select('id, name, snapshot, created_at, updated_at').eq('user_id', userId),
-      notesOff ? null : supabase.from('notes').select('id, name, body, created_at, updated_at').eq('user_id', userId),
+      skipNotes() ? null : supabase.from('notes').select('id, name, body, created_at, updated_at').eq('user_id', userId),
     ]);
     if (stateRes.error) throw stateRes.error;
     if (desksRes.error) throw desksRes.error;
     if (notesRes?.error) {
       if (!isMissingTable(notesRes.error)) throw notesRes.error;
-      notesOff = true;
-    }
-    const notesOn = !notesOff;
+      notesMissingAt = Date.now();
+    } else if (notesRes) notesMissingAt = 0;
+    const notesOn = !!notesRes && !notesRes.error;
+    if (useAccount.getState().notesBackedUp !== notesOn) useAccount.setState({ notesBackedUp: notesOn });
     const row = stateRes.data as StateRow | null;
     const cloud = row ? fromRow(row) : null;
     const cloudDesks = (desksRes.data as DeskRow[]).map(toDesk);
@@ -392,6 +398,8 @@ function run() {
   syncNow().then(
     () => {
       retryDelay = 5000;
+      // No notes table yet: look again later even if nothing changes, so notes start syncing once it's added.
+      if (notesMissingAt) retry = window.setTimeout(run, NOTES_RECHECK_MS);
     },
     (e) => {
       setStatus(isOffline(e) ? 'offline' : 'error');
@@ -446,6 +454,8 @@ export async function signOutAndClear(): Promise<void> {
     setStatus('offline');
     return stay();
   }
+  // Ask for the notes table again now, in case it was added since the last look.
+  notesMissingAt = 0;
   try {
     await syncNow();
   } catch (e) {
@@ -453,7 +463,7 @@ export async function signOutAndClear(): Promise<void> {
     return stay();
   }
   // Without the notes table, saved notes live only here, and clearing the device would delete them.
-  if (notesOff && useNotes.getState().notes.length) {
+  if (notesMissingAt && useNotes.getState().notes.length) {
     useUI.getState().toast('Your saved notes can’t be backed up to accounts yet, so signing out would delete them from this device. You’re still signed in.');
     return;
   }

@@ -1905,6 +1905,11 @@ button.arcade-card.is-ready:hover {
 }
 /* ─── Notes (saved scratchpad pages) ───────────────── */
 
+.notes-local {
+  margin: 4px 0 0;
+  color: var(--coral);
+}
+
 .notes-bar {
   display: flex;
   align-items: center;
