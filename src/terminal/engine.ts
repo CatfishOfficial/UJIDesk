@@ -1072,7 +1072,8 @@ export function createEngine(opts: EngineOptions): Engine {
       },
     },
     {
-      name: 'export',
+      // Not "export": that saves windows (commands/export.ts), and "export log" comes here.
+      name: 'log',
       group: 'shell',
       summary: 'Download everything in the terminal as a .txt file',
       run(ctx) {

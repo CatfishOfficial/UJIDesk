@@ -123,16 +123,17 @@ export const exportCommands: Command[] = [
     name: 'export',
     group: 'files',
     summary: 'Save everything in a window (or the whole desk) as a JSON file',
-    usage: 'export <window|desk|list> [--copy | --print] [--ink]',
+    usage: 'export <window|desk|list|log> [--copy | --print] [--ink]',
     details: [
       'export graph          saves the front graph: folders, every line, tables, sliders, the view',
       'export 2 --copy       copies window #2 (from "ls") instead of saving a file',
       'export this --print   shows it here',
       'export desk           every window on the desk, in one file',
       'export list           which windows there are to export',
+      'export log            the terminal’s own text, as a .txt file (same as "log")',
       'Pen strokes are left out unless you add --ink.',
     ],
-    complete: (i, _argv, env) => (i === 0 ? ['desk', 'list', 'this', 'last', ...new Set(env.windows().filter((w) => w.type !== 'terminal').map((w) => w.type))] : ['--copy', '--print', '--ink']),
+    complete: (i, _argv, env) => (i === 0 ? ['desk', 'list', 'log', 'this', 'last', ...new Set(env.windows().filter((w) => w.type !== 'terminal').map((w) => w.type))] : ['--copy', '--print', '--ink']),
     run: async (ctx) => {
       const flags = new Set(ctx.argv.filter((a) => a.startsWith('--')).map((a) => a.toLowerCase()));
       const unknown = [...flags].filter((f) => !['--copy', '--print', '--ink', '--file'].includes(f));
@@ -147,6 +148,14 @@ export const exportCommands: Command[] = [
       const how = flags.has('--copy') ? 'copy' : flags.has('--print') ? 'print' : 'file';
       const ink = flags.has('--ink');
       const ref = ctx.argv.filter((a) => !a.startsWith('--')).join(' ').trim();
+      // The scrollback is text, not a window: the built-in log command saves it.
+      if (ref.toLowerCase() === 'log') {
+        if (flags.size) {
+          ctx.print('export log only saves a .txt file, so it takes no --options.', 'err');
+          return 1;
+        }
+        return ctx.run('log');
+      }
       const { env } = ctx;
       const now = env.now();
       const wins = env.windows();
@@ -156,7 +165,7 @@ export const exportCommands: Command[] = [
           ctx.print('There are no windows to export. Open one first.', 'dim');
           return ref ? 0 : 1;
         }
-        if (!ref) ctx.print('Which window? Give its number, a tool name, "this", or "desk" for all of them.', 'err');
+        if (!ref) ctx.print('Which window? Give its number, a tool name, "this", "desk" for all of them, or "log" for the terminal’s text.', 'err');
         ctx.table(
           others.map((w) => [`#${wins.indexOf(w) + 1}`, w.label, `${Object.keys(w.data).length} thing${Object.keys(w.data).length === 1 ? '' : 's'} saved`]),
         );

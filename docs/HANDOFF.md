@@ -12,7 +12,7 @@ Read the README's **Terminal**, **Python** and **Scratchpad Code mode** rows (un
 - **Browser checks:** the owner has tried everything in the "Checked in headless Chromium" lists below, and the "Still to verify" list.
 - **`docs/HOW-UJI-WORKS.md`** is the whole-app explainer, now covering everything through `07dc5c4`.
 - **Prompt and token optimisation** for the photo reader and `ai` is the owner's ongoing work (`data/recognitionPrompt.ts`, `api/`). Check with them before changing it.
-- **Known regression:** `export <window>` (`commands/export.ts`) replaces the engine's built-in `export` that downloaded the scrollback as .txt, so that's unreachable now.
+- **Terminal log download is back:** the engine's built-in `export` (scrollback as .txt) had been replaced by `export <window>` of the same name. It's now `log`, and `export log` runs it.
 
 ## Science batch, 2026-12-03 (afternoon)
 

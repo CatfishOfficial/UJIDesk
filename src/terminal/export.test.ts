@@ -67,6 +67,18 @@ describe('export', () => {
     expect(all.windows.map((w: { window: { type: string } }) => w.window.type)).toEqual(['graph', 'scratchpad']);
   });
 
+  it('saves the terminal’s own text with log, or export log', async () => {
+    const { eng, desk } = setup();
+    await eng.run('echo hello there');
+    expect(await eng.run('export log')).toBe(0);
+    expect(await eng.run('log')).toBe(0);
+    const saved = desk.calls.filter((c) => c[0] === 'download');
+    expect(saved).toHaveLength(2);
+    expect(saved[0][1]).toBe('uji-terminal-log.txt');
+    expect(saved[0][2]).toContain('hello there');
+    expect(await eng.run('export log --copy')).toBe(1);
+  });
+
   it('says what went wrong, and fails so && stops', async () => {
     const { eng, out } = setup();
     expect(await eng.run('export')).toBe(1);

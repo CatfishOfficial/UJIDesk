@@ -1298,7 +1298,8 @@ is bound to the real stores in `session.ts`. Tests use a recording fake
     `config theme dark`, `config snapGrid on`;
   - `purge history|aliases|config|all|desks` (`purge config` resets only
     the terminal's settings);
-  - `find`, `copy`, `settings`;
+  - `find`, `copy` (the last command's output), `settings`;
+  - `log` (or `export log`): the whole scrollback as a .txt file;
   - `date`, `time`, `version`, `exit`/`q`.
 - **Windows:**
   - `ls`/`windows`, `tools`;
@@ -1729,11 +1730,6 @@ before pushing.
   Local data lives under the site's address, so it won't follow the move by
   itself. Delete the notice (and its line in `Toasts.tsx` and its
   `.move-notice` CSS) once the old address is gone.
-- **The Terminal's log download is shadowed.** The engine's built-in
-  `export` (the whole scrollback as a .txt file) has the same name as the
-  newer `export <window>` in `commands/export.ts`, which is registered later
-  and replaces it. The log download can't be reached until one is renamed
-  (an `export log`, say).
 - **Rate limits are off until Redis is connected.**
 - **Python:**
   - `input()` waits for typing only with JSPI (Chrome or Edge); elsewhere
