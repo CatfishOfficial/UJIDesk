@@ -1,0 +1,1755 @@
+# How UJI Desk works
+
+The whole app in one place: every feature, how it works underneath, and what
+that means when you sit down to do a task. It's for the owner and for anyone,
+person or AI agent, who works on UJI next.
+
+The README's *What works* table lists features in one line each. This document
+goes a level deeper. `docs/HANDOFF.md` covers the owner's working rules and the
+Terminal/Python roadmap; `docs/IN-PROGRESS.md` (when it exists) is the bookmark
+for unfinished work.
+
+---
+
+## Contents
+
+1. [What UJI is](#1-what-uji-is)
+2. [The screen, layer by layer](#2-the-screen-layer-by-layer)
+3. [The codebase at a glance](#3-the-codebase-at-a-glance)
+4. [State: where everything lives](#4-state-where-everything-lives)
+5. [Windows and items](#5-windows-and-items)
+6. [The backpack](#6-the-backpack)
+7. [Undo and redo](#7-undo-and-redo)
+8. [Problem tools (the solvers)](#8-problem-tools-the-solvers)
+9. [Lesson mode](#9-lesson-mode)
+10. [Typing a problem, and reading one from a photo](#10-typing-a-problem-and-reading-one-from-a-photo)
+11. [Challenge practice, tokens and the practice lock](#11-challenge-practice-tokens-and-the-practice-lock)
+12. [Calculators and lesson key guides](#12-calculators-and-lesson-key-guides)
+13. [The graph](#13-the-graph)
+14. [Paper: scratchpad, notes, Code mode, sticky notes, formulas](#14-paper-scratchpad-notes-code-mode-sticky-notes-formulas)
+15. [Small instruments: timer, ruler, clock](#15-small-instruments-timer-ruler-clock)
+16. [Science tools](#16-science-tools)
+17. [Drawing on the whiteboard](#17-drawing-on-the-whiteboard)
+18. [Stickers](#18-stickers)
+19. [The arcade: tokens, da Ship, the fishbowl](#19-the-arcade-tokens-da-ship-the-fishbowl)
+20. [Desks (saved workspaces)](#20-desks-saved-workspaces)
+21. [Accounts and sync](#21-accounts-and-sync)
+22. [The Terminal](#22-the-terminal)
+23. [Python](#23-python)
+24. [The AI command](#24-the-ai-command)
+25. [Server functions and environment variables](#25-server-functions-and-environment-variables)
+26. [Installing and working offline](#26-installing-and-working-offline)
+27. [Look, feel and accessibility](#27-look-feel-and-accessibility)
+28. [Beta feedback](#28-beta-feedback)
+29. [Tests, builds and tooling](#29-tests-builds-and-tooling)
+30. [Doing common tasks](#30-doing-common-tasks)
+31. [Known gaps and traps](#31-known-gaps-and-traps)
+
+---
+
+## 1. What UJI is
+
+UJI Desk is a whiteboard for math (and a little science) that runs in the
+browser. A student pulls tools out of a backpack, like a graph, a calculator,
+a quadratic solver or scratch paper. The tools float as windows on the board,
+and they can arrange them, draw over them and save the whole setup as a desk.
+
+The house rules, from the README:
+
+> The math is clean. The teaching feels human. Never hold the answer hostage.
+
+What that means in practice:
+
+- **Every solver does exact math by hand-written code.** Fractions are exact
+  bigint rationals, roots stay as surds (5√2), and nothing uses `eval`. The AI
+  never solves anything: it only reads photos and answers the Terminal's `ai`
+  command.
+- **The answer is always available.** Cheat mode shows it straight away. Lesson
+  mode has "show me" on every step. Practice hints end in the answer.
+- **Fun stays small and optional.** The fishbowl, stickers and da Ship are
+  rewards for practice, never in the way of the math.
+- **Copy is short, plain and written for high schoolers.** Errors are friendly
+  sentences, not codes.
+- **Everything works without an account.** The browser copy is the working
+  copy; accounts only back it up and sync it.
+
+It's a React 18 + TypeScript app built with Vite, with zustand for state,
+Vitest for tests, Supabase for accounts, two small Vercel functions for the AI
+parts, and Pyodide for Python. It deploys to Vercel from `main`. The site
+is moving from uji.cail.website to **desk.uji.website** on 2026-12-07 (see
+§31 for the notice that warns everyone).
+
+---
+
+## 2. The screen, layer by layer
+
+`src/App.tsx` stacks these, bottom to top, inside one `.stage` element that the
+Text size setting scales as a whole:
+
+| Layer | Component | What it is |
+| --- | --- | --- |
+| Board | `.board` div in `App.tsx` | The whiteboard (with an optional dot grid). Clicking it clears focus and sticker selection; right-clicking it opens the board menu (Tidy up, arrangement toggles). |
+| Ink | `InkLayer` (`components/drawing/DrawingLayer.tsx`) | Strokes drawn on the board. Under every window. |
+| Stickers | `StickerLayer` | Stickers placed on the board. Also under every window, so they never cover math. Stickers stuck *to* a window are drawn inside that window instead. |
+| Windows | `WindowLayer` + `GuideLayer` | Every open tool and item, and the periwinkle alignment guides while dragging. |
+| Board menu | `BoardMenu` | The right-click menu. |
+| Drawing surface | `DrawingSurface` | Only in Draw mode: a capture layer above the (ghosted) windows, with the drawing toolbar. |
+| Backpack button | `BackpackButton` | The single piece of chrome: a round button that snaps to screen edges. |
+| Backpack | `BackpackOverlay` | The bag itself: the whole menu. |
+| Account dialog | `AuthDialog` | Sign in, sign up, forgot password, new password. |
+| Toasts | `Toasts` | Short messages at the bottom, some with an action (Undo, Redo). Also renders `MoveNotice`, the "UJI is moving" banner. |
+
+Global keys live in `App.tsx`:
+
+- **Undo and redo:** Ctrl/⌘ Z, Ctrl/⌘ Y and Ctrl/⌘ Shift Z go to `handleUndoKey`.
+- **Ctrl/⌘ K** opens Math tools in the bag.
+- **Ctrl/⌘ B** toggles the bag.
+- **Escape** closes the bag, then leaves Draw mode, then deselects a sticker.
+- **↑↑↓↓←→←→BA** on the desk (not while typing) opens the Terminal.
+
+**On small screens** (narrower than 720px or shorter than 520px), the app is
+in *compact* mode:
+
+- Only the front-most window shows, at full screen.
+- The bag lists every open window.
+- The board's right-click menu is off.
+- Items (fishbowl, clock) still float.
+
+The first visit opens the backpack once. After that every session starts on a
+blank-looking board; whatever windows were open are still there.
+
+---
+
+## 3. The codebase at a glance
+
+```
+api/                 Vercel serverless functions: the photo reader and the Terminal's ai
+supabase/migrations/ SQL to run once in the Supabase project (accounts, notes, beta feedback)
+public/              Install manifest and icons
+docs/                This file, HANDOFF.md, and IN-PROGRESS.md when work is paused
+src/
+  main.tsx, App.tsx  Start-up and the screen's layers
+  state/             Stores and the rules around them (no UI)
+  data/              Registries and content: tools, catalog, stickers, fish, decor, tips, Khan links
+  math/              Pure, tested math: one solver per tool, lessons, practice, detection, the graph engine
+  science/           Elements, decay, electrons, the Bohr atom, bonding (chem/), and their tools
+  components/        React UI: windows, backpack, tools, drawing, stickers, account
+  items/             Desk items (clock) and their shared menu
+  game/              Trip on da Ship: rules (ship.ts), scenes, the game window
+  terminal/          The Terminal's engine, commands and bridge to the app
+  python/            The Python runtime and its worker
+  pwa/               Service worker and its registration
+  styles/            tokens.css (colours), global.css, workspace.css, tools.css
+  dev/IconSheet.tsx  /?icons contact sheet in dev
+```
+
+The one rule that shapes everything: **math and logic are pure TypeScript with
+no React.** That covers `src/math`, `src/science/*.ts` and `science/chem/`, `src/game/ship.ts`,
+`src/terminal/engine.ts` and `parse.ts`, and `state/syncMerge.ts`, `snap.ts`
+and `tidy.ts`. They're tested in Node, and the UI is a thin layer on top.
+
+---
+
+## 4. State: where everything lives
+
+There are five zustand stores, and each has a different job.
+
+| Store | File | Saved where | Holds |
+| --- | --- | --- | --- |
+| `useWorkspace` | `state/store.ts` | localStorage `uji.workspace` (persist v2), and synced | The live board: `windows`, `zTop`, `strokes` (ink), `stickers`, `recentlyClosed`, `deskId`. Also `mode` (Cheat/Lesson), `recent` problems, `progress`, `settings`, and flags (`seenWelcome`, `nextTip`, `introSeen`, `guideSeen`, `nudge`). |
+| `useUI` | `state/ui.ts` | Nowhere (memory only) | The bag (open and which view), draw mode, tool and ink, shape assist, toasts, focused window, selected sticker, window pulses, alignment guides, the "arranging" flag. |
+| `useDesks` | `state/desks.ts` | localStorage `uji.desks`, and synced | Saved desks. |
+| `useNotes` | `state/notes.ts` | localStorage `uji.notes`, and synced | Saved scratchpad notes and scripts. |
+| `useAccount` | `state/account.ts` | Supabase session | Sign-in status, email, sync status, `notesBackedUp`, which account dialog is open. |
+
+Other saved keys:
+
+| Key | What it holds |
+| --- | --- |
+| `uji.sync` | The sync record: the last version that was in step with the account. |
+| `uji.terminal` | Terminal history, aliases and config. Device-only on purpose. |
+| `uji.moveNotice` | Set once the student clicks Got it on the "UJI is moving" notice. |
+
+Undo history (`state/history.ts`) lives in memory only.
+
+**Window data.** Each window has a `data` object, and each tool decides its
+shape. `initialData()` in `data/tools.ts` gives the starting shape. Tools read
+and write it with `useWindowData(winId)`, which returns `[data, update]`.
+Because window data is saved and synced on every change:
+
+- **Never put fast-changing or large in-memory stuff in window data.** Terminal
+  scrollback, Python output and graph pan drafts all live outside it.
+- **Old saves must keep loading.** When a tool's data shape changes, read old
+  shapes too. For example, the calculator turns a saved `model: 'graphing'`
+  into Scientific when it reads the data.
+- `updateData(id, patch, { record:false })` changes data without an undo step.
+  Use it for bookkeeping the student didn't do: a timer ticking, a walkthrough
+  advancing, the view panning.
+
+**Two tabs.** When another tab saves `uji.workspace` (or the notes or desks
+keys), this tab reloads from it rather than overwriting it, and its undo
+history is cleared.
+
+**Pixels.** Settings → Text size scales the whole `.stage` with a CSS
+transform (`--ui-scale`). Window positions are *logical* pixels. Pointer
+coordinates and `window.innerWidth` are *real* pixels, so divide them by
+`currentScale()` (`state/scale.ts`) before mixing the two. `viewport()` in
+`state/placement.ts` already does this. Forgetting it makes things drift from
+the pointer at Small, Big or Giant text.
+
+**Persist migrations.** `useWorkspace` is at persist version 2 (points became
+tokens, and the old menu window was dropped). Its `merge` fills in defaults
+for any `progress` or `settings` fields added since a save was written. A new
+progress or settings field therefore needs only a default in
+`initialProgress` or `initialSettings`. Sync's `fromRow` does the same for
+account data.
+
+---
+
+## 5. Windows and items
+
+**The tool registry** (`data/tools.ts`, `TOOLS`) is the source of truth for
+every window type. Each entry has:
+
+- **Basics:** title, description, tooltip, starting `size` (or `sizeFor(data)`),
+  `min` size and `resizable`.
+- **`singleton`:** only one of it; opening it again focuses the existing one.
+- **`isTask`:** counts as real work for the "what next?" nudge.
+- **`chrome`:**
+  - `default`
+  - `sticky` (a coloured header)
+  - `clear` (the see-through ruler)
+  - `bare` (an *item*: no frame, drawn as itself)
+- **`aspect`:** locked proportions for items.
+- **`initialData()`** and **`hasContent(data)`**. `hasContent` decides whether
+  a closed window is kept in "recently closed".
+- **`undo: false`:** changes inside the window aren't undoable (games, tests,
+  the Terminal, Feedback).
+- **`closeIsFinal: true`:** closing can't be undone (a Challenge set).
+
+`WindowLayer.tsx` maps each type to its component (`body(win)`).
+`FloatingWindow.tsx` is the framed shell and `BareObject.tsx` the frameless
+one.
+
+**Opening** (`openWindow(type, { data, near, at, focus })` in the store):
+
+- **A singleton** that's already open is brought back, on screen, with any new
+  data merged in.
+- **An item** that was tucked into the bag comes back where it was, as it was.
+- **Anything else** gets a new window:
+  - The size is `fitSize` of what it wants.
+  - Its position comes from `findPlacement`: near the window you were working
+    in, or at the drop point, and away from other windows.
+  - It's focused, and an undo step "Opened X" is recorded.
+
+**Closing** takes the window off the desk. If `hasContent` says it held
+something, it's kept in `recentlyClosed` (the last 8), so the bag shows it
+under *On your desk → closed* and `reopenClosed` brings it back. Stickers on it
+go with it, and come back with it. Ctrl+Z also brings it back. There are no
+"are you sure" pop-ups, on purpose.
+
+**Moving and sizing:**
+
+- Drag the title bar; resize from any of 8 handles.
+- With the title bar focused, arrow keys move a window and Shift+arrows resize
+  it. A run of presses is one undo step.
+- Double-clicking maximizes. Minimize "tucks it away" into the bag.
+- `clampAll()` keeps every window reachable when the screen changes size.
+
+**Arranging** (Settings → Workspace → Window arrangement, all off by default):
+
+- Snap to a 12, 24 or 48px grid; the board's dots move to the snap points.
+- Snap to other windows' edges, keeping a 12px gap side by side.
+- Show alignment guides.
+- `state/snap.ts` is pure: "where the pointer put it" in, "where it lands, and
+  which guides to draw" out. Hold **Alt** to place freely.
+- **Tidy up** (board right-click, or `tidy` in the Terminal) lays windows out
+  in reading order with no overlaps (`state/tidy.ts`). It only shrinks windows
+  if they won't fit, and it can be undone.
+
+**Items** are frameless desk objects: the fishbowl and the clock.
+
+- Each has its own right-click menu (long-press on touch, or the menu key).
+- That menu ends with a shared footer (`items/ItemMenu.tsx`): a Size row and
+  **Tuck away**, which puts the item back in the bag.
+- Dragging starts once the pointer has moved a few pixels, so clicks still
+  reach the item.
+- The one resize handle keeps proportions.
+
+**What that means for tasks:**
+
+- **Default sizes** were measured in a browser so every window opens big
+  enough to show what it holds (worked steps still scroll). On a small screen
+  `fitSize` caps them.
+- A new window type needs these pieces:
+  - an entry in `WindowType` (`state/types.ts`);
+  - a `TOOLS` entry;
+  - a case in `WindowLayer.body`;
+  - an icon (`components/ui/icons.tsx`, `TOOL_ICONS`, often a `PixelIcon`);
+  - an entry in the bag (`data/catalog.tsx`).
+- `hasContent` matters: get it wrong and closing either loses work silently or
+  clutters the closed list.
+- Use `openWindow(..., { near: someWindowId })` to place helpers beside the
+  window they help, which is what every tool does.
+
+---
+
+## 6. The backpack
+
+`components/backpack/BackpackOverlay.tsx` plus `views.tsx`. It opens toward the
+middle of the screen from wherever the button sits. The icon bar along the top
+switches views (`BagView` in `state/ui.ts`):
+
+- **Home** (the bag itself):
+  - the beta Feedback card;
+  - a greeting ("let's get started", or "nice work. what next?" after a task);
+  - the **type-a-problem box** (`QuickProblem`);
+  - "Pick up where you left off" (the latest recent problem);
+  - the **Help style** Cheat ↔ Lesson switch;
+  - **On your desk**: tucked-away windows and the last 3 closed ones, which
+    reopen with their contents;
+  - the tool grid in sections (Lines, Algebra, Geometry, Instruments, Science,
+    Paper, Items…).
+
+  Click a tool to place it, or drag it onto the board. Taking things out never
+  empties the bag.
+- **Math tools:** a searchable catalog with filter chips (`MATH_CATALOG`).
+  Entries without `opens` are planned, not built.
+- **Desks:** see §20.
+- **Notes:** a grid of saved notes drawn like the real page. Open, rename,
+  duplicate, or delete with undo. A coral line says when notes aren't backed
+  up to the account (§21).
+- **My stuff:**
+  - tokens, tickets and practice solved;
+  - fish caught (silhouettes for the ones not caught yet);
+  - bowl decor;
+  - earned stickers.
+- **Settings:**
+  - Account;
+  - Appearance (Light, Dark, Dynamic), dot grid, reduce motion, launch tips;
+  - Text size (Small 85%, Normal 100%, Big 125%, Giant 150%; the exact
+    percent shows when it matches none, after `sudoconfig scale`);
+  - Window arrangement;
+  - Clear & reset: Clear whiteboard drawing, Peel off all stickers, Close
+    every window, Reset tokens and collection, Reset everything. Each asks
+    twice; the first three can be undone.
+  - In dev builds only, a "Give 100 tokens" button.
+- **Stickers:** the sticker sheet.
+- **Arcade:** Trip on da Ship (playable), plus placeholder cards for later
+  ideas.
+
+The pen on the right of the icon bar enters Draw mode.
+
+During a Challenge set the solvers are paused:
+
+- Their cards show "Paused".
+- The type-a-problem box is still visible but paused.
+- Clicking a paused tool explains why.
+
+---
+
+## 7. Undo and redo
+
+There's one history for the whole app (`state/history.ts`). Choosing what
+Ctrl+Z means is in `state/undo.ts`.
+
+- **Lanes:** every step belongs to one.
+  - `desk`: windows moving, opening, closing; stickers; tidy; clearing things.
+  - `ink`: the board drawing.
+  - `win:<id>`: what's inside one window.
+- **Which lane Ctrl+Z uses:**
+  - In Draw mode, the ink.
+  - With a window focused, that window's own lane first (its content, then
+    desk steps *about* it), then the desk or ink.
+  - With nothing focused, the desk or ink. A selected sticker counts as the
+    desk.
+- **Merging:** steps with the same merge key within 1.3 s fold into one, so a
+  burst of typing or arrow-key nudges is one step. The history keeps 200
+  steps. A new step clears the redo steps in its lane.
+- **Text boxes** keep the browser's own undo while you're typing in them. The
+  exceptions are the graph's math field and boxes marked `data-app-undo` (the
+  calculator display): those use the app's history.
+- **Desk undos show a toast:** "Undone: moved Calculator." with Redo. Repeated
+  presses replace one toast rather than stacking (toast tags). With nothing to
+  undo, it says so.
+- **Recorded automatically:**
+  - `updateData` records the changed keys.
+  - `setRect`, `minimize`, `restore`, `toggleMaximize`, `openWindow`,
+    `closeWindow` and `reopenClosed` are recorded.
+  - So are the sticker actions, `setStrokes`, `tidyUp` and
+    `reset('drawing' | 'stickers' | 'windows')`.
+  - A geometry step stores only the fields that changed, so undoing a move
+    doesn't undo a resize the app made since.
+- **Not undoable on purpose:**
+  - Challenge answers, and closing a set.
+  - Trip on da Ship and the fishbowl (tokens and catches are real).
+  - The Terminal and Feedback windows' insides.
+  - Starting and pausing the timer, and graph panning.
+  - Resetting progress or everything.
+- **The history is wiped** by loading another desk, another tab's changes,
+  signing out, and Reset everything.
+
+**What that means for tasks:** new tool features get undo for free if they go
+through `updateData`. Add `{ record: false }` for changes the student didn't
+make, and `{ merge: false }` for a change that should always be its own step
+(AC on the calculator, Clear on a pad). For a "Cleared X" toast with Undo,
+record the step and call `undoEntry(lastId())` or `undoEntry(step)`. Tests
+are in `state/history.test.ts` and `state/undoFocus.test.ts`.
+
+---
+
+## 8. Problem tools (the solvers)
+
+There are 17 problem tools: 15 math and 2 science.
+
+- **Lines:**
+  - Standard → slope-intercept
+  - Slope from two points
+  - Point-slope form
+  - Systems of equations
+- **Algebra:**
+  - Solve for x (one-variable linear equations, `math/linearEq.ts`)
+  - Quadratic formula
+  - Factoring
+  - Sequences & series
+  - Mean/median/mode
+- **Geometry:**
+  - Pythagorean theorem, including two-step problems: two right triangles
+    sharing a side, and right trapezoids (`math/pythagMulti.ts`)
+  - Area & perimeter
+  - Right-triangle trig
+  - Triangle midsegments
+  - Isosceles & equilateral
+  - Triangle angles: the angle sum and the exterior angle theorem, with
+    numbers or x-expressions (`math/triangleAngles.ts`; the x algebra reuses
+    `linearEq.ts`)
+- **Science:**
+  - Nuclear decay
+  - Electron configuration
+
+These are `SOLVER_TYPES` in `state/store.ts`. The README's table says what
+each one handles.
+
+**How one is built.** Each is a small `*Tool.tsx` that hands three things to
+the shared `ProblemShell` (`components/tools/problem/ProblemShell.tsx`):
+
+- `renderInputs`: its fields, built from the shared field pieces in
+  `problem/fields.tsx`, such as `ExprField` with its live "reads as" line,
+  `NumField`, `PointField` and `Seg` toggles.
+  - **The shape solvers** (Pythagorean, Trig, Area, Midsegment, Isosceles,
+    Triangle angles) have no grid of boxes: each label on the figure *is* the
+    box. A figure label with `edit` becomes an HTML input on a layer over the
+    SVG (`FigInput` in `figures.tsx`, placed in percent so it stays put at any
+    size). One compact row holds what isn't on the drawing: shape, units,
+    answer form.
+  - **The line solvers** (Standard → slope-intercept, Slope from two points,
+    Point-slope, Systems) show a `LivePlot` of what's typed so far: the
+    points, the line once it can be drawn, and where two lines cross. It
+    can't be typed on; clicking it puts the cursor in the first empty box.
+- `solve(inputs) → SolvedView`, which calls the pure solver in
+  `src/math/<tool>.ts`. That returns either a friendly error (and which field
+  it's about) or the answer as markup, steps, extras, a figure, something to
+  graph, and lesson decisions.
+- `examples`, the recognition kind, and `fromRecognized(text)` for the photo
+  reader.
+
+**What the shell gives every tool for free:**
+
+- **Solving:** Solve (Enter) and the answer.
+- **Steps:**
+  - "Show work" lists the steps (`StepsList`).
+  - Each step has a **why?** link that jumps to the matching lesson step.
+  - Copy answer and copy work.
+- **Graph it:** `sendToGraph` puts the line or curve, and any points, on the
+  front-most graph, opening one beside the tool if needed.
+- **Next problem** clears the inputs but keeps the last answer visible, and
+  keeps the tool's settings (shape, answer form, units, modes). An "edited
+  since solved" notice appears when the inputs change after solving.
+- **History:** the last 15 problems in the window, re-solvable. App-wide
+  `recent` keeps 12 for "Pick up where you left off" and the Terminal's
+  `recent`.
+- **Lesson mode:** §9.
+- **Practice links:**
+  - **Another like this** (`math/similar.ts`): a fresh solvable problem of
+    the same kind, from the practice generators.
+  - **Try it on your own**: opens Challenge on that topic.
+- **Photo import:** a camera button, or paste an image anywhere in the tool
+  (§10).
+- **Auto-solve:** a problem arriving from the bag, the Terminal's `solve`, or
+  the photo reader sets `autoSolve`, and the shell solves it on arrival.
+- **Practice lock:** during a Challenge set, the tool shows a "paused for
+  practice" card instead.
+
+The window data shape for problem tools is:
+`{ inputs, solved, history, showWork, lesson, previous, autoSolve? }`.
+
+**The math underneath:**
+
+- `math/rational.ts`: exact bigint fractions.
+- `linear.ts`: linear equation parsing to Ax + By = C.
+- `poly.ts`: exact polynomials.
+- `surd.ts`: exact square roots, plus forgiving number reading for answers
+  ("5√2", "√50" and "7.07" can all be right).
+- `markup.ts`: the tiny markup every step uses, such as `{a/b}`, `x^2`, `√{2}`
+  and `"text"`. `MathView` and `RichText` in `components/ui/MathView.tsx` draw
+  it.
+- `steps.ts`: the `Step` type.
+
+Each solver is deterministic and tested (`math/*.test.ts`). The quiet,
+theme-aware diagrams are in `components/tools/figures.tsx`: right triangle,
+two triangles, right trapezoid, shapes, dot plot, term strip, line plots,
+midsegment, isosceles and angle-sum figures.
+
+---
+
+## 9. Lesson mode
+
+The help style is either **Cheat** (answer straight away) or **Lesson** (walk
+through it). It's app-wide (`useWorkspace.mode`), and switching keeps the
+problem, the result and lesson progress. Challenge isn't a help style; it's an
+activity.
+
+A lesson (`components/tools/problem/LessonPanel.tsx`) has three parts.
+
+1. **The intro**, which opens by itself only the first time for each tool
+   (`introSeen`). It comes from a `LessonGuide` in `math/teaching.ts`:
+   - the goal;
+   - the big idea;
+   - words to know;
+   - the plan;
+   - common slip-ups;
+   - a Khan Academy video (`data/khan.ts`).
+2. **One decision at a time.** These come from `LessonDecision[]`, built by
+   the solver's lesson builder. Each decision has:
+   - a `teach` line before the question;
+   - the question, with an optional crisp equation;
+   - a check that returns *specific* corrective feedback;
+   - progressive hints, and "Show me this step";
+   - a `why` line after the answer, so the finished lesson reads as a worked
+     solution;
+   - optionally, a calculator expression (§12) or a helper tool to open
+     beside the work.
+
+   Decisions are rebuilt from the problem every time, so only the step index
+   and the accepted answers are stored (`LessonState`). Equivalent approaches
+   are accepted, such as subtracting in the other order.
+3. **The wrap-up:**
+   - what you did;
+   - how to check it;
+   - **Another like this**;
+   - **Try it on your own** (Challenge);
+   - Khan links for videos, articles and practice.
+
+The tests insist that every decision has `teach` and `why` lines, and that
+every step accepts its own canonical answer.
+
+---
+
+## 10. Typing a problem, and reading one from a photo
+
+**The type-a-problem box** (`QuickProblem`, at the top of the bag) runs
+`detectProblem(text)` in `math/detect.ts`. That's a deterministic router from
+free text to a tool and its inputs. It knows all the problem types, including:
+
+- "3(x − 2) + 4 = 2x − 7" (Solve for x)
+- "x² − 5x + 6 = 0"
+- "2x + 3y = 12, x − y = 1"
+- "mean of 3, 7, 9"
+- "legs 5 and 12"
+- "right angle at F, EF = 12, ∠E = 42°"
+- "Po-210 alpha decay"
+- "electron configuration of Fe3+"
+
+**A line with nothing left to solve goes on a graph instead.** That's a line
+already in final form (`y = 3x + 9`, `y = 5`, `x = 3`), or a curve or
+inequality no solver takes (`y = sin(x)`, `x² + y² = 25`, `y > 2x + 1`). The
+hint says "Nothing to solve: Enter graphs it" (`math/graph/quickGraph.ts`).
+Anything a solver has work to do on keeps its solver.
+
+You can also pick a tool yourself. `launchProblem(type, inputs)` in
+`state/problems.ts` puts it in the front-most window of that type (restoring
+it if tucked away) or opens one, and solves it. The Terminal's `solve` uses
+the same function.
+
+**The photo reader:**
+
+- **Ways in:** the camera, a file, clipboard paste (the button, or Ctrl+V in
+  any problem tool), or typed text.
+- **Where it goes:** the browser sends the image to `api/recognize.ts`, never
+  to OpenAI directly, so the API key stays on the server.
+- **What the reader does:** it only **transcribes**. It marks characters it's
+  unsure of, rewrites word problems into the tool's form (with a short "setup"
+  line), and may guess a tool and fill its fields. Values marked only on a
+  figure come back as their own field.
+- **The model's choices are limited.** The model can only name real tools,
+  fields and choices, because its response schema is built from
+  `data/recognitionSchema.ts`, which reads field names from `TOOLS`. Choices
+  match whatever their case or quotes.
+- **Its guess is checked twice.** `checkGuess` re-checks it on the server and
+  the client. A wrong tool is dropped, and so is any number it worked out or
+  made up.
+- **Models:**
+  - Every photo goes to a quick reader first: `gpt-5-mini` at low effort.
+  - **Not right? Read it more carefully** re-reads the same photo with
+    `gpt-5-mini` at medium effort, with a tighter limit.
+- **Answers within 30 seconds.** Each read has a deadline (about 27 s quick,
+  28 s careful), with no SDK retries and a 30 s watchdog in the browser. A
+  read that's cut off hands back what it had read so far, and its tool and
+  fields when those were written (`partialGuess`), with a note to check them.
+  If the careful read runs out of time, the quick reading stays on screen.
+- **The prompt is small and the same every time.** It lives in
+  `data/recognitionPrompt.ts`: one field guide generated from the tool specs,
+  plus worked examples that fixed real misreads. The tool the student opened
+  goes in the message, not the instructions, so the prompt can be cached.
+  `recognitionPrompt.test.ts` keeps it under a size budget. The reader names a
+  tool and lists only the fields the problem gives (`{ name, value }` pairs);
+  `guessFromFields` maps them back. **Making it quicker and cheaper is
+  ongoing work**, so check with the owner before changing it.
+- **Pythagorean readings** are filed by what the reading says: a value
+  across from the right angle goes to c, values at the right angle go to the
+  legs.
+- **One log line per read** on Vercel: time to first text, total time, and
+  tokens (cached, reasoning, output).
+- **Streaming:** the reply arrives as one JSON object per line
+  (`problem/readReply.ts`): what it's thinking, the reading as it's written,
+  then the result.
+- **When nothing is in doubt,** the tool opens solved, with what it read in
+  its fields. Otherwise the dialog (`RecognitionDialog.tsx`) shows its guess
+  with "Open in <tool>", or "Fix it by hand instead". That plain-text reading
+  then goes through the same `detect.ts` router a typed problem does.
+- **Limits:** 20 reads per 10 minutes per IP, plus 6 careful reads per 10
+  minutes. These only apply once Redis is connected; without it they're
+  skipped.
+
+To make a new tool readable from photos, add it to `BASE` in
+`recognitionSchema.ts`:
+
+- a `when` line saying which problems it's for;
+- a one-line guide for each field;
+- `options` for any choice field.
+
+`recognitionSchema.test.ts` fails until every field has a guide.
+
+---
+
+## 11. Challenge practice, tokens and the practice lock
+
+**Challenge** (`ChallengeTool.tsx`, `math/challenge.ts`,
+`math/challengeTopics.ts`) is opened from the bag or with the Terminal's
+`practice` command.
+
+- **Setup:**
+  - one topic per set (any of the 15 math topics);
+  - a difficulty: `gentle`, `regular` or `spicy` (the Terminal also accepts
+    words like easy and hard);
+  - a length of 5 or 10.
+
+  Or **bring your own** problem of any recognised type.
+- **Generated sets are seeded** (mulberry32), so a set can be rebuilt from its
+  seed. Each problem is stored as the tool's own inputs, so checking reuses
+  the real solver. The tests check every generated problem at every
+  difficulty against its own answers.
+- **Playing:**
+  - attempts are unlimited;
+  - hints step down to the answer;
+  - skipping costs nothing.
+- **Tokens per question** (`pointsFor`):
+
+  | How it went | Tokens |
+  | --- | --- |
+  | Right first try, no hints | 10 |
+  | One hint (or a retry) | 6 |
+  | Two hints | 3 |
+  | Otherwise | 1 |
+  | Answer shown, or your own problem | 0 (so they can't be farmed) |
+
+- **Stickers:**
+  - Matcha: first solve.
+  - Gold star: finishing a set.
+  - Trophy bass: 50 tokens earned in total.
+  - Subject stickers (15, one per topic): a full generated set with every
+    answer right first time, no skips and no shown answers. Hints are fine.
+- **Ending:** the set ends with a summary and a subtle "what next?" nudge.
+  **Closing a set ends it for good**: no undo, no reopen.
+
+**The practice lock** prevents cheating mid-set. While any Challenge window is
+in `phase: 'playing'`, even minimized, `isPracticeRunning` is true. Then:
+
+- every solver window shows a paused card;
+- the bag's solver cards and the type-a-problem box pause;
+- the graph's "Open in a solver" is hidden;
+- Terminal commands marked `practice: 'block'` refuse: `solve`, `similar`,
+  `import`, `bond`, `molar` and `ai`. `focus` and `restore` also refuse for solver windows.
+
+The calculator, graph, scratch paper and formulas stay usable.
+
+**Tokens are pretend.** They buy da Ship tickets and nothing else, and the
+copy says so. They're trusted from the browser (see §21), which is fine for
+now. Anything social or valuable would need them awarded on a server.
+
+---
+
+## 12. Calculators and lesson key guides
+
+One Calculator window (`CalculatorTool.tsx`) has three models, picked from an
+inventory-style model picker:
+
+- **Basic:** expression entry with a tape, and an exact-fraction toggle. In
+  exact mode, answers from functions, roots and π get their exact form too
+  (sin 30 → 1/2, cos 30 → √3/2, asin ½ in RAD → π/6), or it says there's no
+  neat form.
+- **Scientific:**
+  - trig and inverse trig in DEG or RAD;
+  - ln, log, xʸ, e, π, x!, 1/x, EE and Ans.
+- **Exam:** a two-line scientific like the ones allowed on tests
+  (`calc/examEngine.ts`, a pure reducer `pressE(state, key)`):
+  - stacked n/d fractions;
+  - answers kept as fractions until f◂▸d;
+  - its own (−) key and 2nd functions;
+  - degrees by default.
+
+The arithmetic is `math/expression.ts`, a safe parser with no `eval`. One line
+of it is `math/calcCompute.ts`, which the Terminal's `calc` shares, so both
+answer the same way, exact forms included. The window refits itself after
+switching models.
+
+The old **graphing calculator was retired**; the graph does that job now.
+Saved calculators with `model: 'graphing'` open as Scientific (`calcModelOf`).
+
+**Lesson key guides** (`calc/guide.ts`, `calc/useCalcGuide.tsx`) work like
+this:
+
+1. A lesson decision can carry `calc: "10 × sin(35)"`.
+2. The step offers the calculator, which opens beside the work (or reuses
+   yours) through `openHelper` in `tools/bridge.ts`.
+3. The calculator lights up the exact keys to press *on the selected model*:
+   - 2nd chords for √ and π;
+   - (−) versus minus on the exam model;
+   - = versus ENTER.
+4. It warns when the calculator is in radians for a degrees problem.
+5. It offers a better model when yours can't do the job.
+
+The key-by-key walkthrough runs once per model; after that it just says what
+to work out, and walks the keys only when asked.
+
+To add a model, write a pure engine and keypad in `tools/calc/`, then:
+
+- add it to `CALCULATOR_MODELS`;
+- branch on it in `CalculatorTool`;
+- give it a size in `TOOLS.calculator.sizeFor`;
+- teach `guide.ts` its key ids.
+
+---
+
+## 13. The graph
+
+The graph is a full grapher in `GraphTool.tsx` and `components/tools/graph/`,
+with its engine in `src/math/graph/`. It replaced the graphing calculator.
+
+**What students can do:**
+
+- **Equations:**
+  - typed as real math in a live math field, with a keypad (including an
+    f(x) row); drag to select, even across fractions and exponents,
+    double-click for a word or number, triple-click for the line,
+    Shift-click to extend;
+  - `y = f(x)` and `x = g(y)`;
+  - any implicit curve (circles, conics, `sin(xy) = 0.5`);
+  - inequalities with shading (dashed edges when strict);
+  - polar, parametric, points and lists;
+  - piecewise `{x<0: −x, x}` and restrictions `{−2<x<3}`.
+- **Functions and calculus:**
+  - user functions `f(x) = …`;
+  - `f'(x)`, `d/dx`, `∑`, `∏` and `∫`; a definite integral on its own line
+    shades its area;
+  - limits `lim_(x→a)` (type `lim` and `->`), one-sided (`a^+`, `a^-`) and
+    at ∞, worked out from both sides and snapped to values like ½, e or π,
+    or told why they don't exist;
+  - inverses: `f^(-1)(9)` (or why there's no single answer), and
+    `y = f^(-1)(x)` drawn exactly as the reflection `x = f(y)`.
+- **Sliders:**
+  - offered for any undefined letter;
+  - range, step and play;
+  - points you can drag that are tied to sliders.
+- **Tables and fitting:**
+  - tables that plot;
+  - regressions you type, `y_1 ~ a x_1 + b`, or any model;
+  - **Fit a curve** under a table: linear, quadratic, cubic, quartic,
+    exponential, logarithmic, power, logistic or sinusoidal, each started
+    from a guess worked out from the data;
+  - R² (r² and r for a line), a **Residuals** table, the residual list
+    `e_1`, `e_2`…, and **Plot residuals**.
+- **Reading the graph:**
+  - points of interest: roots, peaks, intercepts, where curves meet;
+  - trace along a curve.
+- **Styling and organising:** per-line colour, dash, thickness, opacity and
+  labels; notes and folders.
+- **Settings and view:**
+  - degrees or radians, π axis labels, a polar grid;
+  - typed ranges and zoom to fit;
+  - copy as a picture;
+  - undo and redo, through the shared history; the toolbar buttons too.
+- **Explain this curve and Open in a solver:**
+  - Explain this curve says what a curve is in plain words, with Khan links.
+    Polynomials up to degree 10 get exact roots, a factored form, crossing
+    vs touching roots and end behaviour. Rational functions get holes,
+    vertical, horizontal or slant asymptotes and the domain, drawn on the
+    paper as dashed lines and open circles.
+  - **Take it further** on the Explain card adds the curve's derivative, its
+    inverse (with the horizontal line test), or the area under it with
+    sliders for the limits.
+  - Open in a solver sends a line or parabola to the matching tool, already
+    filled in, or two lines to Systems. It's hidden during practice.
+- **Easter egg:** typing `desmos` gets "nuh uh".
+
+**How it works:**
+
+- **Stored form is plain text.** The window data is
+  `{ equations: GraphEquation[], view, settings }`. Each equation's `text` is
+  what was typed, as plain text. The math field's box tree
+  (`mathfield/model.ts`) exists only while editing; `fromText` and `toText`
+  convert both ways. That's why old saves, desks, sync and `sendToGraph` all
+  just work with strings.
+- **The engine:**
+  - `parse.ts`: text to a syntax tree (hand-written, implicit multiplication).
+  - `compile.ts`: tree to a tree of closures (fast, no eval; lists
+    broadcast).
+  - `program.ts`: the whole list at once: dependencies, sliders, tables, what
+    each line draws.
+  - `analyze.ts`: points of interest.
+  - `conics.ts`: fits and names second-degree curves.
+  - `regression.ts`: Levenberg–Marquardt least squares; `regModels.ts`: the
+    nine Fit-a-curve models and their starting guesses.
+  - `polyfit.ts`: exact polynomial and rational analysis (roots, factoring,
+    asymptotes, holes) for Explain.
+  - `calculusLines.ts`: the lines Take it further adds.
+  - `explain.ts`: the plain-words explanation.
+  - `quickGraph.ts`: decides when a typed problem should just be graphed
+    (§10).
+- **Rendering** (`graph/render.ts`) uses a canvas:
+  - adaptive sampling for y = f(x), with no vertical lines joined across
+    asymptotes;
+  - marching squares for implicit curves and shading;
+  - parametric and polar sampling.
+
+  `GraphCanvas.tsx` turns pointer input into pan, zoom, pick, trace and drag.
+  The view while panning isn't recorded as undo steps.
+- **Tools talk to it** through `sendToGraph(fromWindowId, text, points?)` in
+  `tools/bridge.ts`. It sends to the front-most graph, or opens one beside the
+  tool. `GRAPH_COLORS` are the muted default line colours.
+
+---
+
+## 14. Paper: scratchpad, notes, Code mode, sticky notes, formulas
+
+**Scratchpad** (`ScratchpadTool.tsx`):
+
+- Lined paper to type on or sketch on, in pen mode with an eraser.
+- You can have as many as you like.
+- Its data is `{ text, strokes, mode, code?, noteId? }`.
+- Clearing the page is separate from closing it, and has its own undo.
+- It opens big enough for Code mode's toolbar.
+
+**Saved notes** (`state/notes.ts`):
+
+- **Save** in a pad keeps the whole page as a named note (its first line, or
+  "Doodle 3") and links the pad to it (`noteId`).
+- The toolbar shows which note the pad is, and a dot for unsaved changes.
+- The bag's **Notes** tab shows miniatures drawn like the real page, with
+  search, open, rename, duplicate, and delete with Undo.
+- Opening a note focuses a pad already showing it, or opens a new pad: Code
+  mode for scripts, pen mode for pure sketches.
+- Notes sync to the account through their own `notes` table. **This only
+  works once `supabase/migrations/0002_notes.sql` has been run on the
+  project.** Without it, notes stay on each device, and the Notes tab and
+  Settings say so (see §21).
+- A note's `extra` keeps fields that a newer UJI added, so an older copy never
+  strips them.
+
+**Code mode** (the `</>` button; `code/PadCode.tsx` and `code/CodeEditor.tsx`):
+
+- **The editor:**
+  - a CodeMirror Python editor, loaded only on first use;
+  - line numbers, its own undo, auto-indent;
+  - Tab indents; Esc then Tab moves on.
+- **Running:**
+  - **Run** (Ctrl+Enter) and **Stop** (Esc);
+  - an output pane with an inline box for `input()`;
+  - an **Input** box (the keyboard button) for answers typed in advance, one
+    per line, saved as `stdin` in the pad's data and used by `py pad` too;
+  - **Run in Terminal**.
+- **Output** lives in memory (`python/padOutput.ts`), never in window data.
+- **The page keeps its text and ink** while you code.
+- **Saving a pad with code saves a script:** it's named from its first
+  `# comment` or `def` (or "Script 3"), and `py <name>` runs it from the
+  Terminal.
+
+**Sticky notes:**
+
+- As many as you like, in 4 paper colours.
+- The note is a plain textarea, so it uses the browser's own undo.
+- The note's first line becomes its label in the bag.
+
+**Formulas** (`ReferenceTool.tsx`): a searchable cheat sheet by topic.
+
+---
+
+## 15. Small instruments: timer, ruler, clock
+
+**Timer** (`TimerTool.tsx`) has countdown and stopwatch modes.
+
+- It stores end and start times as epoch milliseconds, so it survives a reload.
+- At zero it plays a soft two-note chime, with no alarm or pop-up.
+- Starting and pausing it can't be undone. Reset can, and resetting after 10
+  seconds or more shows a toast with Undo.
+
+**Ruler:** a see-through ruler in screen centimetres or inches.
+
+**Clock** (an item, `items/ClockItem.tsx`):
+
+- **Looks,** chosen from its right-click menu:
+  - an 80s LED alarm clock (seven-segment digits, `items/sevenSeg.ts`);
+  - a modern slab that follows light and dark.
+- **Hours:** 12 or 24.
+
+---
+
+## 16. Science tools
+
+All the science data and logic is in `src/science/`.
+
+**Periodic table** (`PeriodicTableTool.tsx`, data in `elements.ts`):
+
+- **Layout:** all 118 elements in the standard layout, coloured by category.
+  It always fits its window and never scrolls: `ptLayout.ts` (tested) works
+  out one cell size from the width *and* height. The details panel goes
+  beside the table, under it, or (in a small window) folds into a strip
+  whose Details open a card. In a narrow window the top bar's choices become
+  menus.
+- **Finding elements:** search, highlight a category, and arrow-key navigation.
+- **Pin or compare:** pin one or several elements.
+  - A single element shows its mass, period, group, block and electron
+    configuration.
+  - Several elements compare by trend (radius, electronegativity, ionization
+    energy; `trends.ts`), with a reason for each ranking.
+- **Compounds:** type a formula in the search box (H2O, NaCl; case matters,
+  so CO is carbon monoxide and Co is cobalt) to pick its elements and see a
+  compound card with its name and molar mass. Several picked elements
+  suggest the compounds they make.
+- **Links to the other science tools:** "Electrons" opens the electron tool,
+  "Decay it" sends the element to the decay tool, "Atom" (or the little
+  moving atom on the element card) opens the Atom model, and **Bond** opens
+  Bonding for one element, several, or a typed compound.
+
+**Atom model** (`AtomModelTool.tsx`, `AtomCanvas.tsx`, shells from `bohr.ts`):
+
+- Any element, or one of its ions, as an animated Bohr model: a nucleus with
+  proton and neutron counts, and each shell's electrons circling it (inner
+  shells faster, the outer shell picked out). Shells come from the real
+  ground state, so chromium is 2 · 8 · 13 · 1.
+- Pointing at it slows it to a stop, so the electrons are easy to count. It
+  holds still with reduced motion.
+- A charge stepper and a **Usual ion** button (Na → Na⁺, Cl → Cl⁻), with the
+  ion's name (`chem/names.ts`: chloride ion, iron(III) ion) and the noble gas
+  it now matches. The facts include valence electrons and charge
+  (`bohr.ts`: `ionFacts`, `valenceOf`, `commonCharge`).
+- Search by symbol, name or number; step with ‹ ›; links to Electron
+  configuration and the periodic table.
+
+**Bonding** (`BondingTool.tsx`, `bonding/LewisDiagram.tsx` in SVG,
+`bonding/MoleculeCanvas.tsx` in 3D):
+
+- **Input:** a formula (H2O, Ca(OH)2, CuSO4·5H2O) or some elements. It shows
+  the molar mass and composition.
+- **Ionic** (a metal and a nonmetal): Lewis dots before and after, with the
+  metal's electrons in colour on the nonmetal; the formula from crossing the
+  charges (Al₂O₃); the name; a charge picker for transition metals.
+- **Covalent:** the Lewis structure (bonds, lone pairs, formal charges), a 3D
+  ball-and-stick model you drag to turn (matte pastel balls; bonds fade
+  behind their own ball as it turns) with bond and overall dipole arrows,
+  the VSEPR shape and angles of each central atom, and polar or nonpolar
+  with the reason.
+- **The engine** is pure and tested, in `science/chem/`:
+  - `formula.ts` parses formulas;
+  - `ionic.ts` handles ionic compounds;
+  - `lewis.ts` finds the skeleton by trying trees and scoring them;
+  - `vsepr.ts` gives shapes and 3D positions, with templates up to seven
+    electron groups (pentagonal bipyramid, so XeF₆ is pentagonal pyramidal);
+  - `polarity.ts`, `compounds.ts`, `names.ts`, `atoms.ts`;
+  - `analyze.ts` ties them together.
+- **Limits, on purpose:**
+  - Lewis structures go up to 5 backbone atoms (anything but H and
+    halogens) and 16 atoms in all. Bigger molecules, polyatomic ions, and
+    metals together get just the facts (molar mass and composition), with
+    the reason.
+  - H₂SO₄-style acids are drawn with octets (S +2), not expanded double
+    bonds, to keep to the octet rule as taught.
+  - Polarity ignores bonds with ΔEN < 0.4, the usual classroom cut-off, so
+    O₃ comes out nonpolar.
+
+**Nuclear decay** (`decay.ts`, `decayLesson.ts`) is a problem tool.
+
+- It handles alpha, beta-minus and positron emission, in true nuclide
+  notation.
+- Input can be "Po-210", "210Po", "polonium-210" or "84 Po 210".
+- The steps show conservation of mass number and atomic number.
+
+**Electron configuration** (`electrons.ts`, `electronLesson.ts`) is a problem
+tool.
+
+- **Input:** atoms and ions typed many ways ("Fe3+", "iron(III)", "oxide").
+- **Forms:** long, or noble-gas short.
+- **Rules it follows:** Aufbau filling with the known exceptions, and cations
+  losing electrons from the highest shell first.
+- **Diagrams:** orbital boxes (Hund's rule), and a mini periodic table to pick
+  from.
+
+---
+
+## 17. Drawing on the whiteboard
+
+Draw mode comes from the bag's pen, `draw` in the Terminal, or the drawing
+toolbar.
+
+**Tools:**
+
+- pen (pressure-aware, via `perfect-freehand`)
+- highlighter
+- line, rectangle, ellipse
+- eraser
+
+**Options:**
+
+- **Ink:** 4 muted inks.
+- **Hold to straighten:** pause at the end of a stroke and it snaps straight.
+- **Shape assist** (`drawing/recognize.ts`): clearly drawn lines, ellipses
+  and rectangles come out neat. Handwriting is left alone.
+
+**How it behaves:**
+
+- Windows ghost and step aside while you draw. Esc leaves Draw mode.
+- Strokes are saved in `useWorkspace.strokes` and sit under every window.
+- Each stroke, and each eraser sweep, is one undo step in the `ink` lane. The
+  toolbar's Undo and Redo use the same history.
+
+---
+
+## 18. Stickers
+
+Stickers are pixel art with a white die-cut edge (`data/stickers.tsx`).
+
+**Kinds:**
+
+- **The starter sheet:** nice., Doodle star, π, Q.E.D. stamp, Pixel fish and
+  Desk coffee.
+- **Earned:** Matcha, Gold star and Trophy bass (§11), plus 15 subject
+  stickers.
+
+**Placing them:**
+
+- Drag them from the sheet, or click to place them at a free spot.
+- Move, rotate and scale them; delete or Backspace peels one off, with Undo.
+- They're keyboard accessible.
+
+**Stuck to windows:** drop a sticker on a window or item and it **sticks
+there**, moving, minimizing and stacking with it. It comes back with Undo if
+the window is closed. Drag it off to return it to the board.
+
+**In the data:** a placed sticker is
+`{ id, kind, x, y, rot, scale, on? }`. When `on` is set, x and y are relative
+to that window.
+
+---
+
+## 19. The arcade: tokens, da Ship, the fishbowl
+
+**The economy is deliberately tiny.** Tokens come only from Challenge
+practice, and they only buy tickets for da Ship.
+
+**Trip on da Ship** (`game/TripOnDaShip.tsx`; rules in `game/ship.ts`; pixel
+scenes in `game/scenes.tsx`):
+
+- **Day and night** follow the player's clock: day is 6:00–18:59.
+- **Tickets:** the one for the current time of day costs 50 tokens (about 5
+  answers). The other time of day costs 100.
+- **A trip is 3 casts.**
+  1. Click to cast, then wait.
+  2. Click when the bobber dips.
+  3. Missing the bite loses the cast. Clicking too early just reels in.
+- **Rarity:** four levels (common to legendary). Rarer fish have shorter bite
+  windows, and there are separate day and night fish.
+- **After a catch:** you get a catch card. Rare decor drops can come too, and
+  new fish can unlock decor and food. There's a catch log, and a send-to-bowl
+  button.
+
+**The fish** (`data/fish.tsx`): there are 11.
+
+- **The joke fish (5):** Performative Male, Finance Bro, Bass Pro Shops,
+  Shoegaze and Philosopher.
+- **The placeholders (6),** marked `placeholder: true`, are waiting for the
+  real roster.
+- **How they're drawn:** all fish share one 20×15 body, with tail-flick and
+  blink frames, and per-fish palettes and accessories.
+
+**Decor** (`data/decor.tsx`): Women's literature (the book stack), Tiny
+castle, Pink coral, Treasure chest and Sea lantern, plus foods.
+
+**Fishbowl** (an item, `FishbowlTool.tsx`):
+
+- **One per desk.**
+- **What it shows:** the selected fish swims in whole-pixel steps in a
+  generated pixel bowl, with your decor.
+- **Right-click options:** say hi, feed, switch fish, bowl size, tuck away and
+  put away.
+- **Reduced motion:** the bowl respects it.
+
+`progress` (`state/types.ts`) holds all of this:
+
+| Field | What it is |
+| --- | --- |
+| `tokens` | Tokens to spend. |
+| `tokensEarned` | Lifetime tokens earned (spending doesn't lower it). |
+| `solved`, `setsFinished` | Practice counts. |
+| `stickersEarned` | Stickers earned so far. |
+| `fishOwned`, `fishSelected`, `catches` | Fish caught, the fish in the bowl, and catch counts. |
+| `decorOwned`, `decorShown` | Decor owned, and decor placed in the bowl. |
+| `foods` | Fish foods unlocked. |
+| `tickets` | Unused tickets: `{ day, night }`. |
+| `trips` | Trips taken on da Ship. |
+
+Store actions:
+
+- `addTokens`, `buyTicket`, `redeemTicket`, `recordCatch`;
+- `toggleDecor`, `selectFish`;
+- `earnSticker` and `earnStickers`;
+- `recordSolve` and `finishSet`.
+
+**From the Terminal** (`terminal/commands/arcade.ts`): `tokens`/`stats`,
+`fish` and `fish pick`, `decor` and `decor toggle`, `stickers` and
+`stickers place`, `bowl` (open or focus the fishbowl) and `ship` (open da
+Ship; it never buys tickets). They only read, or choose among things already
+owned; unowned fish show as `???`. Ownership is checked in the command and
+again in `DeskEnv.arcadeOps`.
+
+**Rule for any new feature:** nothing outside practice and da Ship may grant
+tokens, stickers, fish or decor. The Terminal especially must never grant
+them.
+
+---
+
+## 20. Desks (saved workspaces)
+
+A desk is a named snapshot of the board: windows and their contents, ink,
+stickers and help style. It also keeps the screen size it was saved at, so
+the bag can draw a little map of it. The code is in `state/desks.ts`, and the
+UI is the bag's Desks view (`DesksView.tsx`).
+
+- **The board is always live.** `deskId` says which desk it is.
+- **Save** writes the board into its desk, or into a new one ("Desk 3").
+- **Switching never loses work.** Opening another desk or starting a fresh
+  one first keeps the current board: saved into its desk, or as a new desk if
+  it had content. The toast says which.
+- **Other actions:**
+  - rename, duplicate;
+  - delete with Undo (the board stays; it's just not that desk any more);
+  - the Terminal's `purge desks` deletes them all, with one Undo.
+- **Loading a desk** replaces every window, refits them to the screen, and
+  clears undo history.
+- **Storage** goes through a `DeskStorage` adapter (localStorage today).
+  Desks sync like notes.
+
+---
+
+## 21. Accounts and sync
+
+**Accounts** (`state/account.ts`, `components/account/`) are optional.
+
+- **Sign-up:**
+  - email and password;
+  - for students 13 and older (a checkbox at sign-up);
+  - email confirmation is off, so accounts work straight away.
+- **Password resets:** the only email sent is the forgot-password link, which
+  needs a mail service on your own domain before real use.
+- **Delete my account** runs `delete_my_account()` in the database.
+- **The Supabase project** comes from `SUPABASE_URL` and
+  `SUPABASE_PUBLISHABLE_KEY`, baked in at build time by `vite.config.ts`.
+  Without them, accounts are hidden and everything stays on the device.
+
+**Sync** (`state/sync.ts` plus the pure `state/syncMerge.ts`) is
+*local-first*. The browser copy is the working copy, and Supabase mirrors it.
+
+- **When it runs:**
+  - 2 s after changes go quiet, or at most every 15 s while busy;
+  - on sign-in;
+  - on coming back online;
+  - on returning to the tab after 30 s or more.
+- **One sync at a time across tabs,** using Web Locks, so tokens aren't
+  counted twice.
+- **Each sync:**
+  1. Reloads the latest local copy.
+  2. Reads the account: the `user_state` row, `desks` rows and `notes` rows.
+  3. Makes a **three-way merge** of base (the last in-step version, from
+     `uji.sync`), local and cloud.
+  4. Writes back only over the version it read (`rev`), retrying if another
+     device saved in between.
+- **Merge rules:**
+
+  | Data | Rule |
+  | --- | --- |
+  | Counters (tokens, solved, tickets, trips, catches) | cloud + what this device added since base, never below 0 |
+  | Owned things (stickers, fish, decor, foods) | union of both sides |
+  | Choices (fish in bowl, decor shown) | whichever side changed it |
+  | Settings | field by field: a field this device changed wins |
+  | Flags | seen anywhere = seen; tips move forward |
+  | The live board | if only one side changed, that side; if both did, the account's, and this device's is kept as a desk ("From this device · Dec 2") |
+  | Desks and notes, item by item | if both sides have it, the newer `updatedAt` wins; if only one side has it, it's kept when it's new since the last sync and dropped when the other side deleted it |
+
+- **A device that has never synced** hands everything it has to the account
+  it signs in to ("Everything on this device is now saved to your account").
+- **Signing out** saves first, then **clears the device**: board, desks,
+  notes and undo history. That way the next student on a shared computer
+  starts fresh. If the save can't happen (offline), it doesn't sign out. If
+  the notes table is missing and there are saved notes, it doesn't sign out
+  either, because clearing the device would delete them.
+- **A missing notes table** (`0002_notes.sql` not run) answers `PGRST205` or
+  `42P01`. Notes then stay on the device while everything else syncs, and
+  `useAccount.notesBackedUp` turns false: Settings → Account says "Everything
+  is saved to your account except your notes", and the Notes tab says
+  they're only on this device. Sync asks for the table again every 3
+  minutes (`NOTES_RECHECK_MS`, with a timer even if nothing changes) and
+  right before signing out, so running the SQL starts notes syncing without
+  a reload. Tested in `state/syncNotesTable.test.ts` against a pretend
+  project.
+- **Someone else's leftover data** (the sync record belongs to another user)
+  is cleared before syncing.
+
+**The database** (`supabase/migrations/`, run once each in the SQL editor):
+
+| File | Creates |
+| --- | --- |
+| `0001_accounts.sql` | `user_state` (progress, settings, board, flags, rev), `desks`, row-level security (each student reaches only their own rows), `delete_my_account()` |
+| `0002_notes.sql` | `notes` (saved notes and scripts). Safe to run again; it ends by asking the API to reload its schema |
+| `0003_beta_feedback.sql` | `beta_feedback` (open to everyone, beta only) |
+
+**What that means for tasks:**
+
+- **New saved data** needs three decisions: does it go on the board
+  (`user_state.board`), in progress, in settings, or in its own table? What's
+  its merge rule? And does `fromRow` give it a default? Add a test in
+  `state/*.test.ts`.
+- **A new table** needs a migration file, RLS policies like the others, and
+  missing-table handling in `sync.ts`. Use notes as the model.
+- **If notes don't reach accounts on the live site,** check that
+  `0002_notes.sql` has been run (Supabase → SQL Editor). The app now says
+  so to students while the table is missing.
+- **Tokens are trusted from the browser.** Fine while they only buy tickets;
+  not fine for anything competitive.
+
+---
+
+## 22. The Terminal
+
+**UJI Core** is a port of the owner's UJIFrame terminal (MIT). It runs as a
+desk window and can drive the whole desk. Open it from Instruments → Terminal,
+the Konami code, or `openTerminal()`.
+
+**The engine and the window are separate:**
+
+- **The engine** (`terminal/engine.ts`, `parse.ts`) has no DOM and is fully
+  tested. It handles:
+  - the command registry and help;
+  - history with `!n`;
+  - aliases;
+  - chains with `;` and `&&` (`|` also chains);
+  - `loop`, capped at 50, or 500 with `config maxLoop freedom`;
+  - `wait`, `sudoseq` and `config`;
+  - `state.loading` and `state.fireworks`, which say *when* slow work is
+    running, so the window can decide how it looks (glitter, below);
+  - the confirmation tiers;
+  - a queue, where a command typed while one runs waits its turn;
+  - Ctrl+C;
+  - `readLine`, so a running program can ask for a line;
+  - effects.
+
+  Output is structured spans, never HTML, so nothing typed can inject markup.
+- **The window** (`TerminalTool.tsx`) only draws the output and passes keys.
+  The engine lives in `terminal/session.ts`, outside React, so closing,
+  minimizing or switching desks never loses scrollback.
+
+**Commands reach the app only through `DeskEnv`** (`terminal/env.ts`), which
+is bound to the real stores in `session.ts`. Tests use a recording fake
+(`fakeEnv.ts`, `rig()`). Windows are named in `address.ts` by any of:
+
+- their number in `ls`;
+- a tool name (meaning the front-most of that kind);
+- a quoted title;
+- `this` (the last window you worked in);
+- `last`, `top` or `all`.
+
+**Commands, by group:**
+
+- **Shell:**
+  - `help`/`?`/`man`, `clear`/`cls`, `echo`, `history`;
+  - `alias`/`unalias`, `wait`, `loop`, `sudoseq`;
+  - `config`: the terminal's own settings (color, timestamps,
+    confirmTimeout, maxLoop, angle, glitter) and the desk's (theme, grid,
+    motion, tips, scale, snapping) in one list, from one table in
+    `terminal/appSettings.ts` that the `theme` and `scale` commands share.
+    `config theme dark`, `config snapGrid on`;
+  - `purge history|aliases|config|all|desks` (`purge config` resets only
+    the terminal's settings);
+  - `find`, `copy`, `settings`;
+  - `date`, `time`, `version`, `exit`/`q`.
+- **Windows:**
+  - `ls`/`windows`, `tools`;
+  - `open <tool> [--bg]`, `close`, `reopen`;
+  - `focus`, `min`, `max`, `restore`;
+  - `move`, `size`, `info`, `undo`, `redo`, `tidy`.
+- **Settings:** `theme`, `grid`, `bag`, `snap`, `scale` (small, normal,
+  big, giant, or 80%–150%), `motion` (system, reduced, or full: animate even
+  when the device asks for reduced motion, since school computers can force
+  it on) and `tips`.
+- **Tools:**
+  - `calc <expr>`, which also converts units: `calc 5 km to mi` (`units.ts`);
+  - `graph <eq> | ls | clear`;
+  - `timer`, `stopwatch`, `sticky`;
+  - `pad [text] | code | append`;
+  - `element`, `py`/`python` (`py --input "Ada\n15" -c "…"` types answers
+    in advance), `run`;
+  - `bond <formula|elements>` explains how a compound bonds and opens
+    Bonding; `molar <formula>` gives molar mass and composition (both
+    paused during practice).
+- **Problems:**
+  - `solve` and `similar` (both paused during practice);
+  - `detect`, `mode`, `recent`;
+  - `practice [topic] [difficulty] [5|10]`;
+  - `import` opens the backpack's photo reader (`useUI.importOpen`); the
+    dialog stays the only place a photo is chosen. Paused during practice.
+- **Desks and notes:**
+  - `desks`, `desk save|saveas|open|new|rename|dup|rm`;
+  - `notes`, `scripts`, `note open|rename|dup|rm`;
+  - `edit`, `cat`;
+  - `export <window|desk|list> [--copy|--print] [--ink]`: everything a
+    window holds as JSON (`terminal/commands/export.ts`). A graph also gets
+    an outline of its folders and lines, with each line's results. Pen
+    strokes are left out unless `--ink`.
+- **Arcade:** `tokens`/`stats`, `fish`, `decor`, `stickers`, `bowl`, `ship`
+  (§19).
+- **Drawing:** `draw`, `ink`, `shapes`.
+- **Account:**
+  - `whoami`, `sync`, `logout`;
+  - `login`, `signup` and `forgot`. These open the account window; passwords
+    are never typed into the terminal.
+  - `feedback` (beta).
+- **AI:** `ai`/`ask`.
+- **Fun:** `cowsay`, `fortune`, `matrix` (until any key or click; a fixed 45
+  steps a second).
+- **Glitter** (`config glitter lively|focus|static`, or `glitter lively`),
+  as in UJI Core: how slow work looks.
+  - **lively:** matrix rain (no rainbow) behind a label while a chain,
+    `loop`, `sudoseq`, Python starting or `ai` thinking takes more than a
+    moment; the purge fire for 0.9 s before any `purge` runs; fireworks for
+    1.5 s when switched on.
+  - **static:** a small boxed label, holding still.
+  - **focus** (the default): nothing over the output.
+  - Reduced motion turns lively into static, unless `motion full`. The
+    animations are in `components/tools/terminal/Effects.tsx`.
+- **Hidden:** `sudohelp` lists these: `uji`/`logo`, `sudo`, `blub`,
+  `desmos`, `sudoconfig` (`sudoconfig scale <percent>` sets the desk's size
+  exactly, 50%–200%), and `fire` and `fireworks` (previews of the glitter
+  animations).
+
+**Confirmations** keep UJI Core's tiers and exact passphrases:
+
+| Tier | What you type |
+| --- | --- |
+| 1 | `yes` |
+| 2 | `IKnowWhatImDoing!` |
+| 3 | `ISwearIKnowWhatImDoing!!` |
+| 4 | `ISwearIReallyKnowWhatImDoing!!!` |
+| 5 | The tier-2 phrase, then the tier-3 phrase |
+
+`sudoseq` (tier 4) auto-answers every confirmation in a chain.
+
+**Rules for adding a command** (also in HANDOFF.md):
+
+1. Put it in a `commands/*.ts` list, which is registered in `session.ts`.
+2. If it needs the app, add a `DeskEnv` method, bind it in `session.ts`, and
+   add a recording default in `fakeEnv.ts`.
+3. Follow the command rules:
+   - `raw: true` keeps `|` for math; `raw: 'line'` takes the whole line.
+   - `practice: 'block'` pauses it during sets.
+   - Destructive actions use `ctx.confirm(tier)` plus the store's Undo toast.
+   - Error paths must `return 1` after printing. `return void ctx.print(...)`
+     reports success and breaks `&&` chains.
+   - Never grant tokens, stickers, fish or decor.
+
+---
+
+## 23. Python
+
+**What runs it:**
+
+- Real CPython 3.13 via **Pyodide 0.29.4**, pinned exactly, in a Web Worker
+  (`python/worker.ts`).
+- One shared runtime (`python/runtime.ts`) for the Terminal and every
+  scratchpad. One program runs at a time; asking while another runs says who
+  has it.
+
+**Where the files come from:**
+
+- Pyodide's files are served from this site at `/pyodide/<version>/`.
+  `vite.config.ts` copies them there; this matters because school filters
+  block code CDNs.
+- They're downloaded on first use (about 10 MB) and kept in their own
+  service-worker cache that survives app updates.
+
+**How it behaves:**
+
+- **Output** streams in batches. Anything past 400,000 characters per run is
+  cut off.
+- **`input()`** waits for typing where JSPI exists (Chrome and Edge 137+,
+  ChromeOS).
+- **Answers typed in advance** work in any browser: the scratchpad's
+  **Input** box, or `py --input "Ada\n15" …`. They travel as `prefilled` in
+  the `run` and `repl` messages. Without JSPI, running out of them raises
+  an EOFError that says so.
+- **Stopping a program waiting at `input()`** interrupts it there
+  (KeyboardInterrupt) and keeps Python loaded, with the `>>>` prompt's
+  variables. A program that catches the interrupt and asks again is stopped
+  for real after `INTERRUPT_GRACE` (1.5 s). **A busy program** (no
+  `input()`) can only be stopped by ending the worker, which loses REPL
+  variables.
+- **Starting messages:** the worker says "Downloading Python (about 10 MB,
+  just this once)" only when its files aren't kept yet, and "Starting
+  Python" otherwise. After a stop, the pad and Terminal say "Restarting
+  Python".
+- **Only the standard library** is available. `import numpy` says so.
+- **The REPL** (`py` on its own) keeps variables between lines. A blank line
+  ends a block, as in real Python.
+
+**Tests:** `python/fakeWorker.ts` is a scripted pretend Python, so the
+runtime and commands are tested without Pyodide.
+
+**What's next** (Phase 3.1 in HANDOFF.md): cross-origin isolation
+(`SharedArrayBuffer`), so `input()` waits in every browser and even a busy
+program can be interrupted without losing variables. It waits on a test on
+a managed school Chromebook, from a preview deploy, because the headers
+apply to the whole site.
+
+---
+
+## 24. The AI command
+
+`ai <question>` (`terminal/commands/ai.ts`, client in `terminal/ask.ts`,
+server in `api/ask.ts`) asks a small model.
+
+- **Moderation first.** Every question goes through OpenAI's free moderation
+  check. If moderation itself fails, the request is refused with a 503.
+- **The model:** always `gpt-5-nano` at minimal reasoning, with a 900-token
+  answer cap and plain text, streamed back as NDJSON.
+- **Nothing is kept:** `store: false`, and nothing is logged.
+- **A 30 s deadline** on the server keeps what was said so far, marked as
+  cut short; the browser has a 32 s backstop.
+- **Limits:** questions are capped at 2,000 characters. Each IP gets 15
+  questions per 10 minutes and 100 a day once Redis is connected (otherwise
+  no limit).
+- **Paused during practice.**
+
+---
+
+## 25. Server functions and environment variables
+
+There are two Vercel functions in `api/`; `api/_lib.ts` holds shared helpers
+(rate limits, the origin check, client IP).
+
+- **Running them locally:** neither runs under `npm run dev`. Use
+  `vercel dev` or a deployed preview.
+- **Import paths:** files reachable from `api/` import with `.js` endings,
+  because Vercel runs them as plain ES modules.
+- **Type checks:** `api/` has its own tsconfig: `tsc -p api --noEmit`.
+
+| Variable | Where | What |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | Vercel (server only) | Required for the photo reader and `ai` |
+| `RECOGNIZE_MODEL`, `RECOGNIZE_EFFORT`, `…_CAREFUL` | Vercel | Swap the reader's models and efforts |
+| `KV_REST_API_URL`/`TOKEN` or `UPSTASH_REDIS_REST_URL`/`TOKEN` | Vercel (Storage tab) | Turns rate limits on |
+| `ALLOWED_ORIGIN` | Vercel | Rejects calls from other sites |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Vercel and `.env.local` | Accounts. Baked in at build time, so redeploy after changing them |
+
+`vercel.json` gives the functions 60 s and caches `/pyodide/*` forever
+(the path is versioned).
+
+---
+
+## 26. Installing and working offline
+
+UJI is a PWA:
+
+- `public/manifest.webmanifest` and icons;
+- a service worker at `src/pwa/sw.js`, registered only in built copies
+  (`pwa/register.ts`).
+
+How the worker behaves:
+
+- **Opening the app** asks the network first and falls back to the kept copy.
+- **Scripts, styles, fonts and icons** come from the kept copy. A new build
+  ships a new worker version, because `vite.config.ts` hashes every file into
+  it.
+- **Supabase and `/api`** always go to the network.
+- **Python** has its own `uji-py-<version>` cache.
+
+`pwa/precache.ts` decides what's precached: not source maps, only `.woff2`
+fonts, and not Python. Try it with `npm run build && npx vite preview`.
+
+---
+
+## 27. Look, feel and accessibility
+
+**Colours and themes:**
+
+- **Every colour is a token** in `styles/tokens.css`.
+- **Themes:** Light, Dark, and Dynamic (dark from 7pm to 6am on the device's
+  clock; `state/theme.ts`).
+- **Paper stays paper** in both themes: sticky notes and hints.
+
+**Art:**
+
+- **The pixel-art icon set** is in `components/ui/pixel-icons/PixelIcon.tsx`:
+  16×16 sprites, each one a small draw function, outlined automatically and
+  drawn at whole-number scales. See `/?icons` in dev.
+- **Sprites** (fish, stickers, the bowl, scenes) are string-row grids with a
+  palette (`data/pixel.tsx`, `data/pixelCanvas.ts`). Any one can be swapped
+  for real art at the same grid size.
+- **Plain line icons** (lucide) are used for UI controls. Math stays crisp
+  (`MathView`).
+- **Hand-drawn marks** (`ui/HandDrawn.tsx`) are only for guidance: hints,
+  mistakes and emphasis.
+
+**Accessibility:**
+
+- **Text size:** Small, Normal, Big or Giant (`state/uiScale.ts`).
+  Everything scales together.
+- **Reduced motion:** `settings.motion` is `system`, `reduced` or `full`,
+  mirrored as `data-motion` on `<html>`.
+  - Every canvas animation (Matrix rain, glitter, the atom model, the
+    fishing trip) asks one function, `reducedMotion()` in `state/motion.ts`.
+  - Every `@media (prefers-reduced-motion: reduce)` rule is scoped to
+    `:root:not([data-motion='full'])`, so `full` brings CSS animations back
+    too. Follow both patterns for anything new that moves.
+  - Settings shows a line under Reduce motion while `full` is on (it's only
+    set from the Terminal).
+- **Keyboard and screen readers:**
+  - keyboard moving and resizing for windows, items, stickers and the
+    backpack button;
+  - arrow-key grids;
+  - `aria` labels throughout.
+
+**Launch tips** (`data/tips.ts`, `LaunchTip.tsx`): one tip along the bottom
+when UJI opens, the next one each visit. They can be turned off.
+
+**Shared UI patterns:**
+
+- `InventoryGrid`: every collection.
+- `ContextMenu`: right-click menus that always fit on screen.
+- `ArmedButton`: click twice to confirm.
+
+---
+
+## 28. Beta feedback
+
+Testers can write feedback with no account, in the **Feedback** window
+(`FeedbackTool.tsx`), opened from the card at the top of the bag or with the
+`feedback` command.
+
+- **Where it's stored:** Supabase `beta_feedback`, from migration 0003.
+- **Who can do what:** anyone can add and read feedback. Edits and deletes
+  happen only in the dashboard.
+- **To remove it before launch:**
+  1. Delete every piece marked `BETA ONLY`
+     (`grep -rn "BETA ONLY" src supabase`), plus migration 0003 and the
+     README section.
+  2. Drop the table.
+  3. Make the store's migration drop windows of type `feedback`.
+
+---
+
+## 29. Tests, builds and tooling
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | The dev server (no `/api`). |
+| `npm test` | Vitest, about 620 tests across 61 files, in Node. |
+| `npm run typecheck` | `tsc -b --noEmit`. `api/` is checked separately: `tsc -p api --noEmit`. |
+| `npm run build` | Type-checks, then builds into `dist/`, with the service worker and Pyodide copied in. |
+
+What's tested:
+
+- every solver, lesson and practice topic;
+- detection and recognition, including the photo prompt's size budget;
+- the graph engine: regressions, polynomial and rational analysis,
+  calculus lines, quick graphing;
+- the chemistry engine, the Bohr model and the periodic table's layout;
+- sync merges, notes sync, desks;
+- undo, including focus;
+- the Terminal engine, parsing and commands;
+- the Python runtime (with the fake worker);
+- the service worker, precache, and da Ship rules.
+
+Quirks, from HANDOFF.md:
+
+- On the owner's school laptop there's no Node on PATH. Run tools through VS
+  Code's Electron (`ELECTRON_RUN_AS_NODE=1`). On the owner's Kali Linux
+  machine and their Windows PC, plain `npx tsc`, `npx vitest` and `npx vite`
+  work.
+- **Screenshots** are possible where browser automation isn't blocked (not
+  the school laptop): drive headless Chromium over CDP from a scratch script
+  against `vite` on a local port, kept out of the repo. If the script
+  imports the stores (`import('/src/state/store.ts')`), restart `vite`
+  after editing anything the store imports, or the script ends up with a
+  second store that nothing renders.
+- `npm install` strips `libc` fields from `package-lock.json`. Don't commit
+  that change; restore with `git checkout -- package-lock.json`.
+- Don't run `npm dedupe`.
+- C: is nearly full, so build into a temp folder.
+- `prettier` isn't installed. Match the existing formatting by hand.
+- New dependencies must be at least two weeks old.
+
+Git: work goes straight to `main`, which deploys to Vercel. Commit locally,
+and push only when the owner says so.
+
+---
+
+## 30. Doing common tasks
+
+**Add a math problem tool.**
+
+1. Write the solver in `math/<tool>.ts` (returning `Step[]`) and its lesson
+   builder (`LessonDecision[]` with `teach` and `why` lines).
+2. Add the supporting pieces:
+   - a `LessonGuide` in `teaching.ts`;
+   - Khan links in `khan.ts`;
+   - a practice `TopicDef` in `challengeTopics.ts`, which gives it a
+     Challenge topic and "Another like this" for free;
+   - detection in `detect.ts`;
+   - a `BASE` entry in `recognitionSchema.ts`.
+3. Write `components/tools/<Tool>Tool.tsx` using `ProblemShell`. If it has
+   a figure, put the inputs on it (labels with `edit`) rather than in a grid
+   below, like the shape solvers.
+4. Register it:
+   - `WindowType`;
+   - `TOOLS` (use `problemTool(...)`);
+   - `WindowLayer`;
+   - `SOLVER_TYPES` (so practice pauses it);
+   - `BACKPACK_ITEMS` and `MATH_CATALOG`;
+   - an icon;
+   - a short name in the Terminal's `PRIMARY` map (`session.ts`);
+   - a subject sticker in `SUBJECT_STICKERS` (`data/stickers.tsx`);
+   - an entry in the formula sheet if it has formulas.
+5. Tests: the existing suites loop over topics and tools, so they'll catch
+   most gaps.
+
+**Add a Terminal command.** See §22's rules. Test with `rig()` from
+`fakeEnv.ts`.
+
+**Add a window type that isn't a solver** (an instrument or item):
+
+- the `TOOLS` entry, with the right `hasContent`, `undo` and `singleton`
+  settings;
+- a `WindowLayer` case, an icon, and a catalog entry.
+
+For an item, also set `chrome: 'bare'` and `aspect`, and give it a right-click
+`ContextMenu` ending in `<ItemMenuFooter/>`.
+
+**Add a setting:**
+
+1. Add the field to `Settings` (`state/types.ts`) and a default in
+   `initialSettings`.
+2. Add a control in `SettingsView`, and a row in `terminal/appSettings.ts`
+   so the Terminal's `config` lists and changes it (optionally a command of
+   its own in `commands/desk.ts`).
+
+Sync handles it field by field automatically.
+
+**Add something to progress** (a new collectible):
+
+1. Add a `Progress` field and a default in `initialProgress`.
+2. Add a merge rule in `mergeProgress`: a counter or a union.
+3. Add a store action.
+4. Never grant it from anywhere but its proper source.
+
+**Add a fish, decor or sticker:**
+
+- **Fish:** an entry in `FISH` (rarity, time, palette, optional accessory and
+  `unlocks`). It shows up in trips, the log and the bowl.
+- **Decor:** an entry in `DECOR`.
+- **Sticker:** an entry in `STICKERS` (with `earn` if it's earned), plus
+  where it's awarded.
+
+**Change what a window saves:**
+
+- Keep reading old shapes, because saves, desks and the account all hold old
+  data.
+- Normalize on read rather than migrating storage.
+- If it's large or changes constantly, keep it out of window data.
+
+**Make something undoable (or not):**
+
+- Route it through `updateData`, `setRect` and the other store actions.
+- Use `{ record: false }` for bookkeeping, and `undo: false` on the tool for
+  games and tests.
+
+**Add saved data that syncs:** see §21, *What that means for tasks*.
+
+**Touch the AI or photo reader:**
+
+- Server code is in `api/`, with `.js` import endings.
+- Shared data is in `data/ai.ts`, `data/recognitionSchema.ts` and
+  `data/recognitionPrompt.ts`, with no React imports.
+- Keep the prompt identical on every read (it's cached) and under the
+  budget its test sets. Prompt and token optimisation is ongoing work, so
+  check with the owner first.
+- Test on a deploy, and read the one log line per read for timings and
+  tokens.
+
+**Ship something risky site-wide** (headers, caching): use a preview deploy
+first. A branch pushed to GitHub gets a Vercel preview URL. Ask the owner
+before pushing.
+
+---
+
+## 31. Known gaps and traps
+
+- **Notes sync needs `0002_notes.sql`.** Without it, notes stay on the
+  device. Students are told, and sync picks the table up within 3 minutes
+  of it being added.
+- **The move to desk.uji.website** (2026-12-07): `components/MoveNotice.tsx`
+  warns everyone on the old address until they click Got it
+  (`localStorage['uji.moveNotice']`). It never shows on the new address.
+  Local data lives under the site's address, so it won't follow the move by
+  itself. Delete the notice (and its line in `Toasts.tsx` and its
+  `.move-notice` CSS) once the old address is gone.
+- **The Terminal's log download is shadowed.** The engine's built-in
+  `export` (the whole scrollback as a .txt file) has the same name as the
+  newer `export <window>` in `commands/export.ts`, which is registered later
+  and replaces it. The log download can't be reached until one is renamed
+  (an `export log`, say).
+- **Rate limits are off until Redis is connected.**
+- **Python:**
+  - `input()` waits for typing only with JSPI (Chrome or Edge); elsewhere
+    answers must be typed in advance.
+  - Stopping a busy program (not at `input()`) loses variables.
+  - There are no packages beyond the standard library.
+  - Ctrl+C at an idle `>>>` leaves the REPL.
+- **Tokens are trusted from the browser.**
+- **The forgot-password email** needs a mail service on your own domain
+  before real students rely on it.
+- **Placeholder content:** six fish, and the arcade's Lucky River Casino, Ikae
+  and Room decor cards.
+- **Real and logical pixels:** anything new that mixes pointer coordinates
+  with window positions must divide by `currentScale()`.
+- **Two tabs are safe** because of the storage listeners and the sync lock.
+  Anything new kept in localStorage needs the same `storage`-event reload,
+  or tabs will overwrite each other.
+- **The board is deliberately one screen.** There is no infinite canvas, and
+  no multiplayer yet.

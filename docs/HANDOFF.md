@@ -6,6 +6,14 @@ Read the README's **Terminal**, **Python** and **Scratchpad Code mode** rows (un
 
 ---
 
+## 2026-12-05
+
+- **Notes sync** (`2afdf1c`): a missing notes table no longer switches notes off for the whole session. Sync asks again every 3 minutes and before sign-out, and students are told while notes are only on their device. `0002_notes.sql` is now safe to re-run. **Owner step:** run it in Supabase → SQL Editor if it hasn't been run.
+- **Browser checks:** the owner has tried everything in the "Checked in headless Chromium" lists below, and the "Still to verify" list.
+- **`docs/HOW-UJI-WORKS.md`** is the whole-app explainer, now covering everything through `07dc5c4`.
+- **Prompt and token optimisation** for the photo reader and `ai` is the owner's ongoing work (`data/recognitionPrompt.ts`, `api/`). Check with them before changing it.
+- **Known regression:** `export <window>` (`commands/export.ts`) replaces the engine's built-in `export` that downloaded the scrollback as .txt, so that's unreachable now.
+
 ## Science batch, 2026-12-03 (afternoon)
 
 Six pieces of beta feedback, plus the owner's request to redesign how the periodic table lays out. The owner said to push each feature to `main`; that held for this batch only.
@@ -165,6 +173,14 @@ These shipped with unit tests only:
    - When `crossOriginIsolated`, `_uji_input` waits on the shared buffer instead of `run_sync`.
    - Call `setInterruptBuffer` with a shared `Int32Array`.
 6. In `runtime.ts`, `stop()` writes `2` (SIGINT) to the interrupt buffer and only terminates the worker if the program doesn't stop within about a second. Update `commands/python.ts`: "Python stopped" should no longer say the variables were cleared when they weren't.
+
+**Design notes** (from a planning pass on 2026-12-02; check them against `2c9d6ad`, which since made a stop at `input()` keep Python via JSPI):
+
+- Ship the code first, switched on only when `crossOriginIsolated`, with the headers in Vite dev/preview. Put the `vercel.json` header change on its own branch (e.g. `isolation-headers`) for the owner to push as a preview.
+- `protocol.ts` stdin buffer: an `Int32Array` control word `[0]` = state (0 idle, 1 waiting, 2 line ready, 3 EOF), `[1]` = byte length, then the UTF-8 bytes after 8 bytes, capped at ~64 KB (truncate). Helpers `makeStdinBuffer`, `writeStdin(buf, line | null)`, `readStdin(buf)`. `init` gains optional `stdinBuffer` and `interruptBuffer`; `ready` reports whether input can wait (JSPI **or** shared).
+- `worker.ts`: with buffers, `py.setInterruptBuffer(interrupt)`, and a JS `_uji_sync_read` that flushes output, sets state 1, posts `stdinRequest`, then loops `Atomics.wait(ctrl, 0, 1, 100)`, checking `interrupt[0] === 2` each slice (then resets it and returns so Python raises `KeyboardInterrupt`). `_uji_input` tries prefilled lines, then `_uji_sync_read`, then JSPI.
+- `runtime.ts`: a constructor option `shared: () => boolean` (tests pass true, using Node's `SharedArrayBuffer`). On `stdinRequest` in shared mode, write the answer into the buffer, only if it's still the current job.
+- `fakeWorker.ts`: a shared mode that polls the buffer for input and honours the interrupt. Add a `protocol.test.ts` round trip.
 
 ### 2. Lines typed in advance for `input()`: DONE (`69be7f2`)
 
