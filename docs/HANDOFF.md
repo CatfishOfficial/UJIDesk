@@ -8,7 +8,7 @@ Read the README's **Terminal**, **Python** and **Scratchpad Code mode** rows (un
 
 ## 2026-12-05
 
-- **Notes sync** (`2afdf1c`): a missing notes table no longer switches notes off for the whole session. Sync asks again every 3 minutes and before sign-out, and students are told while notes are only on their device. `0002_notes.sql` is now safe to re-run. **Owner step:** run it in Supabase → SQL Editor if it hasn't been run.
+- **Notes sync** (`2afdf1c`): a missing notes table no longer switches notes off for the whole session. Sync asks again every 3 minutes and before sign-out, and students are told while notes are only on their device. `0002_notes.sql` is now safe to re-run. The owner ran it on the live project the same day and confirmed notes sync across devices.
 - **Browser checks:** the owner has tried everything in the "Checked in headless Chromium" lists below, and the "Still to verify" list.
 - **`docs/HOW-UJI-WORKS.md`** is the whole-app explainer, now covering everything through `07dc5c4`.
 - **Prompt and token optimisation** for the photo reader and `ai` is the owner's ongoing work (`data/recognitionPrompt.ts`, `api/`). Check with them before changing it.
