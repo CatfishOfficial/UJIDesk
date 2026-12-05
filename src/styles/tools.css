@@ -4124,9 +4124,9 @@ p.problem-error {
   align-items: center;
   gap: 8px;
 }
-.pt-lewis {
+.lewis.pt-lewis {
   flex: none;
-  width: clamp(44px, 16cqi, 56px);
+  width: clamp(54px, 19cqi, 66px);
   height: auto;
   max-height: none;
 }

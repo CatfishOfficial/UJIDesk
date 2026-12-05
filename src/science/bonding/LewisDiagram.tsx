@@ -185,7 +185,7 @@ function DotAtom({ x, y, el, dots, moved = 0, bracket, charge }: { x: number; y:
 export function AtomLewis({ el, dots, className = '' }: { el: Element; dots: number; className?: string }) {
   const n = Math.max(0, Math.min(dots, 8));
   return (
-    <svg className={`lewis lewis-atom ${className}`} viewBox="0 0 64 64" role="img" aria-label={`Lewis dot structure of ${el.name.toLowerCase()}: ${n} valence electron${n === 1 ? '' : 's'}`}>
+    <svg className={`lewis lewis-atom ${className}`} viewBox="6 6 52 52" role="img" aria-label={`Lewis dot structure of ${el.name.toLowerCase()}: ${n} valence electron${n === 1 ? '' : 's'}`}>
       {el.z === 2 ? (
         <>
           <text x={32} y={32} className="lw-sym" textAnchor="middle" dominantBaseline="central">
