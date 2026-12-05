@@ -64,6 +64,10 @@ export default function App() {
   useKonami(openTerminal);
   const grid = useWorkspace((s) => s.settings.grid);
   const motion = useWorkspace((s) => s.settings.motion);
+  // The easter egg's filters, only while its buttons can be seen: resetting the collection can't leave a page stuck inverted.
+  const eggFound = useWorkspace((s) => s.progress.fishOwned.includes('squished'));
+  const invert = useWorkspace((s) => s.settings.invert) && eggFound;
+  const grayscale = useWorkspace((s) => s.settings.grayscale) && eggFound;
   const drawMode = useUI((s) => s.drawMode);
   const arranging = useUI((s) => s.arranging);
   const arrange = useWorkspace((s) => s.settings.arrange ?? DEFAULT_ARRANGE);
@@ -98,6 +102,11 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.motion = motion;
   }, [motion]);
+
+  // The backpack easter egg's filters. On the root element, a filter doesn't change how fixed things are placed.
+  useEffect(() => {
+    document.documentElement.style.filter = [invert && 'invert(1)', grayscale && 'grayscale(1)'].filter(Boolean).join(' ');
+  }, [invert, grayscale]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

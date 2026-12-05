@@ -995,6 +995,18 @@
   font-weight: 600;
   color: var(--ink-2);
 }
+/* The backpack easter egg's reward: colour filters and the Squished Fish. */
+.squished-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 4px 4px;
+}
+.squished-fish {
+  display: inline-flex;
+  margin-left: auto;
+}
 .backpack-foot,
 .backpack-sub {
   position: relative;

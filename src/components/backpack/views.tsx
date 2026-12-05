@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { ChevronRight, Clock, LayoutGrid, MessageSquareText, Undo2 } from 'lucide-react';
+import { ChevronRight, Clock, Contrast, Droplets, LayoutGrid, MessageSquareText, Undo2 } from 'lucide-react';
 import { SOLVER_TYPES, useWorkspace, usePracticeLock } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { MATH_CATALOG, BACKPACK_ITEMS, type BackpackItem } from '../../data/catalog';
 import { STICKERS } from '../../data/stickers';
-import { FISH, FishSprite } from '../../data/fish';
+import { FISH_BY_ID, FishSprite, visibleFish } from '../../data/fish';
 import { DECOR } from '../../data/decor';
 import { ARCADE } from '../../data/arcade';
 import { TOOLS } from '../../data/tools';
@@ -174,7 +174,30 @@ export function HomeView({ compact, nudged, onImport }: { compact: boolean; nudg
         {compact ? 'Tap to place.' : 'Click to place, or drag onto the board.'} Taking things out never empties the bag.
         {!compact && ' Drag the backpack itself to move it.'}
       </p>
+      <SquishedButtons />
     </>
+  );
+}
+
+/** The easter egg's reward (see BackpackOverlay): colour filters, once the Squished Fish is found. */
+function SquishedButtons() {
+  const found = useWorkspace((s) => s.progress.fishOwned.includes('squished'));
+  const invert = useWorkspace((s) => s.settings.invert);
+  const grayscale = useWorkspace((s) => s.settings.grayscale);
+  const setSettings = useWorkspace((s) => s.setSettings);
+  if (!found) return null;
+  return (
+    <div className="squished-row">
+      <button type="button" className={`btn btn-sm ${invert ? 'is-on' : ''}`} aria-pressed={invert} onClick={() => setSettings({ invert: !invert })} title="Flip every colour on the page">
+        <Contrast size={13} /> Invert colours
+      </button>
+      <button type="button" className={`btn btn-sm ${grayscale ? 'is-on' : ''}`} aria-pressed={grayscale} onClick={() => setSettings({ grayscale: !grayscale })} title="Show the page in black and white">
+        <Droplets size={13} /> Black &amp; white
+      </button>
+      <span className="squished-fish" title="The Squished Fish says hi">
+        <FishSprite fish={FISH_BY_ID.squished} scale={2} animated />
+      </span>
+    </div>
   );
 }
 
@@ -263,7 +286,8 @@ export function StuffView() {
       status: has ? 'ready' : 'locked',
     };
   });
-  const caught = FISH.filter((f) => progress.fishOwned.includes(f.id)).length;
+  const roster = visibleFish(progress.fishOwned);
+  const caught = roster.filter((f) => progress.fishOwned.includes(f.id)).length;
   return (
     <div className="bag-view">
       <h3 className="bag-h3">My stuff</h3>
@@ -288,13 +312,13 @@ export function StuffView() {
       <p className="muted small">Tokens come from Challenge practice and buy tickets for da Ship. They're pretend and stay in this browser. Never anything real.</p>
 
       <div className="inv-group-name">
-        Fish caught · {caught} of {FISH.length}
+        Fish caught · {caught} of {roster.length}
       </div>
       <div className="stuff-fish">
-        {FISH.map((f) => {
+        {roster.map((f) => {
           const has = progress.fishOwned.includes(f.id);
           return (
-            <span key={f.id} className="stuff-fish-item" title={has ? `${f.name} · ${RARITY[f.rarity].label} · caught ${progress.catches[f.id] ?? 0}×` : `Not caught yet · ${f.time} · ${RARITY[f.rarity].label}`}>
+            <span key={f.id} className="stuff-fish-item" title={has ? `${f.name} · ${RARITY[f.rarity].label} · ${f.secret ? 'found' : `caught ${progress.catches[f.id] ?? 0}×`}` : `Not caught yet · ${f.time} · ${RARITY[f.rarity].label}`}>
               <FishSprite fish={f} scale={2} silhouette={!has} />
               <span className="stuff-fish-dot" style={{ background: RARITY[f.rarity].color }} />
             </span>

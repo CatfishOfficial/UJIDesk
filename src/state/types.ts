@@ -127,4 +127,7 @@ export interface Settings {
   uiScale: number;
   /** A tip along the bottom of the screen when UJI opens (see LaunchTip). On unless turned off. */
   tips: boolean;
+  /** The backpack easter egg's colour filters over the whole page (see App). Off unless found and turned on. */
+  invert: boolean;
+  grayscale: boolean;
 }

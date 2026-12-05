@@ -928,8 +928,12 @@ All the science data and logic is in `src/science/`.
   menus.
 - **Finding elements:** search, highlight a category, and arrow-key navigation.
 - **Pin or compare:** pin one or several elements.
-  - A single element shows its mass, period, group, block and electron
-    configuration.
+  - A single element shows its mass, period, group, block, electron
+    configuration and **Lewis dots**: the symbol with one dot per valence
+    electron (`AtomLewis` in `bonding/LewisDiagram.tsx`, drawn like Bonding's
+    atoms before they bond; helium's two as a pair). The count comes from
+    `valenceOf` in `bohr.ts`, so transition and f-block metals show their
+    outer-shell electrons with a note.
   - Several elements compare by trend (radius, electronegativity, ionization
     energy; `trends.ts`), with a reason for each ranking.
 - **Compounds:** type a formula in the search box (H2O, NaCl; case matters,
@@ -1082,7 +1086,8 @@ scenes in `game/scenes.tsx`):
   new fish can unlock decor and food. There's a catch log, and a send-to-bowl
   button.
 
-**The fish** (`data/fish.tsx`): there are 11.
+**The fish** (`data/fish.tsx`): there are 11 to catch, plus the secret
+Squished Fish (below).
 
 - **The joke fish (5):** Performative Male, Finance Bro, Bass Pro Shops,
   Shoegaze and Philosopher.
@@ -1111,7 +1116,7 @@ castle, Pink coral, Treasure chest and Sea lantern, plus foods.
 | `tokensEarned` | Lifetime tokens earned (spending doesn't lower it). |
 | `solved`, `setsFinished` | Practice counts. |
 | `stickersEarned` | Stickers earned so far. |
-| `fishOwned`, `fishSelected`, `catches` | Fish caught, the fish in the bowl, and catch counts. |
+| `fishOwned`, `fishSelected`, `catches` | Fish owned (caught, or the secret one found), the fish in the bowl, and catch counts. |
 | `decorOwned`, `decorShown` | Decor owned, and decor placed in the bowl. |
 | `foods` | Fish foods unlocked. |
 | `tickets` | Unused tickets: `{ day, night }`. |
@@ -1131,9 +1136,28 @@ Ship; it never buys tickets). They only read, or choose among things already
 owned; unowned fish show as `???`. Ownership is checked in the command and
 again in `DeskEnv.arcadeOps`.
 
+**The backpack easter egg** (keep it out of student-facing copy):
+
+- Slamming the bag's scroll area into its top or bottom (scrolling in fast,
+  or spinning the wheel hard against an end) shakes the bag. The detector is
+  pure and tested (`state/slam.ts`); `BackpackOverlay.tsx` feeds it scroll
+  and wheel events and shakes the panel with the Web Animations API on the
+  `translate` property, skipped with reduced motion.
+- The fifth slam in a visit finds the **Squished Fish** (`findSecretFish`),
+  with a toast. It's `secret: true` in `data/fish.tsx`: it never bites on da
+  Ship (`CATCHABLE` in `game/ship.ts`), and `visibleFish(owned)` keeps it out
+  of My stuff, the bowl and the terminal's `fish` until it's owned. Its flat
+  body is `shape: 'squished'`.
+- Owning it shows two buttons at the bottom of the bag's Home:
+  **Invert colours** and **Black & white** (`settings.invert`,
+  `settings.grayscale`, applied as a CSS filter on `<html>` in `App.tsx`).
+  They're settings, so they stay on and sync until turned off. They only
+  apply while the fish is owned, so resetting the collection (which hides
+  the buttons) can't leave a page stuck inverted.
+
 **Rule for any new feature:** nothing outside practice and da Ship may grant
-tokens, stickers, fish or decor. The Terminal especially must never grant
-them.
+tokens, stickers, fish or decor. The one deliberate exception is the Squished
+Fish above, which the owner asked for. The Terminal must never grant them.
 
 ---
 
@@ -1513,6 +1537,9 @@ fonts, and not Python. Try it with `npm run build && npx vite preview`.
 - **Themes:** Light, Dark, and Dynamic (dark from 7pm to 6am on the device's
   clock; `state/theme.ts`).
 - **Paper stays paper** in both themes: sticky notes and hints.
+- **Filters:** the easter egg's Invert colours and Black & white (§19) are
+  a CSS `filter` on `<html>`, over everything, themes included. On the root
+  element a filter doesn't change how `position: fixed` works.
 
 **Art:**
 

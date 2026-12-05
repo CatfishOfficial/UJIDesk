@@ -20,7 +20,7 @@ const fresh: Progress = {
 };
 const p = (over: Partial<Progress>): Progress => ({ ...fresh, ...over });
 
-const settings: Settings = { theme: 'light', grid: true, motion: 'system', backpackPos: { edge: 'bottom', t: 0 }, arrange: { grid: false, gridSize: 24, windows: false, guides: false } as never, uiScale: 1, tips: true };
+const settings: Settings = { theme: 'light', grid: true, motion: 'system', backpackPos: { edge: 'bottom', t: 0 }, arrange: { grid: false, gridSize: 24, windows: false, guides: false } as never, uiScale: 1, tips: true, invert: false, grayscale: false };
 
 const emptyBoard: Board = { windows: {}, zTop: 10, strokes: [], stickers: [], mode: 'cheat', deskId: null, recent: [], recentlyClosed: [] };
 const boardWith = (id: string): Board => ({ ...emptyBoard, windows: { [id]: { id, type: 'calculator', x: 0, y: 0, w: 300, h: 400, z: 11, minimized: false, maximized: false, data: {} } as never } });

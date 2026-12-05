@@ -3,11 +3,11 @@ import { ArrowLeft, BookOpen } from 'lucide-react';
 import { useWindowData, useWorkspace } from '../state/store';
 import { useUI } from '../state/ui';
 import { reducedMotion } from '../state/motion';
-import { FISH, FISH_BY_ID, FishSprite, type FishDef } from '../data/fish';
+import { FISH_BY_ID, FishSprite, type FishDef } from '../data/fish';
 import { DECOR_BY_ID, FOOD_BY_ID } from '../data/decor';
 import { Pixel } from '../data/pixel';
 import { PixelIcon } from '../components/ui/pixel-icons/PixelIcon';
-import { CASTS_PER_TRIP, RARITY, TICKET_PRICE, rollDecorDrop, rollFish, ticketPrice, timeOfDay, waitMs, type TimeOfDay } from './ship';
+import { CASTS_PER_TRIP, CATCHABLE, RARITY, TICKET_PRICE, rollDecorDrop, rollFish, ticketPrice, timeOfDay, waitMs, type TimeOfDay } from './ship';
 import { BOBBER_AT, Bobber, FLIGHT, FishingLine, ROD_TIPS, Rod, Scene, Ship, Splash, type RodPose } from './scenes';
 
 interface Trip {
@@ -360,7 +360,7 @@ function CatchLog({ onBack }: { onBack: () => void }) {
           <ArrowLeft size={14} /> Tickets
         </button>
         <span className="muted small">
-          {progress.fishOwned.length} of {FISH.length}
+          {CATCHABLE.filter((f) => progress.fishOwned.includes(f.id)).length} of {CATCHABLE.length}
         </span>
       </div>
       {(['day', 'night'] as const).map((time) => (
@@ -369,7 +369,7 @@ function CatchLog({ onBack }: { onBack: () => void }) {
             <PixelIcon name={time === 'day' ? 'sun' : 'moon'} size={16} /> {time === 'day' ? 'Day' : 'Night'}
           </h4>
           <ul className="log-grid">
-            {FISH.filter((f) => f.time === time || f.time === 'any').map((f) => {
+            {CATCHABLE.filter((f) => f.time === time || f.time === 'any').map((f) => {
               const n = progress.catches[f.id] ?? 0;
               return (
                 <li key={f.id} className={`log-item ${n ? '' : 'is-missing'}`} title={n ? f.description : 'Not caught yet'}>

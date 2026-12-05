@@ -73,6 +73,11 @@ export interface WorkspaceState {
   /** Earns several stickers with one message; returns the ones that were new. */
   earnStickers: (kinds: string[]) => string[];
   selectFish: (id: string) => void;
+  /**
+   * Adds a secret fish (FishDef.secret) that's found, not caught: no catch, no
+   * tokens. Only the backpack's easter egg calls it. Returns whether it was new.
+   */
+  findSecretFish: (id: string) => boolean;
   setNudge: (on: boolean) => void;
 
   placeSticker: (kind: string, at?: { x: number; y: number }, on?: { winId: string; local: { x: number; y: number } }) => string;
@@ -267,7 +272,7 @@ export const initialProgress: Progress = {
   trips: 0,
 };
 
-export const initialSettings: Settings = { theme: 'light', grid: true, motion: 'system', backpackPos: { edge: 'bottom', t: 0 }, arrange: DEFAULT_ARRANGE, uiScale: 1, tips: true };
+export const initialSettings: Settings = { theme: 'light', grid: true, motion: 'system', backpackPos: { edge: 'bottom', t: 0 }, arrange: DEFAULT_ARRANGE, uiScale: 1, tips: true, invert: false, grayscale: false };
 
 const isTaskOpen = (windows: Record<string, Win>) => Object.values(windows).some((w) => TOOLS[w.type].isTask);
 
@@ -592,6 +597,13 @@ export const useWorkspace = create<WorkspaceState>()(
       },
 
       selectFish: (id) => set((s) => ({ progress: { ...s.progress, fishSelected: id } })),
+
+      findSecretFish: (id) => {
+        const p = get().progress;
+        if (!FISH_BY_ID[id]?.secret || p.fishOwned.includes(id)) return false;
+        set({ progress: { ...p, fishOwned: [...p.fishOwned, id], fishSelected: p.fishSelected || id } });
+        return true;
+      },
 
       setNudge: (on) => set({ nudge: on }),
 

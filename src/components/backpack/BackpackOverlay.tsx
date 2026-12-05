@@ -10,6 +10,8 @@ import type { EdgePosition } from '../../state/types';
 import { ArcadeView, CatalogView, HomeView, SettingsView, StickersView, StuffView } from './views';
 import { DesksView } from './DesksView';
 import { NotesView } from './NotesView';
+import { createSlamDetector } from '../../state/slam';
+import { reducedMotion } from '../../state/motion';
 
 /** Opens toward the middle of the screen from wherever the button sits. */
 function panelStyle(pos: EdgePosition, panelH: number, uiScale: number): CSSProperties {
@@ -53,6 +55,31 @@ const BAR: { id: BagView | 'challenge' | 'trip'; icon: PixelIconName; label: str
   { id: 'stuff', icon: 'myStuff', label: 'My stuff' },
   { id: 'settings', icon: 'settings', label: 'Settings' },
 ];
+
+/*
+ * Easter egg: slam the bag's scroll bar into an end and the bag shakes. The
+ * fifth slam this visit finds the Squished Fish, and owning it shows the colour
+ * filter buttons at the bottom of Home (views.tsx).
+ */
+const slams = createSlamDetector();
+let slamCount = 0;
+export const SLAMS_TO_FIND = 5;
+
+function slammed(panel: HTMLElement | null) {
+  slamCount++;
+  if (panel && !reducedMotion() && typeof panel.animate === 'function') {
+    panel.getAnimations().forEach((a) => a.id === 'slam' && a.cancel());
+    // The translate property, so it doesn't fight the panel's own transform.
+    const shake = panel.animate(
+      [{ translate: '0 0' }, { translate: '-7px 1px' }, { translate: '6px -1px' }, { translate: '-4px 0' }, { translate: '3px 0' }, { translate: '0 0' }],
+      { duration: 360, easing: 'ease-out' },
+    );
+    shake.id = 'slam';
+  }
+  if (slamCount >= SLAMS_TO_FIND && useWorkspace.getState().findSecretFish('squished')) {
+    useUI.getState().toast('You found the Squished Fish! It’s in My stuff, and there’s something new at the bottom of the backpack.');
+  }
+}
 
 /**
  * The backpack is the whole menu: an inventory that pops out of its button.
@@ -169,7 +196,18 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
           <PixelIcon name="token" size={16} /> {tokens}
         </div>
 
-        <div className="backpack-scroll">
+        <div
+          className="backpack-scroll"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            if (slams.scroll(e.timeStamp, el.scrollTop, el.scrollHeight - el.clientHeight)) slammed(panelRef.current);
+          }}
+          onWheel={(e) => {
+            const el = e.currentTarget;
+            const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1);
+            if (slams.wheel(e.timeStamp, dy, el.scrollTop, el.scrollHeight - el.clientHeight)) slammed(panelRef.current);
+          }}
+        >
           {view === 'home' && <HomeView compact={compact} nudged={nudged} onImport={() => setImporting(true)} />}
           {view === 'catalog' && <CatalogView />}
           {view === 'desks' && <DesksView />}

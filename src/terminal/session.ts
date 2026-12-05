@@ -25,7 +25,7 @@ import { redo, undo, undoEntry } from '../state/history';
 import { launchProblem } from '../state/problems';
 import { TOOLS } from '../data/tools';
 import { BACKPACK_ITEMS } from '../data/catalog';
-import { FISH } from '../data/fish';
+import { visibleFish } from '../data/fish';
 import { DECOR } from '../data/decor';
 import { STICKERS } from '../data/stickers';
 import { sendToGraph } from '../components/tools/bridge';
@@ -219,7 +219,7 @@ const env: DeskEnv = {
       setsFinished: p.setsFinished,
       trips: p.trips,
       tickets: { ...p.tickets },
-      fish: FISH.map((f) => ({ id: f.id, name: f.name, rarity: f.rarity, owned: p.fishOwned.includes(f.id), caught: p.catches[f.id] ?? 0, selected: p.fishSelected === f.id })),
+      fish: visibleFish(p.fishOwned).map((f) => ({ id: f.id, name: f.name, rarity: f.rarity, owned: p.fishOwned.includes(f.id), caught: p.catches[f.id] ?? 0, selected: p.fishSelected === f.id })),
       decor: DECOR.map((d) => ({ id: d.id, name: d.name, owned: p.decorOwned.includes(d.id), shown: p.decorShown.includes(d.id) })),
       stickers: STICKERS.map((s) => ({ kind: s.kind, name: s.name, have: !s.earn || p.stickersEarned.includes(s.kind), earn: s.earn })),
     };

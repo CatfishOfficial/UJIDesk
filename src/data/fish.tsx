@@ -21,6 +21,10 @@ export interface FishDef {
   /** Catching it for the first time unlocks these (ids from data/decor). */
   unlocks?: { food?: string[]; decor?: string[] };
   placeholder?: boolean;
+  /** Never bites on da Ship, and stays out of every list until it's owned: found another way. */
+  secret?: true;
+  /** A body other than the usual one. */
+  shape?: 'squished';
 }
 
 const OUTLINE = '#2a2932';
@@ -141,7 +145,23 @@ export const FISH: FishDef[] = [
     palette: { ...EYE, o: '#3f4466', b: '#6b7099', f: '#2a2d48', e: '#f6e27a' },
     placeholder: true,
   },
+  // ── Secret ──
+  {
+    // Found by slamming the backpack's scroll bar (BackpackOverlay), never caught.
+    id: 'squished',
+    name: 'Squished Fish',
+    description: 'Got slammed by a scroll bar. Five times. Doing fine, honestly.',
+    quip: 'flat out vibing',
+    rarity: 'legendary',
+    time: 'any',
+    palette: { ...EYE, o: '#e9a3ad', b: '#f8d6da', f: '#c46f7d' },
+    secret: true,
+    shape: 'squished',
+  },
 ];
+
+/** The roster as this student sees it: secret fish only once they own them. */
+export const visibleFish = (owned: readonly string[]) => FISH.filter((f) => !f.secret || owned.includes(f.id));
 
 export const FISH_BY_ID = Object.fromEntries(FISH.map((f) => [f.id, f]));
 
@@ -170,6 +190,32 @@ const TAIL_B = ['.....', '.KK..', '.KfKK', '..KfK', '.KfKK', '.KK..', '.....'];
 const TAIL_Y = 4;
 const EYE_AT: [number, number] = [14, 6];
 
+/* The Squished Fish: the same canvas, flattened to five rows, with X eyes (so no blinking). */
+const SQUISHED = [
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '......KKKKKKKKKKK...',
+  '....KKoooooooooeoeK.',
+  '....KoooooooooooeooK',
+  '....KbbbbbbbbbbebeK.',
+  '....KKbbbbbbbbbbbK..',
+  '......KKKKKKKKKKK...',
+  '.........KffK.......',
+  '..........KK........',
+];
+const SQUISHED_TAIL_A = ['KK..K', 'KfffK', 'KfffK', 'KK..K'];
+const SQUISHED_TAIL_B = ['....K', '.KffK', '.KffK', '....K'];
+
+const SHAPES = {
+  normal: { body: BASE, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eye: EYE_AT as [number, number] | null },
+  squished: { body: SQUISHED, tailA: SQUISHED_TAIL_A, tailB: SQUISHED_TAIL_B, tailY: 8, eye: null },
+};
+
 const ACCESSORIES: Record<Accessory, { patch: string[]; x: number; y: number; hidesEye?: boolean }> = {
   tote: { patch: ['..t..', '.t.t.', 'KTTTK', 'KTsTK', 'KKKKK'], x: 9, y: 10 },
   fringe: { patch: ['HHHH..', '.HHHHH', '..HHHH'], x: 11, y: 4, hidesEye: true },
@@ -178,8 +224,8 @@ const ACCESSORIES: Record<Accessory, { patch: string[]; x: number; y: number; hi
   cap: { patch: ['..KKK....', '.KcCcK...', '.KCcCcK..', '..DDDDDDD'], x: 11, y: 2 },
 };
 
-function grid(accessory?: Accessory): string[] {
-  let rows = BASE;
+function grid(accessory?: Accessory, shape: keyof typeof SHAPES = 'normal'): string[] {
+  let rows = SHAPES[shape].body;
   if (accessory) {
     const a = ACCESSORIES[accessory];
     rows = stamp(rows, a.patch, a.x, a.y);
@@ -188,19 +234,20 @@ function grid(accessory?: Accessory): string[] {
 }
 
 /** Fish sprite as rects, for embedding in a larger pixel scene. */
-export function fishLayers(fish: { palette: Palette; accessory?: Accessory }, opts: { silhouette?: boolean; ox?: number; oy?: number } = {}) {
+export function fishLayers(fish: { palette: Palette; accessory?: Accessory; shape?: FishDef['shape'] }, opts: { silhouette?: boolean; ox?: number; oy?: number } = {}) {
   const pal = opts.silhouette ? silhouette(fish.palette) : fish.palette;
   const ox = opts.ox ?? 0;
   const oy = opts.oy ?? 0;
-  const g = grid(fish.accessory);
+  const shape = SHAPES[fish.shape ?? 'normal'];
+  const g = grid(fish.accessory, fish.shape);
   // Clear the tail area from the body; tails are drawn as separate frames.
-  const body = g.map((r, y) => (y >= TAIL_Y && y < TAIL_Y + 7 ? '.....' + r.slice(5) : r));
+  const body = g.map((r, y) => (y >= shape.tailY && y < shape.tailY + shape.tailA.length ? '.....' + r.slice(5) : r));
   const hidesEye = !!fish.accessory && ACCESSORIES[fish.accessory].hidesEye;
   return {
     body: pixelRects(body, pal, ox, oy, 'b'),
-    tailA: pixelRects(TAIL_A, pal, ox, oy + TAIL_Y, 'ta'),
-    tailB: pixelRects(TAIL_B, pal, ox, oy + TAIL_Y, 'tb'),
-    blink: hidesEye || opts.silhouette ? [] : pixelRects(['KK'], pal, ox + EYE_AT[0], oy + EYE_AT[1], 'bl'),
+    tailA: pixelRects(shape.tailA, pal, ox, oy + shape.tailY, 'ta'),
+    tailB: pixelRects(shape.tailB, pal, ox, oy + shape.tailY, 'tb'),
+    blink: hidesEye || opts.silhouette || !shape.eye ? [] : pixelRects(['KK'], pal, ox + shape.eye[0], oy + shape.eye[1], 'bl'),
   };
 }
 

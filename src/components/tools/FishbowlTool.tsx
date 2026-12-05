@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWorkspace } from '../../state/store';
-import { FISH, FISH_BY_ID, FishSprite, fishLayers } from '../../data/fish';
+import { FISH, FISH_BY_ID, FishSprite, fishLayers, visibleFish } from '../../data/fish';
 import { DECOR, DECOR_BY_ID, FOOD_BY_ID } from '../../data/decor';
 import { useUI } from '../../state/ui';
 import { pixelRects } from '../../data/pixel';
@@ -233,7 +233,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
             <>
               <MenuSeparator />
               <MenuLabel>
-                Fish · {owned.length} of {FISH.length}
+                Fish · {owned.length} of {visibleFish(owned).length}
               </MenuLabel>
               <div className="ctx-fish-grid" role="group" aria-label="Choose a fish">
                 {FISH.filter((f) => owned.includes(f.id)).map((f) => (

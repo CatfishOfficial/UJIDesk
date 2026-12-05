@@ -37,8 +37,11 @@ export const RARITY: Record<Rarity, { label: string; weight: number; biteWindowM
 
 export const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'legendary'];
 
+/** Every fish da Ship can catch: all but the secret ones, which are found another way. */
+export const CATCHABLE = FISH.filter((f) => !f.secret);
+
 export function fishPool(time: TimeOfDay): FishDef[] {
-  return FISH.filter((f) => f.time === time || f.time === 'any');
+  return CATCHABLE.filter((f) => f.time === time || f.time === 'any');
 }
 
 /** Picks a rarity by weight (among rarities present), then a fish of that rarity. */
