@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASTS_PER_TRIP, OFF_HOURS_TICKET_PRICE, RARITY, TICKET_PRICE, fishPool, rollDecorDrop, rollFish, ticketPrice, timeOfDay } from './ship';
+import { CASTS_PER_TRIP, OFF_HOURS_TICKET_PRICE, RARITY, RARITY_ORDER, TICKET_PRICE, fishPool, rollDecorDrop, rollFish, ticketPrice, timeOfDay } from './ship';
 import { FISH } from '../data/fish';
 import { DECOR } from '../data/decor';
 import { rng } from '../math/challenge';
@@ -62,5 +62,25 @@ describe('da Ship rules', () => {
   it('has a sprite-ready palette and unique id for every fish', () => {
     expect(new Set(FISH.map((f) => f.id)).size).toBe(FISH.length);
     for (const f of FISH) expect(f.palette.o && f.palette.b && f.palette.f).toBeTruthy();
+  });
+});
+
+describe('the fish roster', () => {
+  it('has unique ids and names, and every real fish has its joke', () => {
+    expect(new Set(FISH.map((f) => f.id)).size).toBe(FISH.length);
+    expect(new Set(FISH.map((f) => f.name)).size).toBe(FISH.length);
+    for (const f of FISH.filter((x) => !x.placeholder)) {
+      expect(f.description, f.id).not.toMatch(/placeholder/i);
+      expect(f.quip, f.id).not.toBe('...');
+    }
+  });
+
+  it('keeps rarer tiers rarer, fish by fish, in each time of day', () => {
+    // Tiers share their weight between their fish, so a crowded tier can sink below the next one.
+    for (const time of ['day', 'night'] as const) {
+      const pool = fishPool(time);
+      const each = RARITY_ORDER.map((r) => RARITY[r].weight / Math.max(1, pool.filter((f) => f.rarity === r).length));
+      for (let k = 1; k < each.length; k++) expect(each[k], `${time} ${RARITY_ORDER[k]}`).toBeLessThan(each[k - 1]);
+    }
   });
 });

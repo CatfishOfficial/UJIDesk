@@ -87,7 +87,7 @@ A "Send feedback" card at the top of the backpack's Home opens the **Feedback** 
 
 ## What is mocked (and says so in the UI)
 
-- **Fish roster.** Five joke fish plus six clearly named placeholders (`placeholder: true` in `data/fish.tsx`) waiting for the real roster. The bowl starts empty; fish come from da Ship.
+- **Fish roster.** 33 catchable fish (day, night and any time), three of them still clearly named placeholders (`placeholder: true` in `data/fish.tsx`). The roster is growing toward 50+ from the pick list in `docs/FISH-IDEAS.md`. The bowl starts empty; fish come from da Ship.
 - **Arcade:** Trip on da Ship is playable; Lucky River Casino, Ikae and Room decor are placeholder cards. The casino copy states there is no cash value and nothing for sale.
 - **Tokens for testing:** in dev builds, Settings has a "Give 100 tokens" button.
 

@@ -1088,13 +1088,14 @@ scenes in `game/scenes.tsx`):
   new fish can unlock decor and food. There's a catch log, and a send-to-bowl
   button.
 
-**The fish** (`data/fish.tsx`): there are 11 to catch, plus the secret
-Squished Fish (below).
+**The fish** (`data/fish.tsx`): there are 33 to catch, plus the secret
+Squished Fish (below). The roster is growing toward 50+; `docs/FISH-IDEAS.md`
+is the owner's pick list.
 
-- **The joke fish (5):** Performative Male, Finance Bro, Bass Pro Shops,
-  Shoegaze and Philosopher.
-- **The placeholders (6),** marked `placeholder: true`, are waiting for the
-  real roster.
+- **Day, night and any time:** 16 day, 14 night and 3 any-time fish, each
+  with a description and a one-line quip.
+- **The placeholders (3),** marked `placeholder: true`: Koi, Eel and
+  Anglerfish, waiting for their fish.
 - **How they're drawn:** all fish share one 20×15 body, with tail-flick and
   blink frames, and per-fish palettes and accessories.
 
@@ -1773,7 +1774,7 @@ before pushing.
 - **Tokens are trusted from the browser.**
 - **The forgot-password email** needs a mail service on your own domain
   before real students rely on it.
-- **Placeholder content:** six fish, and the arcade's Lucky River Casino, Ikae
+- **Placeholder content:** three fish (Koi, Eel, Anglerfish), and the arcade's Lucky River Casino, Ikae
   and Room decor cards.
 - **Real and logical pixels:** anything new that mixes pointer coordinates
   with window positions must divide by `currentScale()`.

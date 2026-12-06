@@ -363,13 +363,13 @@ function CatchLog({ onBack }: { onBack: () => void }) {
           {CATCHABLE.filter((f) => progress.fishOwned.includes(f.id)).length} of {CATCHABLE.length}
         </span>
       </div>
-      {(['day', 'night'] as const).map((time) => (
+      {(['day', 'night', 'any'] as const).map((time) => (
         <section key={time}>
           <h4 className="log-h">
-            <PixelIcon name={time === 'day' ? 'sun' : 'moon'} size={16} /> {time === 'day' ? 'Day' : 'Night'}
+            <PixelIcon name={time === 'day' ? 'sun' : time === 'night' ? 'moon' : 'clock'} size={16} /> {time === 'day' ? 'Day' : time === 'night' ? 'Night' : 'Any time'}
           </h4>
           <ul className="log-grid">
-            {CATCHABLE.filter((f) => f.time === time || f.time === 'any').map((f) => {
+            {CATCHABLE.filter((f) => f.time === time).map((f) => {
               const n = progress.catches[f.id] ?? 0;
               return (
                 <li key={f.id} className={`log-item ${n ? '' : 'is-missing'}`} title={n ? f.description : 'Not caught yet'}>
