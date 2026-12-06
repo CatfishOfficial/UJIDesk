@@ -1088,11 +1088,11 @@ scenes in `game/scenes.tsx`):
   new fish can unlock decor and food. There's a catch log, and a send-to-bowl
   button.
 
-**The fish** (`data/fish.tsx`): there are 58 to catch, plus the secret
+**The fish** (`data/fish.tsx`): there are 62 to catch, plus the secret
 Squished Fish (below). The roster is growing toward 70; `docs/FISH-IDEAS.md`
 is the owner's pick list, with the decisions made so far.
 
-- **Day, night and any time:** 27 day, 27 night and 4 any-time fish, each
+- **Day, night and any time:** 30 day, 28 night and 4 any-time fish, each
   with a description and a one-line quip.
 - **Ids are forever.** A fish that replaces another keeps its id, so catches
   carry over: the Koi, Eel and Anglerfish slots began as placeholders and are
@@ -1108,6 +1108,17 @@ is the owner's pick list, with the decisions made so far.
   charges up, eats only one food, smokes, an energy boost then a crash). Art
   Kid leaves charcoal smudges on the glass. Timed parts only run after a
   click or a feed, and reduced motion stops them like the swim.
+- **Batch 3 specials:** the Fractal Fish (its own shape, made of little fish)
+  zooms into itself inside its outline. The Cryptid Fish is blurry and shaky
+  everywhere, even its icon, until a click brings it into focus for a second;
+  its catch card is a grainy photo. The Graphing Calculator Fish (its own
+  shape) opens a real game of snake (`data/snake.ts`, `CalcScreen.tsx`):
+  arrow keys steer while the bowl has focus instead of moving it, Escape
+  snaps the screen to "y = mx + b", and the high score stays on the device.
+  The Hall Pass Fish leaves the bowl every minute or two (`HallPassRoam.tsx`)
+  and wanders the desk dragging a giant wooden pass, leaving a "back in 5"
+  note; clicking it sends it racing back. It never leaves while the bowl is
+  tucked away, the tab is hidden, or motion is reduced.
 - **Rarity stays in order:** a test fails if any tier gets easier to catch,
   fish by fish, than the tier below it.
 - **How they're drawn:** all fish share one 20×15 body, with tail-flick and

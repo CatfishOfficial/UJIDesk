@@ -322,7 +322,8 @@ function CatchCard({ result }: { result: { fish: FishDef; newFish: boolean; unlo
   const r = RARITY[fish.rarity];
   return (
     <div className="catch-card" role="status">
-      <div className="catch-art">
+      {/* The cryptid's catch card is a grainy photo, like all the others. */}
+      <div className={`catch-art ${fish.behavior?.look === 'blurry' ? 'is-grainy' : ''}`}>
         <FishSprite fish={fish} scale={3} animated />
       </div>
       <div className="catch-body">

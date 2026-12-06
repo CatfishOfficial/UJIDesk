@@ -26,7 +26,7 @@ export interface FishDef {
   /** Never bites on da Ship, and stays out of every list until it's owned: found another way. */
   secret?: true;
   /** A body other than the usual one. */
-  shape?: 'squished';
+  shape?: 'squished' | 'fractal' | 'calculator';
   /** What it does in the bowl besides swimming back and forth (FishbowlTool). */
   behavior?: FishBehavior;
 }
@@ -42,9 +42,9 @@ export interface FishBehavior {
   /** The quip scrolls past like a ticker instead of fitting in its bubble. */
   ticker?: boolean;
   /** How it looks: fading in and out, flickering now and then, glowing like a neon sign, or lighting a dark bowl. */
-  look?: 'ghost' | 'flicker' | 'neon' | 'lamp' | 'rgb' | 'vibrate' | 'maybe';
+  look?: 'ghost' | 'flicker' | 'neon' | 'lamp' | 'rgb' | 'vibrate' | 'maybe' | 'blurry';
   /** What a click does besides the quip ('still': not even a wiggle; 'flash': its light goes to full). */
-  click?: 'flip' | 'speedrun' | 'sink' | 'microwave' | 'vanish' | 'still' | 'flash' | 'notes' | 'solo' | 'record' | 'ball' | 'rec' | 'string' | 'ramen' | 'turnaway';
+  click?: 'flip' | 'speedrun' | 'sink' | 'microwave' | 'vanish' | 'still' | 'flash' | 'notes' | 'solo' | 'record' | 'ball' | 'rec' | 'string' | 'ramen' | 'turnaway' | 'zoom' | 'focus' | 'snake';
   /**
    * How it takes food: ignores it, complains first, charges up for this many
    * seconds, eats only one food and refuses the rest with a line, gets a
@@ -55,6 +55,8 @@ export interface FishBehavior {
   smudge?: true;
   /** Wears a different one of these each day. */
   outfits?: Accessory[];
+  /** Leaves the bowl now and then to wander across the desk (the Hall Pass Fish). */
+  roam?: true;
 }
 
 const OUTLINE = '#2a2932';
@@ -338,6 +340,40 @@ export const FISH: FishDef[] = [
     palette: { ...EYE, o: '#e9e4d8', b: '#faf8f2', f: '#3a3640' },
     behavior: { smudge: true, click: 'turnaway' },
   },
+  {
+    id: 'hallpass',
+    name: 'Hall Pass Fish',
+    description: 'Left for the bathroom in second period. Back by lunch.',
+    quip: 'the line was long',
+    rarity: 'common',
+    time: 'day',
+    palette: { ...EYE, o: '#9fc5e8', b: '#dcebf7', f: '#5d8db8' },
+    behavior: { roam: true },
+  },
+  {
+    id: 'graphcalc',
+    name: 'Graphing Calculator Fish',
+    description: "Has a game on it. Hasn't done math on it since September.",
+    quip: "it's for school",
+    rarity: 'common',
+    time: 'day',
+    // Calculator grey, an LCD screen (L) and buttons (u).
+    palette: { ...EYE, o: '#5b5f6b', b: '#3f424c', f: '#2f323a', L: '#b9c6a3', l: '#8e9c78', u: '#d7d9de', U: '#e07a5f' },
+    shape: 'calculator',
+    behavior: { click: 'snake' },
+  },
+  {
+    id: 'fractal',
+    name: 'Fractal Fish',
+    description: 'Zoom in. More fish.',
+    quip: 'keep going',
+    rarity: 'legendary',
+    time: 'day',
+    // Made of smaller fish: m and n are the little ones.
+    palette: { ...EYE, o: '#4f9d8f', b: '#8fd0c1', f: '#2f6b60', m: '#2f6b60', n: '#e6f6f1' },
+    shape: 'fractal',
+    behavior: { click: 'zoom' },
+  },
   // ── Night ──
   {
     id: 'sardine',
@@ -618,6 +654,17 @@ export const FISH: FishDef[] = [
     palette: { ...EYE, o: '#7d7a8c', b: '#c9c6d6', f: '#4d4a5c' },
     behavior: { look: 'maybe' },
   },
+  {
+    id: 'cryptid',
+    name: 'Cryptid Fish',
+    description: 'Three blurry photos. One forum post from 2009.',
+    quip: '(grainy footage)',
+    rarity: 'legendary',
+    time: 'night',
+    // Murky, with eyes that catch the flash.
+    palette: { ...EYE, o: '#4d4b3f', b: '#6e6b58', f: '#33322a', w: '#f2e14c', e: '#f2e14c' },
+    behavior: { look: 'blurry', click: 'focus' },
+  },
   // ── Any time ──
   {
     id: 'introvert',
@@ -723,9 +770,27 @@ const SQUISHED = [
 const SQUISHED_TAIL_A = ['KK..K', 'KfffK', 'KfffK', 'KK..K'];
 const SQUISHED_TAIL_B = ['....K', '.KffK', '.KffK', '....K'];
 
+/* The Fractal Fish: the usual body, filled with little fish (m tail, n body) in staggered rows. */
+const MINI = ['m.nn.', 'mmnnn', 'm.nn.'];
+const FRACTAL = BASE.map((r, y) =>
+  r
+    .split('')
+    .map((c, x) => {
+      if (c !== 'o' && c !== 'b') return c;
+      const t = MINI[y % 3][(x + Math.floor(y / 3) * 2) % 5];
+      return t === '.' ? c : t;
+    })
+    .join(''),
+);
+
+/* The Graphing Calculator Fish: an LCD screen on its side and rows of buttons on its belly. */
+const CALCULATOR = stamp(stamp(BASE, ['KKKKKKK', 'KLLLLlK', 'KLlLLLK', 'KKKKKKK'], 6, 4), ['u.u.u.U', '.u.u.u.'], 7, 9);
+
 const SHAPES = {
   normal: { body: BASE, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eye: EYE_AT as [number, number] | null },
   squished: { body: SQUISHED, tailA: SQUISHED_TAIL_A, tailB: SQUISHED_TAIL_B, tailY: 8, eye: null },
+  fractal: { body: FRACTAL, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eye: EYE_AT as [number, number] | null },
+  calculator: { body: CALCULATOR, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eye: EYE_AT as [number, number] | null },
 };
 
 const ACCESSORIES: Record<Accessory, { patch: string[]; x: number; y: number; hidesEye?: boolean }> = {
@@ -775,7 +840,7 @@ export function fishLayers(fish: { palette: Palette; accessory?: Accessory; shap
 export function FishSprite({ fish, scale = 3, animated, silhouette: sil }: { fish: FishDef; scale?: number; animated?: boolean; silhouette?: boolean }) {
   const l = fishLayers(fish, { silhouette: sil });
   return (
-    <svg width={20 * scale} height={15 * scale} viewBox="0 0 20 15" shapeRendering="crispEdges" aria-hidden="true" className={`pixel fish-sprite ${animated ? 'is-animated' : ''}`}>
+    <svg width={20 * scale} height={15 * scale} viewBox="0 0 20 15" shapeRendering="crispEdges" aria-hidden="true" className={`pixel fish-sprite ${animated ? 'is-animated' : ''} ${fish.behavior?.look === 'blurry' && !sil ? 'is-blurry' : ''}`}>
       <g>{l.body}</g>
       <g className="fish-tail-a">{l.tailA}</g>
       {animated && <g className="fish-tail-b">{l.tailB}</g>}

@@ -11,6 +11,8 @@ import { rng } from '../../math/challenge';
 import { ContextMenu, MenuChip, MenuChips, MenuLabel, MenuSeparator } from '../ui/ContextMenu';
 import { PixelIcon } from '../ui/pixel-icons/PixelIcon';
 import { ItemMenuFooter } from '../../items/ItemMenu';
+import { CalcScreen } from './CalcScreen';
+import { HallPassRoam } from './HallPassRoam';
 
 const W = 80;
 const H = 60;
@@ -114,7 +116,7 @@ const PLANT_PAL = { p: 'var(--bowl-plant-1)', P: 'var(--bowl-plant-2)' };
 const CONFETTI = ['#f2c94c', '#e07a5f', '#5c62c4', '#7fae64', '#ee8c95', '#5ad1f0'];
 
 /** The timed effects a fish can have going at once. */
-type Effect = 'sink' | 'microwave' | 'gone' | 'charged' | 'flip' | 'flash' | 'turn' | 'smoke' | 'notes' | 'solo' | 'record' | 'ball' | 'rec' | 'string' | 'ramen' | 'boost' | 'crash';
+type Effect = 'sink' | 'microwave' | 'gone' | 'charged' | 'flip' | 'flash' | 'turn' | 'smoke' | 'notes' | 'solo' | 'record' | 'ball' | 'rec' | 'string' | 'ramen' | 'boost' | 'crash' | 'zoom' | 'focus';
 
 /** How long each click gimmick lasts (ms), including any time its result stays on screen. */
 const CLICK_MS: Record<string, number> = {
@@ -131,6 +133,8 @@ const CLICK_MS: Record<string, number> = {
   string: 5000,
   ramen: RAMEN_RUN_MS + 2000,
   turnaway: 2500,
+  zoom: 3000,
+  focus: 1000,
 };
 
 const NOTE = ['.KK', '.K.', '.K.', 'KK.', 'KK.'];
@@ -190,6 +194,11 @@ export function FishbowlTool({ winId }: { winId: string }) {
   const [smudges, setSmudges] = useState<{ x: number; y: number }[]>([]);
   // Schrödinger's fish is in the bowl or it isn't, decided each time you look.
   const [here, setHere] = useState(() => Math.random() < 0.5);
+  // The Graphing Calculator Fish's game is open, and the Hall Pass Fish is out on the desk.
+  const [calc, setCalc] = useState(false);
+  const [roaming, setRoaming] = useState(false);
+  const [roamTry, setRoamTry] = useState(0);
+  const roamed = useRef(false);
   // The bowl starts empty; fish arrive from da Ship.
   const fish = owned.includes(selected) ? FISH_BY_ID[selected] : owned.length ? FISH_BY_ID[owned[0]] : undefined;
   const b = fish?.behavior ?? {};
@@ -200,6 +209,14 @@ export function FishbowlTool({ winId }: { winId: string }) {
   const waterClip = useMemo(() => pixelRects(WATER_ROWS, { w: '#000' }, 0, 0, 'wc'), []);
   const worn = useMemo(() => (fish ? wornFish(fish) : undefined), [fish]);
   const layers = useMemo(() => (worn ? fishLayers(worn) : null), [worn]);
+  // For the Fractal Fish's zoom: its shape in one solid colour underneath, and its outline on top.
+  const frame = useMemo(() => {
+    if (!worn || worn.behavior?.click !== 'zoom') return null;
+    const keys = Object.keys(worn.palette);
+    const fill = fishLayers({ ...worn, palette: Object.fromEntries(keys.map((k) => [k, worn.palette.o])) });
+    const line = fishLayers({ ...worn, palette: Object.fromEntries(keys.map((k) => [k, k === 'K' ? worn.palette.K : ''])) });
+    return { fill: [...fill.body, ...fill.tailA], line: [...line.body, ...line.tailA] };
+  }, [worn]);
   const closeMenu = useCallback(() => setMenu(null), []);
 
   // A different fish starts with a clean slate.
@@ -210,7 +227,23 @@ export function FishbowlTool({ winId }: { winId: string }) {
     setFx({});
     setSmudges([]);
     setHere(Math.random() < 0.5);
+    setCalc(false);
+    setRoaming(false);
+    roamed.current = false;
   }, [fish?.id]);
+
+  // The Hall Pass Fish leaves now and then: the first time soon after it's put in, then every minute or two.
+  // Not while the bowl is tucked away or the tab is hidden (it waits for the next chance), and never with reduced motion.
+  useEffect(() => {
+    if (!b.roam || roaming || reducedMotion()) return;
+    const wait = (roamed.current ? 60 + Math.random() * 60 : 20 + Math.random() * 20) * 1000;
+    const t = setTimeout(() => {
+      const r = rootRef.current?.getBoundingClientRect();
+      if (document.visibilityState === 'visible' && r && r.width > 40) setRoaming(true);
+      else setRoamTry((n) => n + 1);
+    }, wait);
+    return () => clearTimeout(t);
+  }, [b.roam, roaming, roamTry]);
 
   useEffect(() => {
     if (b.look !== 'maybe') return;
@@ -302,6 +335,8 @@ export function FishbowlTool({ winId }: { winId: string }) {
     if (!fish) return;
     if (absent) return say(fish.quip, false);
     if (b.look === 'maybe') return say('oh. you looked.', false);
+    if (roaming) return say('back in 5', false);
+    if (b.click === 'snake') setCalc(true);
     const click = b.click;
     const len = CLICK_MS[click ?? ''];
     if (click && len) start(click === 'vanish' ? 'gone' : click === 'turnaway' ? 'turn' : (click as Effect), len);
@@ -351,7 +386,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
     'bowl-fish-path',
     b.swim ? `swim-${b.swim}` : '',
     beat && hop ? 'is-beat' : '',
-    sunk || microwaving || turned ? 'is-paused' : '',
+    sunk || microwaving || turned || calc ? 'is-paused' : '',
   ].join(' ');
   const pathStyle = { '--swim': `${cycle}ms`, ...(b.swim === 'jump' ? { transform: `translate(${jump.x}px, ${jump.y}px)` } : {}) } as CSSProperties;
   const flipClass = ['bowl-fish-flip', microwaving ? 'is-turntable' : sunk ? 'is-paused' : ''].join(' ');
@@ -366,7 +401,17 @@ export function FishbowlTool({ winId }: { winId: string }) {
     'bowl-fish-sink',
     b.look === 'rgb' ? 'look-rgb' : '',
     b.look === 'vibrate' && !crashed ? (boosted ? 'look-vibrate is-boost' : 'look-vibrate') : '',
+    b.look === 'blurry' && !on('focus') ? 'look-shaky' : '',
   ].join(' ');
+  const blurred = b.look === 'blurry' && !on('focus');
+  const art = layers && (
+    <>
+      <g>{layers.body}</g>
+      <g className="fish-tail-a">{layers.tailA}</g>
+      <g className="fish-tail-b">{layers.tailB}</g>
+      <g className="fish-blink">{layers.blink}</g>
+    </>
+  );
   const hitClass = [
     'bowl-fish-hit',
     b.look === 'ghost' ? 'look-ghost' : '',
@@ -433,6 +478,16 @@ export function FishbowlTool({ winId }: { winId: string }) {
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
+          <filter id={`blur-${uid}`} x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="0.7" />
+          </filter>
+          {/* The fish's own outline, in its own coordinates: the Fractal Fish zooms into itself inside it. */}
+          {layers && b.click === 'zoom' && (
+            <clipPath id={`fishclip-${uid}`}>
+              {layers.body}
+              {layers.tailA}
+            </clipPath>
+          )}
         </defs>
         {bowl}
         <g className="plant-a">{pixelRects(PLANT_A, PLANT_PAL, 14, 31, 'pa')}</g>
@@ -479,18 +534,27 @@ export function FishbowlTool({ winId }: { winId: string }) {
         )}
         {/* Nobody home (maybe): the empty water still answers. */}
         {absent && <rect className="bowl-lid" x={8} y={15} width={64} height={31} fill="transparent" onClick={sayHi} />}
-        {layers && !absent && (
+        {layers && !absent && !roaming && (
           // Keyed by fish: a new fish starts its swim fresh, in step with its light (below).
           <g key={`fish-${fish?.id}`} ref={pathRef} className={pathClass} style={pathStyle}>
             <g className={sinkClass} style={{ transform: sunk ? 'translateY(12px)' : undefined }}>
               <g className={flipClass} style={flipStyle}>
                 <g className={hitClass} onClick={sayHi}>
                   <rect width="20" height="15" fill="transparent" />
-                  <g filter={b.look === 'neon' ? `url(#neon-${uid})` : undefined}>
-                    <g>{layers.body}</g>
-                    <g className="fish-tail-a">{layers.tailA}</g>
-                    <g className="fish-tail-b">{layers.tailB}</g>
-                    <g className="fish-blink">{layers.blink}</g>
+                  <g filter={b.look === 'neon' ? `url(#neon-${uid})` : blurred ? `url(#blur-${uid})` : undefined}>
+                    {on('zoom') ? (
+                      // Zoom in, and there it is again: the fish grows out of view as a smaller copy grows into its place.
+                      <g key={`zoom-${fx.zoom}`}>
+                        <g clipPath={`url(#fishclip-${uid})`}>
+                          {frame?.fill}
+                          <g className="fractal-out">{art}</g>
+                          <g className="fractal-in">{art}</g>
+                        </g>
+                        {frame?.line}
+                      </g>
+                    ) : (
+                      art
+                    )}
                   </g>
                 </g>
               </g>
@@ -543,6 +607,23 @@ export function FishbowlTool({ winId }: { winId: string }) {
         )}
       </svg>
       {hud && <div className="bowl-hud">{hud}</div>}
+      {roaming && fish && (
+        <>
+          <div className="bowl-note" aria-hidden="true">
+            back in 5
+          </div>
+          <HallPassRoam
+            fish={fish}
+            bowl={rootRef.current!}
+            onBack={(caught) => {
+              roamed.current = true;
+              setRoaming(false);
+              say(caught ? 'ok ok ok I was right there' : fish.quip, true);
+            }}
+          />
+        </>
+      )}
+      {calc && <CalcScreen keysFrom={rootRef} onClose={() => setCalc(false)} />}
       {beat > 0 && fish && (
         <p className={`bowl-quip ${b.ticker ? 'is-ticker' : ''}`} role="status">
           {b.ticker ? <span style={{ animationDuration: `${tickerMs}ms` }}>{said}</span> : said}
