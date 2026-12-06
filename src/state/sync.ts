@@ -99,7 +99,7 @@ function currentPayload(): Payload {
 /** The account's row with defaults for anything added to the app since it was saved, as the local store does. */
 function fromRow(row: StateRow): Payload {
   return {
-    progress: { ...initialProgress, ...row.progress, tickets: { ...initialProgress.tickets, ...row.progress?.tickets } },
+    progress: { ...initialProgress, ...row.progress, tickets: { ...initialProgress.tickets, ...row.progress?.tickets }, lucky: { ...initialProgress.lucky, ...row.progress?.lucky } },
     settings: { ...initialSettings, ...row.settings, arrange: { ...initialSettings.arrange, ...row.settings?.arrange } },
     board: { ...EMPTY_BOARD, ...row.board },
     flags: { ...EMPTY_FLAGS, ...row.flags },

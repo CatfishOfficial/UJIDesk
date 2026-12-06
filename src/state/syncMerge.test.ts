@@ -16,6 +16,7 @@ const fresh: Progress = {
   decorShown: [],
   foods: ['flakes'],
   tickets: { day: 0, night: 0 },
+  lucky: { day: 0, night: 0 },
   trips: 0,
 };
 const p = (over: Partial<Progress>): Progress => ({ ...fresh, ...over });
@@ -93,6 +94,20 @@ describe('two signed-in devices', () => {
     expect(mergeSettings(settings, settings, there).grid).toBe(false);
     const here = { ...settings, theme: 'dark' as const };
     expect(mergeSettings(settings, here, there)).toMatchObject({ theme: 'dark', grid: false });
+  });
+
+  it('never count more lucky tickets than tickets', () => {
+    const base = p({ tickets: { day: 1, night: 0 }, lucky: { day: 1, night: 0 } });
+    // One device used the lucky ticket, the other bought a plain one.
+    const here = p({ tickets: { day: 0, night: 0 }, lucky: { day: 0, night: 0 } });
+    const there = p({ tickets: { day: 2, night: 0 }, lucky: { day: 1, night: 0 } });
+    const m = mergeProgress(base, here, there);
+    expect(m.tickets.day).toBe(1);
+    expect(m.lucky.day).toBe(0);
+    // An account saved before lucky tickets existed.
+    const old: Partial<Progress> = p({ tickets: { day: 2, night: 0 } });
+    delete old.lucky;
+    expect(mergeProgress(old as Progress, old as Progress, old as Progress).lucky).toEqual({ day: 0, night: 0 });
   });
 
   it('never let tokens go below zero', () => {

@@ -10,6 +10,7 @@ import { BUTTON, DEFAULT_POS, buttonXY } from '../components/backpack/geometry';
 import { useUI } from './ui';
 import { STICKER_BY_KIND, milestoneStickers } from '../data/stickers';
 import { FISH_BY_ID } from '../data/fish';
+import { TICKET_PRICE } from '../game/ship';
 import { clearHistory, isReplaying, record, undoEntry } from './history';
 
 /**
@@ -63,7 +64,8 @@ export interface WorkspaceState {
   addTokens: (n: number) => void;
   /** Spends tokens if there are enough; returns whether it worked. */
   buyTicket: (kind: 'day' | 'night', price: number) => boolean;
-  redeemTicket: (kind: 'day' | 'night') => boolean;
+  /** Uses a ticket: 'lucky' if it was one bought at the other-time-of-day price (those go first), false if there isn't one. */
+  redeemTicket: (kind: 'day' | 'night') => 'lucky' | 'plain' | false;
   /** Records a catch and applies its unlocks; returns what was new. */
   recordCatch: (fishId: string, decorDrop?: string | null) => { newFish: boolean; unlocked: string[] };
   toggleDecor: (id: string) => void;
@@ -269,6 +271,7 @@ export const initialProgress: Progress = {
   decorShown: [],
   foods: ['flakes'],
   tickets: { day: 0, night: 0 },
+  lucky: { day: 0, night: 0 },
   trips: 0,
 };
 
@@ -521,15 +524,25 @@ export const useWorkspace = create<WorkspaceState>()(
       buyTicket: (kind, price) => {
         const p = get().progress;
         if (p.tokens < price) return false;
-        set({ progress: { ...p, tokens: p.tokens - price, tickets: { ...p.tickets, [kind]: p.tickets[kind] + 1 } } });
+        // Paying the other-time-of-day price buys better odds (game/ship.ts, luckyWeight).
+        const lucky = price > TICKET_PRICE ? 1 : 0;
+        set({ progress: { ...p, tokens: p.tokens - price, tickets: { ...p.tickets, [kind]: p.tickets[kind] + 1 }, lucky: { ...p.lucky, [kind]: (p.lucky?.[kind] ?? 0) + lucky } } });
         return true;
       },
 
       redeemTicket: (kind) => {
         const p = get().progress;
         if (p.tickets[kind] < 1) return false;
-        set({ progress: { ...p, tickets: { ...p.tickets, [kind]: p.tickets[kind] - 1 }, trips: p.trips + 1 } });
-        return true;
+        const lucky = Math.min(p.lucky?.[kind] ?? 0, p.tickets[kind]) > 0;
+        set({
+          progress: {
+            ...p,
+            tickets: { ...p.tickets, [kind]: p.tickets[kind] - 1 },
+            lucky: { ...p.lucky, [kind]: Math.max(0, (p.lucky?.[kind] ?? 0) - 1) },
+            trips: p.trips + 1,
+          },
+        });
+        return lucky ? 'lucky' : 'plain';
       },
 
       recordCatch: (fishId, decorDrop) => {
@@ -761,7 +774,7 @@ export const useWorkspace = create<WorkspaceState>()(
         return {
           ...current,
           ...p,
-          progress: { ...current.progress, ...p.progress, tickets: { ...current.progress.tickets, ...p.progress?.tickets } },
+          progress: { ...current.progress, ...p.progress, tickets: { ...current.progress.tickets, ...p.progress?.tickets }, lucky: { ...current.progress.lucky, ...p.progress?.lucky } },
           settings: { ...current.settings, ...p.settings, arrange: { ...current.settings.arrange, ...p.settings?.arrange } },
         };
       },

@@ -83,4 +83,20 @@ describe('the fish roster', () => {
       for (let k = 1; k < each.length; k++) expect(each[k], `${time} ${RARITY_ORDER[k]}`).toBeLessThan(each[k - 1]);
     }
   });
+
+  it('gives lucky trips better odds at the rare end, and still keeps rarer tiers rarer', () => {
+    const sum = (k: 'weight' | 'luckyWeight') => RARITY_ORDER.reduce((n, r) => n + RARITY[r][k], 0);
+    expect(sum('luckyWeight')).toBe(sum('weight'));
+    expect(RARITY.rare.luckyWeight).toBeGreaterThan(RARITY.rare.weight);
+    expect(RARITY.legendary.luckyWeight).toBeGreaterThan(RARITY.legendary.weight);
+    expect(RARITY.common.luckyWeight).toBeLessThan(RARITY.common.weight);
+    for (const time of ['day', 'night'] as const) {
+      const pool = fishPool(time);
+      const each = RARITY_ORDER.map((r) => RARITY[r].luckyWeight / Math.max(1, pool.filter((f) => f.rarity === r).length));
+      for (let k = 1; k < each.length; k++) expect(each[k], `lucky ${time} ${RARITY_ORDER[k]}`).toBeLessThan(each[k - 1]);
+    }
+    // The same roll lands on a rarer tier on a lucky trip.
+    expect(rollFish('day', () => 0.55).rarity).toBe('common');
+    expect(rollFish('day', () => 0.55, true).rarity).toBe('uncommon');
+  });
 });

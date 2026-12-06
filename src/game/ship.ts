@@ -28,11 +28,16 @@ export function ticketPrice(kind: TimeOfDay, now: Date = new Date()): number {
   return kind === timeOfDay(now) ? TICKET_PRICE : OFF_HOURS_TICKET_PRICE;
 }
 
-export const RARITY: Record<Rarity, { label: string; weight: number; biteWindowMs: number; decorChance: number; color: string }> = {
-  common: { label: 'Common', weight: 60, biteWindowMs: 1500, decorChance: 0.03, color: '#8d949e' },
-  uncommon: { label: 'Uncommon', weight: 27, biteWindowMs: 1300, decorChance: 0.07, color: '#4f8f6c' },
-  rare: { label: 'Rare', weight: 10, biteWindowMs: 1100, decorChance: 0.2, color: '#4f55b8' },
-  legendary: { label: 'Legendary', weight: 3, biteWindowMs: 900, decorChance: 0.45, color: '#c9961a' },
+/**
+ * weight: how often each tier bites, out of 100. luckyWeight: the same on a
+ * lucky trip (a ticket bought at the other-time-of-day price), a little kinder
+ * to the rare end: rare or legendary goes from 13 in 100 to 20.
+ */
+export const RARITY: Record<Rarity, { label: string; weight: number; luckyWeight: number; biteWindowMs: number; decorChance: number; color: string }> = {
+  common: { label: 'Common', weight: 60, luckyWeight: 50, biteWindowMs: 1500, decorChance: 0.03, color: '#8d949e' },
+  uncommon: { label: 'Uncommon', weight: 27, luckyWeight: 30, biteWindowMs: 1300, decorChance: 0.07, color: '#4f8f6c' },
+  rare: { label: 'Rare', weight: 10, luckyWeight: 14, biteWindowMs: 1100, decorChance: 0.2, color: '#4f55b8' },
+  legendary: { label: 'Legendary', weight: 3, luckyWeight: 6, biteWindowMs: 900, decorChance: 0.45, color: '#c9961a' },
 };
 
 export const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'legendary'];
@@ -44,15 +49,16 @@ export function fishPool(time: TimeOfDay): FishDef[] {
   return CATCHABLE.filter((f) => f.time === time || f.time === 'any');
 }
 
-/** Picks a rarity by weight (among rarities present), then a fish of that rarity. */
-export function rollFish(time: TimeOfDay, rand: () => number = Math.random): FishDef {
+/** Picks a rarity by weight (among rarities present; the lucky weights on a lucky trip), then a fish of that rarity. */
+export function rollFish(time: TimeOfDay, rand: () => number = Math.random, lucky = false): FishDef {
   const pool = fishPool(time);
+  const weight = (r: Rarity) => (lucky ? RARITY[r].luckyWeight : RARITY[r].weight);
   const rarities = RARITY_ORDER.filter((r) => pool.some((f) => f.rarity === r));
-  const total = rarities.reduce((a, r) => a + RARITY[r].weight, 0);
+  const total = rarities.reduce((a, r) => a + weight(r), 0);
   let roll = rand() * total;
   let rarity = rarities[0];
   for (const r of rarities) {
-    roll -= RARITY[r].weight;
+    roll -= weight(r);
     if (roll < 0) {
       rarity = r;
       break;

@@ -52,15 +52,21 @@ export function mergeProgress(base: Progress, local: Progress, cloud: Progress):
   for (const id of new Set([...Object.keys(cloud.catches ?? {}), ...Object.keys(local.catches ?? {})])) {
     catches[id] = counter(base.catches?.[id], local.catches?.[id], cloud.catches?.[id]);
   }
+  const tickets = {
+    day: counter(base.tickets?.day, local.tickets?.day, cloud.tickets?.day),
+    night: counter(base.tickets?.night, local.tickets?.night, cloud.tickets?.night),
+  };
   return {
     tokens: counter(base.tokens, local.tokens, cloud.tokens),
     tokensEarned: counter(base.tokensEarned, local.tokensEarned, cloud.tokensEarned),
     solved: counter(base.solved, local.solved, cloud.solved),
     setsFinished: counter(base.setsFinished, local.setsFinished, cloud.setsFinished),
     trips: counter(base.trips, local.trips, cloud.trips),
-    tickets: {
-      day: counter(base.tickets?.day, local.tickets?.day, cloud.tickets?.day),
-      night: counter(base.tickets?.night, local.tickets?.night, cloud.tickets?.night),
+    tickets,
+    // Lucky tickets are some of the tickets, so never more of them than tickets.
+    lucky: {
+      day: Math.min(tickets.day, counter(base.lucky?.day, local.lucky?.day, cloud.lucky?.day)),
+      night: Math.min(tickets.night, counter(base.lucky?.night, local.lucky?.night, cloud.lucky?.night)),
     },
     catches,
     stickersEarned: union(cloud.stickersEarned, local.stickersEarned),

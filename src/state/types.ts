@@ -101,6 +101,11 @@ export interface Progress {
   foods: string[];
   /** Unused tickets for da Ship. */
   tickets: { day: number; night: number };
+  /**
+   * How many of those were bought at the other-time-of-day price: a trip on
+   * one of these has better odds for rare fish. Always at most `tickets`.
+   */
+  lucky: { day: number; night: number };
   trips: number;
 }
 

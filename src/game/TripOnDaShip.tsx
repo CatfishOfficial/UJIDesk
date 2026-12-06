@@ -14,6 +14,8 @@ interface Trip {
   time: TimeOfDay;
   castsLeft: number;
   caught: string[];
+  /** On a ticket bought at the other-time-of-day price: better odds for rare fish. */
+  lucky?: boolean;
 }
 
 interface ShipData extends Record<string, unknown> {
@@ -52,7 +54,8 @@ function ShopView({ update }: { update: (p: Partial<ShipData>) => void }) {
   const openWindow = useWorkspace((s) => s.openWindow);
 
   const board = (kind: TimeOfDay) => {
-    if (redeemTicket(kind)) update({ phase: 'trip', trip: { time: kind, castsLeft: CASTS_PER_TRIP, caught: [] } });
+    const used = redeemTicket(kind);
+    if (used) update({ phase: 'trip', trip: { time: kind, castsLeft: CASTS_PER_TRIP, caught: [], lucky: used === 'lucky' } });
   };
   const noTickets = progress.tickets.day + progress.tickets.night === 0;
 
@@ -91,6 +94,8 @@ function ShopView({ update }: { update: (p: Partial<ShipData>) => void }) {
                   <div className="ticket-price">
                     <PixelIcon name="token" size={16} /> {price}
                   </div>
+                  {/* Bought at the other-time-of-day price, a ticket keeps its better odds until it's used. */}
+                  {(kind !== current || (progress.lucky?.[kind] ?? 0) > 0) && <div className="ticket-odds">Better odds for rare fish</div>}
                 </div>
                 <div className="ticket-stub">
                   {owned > 0 ? (
@@ -184,7 +189,7 @@ function TripView({ trip, update }: { trip: Trip; update: (p: Partial<ShipData>)
 
   const act = () => {
     if (state === 'ready' || state === 'early') {
-      hooked.current = rollFish(trip.time);
+      hooked.current = rollFish(trip.time, Math.random, trip.lucky);
       if (prefersReducedMotion()) startWaiting();
       else {
         setFrame(0);

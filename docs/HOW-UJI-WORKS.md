@@ -1077,7 +1077,11 @@ scenes in `game/scenes.tsx`):
 
 - **Day and night** follow the player's clock: day is 6:00–18:59.
 - **Tickets:** the one for the current time of day costs 50 tokens (about 5
-  answers). The other time of day costs 100.
+  answers). The other time of day costs 100, and that ticket is "lucky": it
+  keeps better odds for rare fish until it's used, whenever that is (rare or
+  legendary goes from 13 in 100 casts to 20; `luckyWeight` in `RARITY`).
+  Lucky tickets are counted in `progress.lucky` and used first; sync never
+  lets there be more of them than tickets.
 - **A trip is 3 casts.**
   1. Click to cast, then wait.
   2. Click when the bobber dips.

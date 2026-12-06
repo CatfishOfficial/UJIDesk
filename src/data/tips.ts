@@ -5,7 +5,7 @@
  */
 export const TIPS: string[] = [
   'A Challenge answer right on the first try, with no hints, earns 10 tokens. With hints you still get a few.',
-  'Tokens buy tickets for Trip on da Ship: 50 for the time of day it is now, 100 for the other one.',
+  'Tickets for da Ship cost 50 tokens for the time of day it is now, or 100 for the other one, with better odds.',
   'Fish you catch on da Ship swim in your fishbowl. Right-click the bowl to switch fish.',
   'Get every answer in a practice set right on the first try to earn that topic’s sticker.',
   'Press {mod}+K to search every math tool, and {mod}+B to open or close the backpack.',
