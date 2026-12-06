@@ -39,7 +39,7 @@ export interface FishBehavior {
   /** Swim cycle length as a multiple of the usual 20 s: 0.5 swims twice as fast. */
   pace?: number;
   /** How it gets around: a circle, along the bottom, jumping from spot to spot, or drifting up and down as it goes. */
-  swim?: 'circle' | 'bottom' | 'jump' | 'guard' | 'offbeat' | 'drift';
+  swim?: 'circle' | 'bottom' | 'jump' | 'guard' | 'offbeat' | 'drift' | 'hover';
   /** Lines for each click, in turn (the first is usually the quip). */
   quips?: string[];
   /** The quip scrolls past like a ticker instead of fitting in its bubble. */
@@ -755,7 +755,7 @@ export const FISH: FishDef[] = [
     // Not a fish any more: the hole (v) and its disk, coolest (D) to hottest (W). See blackHoleArt.tsx. o, b and f are its disk colours wherever a fish colour is needed.
     palette: { ...EYE, o: '#ffa94d', b: '#ffd36b', f: '#7a2d52', v: '#05030a', W: '#fff6dc', Y: '#ffd36b', O: '#ffa94d', R: '#e8572a', D: '#7a2d52' },
     shape: 'blackhole',
-    behavior: { swim: 'drift', pace: 3, look: 'void', click: 'devour', feed: { pull: true } },
+    behavior: { swim: 'hover', pace: 3, look: 'void', click: 'devour', feed: { pull: true } },
   },
   {
     id: 'fourd',

@@ -1144,7 +1144,9 @@ the decisions made so far.
     with a glowing disk (`data/blackHoleArt.tsx`). The back of the disk bends
     up over the top, the side spinning towards you is brighter, and streaks
     run round it (8 frames, faster while it eats, still with reduced motion).
-    It drifts slowly and never turns round, and pulls the flakes in when fed.
+    It hovers in the middle of the water (`swim: 'hover'`), wandering a
+    pixel or two and rumbling a quarter pixel at a time, never turns round,
+    and pulls the flakes in when fed.
     A click offers "Let it eat the desk", which asks
     twice (ArmedButton). Then every window spirals into the bowl, the bowl
     falls in last (`blackHole.ts`), and the desk is cleared exactly like the

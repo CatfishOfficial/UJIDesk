@@ -2960,6 +2960,55 @@ p.problem-error {
     transform: translateY(-1px);
   }
 }
+/* The Black Hole Fish hovers in the middle of the water, wandering a pixel or two, and rumbles the whole time. */
+.bowl-fish-path.swim-hover {
+  animation-name: fish-hover;
+  animation-timing-function: steps(6, end);
+}
+@keyframes fish-hover {
+  0%,
+  100% {
+    transform: translate(30px, 24px);
+  }
+  25% {
+    transform: translate(31px, 23px);
+  }
+  50% {
+    transform: translate(30px, 25px);
+  }
+  75% {
+    transform: translate(29px, 24px);
+  }
+}
+.bowl-fish-flip.is-rumble {
+  animation: bh-rumble 2s steps(1, end) infinite;
+}
+@keyframes bh-rumble {
+  0% {
+    transform: translate(0, 0);
+  }
+  12% {
+    transform: translate(0.25px, 0);
+  }
+  25% {
+    transform: translate(0, -0.25px);
+  }
+  37% {
+    transform: translate(-0.25px, 0);
+  }
+  50% {
+    transform: translate(0, 0.25px);
+  }
+  62% {
+    transform: translate(0.25px, 0.25px);
+  }
+  75% {
+    transform: translate(-0.25px, 0);
+  }
+  87% {
+    transform: translate(0, -0.25px);
+  }
+}
 /* The School Bus Fish floats: across and back, drifting up and down on the way, a pixel at a time. */
 .bowl-fish-path.swim-drift {
   animation-name: fish-drift;

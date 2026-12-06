@@ -60,7 +60,7 @@ describe('the Black Hole Fish', () => {
 
   it('is a black hole, not a fish: no tail, no eyes, and it never turns round', () => {
     expect(SHAPE_GRIDS.blackhole).toEqual(BLACKHOLE_FRAMES[0]);
-    expect(bh.behavior?.swim).toBe('drift');
+    expect(bh.behavior?.swim).toBe('hover');
   });
 
   it('keeps the hole and the disk in the same place in every frame, with colours from its palette', () => {

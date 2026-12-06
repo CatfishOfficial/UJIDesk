@@ -479,9 +479,9 @@ export function FishbowlTool({ winId }: { winId: string }) {
     sunk || microwaving || turned || calc ? 'is-paused' : '',
   ].join(' ');
   const pathStyle = { '--swim': `${cycle}ms`, ...(b.swim === 'jump' ? { transform: `translate(${jump.x}px, ${jump.y}px)` } : {}) } as CSSProperties;
-  const flipClass = ['bowl-fish-flip', microwaving ? 'is-turntable' : sunk ? 'is-paused' : ''].join(' ');
-  // The 4D Fish turns around its own way (through the fourth dimension), and a black hole has no front, so neither flips.
-  const flipStyle = b.swim === 'jump' ? { animation: 'none', transform: jump.flip ? 'scaleX(-1)' : 'none' } : fish?.shape === 'fourd' || fish?.shape === 'blackhole' ? { animation: 'none' } : undefined;
+  const flipClass = ['bowl-fish-flip', microwaving ? 'is-turntable' : sunk ? 'is-paused' : b.swim === 'hover' ? 'is-rumble' : ''].join(' ');
+  // The 4D Fish turns around its own way (through the fourth dimension), so it never flips. Hovering ones rumble instead (is-rumble).
+  const flipStyle = b.swim === 'jump' ? { animation: 'none', transform: jump.flip ? 'scaleX(-1)' : 'none' } : fish?.shape === 'fourd' ? { animation: 'none' } : undefined;
   // The string connects whatever decor is in the bowl (it's all connected), by way of a few spots in the water.
   const pins = decorShown
     .map((id) => DECOR_BY_ID[id])
