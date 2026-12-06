@@ -82,7 +82,9 @@ export interface WorkspaceState {
   selectFish: (id: string, fromWin?: string) => void;
   /**
    * Adds a secret fish (FishDef.secret) that's found, not caught: no catch, no
-   * tokens. Only the backpack's easter egg calls it. Returns whether it was new.
+   * tokens. Only its own finding place calls it: the backpack's easter egg
+   * (Squished), a perfect ten in Challenge (Perfect Set) and a da Ship trip
+   * between 2 and 4 AM (Insomniac). Returns whether it was new.
    */
   findSecretFish: (id: string) => boolean;
   setNudge: (on: boolean) => void;

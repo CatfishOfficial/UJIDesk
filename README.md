@@ -87,7 +87,7 @@ A "Send feedback" card at the top of the backpack's Home opens the **Feedback** 
 
 ## What is mocked (and says so in the UI)
 
-- **Fish roster.** 69 catchable fish (day, night and any time) in `data/fish.tsx`, no placeholders left. Many have a gimmick in the bowl (`behavior`: their own pace or path, a look, a click or feed reaction, daily outfits), and some unlock decor or food. Seven are wacky, a tier above legendary (1 cast in 100), each with its own format and a big click. The pick list is `docs/FISH-IDEAS.md`. The bowl starts empty; fish come from da Ship.
+- **Fish roster.** 71 catchable fish (day, night, any time and two seasonal ones that only bite part of the year) plus three secret fish found other ways, in `data/fish.tsx`, no placeholders left. Many have a gimmick in the bowl (`behavior`: their own pace or path, a look, a click or feed reaction, daily outfits), and some unlock decor or food. Seven are wacky, a tier above legendary (1 cast in 100), each with its own format and a big click. The pick list is `docs/FISH-IDEAS.md`. The bowl starts empty; fish come from da Ship.
 - **Arcade:** Trip on da Ship is playable; Lucky River Casino, Ikae and Room decor are placeholder cards. The casino copy states there is no cash value and nothing for sale.
 - **Tokens for testing:** in dev builds, Settings has a "Give 100 tokens" button.
 

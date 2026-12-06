@@ -3,11 +3,11 @@ import { ArrowLeft, BookOpen } from 'lucide-react';
 import { useWindowData, useWorkspace } from '../state/store';
 import { useUI } from '../state/ui';
 import { reducedMotion } from '../state/motion';
-import { FISH_BY_ID, FishSprite, byRarity, type FishDef } from '../data/fish';
+import { FISH_BY_ID, FishSprite, bitesWhen, byRarity, type FishDef } from '../data/fish';
 import { DECOR_BY_ID, FOOD_BY_ID } from '../data/decor';
 import { Pixel } from '../data/pixel';
 import { PixelIcon } from '../components/ui/pixel-icons/PixelIcon';
-import { CASTS_PER_TRIP, CATCHABLE, RARITY, TICKET_PRICE, rollDecorDrop, rollFish, ticketPrice, timeOfDay, waitMs, type TimeOfDay } from './ship';
+import { CASTS_PER_TRIP, CATCHABLE, RARITY, TICKET_PRICE, isInsomniacHour, rollDecorDrop, rollFish, seasonalNow, ticketPrice, timeOfDay, waitMs, type TimeOfDay } from './ship';
 import { BOBBER_AT, Bobber, FLIGHT, FishingLine, ROD_TIPS, Rod, Scene, Ship, Splash, type RodPose } from './scenes';
 
 interface Trip {
@@ -55,9 +55,15 @@ function ShopView({ update }: { update: (p: Partial<ShipData>) => void }) {
 
   const board = (kind: TimeOfDay) => {
     const used = redeemTicket(kind);
-    if (used) update({ phase: 'trip', trip: { time: kind, castsLeft: CASTS_PER_TRIP, caught: [], lucky: used === 'lucky' } });
+    if (!used) return;
+    update({ phase: 'trip', trip: { time: kind, castsLeft: CASTS_PER_TRIP, caught: [], lucky: used === 'lucky' } });
+    // Sailing in the middle of the night turns up a secret fish (found, not caught).
+    if (isInsomniacHour(new Date()) && useWorkspace.getState().findSecretFish('insomniac')) {
+      useUI.getState().toast('You found the Insomniac Fish! It’s in My stuff. Now go to bed.');
+    }
   };
   const noTickets = progress.tickets.day + progress.tickets.night === 0;
+  const seasonal = seasonalNow(now).length;
 
   return (
     <div className="ship">
@@ -118,6 +124,7 @@ function ShopView({ update }: { update: (p: Partial<ShipData>) => void }) {
             );
           })}
         </div>
+        {seasonal > 0 && <p className="ship-season">{seasonal > 1 ? `${seasonal} seasonal fish are` : 'A seasonal fish is'} biting right now.</p>}
         <div className="ship-foot">
           {progress.tokens < TICKET_PRICE && noTickets ? (
             <button type="button" className="link-btn" onClick={() => openWindow('challenge')}>
@@ -357,6 +364,8 @@ function CatchCard({ result }: { result: { fish: FishDef; newFish: boolean; unlo
 
 /* ── Catch log ─────────────────────────────────── */
 
+const LOG_HEADINGS = { day: 'Day', night: 'Night', any: 'Any time', seasonal: 'Seasonal' };
+
 function CatchLog({ onBack }: { onBack: () => void }) {
   const progress = useWorkspace((s) => s.progress);
   return (
@@ -369,16 +378,16 @@ function CatchLog({ onBack }: { onBack: () => void }) {
           {CATCHABLE.filter((f) => progress.fishOwned.includes(f.id)).length} of {CATCHABLE.length}
         </span>
       </div>
-      {(['day', 'night', 'any'] as const).map((time) => (
+      {(['day', 'night', 'any', 'seasonal'] as const).map((time) => (
         <section key={time}>
           <h4 className="log-h">
-            <PixelIcon name={time === 'day' ? 'sun' : time === 'night' ? 'moon' : 'clock'} size={16} /> {time === 'day' ? 'Day' : time === 'night' ? 'Night' : 'Any time'}
+            <PixelIcon name={time === 'day' ? 'sun' : time === 'night' ? 'moon' : time === 'any' ? 'clock' : 'timer'} size={16} /> {LOG_HEADINGS[time]}
           </h4>
           <ul className="log-grid">
-            {byRarity(CATCHABLE.filter((f) => f.time === time)).map((f) => {
+            {byRarity(CATCHABLE.filter((f) => (time === 'seasonal' ? !!f.season : !f.season && f.time === time))).map((f) => {
               const n = progress.catches[f.id] ?? 0;
               return (
-                <li key={f.id} className={`log-item ${n ? '' : 'is-missing'}`} title={n ? f.description : 'Not caught yet'}>
+                <li key={f.id} className={`log-item ${n ? '' : 'is-missing'}`} title={n ? f.description : f.season ? `Not caught yet. Bites ${bitesWhen(f)}.` : 'Not caught yet'}>
                   <FishSprite fish={f} scale={2} silhouette={!n} />
                   <span className="log-name">{n ? f.name : '???'}</span>
                   <span className="log-meta">

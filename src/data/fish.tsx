@@ -1,6 +1,7 @@
 import { pixelRects, silhouette, stamp, type Palette } from './pixel';
 import { FourDArt, FourDSpin } from './fourD';
 import { BLACKHOLE_FRAMES, BlackHoleArt, BlackHoleSpin } from './blackHoleArt';
+import { SEASONS, type SeasonId } from './seasons';
 
 /**
  * Every fish that can be caught on da Ship, plus the secret ones. Ids are
@@ -8,7 +9,7 @@ import { BLACKHOLE_FRAMES, BlackHoleArt, BlackHoleSpin } from './blackHoleArt';
  * (the Koi, Eel and Anglerfish slots began as placeholders). The roster's
  * pick list is docs/FISH-IDEAS.md.
  */
-export type Accessory = 'tote' | 'fringe' | 'vest' | 'monocle' | 'cap' | 'phone' | 'goggles' | 'headset' | 'beret' | 'guitar';
+export type Accessory = 'tote' | 'fringe' | 'vest' | 'monocle' | 'cap' | 'phone' | 'goggles' | 'headset' | 'beret' | 'guitar' | 'beanie';
 /** 'wacky' is the tier above legendary: fish with their own format and a big click. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary' | 'wacky';
 export type FishTime = 'day' | 'night' | 'any';
@@ -28,8 +29,10 @@ export interface FishDef {
   placeholder?: boolean;
   /** Never bites on da Ship, and stays out of every list until it's owned: found another way. */
   secret?: true;
+  /** Only bites on da Ship part of the year (data/seasons.ts). */
+  season?: SeasonId;
   /** A body other than the usual one. */
-  shape?: 'squished' | 'fractal' | 'calculator' | 'bus' | 'crockpot' | 'blackhole' | 'fourd' | 'hydra' | 'mikoi';
+  shape?: 'squished' | 'fractal' | 'calculator' | 'bus' | 'crockpot' | 'blackhole' | 'fourd' | 'hydra' | 'mikoi' | 'paper' | 'highlighter' | 'tired';
   /** What it does in the bowl besides swimming back and forth (FishbowlTool). */
   behavior?: FishBehavior;
 }
@@ -40,6 +43,8 @@ export interface FishBehavior {
   pace?: number;
   /** How it gets around: a circle, along the bottom, jumping from spot to spot, or drifting up and down as it goes. */
   swim?: 'circle' | 'bottom' | 'jump' | 'guard' | 'offbeat' | 'drift' | 'hover';
+  /** Puts a little "GO TO BED" sign in the bowl late at night (isBedtime in fishBehavior.ts). */
+  bedtime?: true;
   /** Lines for each click, in turn (the first is usually the quip). */
   quips?: string[];
   /** The quip scrolls past like a ticker instead of fitting in its bubble. */
@@ -832,6 +837,30 @@ export const FISH: FishDef[] = [
     shape: 'hydra',
     behavior: { hydra: true, click: 'split', quips: ['we heard that', 'which one of us are you talking to?', 'hi. hi. hi.', 'the left one started it'] },
   },
+  // ── Seasonal (data/seasons.ts): only bite part of the year ──
+  {
+    id: 'finals',
+    name: 'Finals Fish',
+    description: 'Made a colour-coded study schedule. Spent all the study time on the schedule.',
+    quip: 'the colour coding took a while',
+    rarity: 'common',
+    time: 'any',
+    season: 'finals',
+    // Highlighter stripes, one colour per subject: y, p, g and u.
+    palette: { ...EYE, o: '#fff06a', b: '#9ff07a', f: '#8c8799', y: '#fff06a', p: '#ff9ccf', g: '#9ff07a', u: '#8fd3ff' },
+    shape: 'highlighter',
+  },
+  {
+    id: 'winterbreak',
+    name: 'Winter Break Fish',
+    description: 'Out-of-office reply on. Has not looked at the group chat since the 14th.',
+    quip: "I'll get back to you in January",
+    rarity: 'uncommon',
+    time: 'any',
+    season: 'winterBreak',
+    palette: { ...EYE, o: '#b9a7e0', b: '#e4dcf5', f: '#8f7cc0', B: '#2f9e8f', R: '#23786d', P: '#ffffff' },
+    accessory: 'beanie',
+  },
   // ── Secret ──
   {
     // Found by slamming the backpack's scroll bar (BackpackOverlay), never caught.
@@ -845,7 +874,37 @@ export const FISH: FishDef[] = [
     secret: true,
     shape: 'squished',
   },
+  {
+    // Found by getting all ten of a ten-question practice set right on the first try (ChallengeTool).
+    id: 'perfectset',
+    name: 'Perfect Set Fish',
+    description: 'Ten questions. Ten first tries. Asked if there was extra credit anyway.',
+    quip: 'no notes',
+    rarity: 'legendary',
+    time: 'any',
+    // Lined paper (l) with a red margin (m) and a gold star (S).
+    palette: { ...EYE, o: '#fbfaf5', b: '#fbfaf5', f: '#e0dccf', l: '#a9cbe8', m: '#e98a8a', S: '#f2b830' },
+    secret: true,
+    shape: 'paper',
+  },
+  {
+    // Found by starting a trip on da Ship between 2 and 4 AM (TripOnDaShip).
+    id: 'insomniac',
+    name: 'Insomniac Fish',
+    description: 'Went to bed at 10. Got up to check one thing. It is now 3 AM.',
+    quip: 'go to bed',
+    rarity: 'rare',
+    time: 'night',
+    // Red-eyed (w) with bags under its eyes (z).
+    palette: { ...EYE, o: '#46507a', b: '#7d88b5', f: '#2f3656', w: '#f0c4cc', z: '#8a6fb0' },
+    secret: true,
+    shape: 'tired',
+    behavior: { bedtime: true, quips: ['go to bed', 'seriously', 'it is a school night'] },
+  },
 ];
+
+/** When a fish bites, in words: its season, or its time of day. */
+export const bitesWhen = (f: FishDef) => (f.season ? SEASONS[f.season].label : f.time === 'any' ? 'any time' : f.time);
 
 const RARITY_RANK: Record<Rarity, number> = { common: 0, uncommon: 1, rare: 2, legendary: 3, wacky: 4 };
 
@@ -924,6 +983,20 @@ const FRACTAL = BASE.map((r, y) => [...r].map((c, x) => (c === 'o' || c === 'b' 
 
 /* The Graphing Calculator Fish: an LCD screen on its side and rows of buttons on its belly. */
 const CALCULATOR = stamp(stamp(BASE, ['KKKKKKK', 'KLLLLlK', 'KLlLLLK', 'KKKKKKK'], 6, 4), ['u.u.u.U', '.u.u.u.'], 7, 9);
+
+/* The Perfect Set Fish: lined paper with a red margin and a gold star. */
+const PAPER = stamp(
+  BASE.map((r, y) => [...r].map((c, x) => ('ob'.includes(c) ? (x === 7 ? 'm' : y % 2 === 1 ? 'l' : 'o') : c)).join('')),
+  ['..S..', 'SSSSS', '.SSS.', '.S.S.'],
+  8,
+  6,
+);
+
+/* The Finals Fish: highlighter stripes, colour-coded. */
+const HIGHLIGHTER = BASE.map((r, y) => [...r].map((c) => ('ob'.includes(c) ? (y <= 5 ? 'y' : y <= 7 ? 'p' : y <= 9 ? 'g' : 'u') : c)).join(''));
+
+/* The Insomniac Fish: bags under its eyes. */
+const TIRED = stamp(BASE, ['zz'], 14, 7);
 
 /* The Black Hole Fish isn't fish-shaped at all: a black hole and its glowing disk (blackHoleArt.tsx). This is its still picture. */
 const BLACKHOLE = BLACKHOLE_FRAMES[0];
@@ -1009,6 +1082,9 @@ const SHAPES: Record<NonNullable<FishDef['shape']> | 'normal' | 'crockpotOpen', 
   squished: { body: SQUISHED, tailA: SQUISHED_TAIL_A, tailB: SQUISHED_TAIL_B, tailY: 8, eyes: [] },
   fractal: { body: FRACTAL, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
   calculator: { body: CALCULATOR, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
+  paper: { body: PAPER, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
+  highlighter: { body: HIGHLIGHTER, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
+  tired: { body: TIRED, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
   // A void doesn't blink.
   blackhole: { body: BLACKHOLE, tailA: [], tailB: [], tailY: 0, keepBody: true, eyes: [] },
   // Exhaust puffs out the back.
@@ -1045,6 +1121,8 @@ const ACCESSORIES: Record<Accessory, { patch: string[]; x: number; y: number; hi
   headset: { patch: ['.HHH..', 'H...H.', 'H...H.', 'H.....', 'CC....', 'CC....', 'CCHH..', '....HH'], x: 11, y: 1 },
   beret: { patch: ['...j...', '.JJJJJ.', 'JJJJJJJ'], x: 9, y: 1 },
   guitar: { patch: ['..........NN', '.GGGnnnnnn..', 'GGGG........', 'GgGG........', '.GG.........'], x: 7, y: 8 },
+  // A knit beanie with a pom-pom, pulled down to its brim (R).
+  beanie: { patch: ['.....PP.', '...BBBB.', '..BBBBBB', '.RRRRRRRR'], x: 5, y: 0 },
 };
 
 type ShapeName = keyof typeof SHAPES;

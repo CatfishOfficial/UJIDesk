@@ -4143,6 +4143,13 @@ p.problem-error {
   filter: none;
   transform: none;
 }
+/* Shown on the ticket shop while a seasonal fish is in the pool (data/seasons.ts). */
+.ship-season {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
 .ship-foot {
   display: flex;
   align-items: center;

@@ -1095,12 +1095,35 @@ scenes in `game/scenes.tsx`):
   new fish can unlock decor and food. There's a catch log, and a send-to-bowl
   button.
 
-**The fish** (`data/fish.tsx`): there are 69 to catch, plus the secret
-Squished Fish (below). `docs/FISH-IDEAS.md` is the owner's pick list, with
-the decisions made so far.
+**The fish** (`data/fish.tsx`): there are 71 to catch, plus three secret
+fish found other ways (below). `docs/FISH-IDEAS.md` is the owner's pick list,
+with the decisions made so far.
 
 - **Day, night and any time:** 32 day, 32 night and 5 any-time fish, each
   with a description and a one-line quip.
+- **Seasonal fish (batch 5)** only bite part of the year, by the student's
+  own calendar (`season` on a fish, dates in `data/seasons.ts`, which a
+  district can change). `fishPool(time, now)` leaves them out of season.
+  - **Finals Fish** (common, highlighter stripes): December 10–20 and
+    May 25 to June 15.
+  - **Winter Break Fish** (uncommon, in a beanie): December 15 to January 5.
+  - In season, the ticket shop says "A seasonal fish is biting right now."
+    The catch log, the bowl's picker and My stuff give them their own
+    Seasonal group, and an uncaught one says when it bites.
+  - Their rarities keep the odds test passing with both in at once
+    (December 15–20); the test checks several dates.
+- **Secret fish** (`secret: true`) never bite on da Ship and stay out of
+  every list until they're found (`visibleFish`, `findSecretFish`). The bowl's
+  picker puts them under Found.
+  - **Squished Fish:** the backpack slam (below).
+  - **Perfect Set Fish** (legendary, lined paper with a gold star): all ten
+    of a ten-question Challenge set right on the first try, with no answer
+    shown, from generated practice (`findsPerfectSetFish` in
+    `math/challenge.ts`, the same rule as the subject stickers).
+  - **Insomniac Fish** (rare, red eyes and bags): starting a da Ship trip
+    between 2 and 4 AM (`isInsomniacHour` in `game/ship.ts`). In the bowl,
+    from 11 PM to 5 AM, it puts up a little "GO TO BED" sign in the sand
+    (`behavior.bedtime`, `isBedtime` in `data/fishBehavior.ts`).
 - **Ids are forever.** A fish that replaces another keeps its id, so catches
   carry over: the Koi, Eel and Anglerfish slots began as placeholders and are
   now Old Money Koi, Midwest Emo and Screen Light Anglerfish.
@@ -1198,7 +1221,7 @@ energy drink, noodles, leek).
 | `tokensEarned` | Lifetime tokens earned (spending doesn't lower it). |
 | `solved`, `setsFinished` | Practice counts. |
 | `stickersEarned` | Stickers earned so far. |
-| `fishOwned`, `fishSelected`, `catches` | Fish owned (caught, or the secret one found), the fish in the bowl, and catch counts. |
+| `fishOwned`, `fishSelected`, `catches` | Fish owned (caught, or a secret one found), the fish in the bowl, and catch counts. |
 | `decorOwned`, `decorShown` | Decor owned, and decor placed in the bowl. |
 | `foods` | Fish foods unlocked. |
 | `tickets` | Unused tickets: `{ day, night }`. |
@@ -1242,8 +1265,10 @@ again in `DeskEnv.arcadeOps`.
   the buttons) can't leave a page stuck inverted.
 
 **Rule for any new feature:** nothing outside practice and da Ship may grant
-tokens, stickers, fish or decor. The one deliberate exception is the Squished
-Fish above, which the owner asked for. The Terminal must never grant them.
+tokens, stickers, fish or decor. The deliberate exceptions are the secret
+fish, which the owner asked for: the Squished Fish above, and the Perfect Set
+and Insomniac Fish (above), which come from practice and da Ship anyway. The
+Terminal must never grant them.
 
 ---
 

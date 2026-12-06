@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { useWorkspace } from '../../state/store';
 import { FISH, FISH_BY_ID, FishSprite, byRarity, fishLayers, visibleFish, type FishDef } from '../../data/fish';
 import { DECOR, DECOR_BY_ID, FOOD_BY_ID } from '../../data/decor';
-import { BOOST_MS, CRASH_MS, RAMEN_RUN_MS, RINGS, zoomPalette, batteryBars, clock, feedReaction, jumpSpot, msToWall, quipFor, ramenLeft, swimMs, wornFish } from '../../data/fishBehavior';
+import { BOOST_MS, CRASH_MS, RAMEN_RUN_MS, RINGS, zoomPalette, batteryBars, clock, feedReaction, isBedtime, jumpSpot, msToWall, quipFor, ramenLeft, swimMs, wornFish } from '../../data/fishBehavior';
 import { RARITY } from '../../game/ship';
 import { useUI } from '../../state/ui';
 import { reducedMotion } from '../../state/motion';
@@ -184,6 +184,33 @@ const HONK = [
 ].map((letters) => letters.join('.'));
 const HONK_PAL = { h: '#2a2932' };
 
+/* The Insomniac Fish's sign, stuck in the sand late at night: a board (scale 1) with "GO TO BED" on it at half size. */
+const BED_GLYPHS: Record<string, string[]> = {
+  G: ['ttt', 't..', 't.t', 't.t', 'ttt'],
+  O: ['ttt', 't.t', 't.t', 't.t', 'ttt'],
+  T: ['ttt', '.t.', '.t.', '.t.', '.t.'],
+  B: ['tt.', 't.t', 'tt.', 't.t', 'tt.'],
+  E: ['ttt', 't..', 'tt.', 't..', 'ttt'],
+  D: ['tt.', 't.t', 't.t', 't.t', 'tt.'],
+};
+const BED_TEXT = [0, 1, 2, 3, 4].map((i) => ['GO', 'TO', 'BED'].map((w) => [...w].map((c) => BED_GLYPHS[c][i]).join('.')).join('...'));
+const BED_SIGN = ['KKKKKKKKKKKKKKKKKKK', ...Array(4).fill('KwwwwwwwwwwwwwwwwwK'), 'KKKKKKKKKKKKKKKKKKK', ...Array(3).fill('........pp.........')];
+const BED_PAL = { K: '#5a3d22', w: '#d9b27a', p: '#8a6238', t: '#3b2a1a' };
+const BED_AT = { x: 41, y: 39 };
+
+/** Whether it's late enough for the sign, checked once a minute (only for a fish that has one). */
+function useBedtime(on: boolean) {
+  const [late, setLate] = useState(() => on && isBedtime());
+  useEffect(() => {
+    if (!on) return setLate(false);
+    const check = () => setLate(isBedtime());
+    check();
+    const t = window.setInterval(check, 60_000);
+    return () => window.clearInterval(t);
+  }, [on]);
+  return late;
+}
+
 /** Hatsune Mikoi's concert: spotlights (x, colour), glowsticks rising (x, colour, delay in s), notes (x, y, colour). */
 const BEAMS: [number, string][] = [
   [22, '#39c5bb'],
@@ -286,6 +313,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
   const lidLayers = useMemo(() => (worn?.behavior?.click === 'lid' ? fishLayers(worn, { shape: 'crockpotOpen' }) : null), [worn]);
   // A bowl the Hydra Fish grew (store.ts growHeads).
   const head = useWorkspace((s) => !!s.windows[winId]?.data.head);
+  const bedtime = useBedtime(!!b.bedtime);
   const closeMenu = useCallback(() => setMenu(null), []);
 
   // A different fish starts with a clean slate.
@@ -597,6 +625,12 @@ export function FishbowlTool({ winId }: { winId: string }) {
           const dd = DECOR_BY_ID[id];
           return dd ? <g key={id}>{pixelRects(dd.rows, dd.palette, dd.x, dd.y, id)}</g> : null;
         })}
+        {bedtime && (
+          <g className="bowl-bedtime" pointerEvents="none">
+            {pixelRects(BED_SIGN, BED_PAL, BED_AT.x, BED_AT.y, 'bed')}
+            <g transform={`translate(${BED_AT.x + 1.75} ${BED_AT.y + 1.75}) scale(0.5)`}>{pixelRects(BED_TEXT, BED_PAL, 0, 0, 'bedt')}</g>
+          </g>
+        )}
         <rect className="bubble b1" x="56" y="40" width="1" height="1" fill="#fff" />
         <rect className="bubble b2" x="58" y="42" width="1" height="1" fill="#fff" />
         <rect className="bubble b3" x="24" y="43" width="1" height="1" fill="#fff" />
@@ -848,7 +882,8 @@ function ProbabilityCloud({ x, y }: { x: number; y: number }) {
 const GROUPS: { key: string; label: string; has: (f: FishDef) => boolean }[] = [
   { key: 'day', label: 'Day', has: (f) => !f.secret && f.time === 'day' },
   { key: 'night', label: 'Night', has: (f) => !f.secret && f.time === 'night' },
-  { key: 'any', label: 'Any time', has: (f) => !f.secret && f.time === 'any' },
+  { key: 'any', label: 'Any time', has: (f) => !f.secret && !f.season && f.time === 'any' },
+  { key: 'seasonal', label: 'Seasonal', has: (f) => !!f.season },
   { key: 'found', label: 'Found', has: (f) => !!f.secret },
 ];
 

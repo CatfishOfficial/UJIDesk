@@ -5,6 +5,8 @@ import { DECOR } from '../data/decor';
 import { rng } from '../math/challenge';
 
 const at = (h: number) => new Date(2026, 9, 14, h, 30);
+/** Days with no seasonal fish, Finals only, both, Winter Break only, and June finals. */
+const SEASON_DAYS = [new Date(2026, 11, 6), new Date(2026, 11, 12), new Date(2026, 11, 17), new Date(2026, 11, 28), new Date(2027, 5, 1)];
 
 describe('da Ship rules', () => {
   it('follows the real clock for day and night', () => {
@@ -75,12 +77,14 @@ describe('the fish roster', () => {
     }
   });
 
-  it('keeps rarer tiers rarer, fish by fish, in each time of day', () => {
+  it('keeps rarer tiers rarer, fish by fish, in each time of day, in and out of season', () => {
     // Tiers share their weight between their fish, so a crowded tier can sink below the next one.
-    for (const time of ['day', 'night'] as const) {
-      const pool = fishPool(time);
-      const each = RARITY_ORDER.map((r) => RARITY[r].weight / Math.max(1, pool.filter((f) => f.rarity === r).length));
-      for (let k = 1; k < each.length; k++) expect(each[k], `${time} ${RARITY_ORDER[k]}`).toBeLessThan(each[k - 1]);
+    for (const day of SEASON_DAYS) {
+      for (const time of ['day', 'night'] as const) {
+        const pool = fishPool(time, day);
+        const each = RARITY_ORDER.map((r) => RARITY[r].weight / Math.max(1, pool.filter((f) => f.rarity === r).length));
+        for (let k = 1; k < each.length; k++) expect(each[k], `${day.toDateString()} ${time} ${RARITY_ORDER[k]}`).toBeLessThan(each[k - 1]);
+      }
     }
   });
 
@@ -90,10 +94,12 @@ describe('the fish roster', () => {
     expect(RARITY.rare.luckyWeight).toBeGreaterThan(RARITY.rare.weight);
     expect(RARITY.legendary.luckyWeight).toBeGreaterThan(RARITY.legendary.weight);
     expect(RARITY.common.luckyWeight).toBeLessThan(RARITY.common.weight);
-    for (const time of ['day', 'night'] as const) {
-      const pool = fishPool(time);
-      const each = RARITY_ORDER.map((r) => RARITY[r].luckyWeight / Math.max(1, pool.filter((f) => f.rarity === r).length));
-      for (let k = 1; k < each.length; k++) expect(each[k], `lucky ${time} ${RARITY_ORDER[k]}`).toBeLessThan(each[k - 1]);
+    for (const day of SEASON_DAYS) {
+      for (const time of ['day', 'night'] as const) {
+        const pool = fishPool(time, day);
+        const each = RARITY_ORDER.map((r) => RARITY[r].luckyWeight / Math.max(1, pool.filter((f) => f.rarity === r).length));
+        for (let k = 1; k < each.length; k++) expect(each[k], `lucky ${day.toDateString()} ${time} ${RARITY_ORDER[k]}`).toBeLessThan(each[k - 1]);
+      }
     }
     // The same roll lands on a rarer tier on a lucky trip.
     expect(rollFish('day', () => 0.55).rarity).toBe('common');

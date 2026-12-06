@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Lightbulb, RotateCcw, SkipForward, Sparkles } from 'lucide-react';
 import { useWindowData, useWorkspace } from '../../state/store';
+import { useUI } from '../../state/ui';
 import {
   ALL_TOPICS,
   challengeFields,
   challengeHints,
   checkChallenge,
+  findsPerfectSetFish,
   generateSet,
   pointsFor,
   problemPrompt,
@@ -182,6 +184,10 @@ export function ChallengeTool({ winId }: { winId: string }) {
           const fresh = earnStickers(subjectStickersFor(results, !!d.custom, problems.length).map(subjectStickerKind));
           update({ phase: 'summary', results, newStickers: fresh });
           finishSet();
+          // A perfect ten turns up a secret fish (found, not caught).
+          if (findsPerfectSetFish(results, !!d.custom, problems.length) && useWorkspace.getState().findSecretFish('perfectset')) {
+            useUI.getState().toast('You found the Perfect Set Fish! It’s in My stuff.');
+          }
         } else {
           update({ index: index + 1, answers: {}, attempts: 0, hints: 0, check: null, solved: false, results });
         }

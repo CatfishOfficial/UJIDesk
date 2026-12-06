@@ -4,7 +4,7 @@ import { SOLVER_TYPES, useWorkspace, usePracticeLock } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { MATH_CATALOG, BACKPACK_ITEMS, type BackpackItem } from '../../data/catalog';
 import { STICKERS } from '../../data/stickers';
-import { FISH_BY_ID, FishSprite, byRarity, visibleFish } from '../../data/fish';
+import { FISH_BY_ID, FishSprite, bitesWhen, byRarity, visibleFish } from '../../data/fish';
 import { DECOR } from '../../data/decor';
 import { ARCADE } from '../../data/arcade';
 import { TOOLS } from '../../data/tools';
@@ -318,7 +318,7 @@ export function StuffView() {
         {roster.map((f) => {
           const has = progress.fishOwned.includes(f.id);
           return (
-            <span key={f.id} className="stuff-fish-item" title={has ? `${f.name} · ${RARITY[f.rarity].label} · ${f.secret ? 'found' : `caught ${progress.catches[f.id] ?? 0}×`}` : `Not caught yet · ${f.time} · ${RARITY[f.rarity].label}`}>
+            <span key={f.id} className="stuff-fish-item" title={has ? `${f.name} · ${RARITY[f.rarity].label} · ${f.secret ? 'found' : `caught ${progress.catches[f.id] ?? 0}×`}` : `Not caught yet · ${bitesWhen(f)} · ${RARITY[f.rarity].label}`}>
               <FishSprite fish={f} scale={2} silhouette={!has} />
               <span className="stuff-fish-dot" style={{ background: RARITY[f.rarity].color }} />
             </span>

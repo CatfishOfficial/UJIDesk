@@ -1,5 +1,6 @@
 import { FISH, type FishDef, type Rarity } from '../data/fish';
 import { DECOR, type DecorDef } from '../data/decor';
+import { inSeason } from '../data/seasons';
 
 /**
  * Trip on da Ship rules, kept separate from drawing so they can be tested
@@ -47,13 +48,20 @@ export const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'legendary'
 /** Every fish da Ship can catch: all but the secret ones, which are found another way. */
 export const CATCHABLE = FISH.filter((f) => !f.secret);
 
-export function fishPool(time: TimeOfDay): FishDef[] {
-  return CATCHABLE.filter((f) => f.time === time || f.time === 'any');
+/** What can bite on a trip at this time of day; seasonal fish only in their season. */
+export function fishPool(time: TimeOfDay, now: Date = new Date()): FishDef[] {
+  return CATCHABLE.filter((f) => (f.time === time || f.time === 'any') && (!f.season || inSeason(f.season, now)));
 }
 
+/** Starting a trip between 2 and 4 AM (the student's own clock) finds the Insomniac Fish. */
+export const isInsomniacHour = (now: Date = new Date()) => now.getHours() >= 2 && now.getHours() < 4;
+
+/** The seasonal fish biting today. */
+export const seasonalNow = (now: Date = new Date()) => CATCHABLE.filter((f) => f.season && inSeason(f.season, now));
+
 /** Picks a rarity by weight (among rarities present; the lucky weights on a lucky trip), then a fish of that rarity. */
-export function rollFish(time: TimeOfDay, rand: () => number = Math.random, lucky = false): FishDef {
-  const pool = fishPool(time);
+export function rollFish(time: TimeOfDay, rand: () => number = Math.random, lucky = false, now: Date = new Date()): FishDef {
+  const pool = fishPool(time, now);
   const weight = (r: Rarity) => (lucky ? RARITY[r].luckyWeight : RARITY[r].weight);
   const rarities = RARITY_ORDER.filter((r) => pool.some((f) => f.rarity === r));
   const total = rarities.reduce((a, r) => a + weight(r), 0);

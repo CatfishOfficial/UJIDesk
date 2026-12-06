@@ -224,6 +224,11 @@ export function subjectStickersFor(results: SetResult[], custom: boolean, total:
   return setTopics(results);
 }
 
+/** A perfect set of ten generated questions (the longer set) finds the Perfect Set Fish. */
+export const PERFECT_SET_SIZE = 10;
+export const findsPerfectSetFish = (results: SetResult[], custom: boolean, total: number) =>
+  total >= PERFECT_SET_SIZE && subjectStickersFor(results, custom, total).length > 0;
+
 export function pointsFor(hintsUsed: number, attempts: number): number {
   if (hintsUsed === 0 && attempts <= 1) return 10;
   if (hintsUsed <= 1) return 6;

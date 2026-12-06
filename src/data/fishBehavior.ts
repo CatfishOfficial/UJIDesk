@@ -20,6 +20,9 @@ export function quipFor(fish: FishDef, n: number): string {
   return lines?.length ? lines[((n % lines.length) + lines.length) % lines.length] : fish.quip;
 }
 
+/** Late at night (11 PM to 5 AM, the student's own clock), when the Insomniac Fish puts up its sign. */
+export const isBedtime = (now: Date = new Date()) => now.getHours() >= 23 || now.getHours() < 5;
+
 /** Today's outfit, for a fish that changes every day; the same all day, on any device. */
 export function outfitFor(fish: FishDef, now: Date = new Date()): Accessory | undefined {
   const outfits = fish.behavior?.outfits;
