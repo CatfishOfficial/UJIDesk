@@ -2968,16 +2968,16 @@ p.problem-error {
 @keyframes fish-hover {
   0%,
   100% {
-    transform: translate(30px, 24px);
+    transform: translate(30px, 22px);
   }
   25% {
-    transform: translate(31px, 23px);
+    transform: translate(31px, 21px);
   }
   50% {
-    transform: translate(30px, 25px);
+    transform: translate(30px, 23px);
   }
   75% {
-    transform: translate(29px, 24px);
+    transform: translate(29px, 22px);
   }
 }
 .bowl-fish-flip.is-rumble {
