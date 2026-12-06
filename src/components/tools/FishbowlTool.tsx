@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { useWorkspace } from '../../state/store';
 import { FISH, FISH_BY_ID, FishSprite, byRarity, fishLayers, visibleFish, type FishDef } from '../../data/fish';
 import { DECOR, DECOR_BY_ID, FOOD_BY_ID } from '../../data/decor';
-import { BOOST_MS, CRASH_MS, RAMEN_RUN_MS, batteryBars, clock, feedReaction, jumpSpot, msToWall, quipFor, ramenLeft, swimMs, wornFish } from '../../data/fishBehavior';
+import { BOOST_MS, CRASH_MS, RAMEN_RUN_MS, RINGS, zoomPalette, batteryBars, clock, feedReaction, jumpSpot, msToWall, quipFor, ramenLeft, swimMs, wornFish } from '../../data/fishBehavior';
 import { RARITY } from '../../game/ship';
 import { useUI } from '../../state/ui';
 import { reducedMotion } from '../../state/motion';
@@ -209,14 +209,8 @@ export function FishbowlTool({ winId }: { winId: string }) {
   const waterClip = useMemo(() => pixelRects(WATER_ROWS, { w: '#000' }, 0, 0, 'wc'), []);
   const worn = useMemo(() => (fish ? wornFish(fish) : undefined), [fish]);
   const layers = useMemo(() => (worn ? fishLayers(worn) : null), [worn]);
-  // For the Fractal Fish's zoom: its shape in one solid colour underneath, and its outline on top.
-  const frame = useMemo(() => {
-    if (!worn || worn.behavior?.click !== 'zoom') return null;
-    const keys = Object.keys(worn.palette);
-    const fill = fishLayers({ ...worn, palette: Object.fromEntries(keys.map((k) => [k, worn.palette.o])) });
-    const line = fishLayers({ ...worn, palette: Object.fromEntries(keys.map((k) => [k, k === 'K' ? worn.palette.K : ''])) });
-    return { fill: [...fill.body, ...fill.tailA], line: [...line.body, ...line.tailA] };
-  }, [worn]);
+  // The Fractal Fish's zoom: the same fish with its ring colours shifted one more step outward each frame.
+  const zoomFrames = useMemo(() => (worn?.behavior?.click === 'zoom' ? RINGS.map((_, s) => fishLayers({ ...worn, palette: zoomPalette(worn.palette, s) })) : null), [worn]);
   const closeMenu = useCallback(() => setMenu(null), []);
 
   // A different fish starts with a clean slate.
@@ -288,7 +282,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
   // Keep time while something timed is going on, faster while a timer is ticking fast on screen.
   const on = (k: Effect) => now < (fx[k] ?? 0);
   const showingRun = !!run && now < run.end + 2500;
-  const fast = showingRun || on('ramen');
+  const fast = showingRun || on('ramen') || on('zoom');
   const busy = fast || Object.values(fx).some((t) => t > now);
   useEffect(() => {
     if (!busy) return;
@@ -404,12 +398,15 @@ export function FishbowlTool({ winId }: { winId: string }) {
     b.look === 'blurry' && !on('focus') ? 'look-shaky' : '',
   ].join(' ');
   const blurred = b.look === 'blurry' && !on('focus');
-  const art = layers && (
+  // Diving into the Fractal Fish: a new ring colour comes out of the middle every 120 ms (none of it with reduced motion).
+  const zoomStep = on('zoom') && !reducedMotion() ? Math.floor((now - ((fx.zoom ?? 0) - CLICK_MS.zoom)) / 120) : 0;
+  const shown = zoomFrames && zoomStep ? zoomFrames[zoomStep % zoomFrames.length] : layers;
+  const art = shown && (
     <>
-      <g>{layers.body}</g>
-      <g className="fish-tail-a">{layers.tailA}</g>
-      <g className="fish-tail-b">{layers.tailB}</g>
-      <g className="fish-blink">{layers.blink}</g>
+      <g>{shown.body}</g>
+      <g className="fish-tail-a">{shown.tailA}</g>
+      <g className="fish-tail-b">{shown.tailB}</g>
+      <g className="fish-blink">{shown.blink}</g>
     </>
   );
   const hitClass = [
@@ -481,13 +478,6 @@ export function FishbowlTool({ winId }: { winId: string }) {
           <filter id={`blur-${uid}`} x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="0.7" />
           </filter>
-          {/* The fish's own outline, in its own coordinates: the Fractal Fish zooms into itself inside it. */}
-          {layers && b.click === 'zoom' && (
-            <clipPath id={`fishclip-${uid}`}>
-              {layers.body}
-              {layers.tailA}
-            </clipPath>
-          )}
         </defs>
         {bowl}
         <g className="plant-a">{pixelRects(PLANT_A, PLANT_PAL, 14, 31, 'pa')}</g>
@@ -542,19 +532,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
                 <g className={hitClass} onClick={sayHi}>
                   <rect width="20" height="15" fill="transparent" />
                   <g filter={b.look === 'neon' ? `url(#neon-${uid})` : blurred ? `url(#blur-${uid})` : undefined}>
-                    {on('zoom') ? (
-                      // Zoom in, and there it is again: the fish grows out of view as a smaller copy grows into its place.
-                      <g key={`zoom-${fx.zoom}`}>
-                        <g clipPath={`url(#fishclip-${uid})`}>
-                          {frame?.fill}
-                          <g className="fractal-out">{art}</g>
-                          <g className="fractal-in">{art}</g>
-                        </g>
-                        {frame?.line}
-                      </g>
-                    ) : (
-                      art
-                    )}
+                    {art}
                   </g>
                 </g>
               </g>

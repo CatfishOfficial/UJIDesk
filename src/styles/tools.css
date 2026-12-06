@@ -2792,16 +2792,6 @@ p.problem-error {
 .fish-sprite.is-blurry {
   filter: blur(1.2px);
 }
-.fractal-out,
-.fractal-in {
-  transform-origin: 10px 7.5px;
-}
-.fractal-out {
-  animation: fractal-out 0.75s steps(6) 4 forwards;
-}
-.fractal-in {
-  animation: fractal-in 0.75s steps(6) 4 forwards;
-}
 /* The Hall Pass Fish's note while it's out. A sticky note in any theme. */
 .bowl-note {
   position: absolute;
@@ -2928,26 +2918,6 @@ p.problem-error {
   }
   80% {
     transform: translate(-1px, 1px);
-  }
-}
-@keyframes fractal-out {
-  from {
-    transform: scale(1);
-    opacity: 1;
-  }
-  to {
-    transform: scale(4);
-    opacity: 0;
-  }
-}
-@keyframes fractal-in {
-  from {
-    transform: scale(0.25);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
   }
 }
 @keyframes fish-guard {

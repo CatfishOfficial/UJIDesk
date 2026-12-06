@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FISH, FISH_BY_ID, byRarity } from './fish';
+import { FISH, FISH_BY_ID, byRarity, fishLayers } from './fish';
 import { DECOR_BY_ID, FOOD_BY_ID } from './decor';
-import { batteryBars, clock, feedReaction, jumpSpot, msToWall, outfitFor, quipFor, ramenLeft, swimMs, wornFish, RAMEN_RUN_MS, SWIM_MS } from './fishBehavior';
+import { batteryBars, clock, zoomPalette, feedReaction, jumpSpot, msToWall, outfitFor, quipFor, ramenLeft, swimMs, wornFish, RAMEN_RUN_MS, SWIM_MS } from './fishBehavior';
 
 describe('fish gimmicks', () => {
   it('swims at its own pace, and a charged battery swims normally', () => {
@@ -106,5 +106,27 @@ describe('fish lists', () => {
     expect(sorted.filter((f) => f.rarity === 'common').map((f) => f.id)).toEqual(commons);
     // A copy: the roster itself stays as it is.
     expect(sorted).not.toBe(FISH);
+  });
+});
+
+describe('the Fractal Fish', () => {
+  it('is drawn as four rings, outside in', () => {
+    const f = FISH_BY_ID.fractal;
+    const fills = new Set(fishLayers(f).body.map((r) => (r.props as { fill?: string }).fill));
+    for (const k of ['1', '2', '3', '4']) expect(fills.has(f.palette[k]), `ring ${k}`).toBe(true);
+    // The zoom-only colour isn't drawn until it zooms.
+    expect(fills.has(f.palette['5'])).toBe(false);
+  });
+
+  it('zooms by moving each ring colour one ring outward per step, and loops', () => {
+    const pal = FISH_BY_ID.fractal.palette;
+    const next = zoomPalette(pal, 1);
+    expect(next['1']).toBe(pal['2']);
+    expect(next['4']).toBe(pal['5']);
+    expect(next['5']).toBe(pal['1']);
+    expect(next.K).toBe(pal.K);
+    expect(zoomPalette(pal, 5)).toEqual(pal);
+    // Fish without rings are left alone.
+    expect(zoomPalette(FISH_BY_ID.koi.palette, 2)).toEqual(FISH_BY_ID.koi.palette);
   });
 });

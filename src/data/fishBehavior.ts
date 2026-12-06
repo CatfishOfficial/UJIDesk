@@ -82,3 +82,20 @@ export function ramenLeft(now: number, end: number): number {
   const left = Math.min(1, Math.max(0, (end - now) / RAMEN_RUN_MS));
   return Math.round(41 + (180 - 41) * left);
 }
+
+/** The Fractal Fish's ring colours, outside in ('5' is the extra one that shows while it zooms). */
+export const RINGS = ['1', '2', '3', '4', '5'];
+
+/**
+ * Its palette a few steps into a zoom: each ring takes the colour of the ring
+ * inside it, so the colours flow outward from the middle, like diving in.
+ */
+export function zoomPalette(palette: Record<string, string>, step: number): Record<string, string> {
+  const colours = RINGS.filter((k) => palette[k]).map((k) => palette[k]);
+  if (!colours.length) return palette;
+  const out = { ...palette };
+  RINGS.forEach((k, i) => {
+    if (palette[k]) out[k] = colours[(((i + step) % colours.length) + colours.length) % colours.length];
+  });
+  return out;
+}

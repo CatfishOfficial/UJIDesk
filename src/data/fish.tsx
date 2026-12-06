@@ -355,7 +355,7 @@ export const FISH: FishDef[] = [
     name: 'Graphing Calculator Fish',
     description: "Has a game on it. Hasn't done math on it since September.",
     quip: "it's for school",
-    rarity: 'common',
+    rarity: 'legendary',
     time: 'day',
     // Calculator grey, an LCD screen (L) and buttons (u).
     palette: { ...EYE, o: '#5b5f6b', b: '#3f424c', f: '#2f323a', L: '#b9c6a3', l: '#8e9c78', u: '#d7d9de', U: '#e07a5f' },
@@ -369,8 +369,9 @@ export const FISH: FishDef[] = [
     quip: 'keep going',
     rarity: 'legendary',
     time: 'day',
-    // Made of smaller fish: m and n are the little ones.
-    palette: { ...EYE, o: '#4f9d8f', b: '#8fd0c1', f: '#2f6b60', m: '#2f6b60', n: '#e6f6f1' },
+    // A fish inside a fish inside a fish: rings 1 (outside) to 4 (middle). Ring colour 5 only shows while it zooms.
+    // o and b (the usual body colours) for anything that wants a plain colour for it.
+    palette: { ...EYE, o: '#3b2d7a', b: '#45c4b0', f: '#5a3fb5', '1': '#3b2d7a', '2': '#5a3fb5', '3': '#2f8fb0', '4': '#45c4b0', '5': '#b7f0c8' },
     shape: 'fractal',
     behavior: { click: 'zoom' },
   },
@@ -775,18 +776,23 @@ const SQUISHED = [
 const SQUISHED_TAIL_A = ['KK..K', 'KfffK', 'KfffK', 'KK..K'];
 const SQUISHED_TAIL_B = ['....K', '.KffK', '.KffK', '....K'];
 
-/* The Fractal Fish: the usual body, filled with little fish (m tail, n body) in staggered rows. */
-const MINI = ['m.nn.', 'mmnnn', 'm.nn.'];
-const FRACTAL = BASE.map((r, y) =>
-  r
-    .split('')
-    .map((c, x) => {
-      if (c !== 'o' && c !== 'b') return c;
-      const t = MINI[y % 3][(x + Math.floor(y / 3) * 2) % 5];
-      return t === '.' ? c : t;
-    })
-    .join(''),
-);
+/*
+ * The Fractal Fish: the usual body drawn as rings that follow its outline
+ * inward, so it's a fish inside a fish inside a fish. Each body pixel gets its
+ * step count from the edge (1 at the edge, up to 4 in the middle).
+ */
+const FRACTAL = (() => {
+  const inside = (x: number, y: number) => 'obwe'.includes(BASE[y]?.[x] ?? '.');
+  const ring: number[][] = BASE.map((r, y) => [...r].map((_, x) => (inside(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !inside(x + dx, y + dy)) ? 1 : 0)));
+  for (let d = 1; d < 4; d++) {
+    BASE.forEach((r, y) =>
+      [...r].forEach((_, x) => {
+        if (inside(x, y) && !ring[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => ring[y + dy]?.[x + dx] === d)) ring[y][x] = d + 1;
+      }),
+    );
+  }
+  return BASE.map((r, y) => [...r].map((c, x) => (c === 'o' || c === 'b' ? String(ring[y][x] || 4) : c)).join(''));
+})();
 
 /* The Graphing Calculator Fish: an LCD screen on its side and rows of buttons on its belly. */
 const CALCULATOR = stamp(stamp(BASE, ['KKKKKKK', 'KLLLLlK', 'KLlLLLK', 'KKKKKKK'], 6, 4), ['u.u.u.U', '.u.u.u.'], 7, 9);
