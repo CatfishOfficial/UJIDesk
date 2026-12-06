@@ -60,9 +60,9 @@ describe('slamming a scroll bar', () => {
 
   it('counts on a short page, where the thumb has little room', () => {
     const d = createSlamDetector();
-    d.scroll(0, 0, 80, false);
-    expect(d.scroll(1000, 70, 80, true)).toBe(false);
-    expect(d.scroll(1016, 80, 80, true)).toBe(true);
+    d.scroll(0, 0, 85, false);
+    expect(d.scroll(1000, 75, 85, true)).toBe(false);
+    expect(d.scroll(1016, 85, 85, true)).toBe(true);
   });
 
   it('ignores an area that can’t scroll', () => {
