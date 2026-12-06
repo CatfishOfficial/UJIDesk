@@ -104,6 +104,20 @@ const PLAQUE = Array.from({ length: 14 }, (_, y) => {
 });
 const BASS_ROWS = stamp(PLAQUE, FULL_FISH.slice(0, 10), 2, 1);
 
+/*
+ * The stickers earned over time (not the subject ones): spaced out so they
+ * land over weeks of practice, not all in the first set. A problem is worth
+ * up to 10 points and a set is 5 or 10 problems.
+ */
+export const MATCHA_SOLVED = 25;
+export const GOLDSTAR_SETS = 10;
+export const BASS_POINTS = 1000;
+
+/** The over-time stickers this much practice has earned. */
+export function milestoneStickers(p: { solved: number; setsFinished: number; tokensEarned: number }): string[] {
+  return [p.solved >= MATCHA_SOLVED && 'matcha', p.setsFinished >= GOLDSTAR_SETS && 'goldstar', p.tokensEarned >= BASS_POINTS && 'bass'].filter((k): k is string => !!k);
+}
+
 export const STICKERS: StickerDef[] = [
   {
     kind: 'nice',
@@ -145,21 +159,21 @@ export const STICKERS: StickerDef[] = [
     kind: 'matcha',
     name: 'Matcha',
     description: 'Fish food, apparently. Certain fish insist.',
-    earn: 'Solve your first challenge problem.',
+    earn: `Solve ${MATCHA_SOLVED} challenge problems.`,
     render: sticker(MATCHA, { K: '#3a3640', f: '#e8f1d8', g: '#7fae64', G: '#a6c98a', w: '#f4f1ea' }),
   },
   {
     kind: 'goldstar',
     name: 'Gold star',
-    description: 'Awarded for finishing a whole practice set. Laminated.',
-    earn: 'Finish a challenge set.',
+    description: 'Awarded for finishing practice set after practice set. Laminated.',
+    earn: `Finish ${GOLDSTAR_SETS} challenge sets.`,
     render: sticker(GOLDSTAR, { k: '#a77b0c', y: '#f2c94c', Y: '#fbe9a6' }),
   },
   {
     kind: 'bass',
     name: 'Trophy bass',
     description: 'Mounted. Sings when you walk by (it does not, this is a sticker).',
-    earn: 'Reach 50 practice points.',
+    earn: `Earn ${BASS_POINTS.toLocaleString('en-US')} practice points in all.`,
     render: sticker(BASS_ROWS, { ...FISH_BY_ID.basspro.palette, W: '#5b3a1a', w: '#a86f3c', g: '#e7c35a' }),
   },
 ];

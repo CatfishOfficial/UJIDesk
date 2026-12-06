@@ -8,7 +8,7 @@ import { DEFAULT_ARRANGE } from './snap';
 import { tidyLayout } from './tidy';
 import { BUTTON, DEFAULT_POS, buttonXY } from '../components/backpack/geometry';
 import { useUI } from './ui';
-import { STICKER_BY_KIND } from '../data/stickers';
+import { STICKER_BY_KIND, milestoneStickers } from '../data/stickers';
 import { FISH_BY_ID } from '../data/fish';
 import { clearHistory, isReplaying, record, undoEntry } from './history';
 
@@ -569,14 +569,12 @@ export const useWorkspace = create<WorkspaceState>()(
 
       recordSolve: () => {
         set((s) => ({ progress: { ...s.progress, solved: s.progress.solved + 1 } }));
-        const { progress, earnSticker } = get();
-        if (progress.solved === 1) earnSticker('matcha');
-        if (progress.tokensEarned >= 50) earnSticker('bass');
+        get().earnStickers(milestoneStickers(get().progress));
       },
 
       finishSet: () => {
         set((s) => ({ progress: { ...s.progress, setsFinished: s.progress.setsFinished + 1 }, nudge: true }));
-        get().earnSticker('goldstar');
+        get().earnStickers(milestoneStickers(get().progress));
       },
 
       earnSticker: (kind) => {
