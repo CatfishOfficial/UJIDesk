@@ -1,4 +1,5 @@
 import { pixelRects, silhouette, stamp, type Palette } from './pixel';
+import { FourDArt, FourDSpin } from './fourD';
 
 /**
  * Every fish that can be caught on da Ship, plus the secret ones. Ids are
@@ -7,7 +8,8 @@ import { pixelRects, silhouette, stamp, type Palette } from './pixel';
  * pick list is docs/FISH-IDEAS.md.
  */
 export type Accessory = 'tote' | 'fringe' | 'vest' | 'monocle' | 'cap' | 'phone' | 'goggles' | 'headset' | 'beret' | 'guitar';
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
+/** 'wacky' is the tier above legendary: fish with their own format and a big click. */
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary' | 'wacky';
 export type FishTime = 'day' | 'night' | 'any';
 
 export interface FishDef {
@@ -26,7 +28,7 @@ export interface FishDef {
   /** Never bites on da Ship, and stays out of every list until it's owned: found another way. */
   secret?: true;
   /** A body other than the usual one. */
-  shape?: 'squished' | 'fractal' | 'calculator';
+  shape?: 'squished' | 'fractal' | 'calculator' | 'bus' | 'crockpot' | 'blackhole' | 'fourd' | 'hydra' | 'mikoi';
   /** What it does in the bowl besides swimming back and forth (FishbowlTool). */
   behavior?: FishBehavior;
 }
@@ -42,15 +44,50 @@ export interface FishBehavior {
   /** The quip scrolls past like a ticker instead of fitting in its bubble. */
   ticker?: boolean;
   /** How it looks: fading in and out, flickering now and then, glowing like a neon sign, or lighting a dark bowl. */
-  look?: 'ghost' | 'flicker' | 'neon' | 'lamp' | 'rgb' | 'vibrate' | 'maybe' | 'blurry';
-  /** What a click does besides the quip ('still': not even a wiggle; 'flash': its light goes to full). */
-  click?: 'flip' | 'speedrun' | 'sink' | 'microwave' | 'vanish' | 'still' | 'flash' | 'notes' | 'solo' | 'record' | 'ball' | 'rec' | 'string' | 'ramen' | 'turnaway' | 'zoom' | 'focus' | 'snake';
+  look?: 'ghost' | 'flicker' | 'neon' | 'lamp' | 'rgb' | 'vibrate' | 'maybe' | 'blurry' | 'void' | 'sway';
+  /**
+   * What a click does besides the quip ('still': not even a wiggle; 'flash': its light goes to full).
+   * The wacky ones: 'honk' flashes its lights, 'wiggle' shakes the whole bowl's worth of fish, 'lid' lifts
+   * its lid, 'spin' turns it faster through the fourth dimension, 'split' pops out two more of it for a
+   * moment, 'concert' puts on a show, and 'devour' offers to let it eat the desk (asking twice).
+   */
+  click?:
+    | 'flip'
+    | 'speedrun'
+    | 'sink'
+    | 'microwave'
+    | 'vanish'
+    | 'still'
+    | 'flash'
+    | 'notes'
+    | 'solo'
+    | 'record'
+    | 'ball'
+    | 'rec'
+    | 'string'
+    | 'ramen'
+    | 'turnaway'
+    | 'zoom'
+    | 'focus'
+    | 'snake'
+    | 'honk'
+    | 'wiggle'
+    | 'lid'
+    | 'spin'
+    | 'split'
+    | 'concert'
+    | 'devour';
   /**
    * How it takes food: ignores it, complains first, charges up for this many
    * seconds, eats only one food and refuses the rest with a line, gets a
-   * boost from one food (then crashes), or makes the flakes smoke.
+   * boost from one food (then crashes), makes the flakes smoke, pulls the
+   * flakes in, or does a happy flip for its favourite.
    */
-  feed?: { ignore?: true; complain?: string; charge?: number; only?: string; refuse?: string; boost?: string; smoke?: true };
+  feed?: { ignore?: true; complain?: string; charge?: number; only?: string; refuse?: string; boost?: string; smoke?: true; pull?: true; fave?: { food: string; line: string } };
+  /** Too big for the bowl: it fills it, and can't quite turn around. */
+  big?: true;
+  /** Tuck its bowl away (or close it) and two more bowls show up, until you switch fish (store.ts). */
+  hydra?: true;
   /** Leaves charcoal smudges on the glass as it swims. */
   smudge?: true;
   /** Wears a different one of these each day. */
@@ -375,6 +412,46 @@ export const FISH: FishDef[] = [
     shape: 'fractal',
     behavior: { click: 'zoom' },
   },
+  // Wacky: the tier above legendary.
+  {
+    id: 'schoolbus',
+    name: 'School Bus Fish',
+    description: 'Just a school bus. Nobody knows how it got in the bowl. Running eleven minutes late.',
+    quip: 'everybody sit down',
+    rarity: 'wacky',
+    time: 'day',
+    // Drawn with o (yellow) and b (the darker yellow). Its lights flash on a honk (--bus-r and --bus-a in tools.css).
+    palette: { ...EYE, o: '#f2c230', b: '#d9a51f', f: '#2a2932', w: '#bfe3f2', R: 'var(--bus-r, #d64545)', A: 'var(--bus-a, #f29b30)', H: '#fff3b8', g: '#55535f', D: '#a9a7b2', s: '#d8d6e0' },
+    shape: 'bus',
+    behavior: { swim: 'bottom', click: 'honk', quips: ['everybody sit down', 'this is not your stop', 'we are not stopping for food', 'eleven minutes late. every day.'] },
+  },
+  {
+    id: 'bigfish',
+    name: 'Big Fish',
+    description: "Takes up the whole bowl. Has been told. Doesn't care.",
+    quip: "it's not that I'm big. the bowl is small.",
+    rarity: 'wacky',
+    time: 'day',
+    palette: { ...EYE, o: '#3f6fb5', b: '#a8c8ee', f: '#2d4f8a' },
+    behavior: { big: true, click: 'wiggle', quips: ["it's not that I'm big. the bowl is small.", "I can't turn around. I've made peace with it.", 'excuse me', 'could someone get a bigger bowl'] },
+  },
+  {
+    id: 'crockpot',
+    name: 'Crockpot Fish',
+    description: 'Just a crockpot. Has been on low since 6 a.m. Smells incredible.',
+    quip: 'low and slow',
+    rarity: 'wacky',
+    time: 'day',
+    palette: { ...EYE, o: '#8c4a3a', b: '#a8634f', f: '#6e3a2e', k: '#55535f', g: '#cfe3ea', G: '#f4fbfd', d: '#c9c6d6', D: '#55535f', L: '#ff6a3d', s: '#ffffff' },
+    shape: 'crockpot',
+    behavior: {
+      swim: 'bottom',
+      pace: 2.5,
+      click: 'lid',
+      quips: ['low and slow', "don't lift the lid. that's twenty more minutes.", "it's chili. it's always chili.", '(simmering)'],
+      feed: { complain: 'into the pot it goes' },
+    },
+  },
   // ── Night ──
   {
     id: 'sardine',
@@ -666,6 +743,44 @@ export const FISH: FishDef[] = [
     palette: { ...EYE, o: '#4d4b3f', b: '#6e6b58', f: '#33322a', w: '#f2e14c', e: '#f2e14c' },
     behavior: { look: 'blurry', click: 'focus' },
   },
+  // Wacky.
+  {
+    id: 'blackhole',
+    name: 'Black Hole Fish',
+    description: 'Ate the food. Ate the castle. The bowl is next.',
+    quip: '(silence)',
+    rarity: 'wacky',
+    time: 'night',
+    // A fish-shaped nothing: a glowing edge (K) round a purple rim (r) and the void (v).
+    palette: { ...EYE, K: '#ffa94d', o: '#07040d', b: '#07040d', f: '#07040d', v: '#07040d', r: '#4b2a7a', w: '#3a2f55', e: '#07040d' },
+    shape: 'blackhole',
+    behavior: { look: 'void', click: 'devour', feed: { pull: true } },
+  },
+  {
+    id: 'fourd',
+    name: '4D Fish',
+    description: "Exists in four dimensions. You're only seeing part of it. That part is doing great.",
+    quip: "I'm also behind you",
+    rarity: 'wacky',
+    time: 'night',
+    // o: the nearer copy, b: the farther one, f: the lines joining them (data/fourD.tsx).
+    palette: { ...EYE, o: '#2fd3c4', b: '#a35cff', f: '#7a8cff' },
+    shape: 'fourd',
+    behavior: { click: 'spin', quips: ["I'm also behind you", 'turn left. now turn the other left.', "you're seeing about 75% of me", "it's roomier in here than it looks"] },
+  },
+  {
+    // An homage (the pun, the twin tails, the leek), not the official character art.
+    id: 'mikoi',
+    name: 'Hatsune Mikoi',
+    description: 'Sold out the whole reef. Twin tails down to its fins. Nobody knows where the leek came from.',
+    quip: 'thank you, reef!',
+    rarity: 'wacky',
+    time: 'night',
+    palette: { ...EYE, o: '#f4f7f6', b: '#ffffff', f: '#39c5bb', q: '#39c5bb', Q: '#2a9d95', p: '#e85d9e', g: '#7cc65a', G: '#4f9a3c', L: '#f4f1ea' },
+    shape: 'mikoi',
+    unlocks: { food: ['leek'], decor: ['glowstick'] },
+    behavior: { look: 'sway', click: 'concert', quips: ['thank you, reef!', 'one more song!', 'this next one is about plankton', '(spins the leek)'], feed: { fave: { food: 'leek', line: 'LEEK!' } } },
+  },
   // ── Any time ──
   {
     id: 'introvert',
@@ -705,6 +820,17 @@ export const FISH: FishDef[] = [
     unlocks: { decor: ['palm'] },
     behavior: { quips: ['it really changed my perspective', 'have you ever just… been present?', 'the fish there are so much more real', "I'm not lost, I'm wandering", 'anyway. back to Bali.'] },
   },
+  {
+    id: 'hydra',
+    name: 'Hydra Fish',
+    description: 'Tuck its bowl away and two more show up. Switching to another fish is the only thing that calms it down.',
+    quip: 'we heard that',
+    rarity: 'wacky',
+    time: 'any',
+    palette: { ...EYE, o: '#4f9a64', b: '#a9d8a0', f: '#2f6b44' },
+    shape: 'hydra',
+    behavior: { hydra: true, click: 'split', quips: ['we heard that', 'which one of us are you talking to?', 'hi. hi. hi.', 'the left one started it'] },
+  },
   // ── Secret ──
   {
     // Found by slamming the backpack's scroll bar (BackpackOverlay), never caught.
@@ -720,7 +846,7 @@ export const FISH: FishDef[] = [
   },
 ];
 
-const RARITY_RANK: Record<Rarity, number> = { common: 0, uncommon: 1, rare: 2, legendary: 3 };
+const RARITY_RANK: Record<Rarity, number> = { common: 0, uncommon: 1, rare: 2, legendary: 3, wacky: 4 };
 
 /** Common first, legendary last, for lists of fish. Roster order within a tier (the sort is stable). */
 export const byRarity = <T extends { rarity: Rarity }>(list: readonly T[]): T[] => [...list].sort((a, b) => RARITY_RANK[a.rarity] - RARITY_RANK[b.rarity]);
@@ -781,7 +907,7 @@ const SQUISHED_TAIL_B = ['....K', '.KffK', '.KffK', '....K'];
  * inward, so it's a fish inside a fish inside a fish. Each body pixel gets its
  * step count from the edge (1 at the edge, up to 4 in the middle).
  */
-const FRACTAL = (() => {
+const RINGS_IN = (() => {
   const inside = (x: number, y: number) => 'obwe'.includes(BASE[y]?.[x] ?? '.');
   const ring: number[][] = BASE.map((r, y) => [...r].map((_, x) => (inside(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !inside(x + dx, y + dy)) ? 1 : 0)));
   for (let d = 1; d < 4; d++) {
@@ -791,17 +917,117 @@ const FRACTAL = (() => {
       }),
     );
   }
-  return BASE.map((r, y) => [...r].map((c, x) => (c === 'o' || c === 'b' ? String(ring[y][x] || 4) : c)).join(''));
+  return ring;
 })();
+const FRACTAL = BASE.map((r, y) => [...r].map((c, x) => (c === 'o' || c === 'b' ? String(RINGS_IN[y][x] || 4) : c)).join(''));
 
 /* The Graphing Calculator Fish: an LCD screen on its side and rows of buttons on its belly. */
 const CALCULATOR = stamp(stamp(BASE, ['KKKKKKK', 'KLLLLlK', 'KLlLLLK', 'KKKKKKK'], 6, 4), ['u.u.u.U', '.u.u.u.'], 7, 9);
 
-const SHAPES = {
-  normal: { body: BASE, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eye: EYE_AT as [number, number] | null },
-  squished: { body: SQUISHED, tailA: SQUISHED_TAIL_A, tailB: SQUISHED_TAIL_B, tailY: 8, eye: null },
-  fractal: { body: FRACTAL, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eye: EYE_AT as [number, number] | null },
-  calculator: { body: CALCULATOR, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eye: EYE_AT as [number, number] | null },
+/* The Black Hole Fish: the usual outline (glowing, in its palette) round a purple rim and nothing at all. */
+const BLACKHOLE = BASE.map((r, y) => [...r].map((c, x) => (c === 'o' || c === 'b' ? (RINGS_IN[y][x] === 1 ? 'r' : 'v') : c)).join(''));
+
+/* The School Bus Fish, drawn with the fish palette's o (yellow) and b (darker yellow). R and A are its warning lights. */
+const BUS = [
+  '....................',
+  '....................',
+  '....................',
+  '..KKKKKKKKKKKKKKKK..',
+  '.KRAooooooooooooARK.',
+  '.KowwKwwKwwKwwKoooK.',
+  '.KowwKwwKwwKwwKowwwK',
+  '.KoooooooooooooowwwK',
+  '.KKKKKKKKKKKKKKKKKKK',
+  '.KooooooooooooooooHK',
+  '.KbbbKKKKbbbbKKKKbbK',
+  '.KKKKgDgKKKKKgDgKKKK',
+  '....KgggK...KgggK...',
+  '.....KKK.....KKK....',
+  '....................',
+];
+
+/* The Crockpot Fish: glass lid, stoneware pot (o, b), the dial with its light on. Steam for a tail. */
+const CROCKPOT = [
+  '....................',
+  '....................',
+  '.........KK.........',
+  '........KkkK........',
+  '.....KKKKKKKKKK.....',
+  '....KGgggggggggK....',
+  '...KKKKKKKKKKKKKK...',
+  '..KooooooooooooooK..',
+  'KKKobooooooooooooKKK',
+  '..KobooKKKKKKooooK..',
+  '..KobooKdLdDKooooK..',
+  '..KooooKKKKKKooooK..',
+  '..KooooooooooooooK..',
+  '...KKKKKKKKKKKKKK...',
+  '....KK........KK....',
+];
+/* Its lid lifted, steam pouring out. */
+const CROCKPOT_OPEN = ['.........KK.........', '........KkkK........', '.....KKKKKKKKKK.....', '....KGgggggggggK....', '...s..s..s..s..s....', '....s..s..s..s..s...', ...CROCKPOT.slice(6)];
+
+/* The Hydra Fish: three heads on three necks, one eye each. */
+const HYDRA = [
+  '..............KKKK..',
+  '.............KooweoK',
+  '............KoooooK.',
+  '......KKKK.KooKKKK..',
+  '.....KffffKooK......',
+  '.....KoooooooKKKK...',
+  '.....KooooooooooweoK',
+  '.....KooooooooooooK.',
+  '.....KbbbbbbbbbKKK..',
+  '.....KbbbbbbbbbbK...',
+  '.....KKbbbbbKbbK....',
+  '......KKffKKKbbKKKK.',
+  '............KbbbwebK',
+  '.............KbbbbK.',
+  '..............KKKK..',
+];
+
+/* Hatsune Mikoi: teal bangs and a leek. Its tail fins are twin tails (q, Q) tied with pink (p), in two frames of flow. */
+const MIKOI = stamp(stamp(BASE, ['.g.', 'gGg', '.G.', '.G.', '.L.', '.L.', '.L.'], 17, 0), ['qqq', '.qq'], 11, 4);
+const TWIN_A = ['..qQ..', '.qqQ..', '.qQ...', '..qQp.', '...pK.', '....K.', '....K.', '....K.', '...pK.', '..qQp.', '.qQ...', '.qqQ..', '..qQ..'];
+const TWIN_B = ['.qQ...', '.qqQ..', '..qQ..', '..qQp.', '...pK.', '....K.', '....K.', '....K.', '...pK.', '..qQp.', '..qQ..', '.qqQ..', '.qQ...'];
+
+interface Shape {
+  body: string[];
+  tailA: string[];
+  tailB: string[];
+  /** Where the tail frames go. A tail at x 0 has columns 0–4 of its rows cleared from the body first, unless keepBody. */
+  tailX?: number;
+  tailY: number;
+  keepBody?: true;
+  /** Each eye's top-left pixel, for blinking. */
+  eyes: [number, number][];
+}
+
+const SHAPES: Record<NonNullable<FishDef['shape']> | 'normal' | 'crockpotOpen', Shape> = {
+  normal: { body: BASE, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
+  squished: { body: SQUISHED, tailA: SQUISHED_TAIL_A, tailB: SQUISHED_TAIL_B, tailY: 8, eyes: [] },
+  fractal: { body: FRACTAL, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
+  calculator: { body: CALCULATOR, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
+  // A void doesn't blink.
+  blackhole: { body: BLACKHOLE, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [] },
+  // Exhaust puffs out the back.
+  bus: { body: BUS, tailA: ['s', 's'], tailB: ['.', 's'], tailY: 9, keepBody: true, eyes: [] },
+  crockpot: { body: CROCKPOT, tailA: ['.s...s.', 's...s..'], tailB: ['s...s..', '.s...s.'], tailX: 6, tailY: 0, keepBody: true, eyes: [] },
+  crockpotOpen: { body: CROCKPOT_OPEN, tailA: [], tailB: [], tailY: 0, keepBody: true, eyes: [] },
+  hydra: {
+    body: HYDRA,
+    tailA: TAIL_A,
+    tailB: TAIL_B,
+    tailY: TAIL_Y,
+    eyes: [
+      [16, 1],
+      [16, 6],
+      [16, 12],
+    ],
+  },
+  mikoi: { body: MIKOI, tailA: TWIN_A, tailB: TWIN_B, tailY: 1, eyes: [EYE_AT] },
+  // Drawn as lines instead (data/fourD.tsx); this is only a fallback.
+  fourd: { body: BASE, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
 };
 
 const ACCESSORIES: Record<Accessory, { patch: string[]; x: number; y: number; hidesEye?: boolean }> = {
@@ -820,7 +1046,9 @@ const ACCESSORIES: Record<Accessory, { patch: string[]; x: number; y: number; hi
   guitar: { patch: ['..........NN', '.GGGnnnnnn..', 'GGGG........', 'GgGG........', '.GG.........'], x: 7, y: 8 },
 };
 
-function grid(accessory?: Accessory, shape: keyof typeof SHAPES = 'normal'): string[] {
+type ShapeName = keyof typeof SHAPES;
+
+function grid(accessory?: Accessory, shape: ShapeName = 'normal'): string[] {
   let rows = SHAPES[shape].body;
   if (accessory) {
     const a = ACCESSORIES[accessory];
@@ -829,29 +1057,54 @@ function grid(accessory?: Accessory, shape: keyof typeof SHAPES = 'normal'): str
   return rows;
 }
 
-/** Fish sprite as rects, for embedding in a larger pixel scene. */
-export function fishLayers(fish: { palette: Palette; accessory?: Accessory; shape?: FishDef['shape'] }, opts: { silhouette?: boolean; ox?: number; oy?: number } = {}) {
+/** Every body grid, for checking they all fit the 20×15 canvas. */
+export const SHAPE_GRIDS = Object.fromEntries(Object.entries(SHAPES).map(([k, s]) => [k, s.body]));
+
+/** Fish sprite as rects, for embedding in a larger pixel scene. `shape` overrides the fish's own (the crockpot with its lid up). */
+export function fishLayers(fish: { palette: Palette; accessory?: Accessory; shape?: FishDef['shape'] }, opts: { silhouette?: boolean; ox?: number; oy?: number; shape?: ShapeName } = {}) {
   const pal = opts.silhouette ? silhouette(fish.palette) : fish.palette;
   const ox = opts.ox ?? 0;
   const oy = opts.oy ?? 0;
-  const shape = SHAPES[fish.shape ?? 'normal'];
-  const g = grid(fish.accessory, fish.shape);
+  const name = opts.shape ?? fish.shape ?? 'normal';
+  const shape = SHAPES[name];
+  const g = grid(fish.accessory, name);
   // Clear the tail area from the body; tails are drawn as separate frames.
-  const body = g.map((r, y) => (y >= shape.tailY && y < shape.tailY + shape.tailA.length ? '.....' + r.slice(5) : r));
+  const body = shape.keepBody ? g : g.map((r, y) => (y >= shape.tailY && y < shape.tailY + shape.tailA.length ? '.....' + r.slice(5) : r));
+  const tx = ox + (shape.tailX ?? 0);
   const hidesEye = !!fish.accessory && ACCESSORIES[fish.accessory].hidesEye;
   return {
     body: pixelRects(body, pal, ox, oy, 'b'),
-    tailA: pixelRects(shape.tailA, pal, ox, oy + shape.tailY, 'ta'),
-    tailB: pixelRects(shape.tailB, pal, ox, oy + shape.tailY, 'tb'),
-    blink: hidesEye || opts.silhouette || !shape.eye ? [] : pixelRects(['KK'], pal, ox + shape.eye[0], oy + shape.eye[1], 'bl'),
+    tailA: pixelRects(shape.tailA, pal, tx, oy + shape.tailY, 'ta'),
+    tailB: pixelRects(shape.tailB, pal, tx, oy + shape.tailY, 'tb'),
+    blink: hidesEye || opts.silhouette ? [] : shape.eyes.flatMap(([x, y], i) => pixelRects(['KK'], pal, ox + x, oy + y, `bl${i}-`)),
   };
 }
 
-/** A standalone fish. Animated sprites flick their tail and blink now and then. */
+/**
+ * A standalone fish. Animated sprites flick their tail and blink now and then.
+ * The 4D Fish is drawn in lines (turning, when animated), and the Big Fish is
+ * too big for its own picture.
+ */
 export function FishSprite({ fish, scale = 3, animated, silhouette: sil }: { fish: FishDef; scale?: number; animated?: boolean; silhouette?: boolean }) {
+  const cls = `pixel fish-sprite ${animated ? 'is-animated' : ''} ${fish.behavior?.look === 'blurry' && !sil ? 'is-blurry' : ''}`;
+  if (fish.shape === 'fourd') {
+    return (
+      <svg width={20 * scale} height={15 * scale} viewBox="0 0 20 15" aria-hidden="true" className={cls}>
+        {animated ? <FourDSpin palette={fish.palette} /> : <FourDArt palette={sil ? silhouette(fish.palette) : fish.palette} />}
+      </svg>
+    );
+  }
   const l = fishLayers(fish, { silhouette: sil });
   return (
-    <svg width={20 * scale} height={15 * scale} viewBox="0 0 20 15" shapeRendering="crispEdges" aria-hidden="true" className={`pixel fish-sprite ${animated ? 'is-animated' : ''} ${fish.behavior?.look === 'blurry' && !sil ? 'is-blurry' : ''}`}>
+    <svg
+      width={20 * scale}
+      height={15 * scale}
+      viewBox={fish.behavior?.big ? '3 1.5 15 11.25' : '0 0 20 15'}
+      style={fish.behavior?.big ? { overflow: 'hidden' } : undefined}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      className={cls}
+    >
       <g>{l.body}</g>
       <g className="fish-tail-a">{l.tailA}</g>
       {animated && <g className="fish-tail-b">{l.tailB}</g>}

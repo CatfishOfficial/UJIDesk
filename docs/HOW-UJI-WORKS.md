@@ -1078,25 +1078,28 @@ scenes in `game/scenes.tsx`):
 - **Day and night** follow the player's clock: day is 6:00–18:59.
 - **Tickets:** the one for the current time of day costs 50 tokens (about 5
   answers). The other time of day costs 100, and that ticket is "lucky": it
-  keeps better odds for rare fish until it's used, whenever that is (rare or
-  legendary goes from 13 in 100 casts to 20; `luckyWeight` in `RARITY`).
+  keeps better odds for rare fish until it's used, whenever that is (rare,
+  legendary or wacky goes from 14 in 100 casts to 22; `luckyWeight` in
+  `RARITY`).
   Lucky tickets are counted in `progress.lucky` and used first; sync never
   lets there be more of them than tickets.
 - **A trip is 3 casts.**
   1. Click to cast, then wait.
   2. Click when the bobber dips.
   3. Missing the bite loses the cast. Clicking too early just reels in.
-- **Rarity:** four levels (common to legendary). Rarer fish have shorter bite
-  windows, and there are separate day and night fish.
+- **Rarity:** five levels, out of 100 casts: common 59, uncommon 27, rare 10,
+  legendary 3 and wacky 1. Rarer fish have shorter bite windows, and there
+  are separate day and night fish. A wacky catch gets a colour-cycling frame
+  on its catch card.
 - **After a catch:** you get a catch card. Rare decor drops can come too, and
   new fish can unlock decor and food. There's a catch log, and a send-to-bowl
   button.
 
-**The fish** (`data/fish.tsx`): there are 62 to catch, plus the secret
-Squished Fish (below). The roster is growing toward 70; `docs/FISH-IDEAS.md`
-is the owner's pick list, with the decisions made so far.
+**The fish** (`data/fish.tsx`): there are 69 to catch, plus the secret
+Squished Fish (below). `docs/FISH-IDEAS.md` is the owner's pick list, with
+the decisions made so far.
 
-- **Day, night and any time:** 29 day, 29 night and 4 any-time fish, each
+- **Day, night and any time:** 32 day, 32 night and 5 any-time fish, each
   with a description and a one-line quip.
 - **Ids are forever.** A fish that replaces another keeps its id, so catches
   carry over: the Koi, Eel and Anglerfish slots began as placeholders and are
@@ -1125,20 +1128,54 @@ is the owner's pick list, with the decisions made so far.
   and wanders the desk dragging a giant wooden pass, leaving a "back in 5"
   note; clicking it sends it racing back. It never leaves while the bowl is
   tucked away, the tab is hidden, or motion is reduced.
+- **Wacky fish (batch 4):** the tier above legendary, four in each time of
+  day (the Hydra counts for both), so each is about 1 cast in 400. Each has
+  its own format and does something big on a click:
+  - **School Bus Fish** (day) is a bus: it drives along the gravel, and a
+    click flashes its warning lights with a pixel "HONK!" (no sound).
+  - **Big Fish** (day) fills the bowl at 3.5× size and can't swim; now and
+    then it tries to turn around and gives up. A click makes it wiggle. Its
+    icon is too big for its own picture too.
+  - **Crockpot Fish** (day) is a crockpot that slides slowly along the
+    bottom, steaming. A click lifts the lid and lets out a puff of steam.
+  - **Black Hole Fish** (night) is a glowing outline round nothing, and pulls
+    the flakes in when fed. A click offers "Let it eat the desk", which asks
+    twice (ArmedButton). Then every window spirals into the bowl, the bowl
+    falls in last (`blackHole.ts`), and the desk is cleared exactly like the
+    bag's Close every window, with Undo in the toast. With reduced motion it
+    just clears.
+  - **4D Fish** (night) is drawn in lines (`data/fourD.tsx`): its outline is
+    pulled into a fourth dimension and turned in perspective like a
+    tesseract, so it rolls through itself and comes back facing the other
+    way. A click spins it faster.
+  - **Hatsune Mikoi** (night) is an homage (pun name, teal twin-tail fins,
+    a leek), not the official character art. It sways to a beat. A click
+    puts on a 10-second concert: the bowl goes dark, with spotlights,
+    glowsticks and notes. It unlocks Leek (food, its favourite: a flip) and
+    a Glowstick (decor).
+  - **Hydra Fish** (any time) has three heads. Tucking its bowl away or
+    closing it grows two more bowls beside it (`growHeads` in `store.ts`, up
+    to 6 on the desk; bowls it grew are marked `data.head` and say hi).
+    Picking any other fish takes them away: the bowl you picked in stays
+    (`selectFish(id, fromWin)`). It's the only thing that breaks the
+    one-bowl rule. A click pops out two more of it for a moment.
 - **Rarity stays in order:** a test fails if any tier gets easier to catch,
   fish by fish, than the tier below it.
-- **How they're drawn:** all fish share one 20×15 body, with tail-flick and
-  blink frames, and per-fish palettes and accessories.
+- **How they're drawn:** fish share one 20×15 canvas, with tail-flick and
+  blink frames, and per-fish palettes and accessories. Fish with their own
+  shape (`SHAPES` in `fish.tsx`) can put their "tail" frames anywhere (the
+  bus's exhaust, the crockpot's steam) and have any number of eyes. A test
+  checks every shape fits the canvas and every pixel has a colour.
 
 **Decor** (`data/decor.tsx`): Women's literature (the book stack), Tiny
 castle, Pink coral, Treasure chest, Sea lantern, Marble fountain, Kettle
 grill, Pickleball paddle, Podcast mic, Rare pressing, Corkboard, Tiny palm
-tree and Energy drink can, plus foods (flakes, matcha, caviar, energy drink,
-noodles).
+tree, Energy drink can and Glowstick, plus foods (flakes, matcha, caviar,
+energy drink, noodles, leek).
 
 **Fishbowl** (an item, `FishbowlTool.tsx`):
 
-- **One per desk.**
+- **One per desk** (except while the Hydra Fish is in it).
 - **What it shows:** the selected fish swims in whole-pixel steps in a
   generated pixel bowl, with your decor.
 - **Right-click options:** say hi, feed, switch fish, bowl size, tuck away and

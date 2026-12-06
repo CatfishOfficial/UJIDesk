@@ -97,8 +97,8 @@ describe('batch 2 gimmicks', () => {
 });
 
 describe('fish lists', () => {
-  it('sort common first and legendary last, keeping roster order within a tier', () => {
-    const order = ['common', 'uncommon', 'rare', 'legendary'];
+  it('sort common first and wacky last, keeping roster order within a tier', () => {
+    const order = ['common', 'uncommon', 'rare', 'legendary', 'wacky'];
     const sorted = byRarity(FISH);
     expect(sorted).toHaveLength(FISH.length);
     for (let i = 1; i < sorted.length; i++) expect(order.indexOf(sorted[i].rarity)).toBeGreaterThanOrEqual(order.indexOf(sorted[i - 1].rarity));

@@ -172,6 +172,16 @@ export const DECOR: DecorDef[] = [
     x: 41,
     y: 39,
   },
+  {
+    id: 'glowstick',
+    name: 'Glowstick',
+    description: 'From the front row. Still glowing a week later.',
+    from: 'fish',
+    rows: ['....kk', '...gu.', '..gu..', '.gu...', 'gu....', 'k.....'],
+    palette: { k: K, g: '#39c5bb', u: '#c8fff8' },
+    x: 12,
+    y: 41,
+  },
 ];
 
 export const DECOR_BY_ID = Object.fromEntries(DECOR.map((d) => [d.id, d]));
@@ -188,6 +198,7 @@ export const FOODS: FoodDef[] = [
   { id: 'caviar', name: 'Caviar', color: '#1c1b22' },
   { id: 'energy', name: 'Energy drink', color: '#c8e04a' },
   { id: 'noodles', name: 'Noodles', color: '#f3d27a' },
+  { id: 'leek', name: 'Leek', color: '#7cc65a' },
 ];
 
 export const FOOD_BY_ID = Object.fromEntries(FOODS.map((f) => [f.id, f]));

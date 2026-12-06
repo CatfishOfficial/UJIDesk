@@ -8,6 +8,7 @@ Read the README's **Terminal**, **Python** and **Scratchpad Code mode** rows (un
 
 ## 2026-12-06
 
+- **Fish batch 4, the wacky tier:** seven fish above legendary (1 cast in 100): School Bus, Big Fish, Crockpot, Black Hole, 4D, Hatsune Mikoi and Hydra. HOW-UJI-WORKS has what each does. Two of them reach outside the bowl. The Black Hole's click can clear the desk, the same reset as Close every window (it asks twice, and Undo is in the toast). The Hydra grows extra bowls (`growHeads` in `store.ts`), the only exception to one bowl per desk; picking another fish removes them. Checked in headless Chrome: every fish at rest and clicked, the desk being eaten and undone, the Hydra's bowls growing and calming, feeding, and the catch log. Still for the owner to try on a real screen: the black-hole spiral with many windows, and the Hydra on a small screen.
 - **Over-time stickers spaced out:** Matcha, Gold star and Trophy bass all used to come in a student's first set (first solve, first set, 50 points). They now need 10 problems solved, 3 sets finished and 300 points earned (first tried as 25 / 10 / 1,000, which the owner found too slow: later stickers will cover the long game) (`MATCHA_SOLVED`, `GOLDSTAR_SETS`, `BASS_POINTS` in `data/stickers.tsx`). Anyone who already has them keeps them. The subject (mastery) stickers are unchanged.
 
 ## 2026-12-05

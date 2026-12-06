@@ -6,13 +6,16 @@ import { BOOST_MS, CRASH_MS, RAMEN_RUN_MS, RINGS, zoomPalette, batteryBars, cloc
 import { RARITY } from '../../game/ship';
 import { useUI } from '../../state/ui';
 import { reducedMotion } from '../../state/motion';
-import { pixelRects } from '../../data/pixel';
+import { pixelRects, withOutline } from '../../data/pixel';
+import { FourDSpin } from '../../data/fourD';
 import { rng } from '../../math/challenge';
 import { ContextMenu, MenuChip, MenuChips, MenuLabel, MenuSeparator } from '../ui/ContextMenu';
+import { ArmedButton } from '../ui/ArmedButton';
 import { PixelIcon } from '../ui/pixel-icons/PixelIcon';
 import { ItemMenuFooter } from '../../items/ItemMenu';
 import { CalcScreen } from './CalcScreen';
 import { HallPassRoam } from './HallPassRoam';
+import { devourDesk } from './blackHole';
 
 const W = 80;
 const H = 60;
@@ -116,7 +119,33 @@ const PLANT_PAL = { p: 'var(--bowl-plant-1)', P: 'var(--bowl-plant-2)' };
 const CONFETTI = ['#f2c94c', '#e07a5f', '#5c62c4', '#7fae64', '#ee8c95', '#5ad1f0'];
 
 /** The timed effects a fish can have going at once. */
-type Effect = 'sink' | 'microwave' | 'gone' | 'charged' | 'flip' | 'flash' | 'turn' | 'smoke' | 'notes' | 'solo' | 'record' | 'ball' | 'rec' | 'string' | 'ramen' | 'boost' | 'crash' | 'zoom' | 'focus';
+type Effect =
+  | 'sink'
+  | 'microwave'
+  | 'gone'
+  | 'charged'
+  | 'flip'
+  | 'flash'
+  | 'turn'
+  | 'smoke'
+  | 'notes'
+  | 'solo'
+  | 'record'
+  | 'ball'
+  | 'rec'
+  | 'string'
+  | 'ramen'
+  | 'boost'
+  | 'crash'
+  | 'zoom'
+  | 'focus'
+  | 'honk'
+  | 'wiggle'
+  | 'lid'
+  | 'spin'
+  | 'split'
+  | 'concert'
+  | 'devour';
 
 /** How long each click gimmick lasts (ms), including any time its result stays on screen. */
 const CLICK_MS: Record<string, number> = {
@@ -135,7 +164,51 @@ const CLICK_MS: Record<string, number> = {
   turnaway: 2500,
   zoom: 3000,
   focus: 1000,
+  honk: 2400,
+  wiggle: 1200,
+  lid: 3000,
+  spin: 2500,
+  split: 1600,
+  concert: 10_000,
+  // How long the Black Hole Fish's offer stays up.
+  devour: 6000,
 };
+
+/** "HONK!" in a 3×5 pixel font, outlined, for the School Bus Fish. 20×7. */
+const HONK = withOutline(
+  [
+    ['h.h', 'hhh', 'h..h', 'h.h', 'h'],
+    ['h.h', 'h.h', 'hh.h', 'h.h', 'h'],
+    ['hhh', 'h.h', 'h.hh', 'hh.', 'h'],
+    ['h.h', 'h.h', 'h..h', 'h.h', '.'],
+    ['h.h', 'hhh', 'h..h', 'h.h', 'h'],
+  ].map((letters) => letters.join('.')),
+);
+const HONK_PAL = { h: '#ffe14d', '@': '#2a2932' };
+
+/** Hatsune Mikoi's concert: spotlights (x, colour), glowsticks rising (x, colour, delay in s), notes (x, y, colour). */
+const BEAMS: [number, string][] = [
+  [22, '#39c5bb'],
+  [40, '#f2e14c'],
+  [58, '#e85d9e'],
+];
+const GLOWSTICKS: [number, string, number][] = [
+  [14, '#39c5bb', 0],
+  [24, '#e85d9e', 0.9],
+  [33, '#f2e14c', 0.4],
+  [47, '#39c5bb', 1.3],
+  [55, '#e85d9e', 0.2],
+  [64, '#39c5bb', 1.7],
+];
+const CONCERT_NOTES: [number, number, string][] = [
+  [16, 24, '#39c5bb'],
+  [30, 18, '#e85d9e'],
+  [50, 20, '#39c5bb'],
+  [62, 26, '#e85d9e'],
+];
+
+/** What a new Hydra bowl says as it shows up. */
+const HEAD_LINES = ['you cut one off. this happens.', 'hi again', "we're not going anywhere", 'two for one'];
 
 const NOTE = ['.KK', '.K.', '.K.', 'KK.', 'KK.'];
 const NOTE_PAL = { K: '#2a2932' };
@@ -181,7 +254,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
   const [beat, setBeat] = useState(0);
   const [said, setSaid] = useState('');
   const [hop, setHop] = useState(true);
-  const [food, setFood] = useState<{ at: number; color: string } | null>(null);
+  const [food, setFood] = useState<{ at: number; color: string; to?: { x: number; y: number } } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const press = useRef<{ t: number; x: number; y: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -211,6 +284,10 @@ export function FishbowlTool({ winId }: { winId: string }) {
   const layers = useMemo(() => (worn ? fishLayers(worn) : null), [worn]);
   // The Fractal Fish's zoom: the same fish with its ring colours shifted one more step outward each frame.
   const zoomFrames = useMemo(() => (worn?.behavior?.click === 'zoom' ? RINGS.map((_, s) => fishLayers({ ...worn, palette: zoomPalette(worn.palette, s) })) : null), [worn]);
+  // The Crockpot Fish with its lid up.
+  const lidLayers = useMemo(() => (worn?.behavior?.click === 'lid' ? fishLayers(worn, { shape: 'crockpotOpen' }) : null), [worn]);
+  // A bowl the Hydra Fish grew (store.ts growHeads).
+  const head = useWorkspace((s) => !!s.windows[winId]?.data.head);
   const closeMenu = useCallback(() => setMenu(null), []);
 
   // A different fish starts with a clean slate.
@@ -238,6 +315,15 @@ export function FishbowlTool({ winId }: { winId: string }) {
     }, wait);
     return () => clearTimeout(t);
   }, [b.roam, roaming, roamTry]);
+
+  // A new Hydra bowl says hi as it shows up.
+  useEffect(() => {
+    if (!head || !b.hydra) return;
+    const t = setTimeout(() => say(HEAD_LINES[Math.floor(Math.random() * HEAD_LINES.length)], true), 500);
+    return () => clearTimeout(t);
+    // Once, when the bowl appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (b.look !== 'maybe') return;
@@ -335,6 +421,8 @@ export function FishbowlTool({ winId }: { winId: string }) {
     const len = CLICK_MS[click ?? ''];
     if (click && len) start(click === 'vanish' ? 'gone' : click === 'turnaway' ? 'turn' : (click as Effect), len);
     if (click === 'speedrun') startRun(Date.now());
+    // Lifting the crockpot's lid lets a puff of steam out.
+    if (click === 'lid') start('smoke', 2200);
     const line = quipFor(fish, clicks.current++);
     // Instant ramen: the timer runs (badly) first, then it talks.
     if (click === 'ramen') setTimeout(() => say(line, true), RAMEN_RUN_MS);
@@ -342,9 +430,19 @@ export function FishbowlTool({ winId }: { winId: string }) {
   };
 
   const feed = (foodId: string) => {
-    setFood({ at: Date.now(), color: FOOD_BY_ID[foodId]?.color ?? '#c98a5a' });
+    // A black hole pulls the flakes in, toward wherever it is right now.
+    const m = b.feed?.pull && pathRef.current ? new DOMMatrixReadOnly(getComputedStyle(pathRef.current).transform) : null;
+    setFood({ at: Date.now(), color: FOOD_BY_ID[foodId]?.color ?? '#c98a5a', to: m ? { x: m.e + 10, y: m.f + 7 } : undefined });
     if (!fish || absent) return;
     const r = feedReaction(fish, foodId);
+    const fave = b.feed?.fave;
+    if (r.eats && fave?.food === foodId) {
+      setTimeout(() => {
+        start('flip', CLICK_MS.flip);
+        say(fave.line, false);
+      }, 900);
+      return;
+    }
     if (r.eats && b.feed?.charge) start('charged', b.feed.charge * 1000);
     if (r.eats && b.feed?.smoke) setTimeout(() => start('smoke', 2200), 700);
     if (r.eats && b.feed?.boost === foodId) {
@@ -384,7 +482,8 @@ export function FishbowlTool({ winId }: { winId: string }) {
   ].join(' ');
   const pathStyle = { '--swim': `${cycle}ms`, ...(b.swim === 'jump' ? { transform: `translate(${jump.x}px, ${jump.y}px)` } : {}) } as CSSProperties;
   const flipClass = ['bowl-fish-flip', microwaving ? 'is-turntable' : sunk ? 'is-paused' : ''].join(' ');
-  const flipStyle = b.swim === 'jump' ? { animation: 'none', transform: jump.flip ? 'scaleX(-1)' : 'none' } : undefined;
+  // The 4D Fish turns around its own way (through the fourth dimension), so it never flips.
+  const flipStyle = b.swim === 'jump' ? { animation: 'none', transform: jump.flip ? 'scaleX(-1)' : 'none' } : fish?.shape === 'fourd' ? { animation: 'none' } : undefined;
   // The string connects whatever decor is in the bowl (it's all connected), by way of a few spots in the water.
   const pins = decorShown
     .map((id) => DECOR_BY_ID[id])
@@ -396,22 +495,31 @@ export function FishbowlTool({ winId }: { winId: string }) {
     b.look === 'rgb' ? 'look-rgb' : '',
     b.look === 'vibrate' && !crashed ? (boosted ? 'look-vibrate is-boost' : 'look-vibrate') : '',
     b.look === 'blurry' && !on('focus') ? 'look-shaky' : '',
+    b.look === 'void' ? 'look-void' : '',
+    on('honk') ? 'is-honk' : '',
+    on('concert') ? 'is-concert' : '',
   ].join(' ');
   const blurred = b.look === 'blurry' && !on('focus');
   // Diving into the Fractal Fish: a new ring colour comes out of the middle every 120 ms (none of it with reduced motion).
   const zoomStep = on('zoom') && !reducedMotion() ? Math.floor((now - ((fx.zoom ?? 0) - CLICK_MS.zoom)) / 120) : 0;
-  const shown = zoomFrames && zoomStep ? zoomFrames[zoomStep % zoomFrames.length] : layers;
-  const art = shown && (
-    <>
-      <g>{shown.body}</g>
-      <g className="fish-tail-a">{shown.tailA}</g>
-      <g className="fish-tail-b">{shown.tailB}</g>
-      <g className="fish-blink">{shown.blink}</g>
-    </>
-  );
+  const shown = zoomFrames && zoomStep ? zoomFrames[zoomStep % zoomFrames.length] : lidLayers && on('lid') ? lidLayers : layers;
+  const art =
+    fish?.shape === 'fourd' ? (
+      <FourDSpin palette={fish.palette} speed={on('spin') ? 5 : 1} />
+    ) : (
+      shown && (
+        <>
+          <g>{shown.body}</g>
+          <g className="fish-tail-a">{shown.tailA}</g>
+          <g className="fish-tail-b">{shown.tailB}</g>
+          <g className="fish-blink">{shown.blink}</g>
+        </>
+      )
+    );
   const hitClass = [
     'bowl-fish-hit',
     b.look === 'ghost' ? 'look-ghost' : '',
+    b.look === 'sway' ? 'look-sway' : '',
     b.look === 'flicker' && !charged ? 'look-flicker' : '',
     crashed ? 'is-crashed' : '',
     gone ? 'is-gone' : '',
@@ -427,6 +535,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
   else if (microwaving) hud = now < microwaveEnd ? `0:${String(Math.ceil((microwaveEnd - now) / 1000)).padStart(2, '0')}` : 'BEEP BEEP';
   else if (on('ramen')) hud = clock(ramenLeft(now, ramenEnd));
   else if (on('rec')) hud = `● REC ${clock(Math.floor((now - (fx.rec! - CLICK_MS.rec)) / 1000))}`;
+  else if (on('concert')) hud = '● LIVE';
 
   return (
     <div
@@ -492,9 +601,17 @@ export function FishbowlTool({ winId }: { winId: string }) {
         <rect className="bubble b2" x="58" y="42" width="1" height="1" fill="#fff" />
         <rect className="bubble b3" x="24" y="43" width="1" height="1" fill="#fff" />
         {food && (
-          <g className="food-flakes" key={`food-${food.at}`}>
+          <g className={`food-flakes ${food.to ? 'is-pull' : ''}`} key={`food-${food.at}`}>
             {[28, 34, 39, 45, 50].map((x, i) => (
-              <rect key={x} x={x} y={11} width="1" height="1" fill={food.color} style={{ animationDelay: `${i * 0.12}s` }} />
+              <rect
+                key={x}
+                x={x}
+                y={11}
+                width="1"
+                height="1"
+                fill={food.color}
+                style={{ animationDelay: `${i * 0.12}s`, ...(food.to ? { '--dx': `${food.to.x - x}px`, '--dy': `${food.to.y - 11}px` } : {}) } as CSSProperties}
+              />
             ))}
           </g>
         )}
@@ -522,13 +639,50 @@ export function FishbowlTool({ winId }: { winId: string }) {
             </g>
           </g>
         )}
+        {/* Hatsune Mikoi's concert: the house lights go down, spotlights sweep, glowsticks and notes go up. Under the fish, which is the show. */}
+        {on('concert') && (
+          <g key={`concert-${fx.concert}`} clipPath={`url(#water-${uid})`} className="bowl-concert" pointerEvents="none">
+            <rect x={0} y={14} width={W} height={H - 14} fill="#0b0d1a" opacity={0.8} />
+            {BEAMS.map(([x, c], i) => (
+              <polygon key={i} className={`bowl-beam beam-${i}`} points={`${x},14 ${x - 9},50 ${x + 9},50`} fill={c} opacity={0.28} style={{ transformOrigin: `${x}px 14px` }} />
+            ))}
+            {GLOWSTICKS.map(([x, c, d]) => (
+              <rect key={x} className="bowl-glowstick" x={x} y={44} width={1} height={3} fill={c} style={{ animationDelay: `${d}s` }} />
+            ))}
+            {CONCERT_NOTES.map(([x, y, c], i) => (
+              <g key={x} className="bowl-concert-note" style={{ animationDelay: `${i * 0.45}s` }}>
+                {pixelRects(NOTE, { K: c }, x, y, `cn${i}`)}
+              </g>
+            ))}
+          </g>
+        )}
         {/* Nobody home (maybe): the empty water still answers. */}
         {absent && <rect className="bowl-lid" x={8} y={15} width={64} height={31} fill="transparent" onClick={sayHi} />}
-        {layers && !absent && !roaming && (
+        {/* The Big Fish fills the bowl, nose and tail against the glass, and doesn't swim: it can't. */}
+        {layers && !absent && b.big && (
+          <g key={`big-${fish?.id}`} clipPath={`url(#water-${uid})`}>
+            <g transform="translate(5 5) scale(3.5)">
+              <g className={`bowl-big ${on('wiggle') ? 'is-wiggle' : ''}`}>
+                <g className={hitClass} onClick={sayHi}>
+                  <rect width="20" height="15" fill="transparent" />
+                  {art}
+                </g>
+              </g>
+            </g>
+          </g>
+        )}
+        {layers && !absent && !roaming && !b.big && (
           // Keyed by fish: a new fish starts its swim fresh, in step with its light (below).
           <g key={`fish-${fish?.id}`} ref={pathRef} className={pathClass} style={pathStyle}>
             <g className={sinkClass} style={{ transform: sunk ? 'translateY(12px)' : undefined }}>
               <g className={flipClass} style={flipStyle}>
+                {/* The Hydra Fish, clicked: two more of it pop out for a moment and fold back in. */}
+                {on('split') && (
+                  <g className="bowl-split" key={`split-${fx.split}`} pointerEvents="none">
+                    <g className="split-up">{art}</g>
+                    <g className="split-down">{art}</g>
+                  </g>
+                )}
                 <g className={hitClass} onClick={sayHi}>
                   <rect width="20" height="15" fill="transparent" />
                   <g filter={b.look === 'neon' ? `url(#neon-${uid})` : blurred ? `url(#blur-${uid})` : undefined}>
@@ -543,6 +697,11 @@ export function FishbowlTool({ winId }: { winId: string }) {
                   const a = (i / 12) * Math.PI * 2;
                   return <rect key={i} x={10} y={5} width="1" height="1" fill={c} style={{ '--dx': `${Math.round(Math.cos(a) * 11)}px`, '--dy': `${Math.round(Math.sin(a) * 8)}px` } as CSSProperties} />;
                 })}
+              </g>
+            )}
+            {on('honk') && (
+              <g className="bowl-honk" key={`honk-${fx.honk}`}>
+                {pixelRects(HONK, HONK_PAL, 0, -9, 'honk')}
               </g>
             )}
             {/* Its battery floats over its head, like a status bar in a game. */}
@@ -602,6 +761,12 @@ export function FishbowlTool({ winId }: { winId: string }) {
         </>
       )}
       {calc && <CalcScreen keysFrom={rootRef} onClose={() => setCalc(false)} />}
+      {/* The Black Hole Fish, clicked: it offers to eat the desk, and asks twice (like Close every window, with an Undo after). */}
+      {on('devour') && (
+        <div className="bowl-devour">
+          <ArmedButton label="Let it eat the desk" icon={null} onConfirm={() => rootRef.current && devourDesk(rootRef.current)} />
+        </div>
+      )}
       {beat > 0 && fish && (
         <p className={`bowl-quip ${b.ticker ? 'is-ticker' : ''}`} role="status">
           {b.ticker ? <span style={{ animationDuration: `${tickerMs}ms` }}>{said}</span> : said}
@@ -646,7 +811,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
               <MenuLabel>
                 Fish · {owned.length} of {visibleFish(owned).length}
               </MenuLabel>
-              <FishPicker owned={owned} current={fish} onPick={(id) => (selectFish(id), closeMenu())} />
+              <FishPicker owned={owned} current={fish} onPick={(id) => (selectFish(id, winId), closeMenu())} />
             </>
           )}
           {decorOwned.length > 0 && (

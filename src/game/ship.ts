@@ -31,16 +31,18 @@ export function ticketPrice(kind: TimeOfDay, now: Date = new Date()): number {
 /**
  * weight: how often each tier bites, out of 100. luckyWeight: the same on a
  * lucky trip (a ticket bought at the other-time-of-day price), a little kinder
- * to the rare end: rare or legendary goes from 13 in 100 to 20.
+ * to the rare end: rare, legendary or wacky goes from 14 in 100 to 22.
+ * Wacky is 1 cast in 100, shared by about four fish in each time of day.
  */
 export const RARITY: Record<Rarity, { label: string; weight: number; luckyWeight: number; biteWindowMs: number; decorChance: number; color: string }> = {
-  common: { label: 'Common', weight: 60, luckyWeight: 50, biteWindowMs: 1500, decorChance: 0.03, color: '#8d949e' },
+  common: { label: 'Common', weight: 59, luckyWeight: 48, biteWindowMs: 1500, decorChance: 0.03, color: '#8d949e' },
   uncommon: { label: 'Uncommon', weight: 27, luckyWeight: 30, biteWindowMs: 1300, decorChance: 0.07, color: '#4f8f6c' },
   rare: { label: 'Rare', weight: 10, luckyWeight: 14, biteWindowMs: 1100, decorChance: 0.2, color: '#4f55b8' },
   legendary: { label: 'Legendary', weight: 3, luckyWeight: 6, biteWindowMs: 900, decorChance: 0.45, color: '#c9961a' },
+  wacky: { label: 'Wacky', weight: 1, luckyWeight: 2, biteWindowMs: 850, decorChance: 0.6, color: '#d6409f' },
 };
 
-export const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'legendary'];
+export const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'legendary', 'wacky'];
 
 /** Every fish da Ship can catch: all but the secret ones, which are found another way. */
 export const CATCHABLE = FISH.filter((f) => !f.secret);

@@ -74,7 +74,12 @@ export interface WorkspaceState {
   earnSticker: (kind: string) => void;
   /** Earns several stickers with one message; returns the ones that were new. */
   earnStickers: (kinds: string[]) => string[];
-  selectFish: (id: string) => void;
+  /**
+   * Puts a fish in the bowl. Anything but the Hydra Fish calms the Hydra's
+   * extra bowls: the bowl it was picked in (fromWin) stays, or else the
+   * original bowl, and the rest go.
+   */
+  selectFish: (id: string, fromWin?: string) => void;
   /**
    * Adds a secret fish (FishDef.secret) that's found, not caught: no catch, no
    * tokens. Only the backpack's easter egg calls it. Returns whether it was new.
@@ -205,6 +210,33 @@ function recordOpened(id: string, title: string): void {
     },
     ok: (dir) => (dir === 'undo' ? exists(id) : !!gone && !exists(id)),
   });
+}
+
+/** The most bowls the Hydra Fish grows on the desk at once. */
+export const HYDRA_MAX = 6;
+
+/**
+ * The Hydra Fish: a bowl holding it was just tucked away or closed, so two
+ * more bowls grow beside where it was (up to HYDRA_MAX on the desk). The
+ * extra bowls are marked data.head; switching fish takes them away
+ * (selectFish). Not while undo or redo is replaying a step.
+ */
+function growHeads(gone: Win): void {
+  const s = useWorkspace.getState();
+  const p = s.progress;
+  if (gone.type !== 'fishbowl' || isReplaying() || !p.fishOwned.includes(p.fishSelected) || !FISH_BY_ID[p.fishSelected]?.behavior?.hydra) return;
+  const windows = { ...s.windows };
+  const showing = Object.values(windows).filter((w) => w.type === 'fishbowl' && !w.minimized).length;
+  const grow = Math.max(0, Math.min(2, HYDRA_MAX - showing));
+  if (!grow) return;
+  let z = s.zTop;
+  for (let i = 0; i < grow; i++) {
+    // Beside where it was, on whichever side covers the least (the first one counts for the second).
+    const rect = findPlacement({ w: gone.w, h: gone.h }, Object.values(windows), { ...gone, minimized: false });
+    const id = uid('fishbowl');
+    windows[id] = { id, type: 'fishbowl', ...rect, z: ++z, minimized: false, maximized: false, data: { head: true } };
+  }
+  useWorkspace.setState({ windows, zTop: z });
 }
 
 /** A singleton or tucked-away item came back (maybe with new data): undo sends it back. */
@@ -393,6 +425,7 @@ export const useWorkspace = create<WorkspaceState>()(
         });
         const ui = useUI.getState();
         if (ui.focusedId === id) ui.setFocused(null);
+        if (!win.minimized) growHeads(win);
         // No toast here: a closed window with something in it can be reopened from the bag (On your desk → closed).
         // Ctrl+Z brings it back too, unless closing it is meant to be final (a Challenge set).
         if (!meta.closeIsFinal) {
@@ -460,6 +493,7 @@ export const useWorkspace = create<WorkspaceState>()(
         const ui = useUI.getState();
         if (ui.focusedId === id) ui.setFocused(null);
         if (before) recordGeom(`Put away ${titleOf(before)}`, { [id]: geomOf(before) }, { [id]: geomOf(get().windows[id]) }, { about: id });
+        if (before && !before.minimized) growHeads(before);
       },
 
       restore: (id) => {
@@ -607,7 +641,21 @@ export const useWorkspace = create<WorkspaceState>()(
         return fresh;
       },
 
-      selectFish: (id) => set((s) => ({ progress: { ...s.progress, fishSelected: id } })),
+      selectFish: (id, fromWin) => {
+        set((s) => ({ progress: { ...s.progress, fishSelected: id } }));
+        if (FISH_BY_ID[id]?.behavior?.hydra) return;
+        const s = get();
+        const bowls = Object.values(s.windows).filter((w) => w.type === 'fishbowl');
+        if (bowls.length < 2) return;
+        const keep = (fromWin && s.windows[fromWin]?.type === 'fishbowl' && s.windows[fromWin]) || bowls.find((w) => !w.data.head) || [...bowls].sort((a, b) => b.z - a.z)[0];
+        const windows = { ...s.windows };
+        for (const w of bowls) if (w.id !== keep.id) delete windows[w.id];
+        const { head: _head, ...data } = keep.data;
+        windows[keep.id] = { ...keep, data };
+        set({ windows, stickers: withoutOrphans(s.stickers, windows, s.recentlyClosed) });
+        const ui = useUI.getState();
+        if (ui.focusedId && !windows[ui.focusedId]) ui.setFocused(null);
+      },
 
       findSecretFish: (id) => {
         const p = get().progress;
