@@ -1,5 +1,6 @@
 import { pixelRects, silhouette, stamp, type Palette } from './pixel';
 import { FourDArt, FourDSpin } from './fourD';
+import { BLACKHOLE_FRAMES, BlackHoleArt, BlackHoleSpin } from './blackHoleArt';
 
 /**
  * Every fish that can be caught on da Ship, plus the secret ones. Ids are
@@ -417,13 +418,13 @@ export const FISH: FishDef[] = [
     id: 'schoolbus',
     name: 'School Bus Fish',
     description: 'Just a school bus. Nobody knows how it got in the bowl. Running eleven minutes late.',
-    quip: 'everybody sit down',
+    quip: 'With the frizz? No way!',
     rarity: 'wacky',
     time: 'day',
     // Drawn with o (yellow) and b (the darker yellow). Its lights flash on a honk (--bus-r and --bus-a in tools.css).
     palette: { ...EYE, o: '#f2c230', b: '#d9a51f', f: '#2a2932', w: '#bfe3f2', R: 'var(--bus-r, #d64545)', A: 'var(--bus-a, #f29b30)', H: '#fff3b8', g: '#55535f', D: '#a9a7b2', s: '#d8d6e0' },
     shape: 'bus',
-    behavior: { swim: 'drift', pace: 2, click: 'honk', quips: ['everybody sit down', 'this is not your stop', 'we are not stopping for food', 'eleven minutes late. every day.'] },
+    behavior: { swim: 'drift', pace: 2, click: 'honk', quips: ['With the frizz? No way!'] },
   },
   {
     id: 'bigfish',
@@ -747,14 +748,14 @@ export const FISH: FishDef[] = [
   {
     id: 'blackhole',
     name: 'Black Hole Fish',
-    description: 'Ate the food. Ate the castle. The bowl is next.',
+    description: 'Used to be a fish. Now it is just a black hole. The bowl is next.',
     quip: '(silence)',
     rarity: 'wacky',
     time: 'night',
-    // A fish-shaped nothing: a glowing edge (K) round a purple rim (r) and the void (v).
-    palette: { ...EYE, K: '#ffa94d', o: '#07040d', b: '#07040d', f: '#07040d', v: '#07040d', r: '#4b2a7a', w: '#3a2f55', e: '#07040d' },
+    // Not a fish any more: the hole (v) and its disk, coolest (D) to hottest (W). See blackHoleArt.tsx. o, b and f are its disk colours wherever a fish colour is needed.
+    palette: { ...EYE, o: '#ffa94d', b: '#ffd36b', f: '#7a2d52', v: '#05030a', W: '#fff6dc', Y: '#ffd36b', O: '#ffa94d', R: '#e8572a', D: '#7a2d52' },
     shape: 'blackhole',
-    behavior: { look: 'void', click: 'devour', feed: { pull: true } },
+    behavior: { swim: 'drift', pace: 3, look: 'void', click: 'devour', feed: { pull: true } },
   },
   {
     id: 'fourd',
@@ -924,8 +925,8 @@ const FRACTAL = BASE.map((r, y) => [...r].map((c, x) => (c === 'o' || c === 'b' 
 /* The Graphing Calculator Fish: an LCD screen on its side and rows of buttons on its belly. */
 const CALCULATOR = stamp(stamp(BASE, ['KKKKKKK', 'KLLLLlK', 'KLlLLLK', 'KKKKKKK'], 6, 4), ['u.u.u.U', '.u.u.u.'], 7, 9);
 
-/* The Black Hole Fish: the usual outline (glowing, in its palette) round a purple rim and nothing at all. */
-const BLACKHOLE = BASE.map((r, y) => [...r].map((c, x) => (c === 'o' || c === 'b' ? (RINGS_IN[y][x] === 1 ? 'r' : 'v') : c)).join(''));
+/* The Black Hole Fish isn't fish-shaped at all: a black hole and its glowing disk (blackHoleArt.tsx). This is its still picture. */
+const BLACKHOLE = BLACKHOLE_FRAMES[0];
 
 /* The School Bus Fish, drawn with the fish palette's o (yellow) and b (darker yellow). R and A are its warning lights. */
 const BUS = [
@@ -1009,7 +1010,7 @@ const SHAPES: Record<NonNullable<FishDef['shape']> | 'normal' | 'crockpotOpen', 
   fractal: { body: FRACTAL, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
   calculator: { body: CALCULATOR, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
   // A void doesn't blink.
-  blackhole: { body: BLACKHOLE, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [] },
+  blackhole: { body: BLACKHOLE, tailA: [], tailB: [], tailY: 0, keepBody: true, eyes: [] },
   // Exhaust puffs out the back.
   bus: { body: BUS, tailA: ['s', 's'], tailB: ['.', 's'], tailY: 9, keepBody: true, eyes: [] },
   crockpot: { body: CROCKPOT, tailA: ['.s...s.', 's...s..'], tailB: ['s...s..', '.s...s.'], tailX: 6, tailY: 0, keepBody: true, eyes: [] },
@@ -1082,11 +1083,18 @@ export function fishLayers(fish: { palette: Palette; accessory?: Accessory; shap
 
 /**
  * A standalone fish. Animated sprites flick their tail and blink now and then.
- * The 4D Fish is drawn in lines (turning, when animated), and the Big Fish is
- * too big for its own picture.
+ * The 4D Fish is drawn in lines (turning, when animated), the Black Hole's disk
+ * goes round, and the Big Fish is too big for its own picture.
  */
 export function FishSprite({ fish, scale = 3, animated, silhouette: sil }: { fish: FishDef; scale?: number; animated?: boolean; silhouette?: boolean }) {
   const cls = `pixel fish-sprite ${animated ? 'is-animated' : ''} ${fish.behavior?.look === 'blurry' && !sil ? 'is-blurry' : ''}`;
+  if (fish.shape === 'blackhole') {
+    return (
+      <svg width={20 * scale} height={15 * scale} viewBox="0 0 20 15" aria-hidden="true" className={cls}>
+        {animated && !sil ? <BlackHoleSpin palette={fish.palette} /> : <BlackHoleArt palette={sil ? silhouette(fish.palette) : fish.palette} />}
+      </svg>
+    );
+  }
   if (fish.shape === 'fourd') {
     return (
       <svg width={20 * scale} height={15 * scale} viewBox="0 0 20 15" aria-hidden="true" className={cls}>

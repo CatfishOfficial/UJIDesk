@@ -1133,14 +1133,19 @@ the decisions made so far.
   its own format and does something big on a click:
   - **School Bus Fish** (day) is a boxy bus that floats slowly around the
     bowl, drifting up and down (`swim: 'drift'`). A click flashes its
-    warning lights with a little pixel "honk!" (no sound).
+    warning lights with a little pixel "honk!" (no sound). Its one line is
+    "With the frizz? No way!".
   - **Big Fish** (day) fills the bowl at 3.5× size and can't swim; now and
     then it tries to turn around and gives up. A click makes it wiggle. Its
     icon is too big for its own picture too.
   - **Crockpot Fish** (day) is a crockpot that slides slowly along the
     bottom, steaming. A click lifts the lid and lets out a puff of steam.
-  - **Black Hole Fish** (night) is a glowing outline round nothing, and pulls
-    the flakes in when fed. A click offers "Let it eat the desk", which asks
+  - **Black Hole Fish** (night) isn't fish-shaped any more: it's a black hole
+    with a glowing disk (`data/blackHoleArt.tsx`). The back of the disk bends
+    up over the top, the side spinning towards you is brighter, and streaks
+    run round it (8 frames, faster while it eats, still with reduced motion).
+    It drifts slowly and never turns round, and pulls the flakes in when fed.
+    A click offers "Let it eat the desk", which asks
     twice (ArmedButton). Then every window spirals into the bowl, the bowl
     falls in last (`blackHole.ts`), and the desk is cleared exactly like the
     bag's Close every window, with Undo in the toast. With reduced motion it

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FISH, FISH_BY_ID, SHAPE_GRIDS } from './fish';
 import { DECOR_BY_ID, FOOD_BY_ID } from './decor';
 import { fourDView, REST_ANGLE } from './fourD';
+import { BLACKHOLE_FRAMES } from './blackHoleArt';
 import { RARITY, fishPool, rollFish } from '../game/ship';
 
 const WACKY = FISH.filter((f) => f.rarity === 'wacky');
@@ -51,6 +52,35 @@ describe('fish art', () => {
         for (const c of used) expect(f.palette[c], `${f.id} '${c}'`).toBeTruthy();
       }
     }
+  });
+});
+
+describe('the Black Hole Fish', () => {
+  const bh = FISH_BY_ID.blackhole;
+
+  it('is a black hole, not a fish: no tail, no eyes, and it never turns round', () => {
+    expect(SHAPE_GRIDS.blackhole).toEqual(BLACKHOLE_FRAMES[0]);
+    expect(bh.behavior?.swim).toBe('drift');
+  });
+
+  it('keeps the hole and the disk in the same place in every frame, with colours from its palette', () => {
+    const shape = (rows: string[]) => rows.map((r) => r.replace(/[^.v]/g, '#'));
+    for (const rows of BLACKHOLE_FRAMES) {
+      expect(rows).toHaveLength(15);
+      for (const r of rows) expect(r.length).toBe(20);
+      expect(shape(rows)).toEqual(shape(BLACKHOLE_FRAMES[0]));
+      for (const c of new Set(rows.join('').replace(/\./g, ''))) expect(bh.palette[c], c).toBeTruthy();
+    }
+  });
+
+  it('has a disk that moves: the frames are not all the same', () => {
+    expect(new Set(BLACKHOLE_FRAMES.map((f) => f.join('|'))).size).toBeGreaterThan(1);
+  });
+
+  it('is bright on the left (spinning towards you) and dimmer on the right', () => {
+    const hot = (s: string) => [...s].filter((c) => c === 'W' || c === 'Y').length;
+    const row = BLACKHOLE_FRAMES[0][7];
+    expect(hot(row.slice(0, 10))).toBeGreaterThan(hot(row.slice(10)));
   });
 });
 

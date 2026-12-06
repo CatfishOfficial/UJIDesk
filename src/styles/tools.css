@@ -2907,17 +2907,17 @@ p.problem-error {
   cursor: pointer;
 }
 /* ── Wacky fish (batch 4) ── */
-/* The Black Hole Fish glows round its edge and pulls the flakes in. */
+/* The Black Hole Fish: its disk glows hot, with a purple haze further out, and it pulls the flakes in. */
 .bowl-fish-sink.look-void {
-  animation: void-glow 2.4s ease-in-out infinite;
+  animation: void-glow 3s ease-in-out infinite;
 }
 @keyframes void-glow {
   0%,
   100% {
-    filter: drop-shadow(0 0 0.5px #ffa94d);
+    filter: drop-shadow(0 0 0.6px #ffa94d) drop-shadow(0 0 2px rgba(122, 45, 82, 0.55));
   }
   50% {
-    filter: drop-shadow(0 0 1.6px #ff7a1a);
+    filter: drop-shadow(0 0 1.2px #ff7a1a) drop-shadow(0 0 3.5px rgba(150, 70, 190, 0.6));
   }
 }
 .food-flakes.is-pull rect {

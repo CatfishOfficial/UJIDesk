@@ -8,6 +8,7 @@ import { useUI } from '../../state/ui';
 import { reducedMotion } from '../../state/motion';
 import { pixelRects } from '../../data/pixel';
 import { FourDSpin } from '../../data/fourD';
+import { BlackHoleSpin } from '../../data/blackHoleArt';
 import { rng } from '../../math/challenge';
 import { ContextMenu, MenuChip, MenuChips, MenuLabel, MenuSeparator } from '../ui/ContextMenu';
 import { ArmedButton } from '../ui/ArmedButton';
@@ -479,8 +480,8 @@ export function FishbowlTool({ winId }: { winId: string }) {
   ].join(' ');
   const pathStyle = { '--swim': `${cycle}ms`, ...(b.swim === 'jump' ? { transform: `translate(${jump.x}px, ${jump.y}px)` } : {}) } as CSSProperties;
   const flipClass = ['bowl-fish-flip', microwaving ? 'is-turntable' : sunk ? 'is-paused' : ''].join(' ');
-  // The 4D Fish turns around its own way (through the fourth dimension), so it never flips.
-  const flipStyle = b.swim === 'jump' ? { animation: 'none', transform: jump.flip ? 'scaleX(-1)' : 'none' } : fish?.shape === 'fourd' ? { animation: 'none' } : undefined;
+  // The 4D Fish turns around its own way (through the fourth dimension), and a black hole has no front, so neither flips.
+  const flipStyle = b.swim === 'jump' ? { animation: 'none', transform: jump.flip ? 'scaleX(-1)' : 'none' } : fish?.shape === 'fourd' || fish?.shape === 'blackhole' ? { animation: 'none' } : undefined;
   // The string connects whatever decor is in the bowl (it's all connected), by way of a few spots in the water.
   const pins = decorShown
     .map((id) => DECOR_BY_ID[id])
@@ -503,6 +504,8 @@ export function FishbowlTool({ winId }: { winId: string }) {
   const art =
     fish?.shape === 'fourd' ? (
       <FourDSpin palette={fish.palette} speed={on('spin') ? 5 : 1} />
+    ) : fish?.shape === 'blackhole' ? (
+      <BlackHoleSpin palette={fish.palette} speed={on('devour') ? 4 : 1} />
     ) : (
       shown && (
         <>
