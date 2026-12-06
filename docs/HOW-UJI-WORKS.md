@@ -1138,10 +1138,14 @@ again in `DeskEnv.arcadeOps`.
 
 **The backpack easter egg** (keep it out of student-facing copy):
 
-- Slamming the bag's scroll area into its top or bottom (scrolling in fast,
-  or spinning the wheel hard against an end) shakes the bag. The detector is
-  pure and tested (`state/slam.ts`); `BackpackOverlay.tsx` feeds it scroll
-  and wheel events and shakes the panel with the Web Animations API on the
+- Dragging the bag's scroll bar hard into its top or bottom shakes the bag.
+  Only the scroll bar counts: the wheel, a trackpad, touch and the keyboard
+  never do. `BackpackOverlay.tsx` notes when a press lands on the scroll bar
+  (past `clientWidth`, or a mouse at the right edge for overlay scroll bars)
+  until the pointer comes up, and feeds each scroll to the detector in thumb
+  pixels. The detector (`state/slam.ts`, pure and tested) wants the thumb to
+  cover 90px (or half its track) on the way in, at 3px/ms at its fastest; a
+  normal drag is well under 1. The shake uses the Web Animations API on the
   `translate` property, skipped with reduced motion.
 - The fifth slam in a visit finds the **Squished Fish** (`findSecretFish`),
   with a toast. It's `secret: true` in `data/fish.tsx`: it never bites on da

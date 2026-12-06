@@ -1,70 +1,73 @@
 /**
- * Spots a "slam" of a scroll area: scrolling into its top or bottom fast, or
- * spinning the wheel hard against an end it's already at. Pure, so it's tested
- * without a page: the backpack feeds it scroll and wheel events and shakes on a
- * slam (see BackpackOverlay's easter egg).
+ * Spots a "slam" of a scroll bar: its thumb dragged hard into the top or bottom
+ * of its track. Pure, so it's tested without a page: the backpack feeds it the
+ * thumb's position on each scroll, and whether the student is holding the
+ * scroll bar, and shakes on a slam (see BackpackOverlay's easter egg).
  *
- * One slam per hit: it has to leave the end (or the wheel has to go quiet)
- * before the next counts, and slams are at least `gap` ms apart.
+ * Only a held scroll bar counts: the wheel, a trackpad, touch and the keyboard
+ * never do. Positions are in thumb pixels (how far the thumb sits down its
+ * track), so a slam feels the same however long the page is.
+ *
+ * One slam per hit: the thumb has to leave the end before the next counts, and
+ * slams are at least `gap` ms apart.
  */
 export interface SlamOptions {
-  /** Speed into the end that counts, in pixels per millisecond (over the last `window` ms). */
+  /** Top thumb speed on the way in that counts, in pixels per millisecond. */
   speed: number;
-  /** Wheel distance pushed against an end, within `window` ms, that counts. */
-  push: number;
+  /** How far the thumb must travel on the way in, in pixels (or half its track, if that's shorter). */
+  travel: number;
+  /** How far back "on the way in" looks, in ms. */
   window: number;
   gap: number;
 }
 
-export const SLAM_DEFAULTS: SlamOptions = { speed: 1.8, push: 360, window: 140, gap: 300 };
+export const SLAM_DEFAULTS: SlamOptions = { speed: 3, travel: 90, window: 100, gap: 400 };
+
+/** Scroll events come once a frame; the move since the last one happened within about this long. */
+const FRAME = 16;
 
 export function createSlamDetector(opts: Partial<SlamOptions> = {}) {
   const o = { ...SLAM_DEFAULTS, ...opts };
   let samples: { t: number; top: number }[] = [];
+  let last: number | null = null;
   let atEnd = false;
   let lastSlam = -Infinity;
-  let wheel: { t: number; dy: number }[] = [];
-  let wheelSpent = false;
 
-  const end = (top: number, max: number): 'top' | 'bottom' | null => (max <= 0 ? null : top <= 1 ? 'top' : top >= max - 1 ? 'bottom' : null);
-  const slam = (t: number) => {
-    if (t - lastSlam < o.gap) return false;
-    lastSlam = t;
-    return true;
-  };
+  const end = (top: number, max: number) => max > 0 && (top <= 0.5 || top >= max - 0.5);
 
   return {
-    /** A scroll event: where the area is now, and how far it can scroll. */
-    scroll(t: number, top: number, max: number): boolean {
-      samples = [...samples.filter((s) => t - s.t <= o.window), { t, top }];
+    /**
+     * A scroll event: where the thumb is now, how far down it can go, and
+     * whether the scroll bar is being held.
+     */
+    scroll(t: number, top: number, max: number, held: boolean): boolean {
+      const before = last;
+      last = top;
+      if (!held) {
+        samples = [];
+        atEnd = end(top, max);
+        return false;
+      }
+      samples = samples.filter((s) => t - s.t <= o.window);
+      // The first move of a drag started from where the thumb was resting, one frame ago.
+      if (!samples.length && before !== null) samples.push({ t: t - FRAME, top: before });
+      samples.push({ t, top });
       if (!end(top, max)) {
         atEnd = false;
         return false;
       }
       if (atEnd) return false;
       atEnd = true;
-      // A fresh end reached: how fast it got here, from the oldest sample still in the window.
-      const from = samples[0];
-      const dt = t - from.t;
-      if (samples.length < 2 || dt <= 0) return false;
-      return Math.abs(top - from.top) / Math.max(dt, 16) >= o.speed && slam(t);
-    },
-    /** A wheel event (deltaY in pixels), with where the area is when it arrives. */
-    wheel(t: number, dy: number, top: number, max: number): boolean {
-      const at = end(top, max);
-      // Only pushing further into the end it's at counts; a pause lets the next push count.
-      const pushing = (at === 'bottom' && dy > 0) || (at === 'top' && dy < 0);
-      const quiet = !wheel.length || t - wheel[wheel.length - 1].t > o.window;
-      if (quiet) wheelSpent = false;
-      if (!pushing) {
-        wheel = [];
-        return false;
+      // A fresh end reached: how far it came within the window, and its top speed on the way.
+      const moved = Math.abs(top - samples[0].top);
+      let fastest = 0;
+      for (let k = 1; k < samples.length; k++) {
+        fastest = Math.max(fastest, Math.abs(samples[k].top - samples[k - 1].top) / Math.max(samples[k].t - samples[k - 1].t, 4));
       }
-      wheel = [...wheel.filter((w) => t - w.t <= o.window), { t, dy: Math.abs(dy) }];
-      if (wheelSpent) return false;
-      if (wheel.reduce((a, w) => a + w.dy, 0) < o.push) return false;
-      wheelSpent = true;
-      return slam(t);
+      if (moved < Math.min(o.travel, max / 2) || fastest < o.speed) return false;
+      if (t - lastSlam < o.gap) return false;
+      lastSlam = t;
+      return true;
     },
   };
 }

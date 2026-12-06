@@ -57,11 +57,20 @@ const BAR: { id: BagView | 'challenge' | 'trip'; icon: PixelIconName; label: str
 ];
 
 /*
- * Easter egg: slam the bag's scroll bar into an end and the bag shakes. The
- * fifth slam this visit finds the Squished Fish, and owning it shows the colour
- * filter buttons at the bottom of Home (views.tsx).
+ * Easter egg: drag the bag's scroll bar hard into an end and the bag shakes.
+ * The fifth slam this visit finds the Squished Fish, and owning it shows the
+ * colour filter buttons at the bottom of Home (views.tsx). Only the scroll bar
+ * counts, never the wheel, a trackpad or touch.
  */
 const slams = createSlamDetector();
+
+/** Whether a press lands on the scroll bar: past the content's width, or (for scroll bars drawn over the content) a mouse at the very right edge. */
+function onScrollBar(el: HTMLElement, clientX: number, pointerType: string) {
+  const r = el.getBoundingClientRect();
+  // Back into the element's own pixels, in case the page is zoomed (the UI size setting).
+  const x = ((clientX - r.left) * el.offsetWidth) / (r.width || 1);
+  return x >= el.clientLeft + el.clientWidth || (pointerType === 'mouse' && el.scrollHeight > el.clientHeight && x >= el.offsetWidth - 14);
+}
 let slamCount = 0;
 export const SLAMS_TO_FIND = 5;
 
@@ -106,6 +115,20 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
   const [panelH, setPanelH] = useState(0);
   const returnFocus = useRef<HTMLElement | null>(null);
   const [, bumpViewport] = useState(0);
+  /** Whether the scroll bar is held right now (for the easter egg). */
+  const holdingBar = useRef(false);
+
+  useEffect(() => {
+    const letGo = () => (holdingBar.current = false);
+    window.addEventListener('pointerup', letGo, true);
+    window.addEventListener('pointercancel', letGo, true);
+    window.addEventListener('blur', letGo);
+    return () => {
+      window.removeEventListener('pointerup', letGo, true);
+      window.removeEventListener('pointercancel', letGo, true);
+      window.removeEventListener('blur', letGo);
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const h = panelRef.current?.offsetHeight ?? 0;
@@ -198,14 +221,14 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
 
         <div
           className="backpack-scroll"
+          onPointerDown={(e) => (holdingBar.current = onScrollBar(e.currentTarget, e.clientX, e.pointerType))}
+          onWheel={() => (holdingBar.current = false)}
+          onKeyDown={() => (holdingBar.current = false)}
           onScroll={(e) => {
             const el = e.currentTarget;
-            if (slams.scroll(e.timeStamp, el.scrollTop, el.scrollHeight - el.clientHeight)) slammed(panelRef.current);
-          }}
-          onWheel={(e) => {
-            const el = e.currentTarget;
-            const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1);
-            if (slams.wheel(e.timeStamp, dy, el.scrollTop, el.scrollHeight - el.clientHeight)) slammed(panelRef.current);
+            // In thumb pixels: the thumb is the visible share of the page, so it moves that share of the scroll.
+            const share = el.clientHeight / el.scrollHeight;
+            if (slams.scroll(e.timeStamp, el.scrollTop * share, (el.scrollHeight - el.clientHeight) * share, holdingBar.current)) slammed(panelRef.current);
           }}
         >
           {view === 'home' && <HomeView compact={compact} nudged={nudged} onImport={() => setImporting(true)} />}
