@@ -664,11 +664,11 @@ To make a new tool readable from photos, add it to `BASE` in
   | Answer shown, or your own problem | 0 (so they can't be farmed) |
 
 - **Stickers:**
-  - Earned over time, spaced out on purpose so they land over weeks, not in
-    the first set (the numbers are in `data/stickers.tsx`):
-    - Matcha: 25 problems solved.
-    - Gold star: 10 sets finished.
-    - Trophy bass: 1,000 tokens earned in total.
+  - Earned over time, spaced out on purpose so they land one at a time early
+    on, not all in the first set (the numbers are in `data/stickers.tsx`):
+    - Matcha: 10 problems solved.
+    - Gold star: 3 sets finished.
+    - Trophy bass: 300 tokens earned in total.
   - Subject stickers (15, one per topic): a full generated set with every
     answer right first time, no skips and no shown answers. Hints are fine.
 - **Ending:** the set ends with a summary and a subtle "what next?" nudge.

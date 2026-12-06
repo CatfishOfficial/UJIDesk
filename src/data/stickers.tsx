@@ -106,12 +106,13 @@ const BASS_ROWS = stamp(PLAQUE, FULL_FISH.slice(0, 10), 2, 1);
 
 /*
  * The stickers earned over time (not the subject ones): spaced out so they
- * land over weeks of practice, not all in the first set. A problem is worth
- * up to 10 points and a set is 5 or 10 problems.
+ * land one at a time early on, not all in the first set. Later stickers
+ * cover the long game. A problem is worth up to 10 points and a set is 5 or
+ * 10 problems.
  */
-export const MATCHA_SOLVED = 25;
-export const GOLDSTAR_SETS = 10;
-export const BASS_POINTS = 1000;
+export const MATCHA_SOLVED = 10;
+export const GOLDSTAR_SETS = 3;
+export const BASS_POINTS = 300;
 
 /** The over-time stickers this much practice has earned. */
 export function milestoneStickers(p: { solved: number; setsFinished: number; tokensEarned: number }): string[] {

@@ -8,7 +8,7 @@ Read the README's **Terminal**, **Python** and **Scratchpad Code mode** rows (un
 
 ## 2026-12-06
 
-- **Over-time stickers spaced out:** Matcha, Gold star and Trophy bass all used to come in a student's first set (first solve, first set, 50 points). They now need 25 problems solved, 10 sets finished and 1,000 points earned (`MATCHA_SOLVED`, `GOLDSTAR_SETS`, `BASS_POINTS` in `data/stickers.tsx`). Anyone who already has them keeps them. The subject (mastery) stickers are unchanged.
+- **Over-time stickers spaced out:** Matcha, Gold star and Trophy bass all used to come in a student's first set (first solve, first set, 50 points). They now need 10 problems solved, 3 sets finished and 300 points earned (first tried as 25 / 10 / 1,000, which the owner found too slow: later stickers will cover the long game) (`MATCHA_SOLVED`, `GOLDSTAR_SETS`, `BASS_POINTS` in `data/stickers.tsx`). Anyone who already has them keeps them. The subject (mastery) stickers are unchanged.
 
 ## 2026-12-05
 

@@ -49,10 +49,10 @@ describe('stickers earned over time', () => {
 
   it('are spaced out, not all in the first set', () => {
     // A first 10-question set, all first try: 10 solved, 1 set, 100 points.
-    expect(milestoneStickers({ solved: 10, setsFinished: 1, tokensEarned: 100 })).toEqual([]);
-    expect(MATCHA_SOLVED).toBeGreaterThan(10);
+    expect(milestoneStickers({ solved: 10, setsFinished: 1, tokensEarned: 100 }).length).toBeLessThanOrEqual(1);
+    expect(milestoneStickers({ solved: 5, setsFinished: 1, tokensEarned: 50 })).toEqual([]);
     expect(GOLDSTAR_SETS * 5).toBeGreaterThan(MATCHA_SOLVED);
-    // Ten short sets, all first try, is 500 points: the bass is the long one.
+    // Short sets, all first try, reach the gold star before the bass.
     expect(BASS_POINTS).toBeGreaterThan(GOLDSTAR_SETS * 5 * 10);
   });
 
