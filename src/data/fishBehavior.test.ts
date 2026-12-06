@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { FISH, FISH_BY_ID } from './fish';
+import { DECOR_BY_ID, FOOD_BY_ID } from './decor';
+import { batteryBars, feedReaction, jumpSpot, msToWall, outfitFor, quipFor, swimMs, wornFish, SWIM_MS } from './fishBehavior';
+
+describe('fish gimmicks', () => {
+  it('swims at its own pace, and a charged battery swims normally', () => {
+    expect(swimMs(FISH_BY_ID.speedrun)).toBe(SWIM_MS / 2);
+    expect(swimMs(FISH_BY_ID.lowbattery)).toBe(SWIM_MS * 2);
+    expect(swimMs(FISH_BY_ID.lowbattery, true)).toBe(SWIM_MS);
+    expect(swimMs(FISH_BY_ID.performative)).toBe(SWIM_MS);
+  });
+
+  it('says its lines in turn, and plain fish always say their quip', () => {
+    const units = FISH_BY_ID.units;
+    const lines = units.behavior!.quips!;
+    expect(quipFor(units, 0)).toBe(lines[0]);
+    expect(quipFor(units, 1)).toBe(lines[1]);
+    expect(quipFor(units, lines.length)).toBe(lines[0]);
+    expect(quipFor(FISH_BY_ID.performative, 5)).toBe(FISH_BY_ID.performative.quip);
+  });
+
+  it('wears one outfit all day and a different one tomorrow', () => {
+    const thrift = FISH_BY_ID.thrift;
+    const morning = outfitFor(thrift, new Date(2026, 11, 6, 8));
+    expect(outfitFor(thrift, new Date(2026, 11, 6, 22))).toBe(morning);
+    expect(outfitFor(thrift, new Date(2026, 11, 7, 8))).not.toBe(morning);
+    expect(wornFish(thrift, new Date(2026, 11, 6)).accessory).toBe(morning);
+    // Plain fish keep their own look.
+    expect(wornFish(FISH_BY_ID.senior)).toBe(FISH_BY_ID.senior);
+  });
+
+  it('times a speedrun to the next wall', () => {
+    expect(msToWall(0, 10_000)).toBe(4600);
+    expect(msToWall(4600, 10_000)).toBe(5000);
+    expect(msToWall(9700, 10_000)).toBe(4900);
+    expect(msToWall(23_000, 10_000)).toBe(1600);
+  });
+
+  it('jumps somewhere inside the water', () => {
+    for (const v of [0, 0.5, 0.999]) {
+      const s = jumpSpot(() => v);
+      expect(s.x).toBeGreaterThanOrEqual(8);
+      expect(s.x).toBeLessThanOrEqual(52);
+      expect(s.y).toBeGreaterThanOrEqual(14);
+      expect(s.y).toBeLessThanOrEqual(32);
+    }
+  });
+
+  it('runs a battery down from full to one bar', () => {
+    expect(batteryBars(0, 1000, 30_000)).toBe(1);
+    expect(batteryBars(31_000, 1000, 30_000)).toBe(4);
+    expect(batteryBars(31_000, 20_000, 30_000)).toBe(2);
+    expect(batteryBars(31_000, 31_000, 30_000)).toBe(1);
+  });
+
+  it('takes food its own way', () => {
+    expect(feedReaction(FISH_BY_ID.performative, 'flakes')).toEqual({ eats: true });
+    expect(feedReaction(FISH_BY_ID.noblegas, 'flakes')).toEqual({ eats: false });
+    expect(feedReaction(FISH_BY_ID.grumpy, 'flakes')).toEqual({ eats: true, says: 'these flakes used to be bigger' });
+    expect(feedReaction(FISH_BY_ID.koi, 'flakes').eats).toBe(false);
+    expect(feedReaction(FISH_BY_ID.koi, 'caviar').eats).toBe(true);
+  });
+
+  it('only unlocks food and decor that exist, and no fish is a placeholder any more', () => {
+    for (const f of FISH) {
+      for (const id of f.unlocks?.food ?? []) expect(FOOD_BY_ID[id], `${f.id} food ${id}`).toBeTruthy();
+      for (const id of f.unlocks?.decor ?? []) expect(DECOR_BY_ID[id], `${f.id} decor ${id}`).toBeTruthy();
+      if (f.behavior?.feed?.only) expect(f.unlocks?.food, `${f.id} unlocks what it eats`).toContain(f.behavior.feed.only);
+      expect(f.placeholder, f.id).toBeFalsy();
+    }
+  });
+});

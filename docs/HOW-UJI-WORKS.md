@@ -1088,14 +1088,24 @@ scenes in `game/scenes.tsx`):
   new fish can unlock decor and food. There's a catch log, and a send-to-bowl
   button.
 
-**The fish** (`data/fish.tsx`): there are 33 to catch, plus the secret
-Squished Fish (below). The roster is growing toward 50+; `docs/FISH-IDEAS.md`
-is the owner's pick list.
+**The fish** (`data/fish.tsx`): there are 44 to catch, plus the secret
+Squished Fish (below). The roster is growing toward 70; `docs/FISH-IDEAS.md`
+is the owner's pick list, with the decisions made so far.
 
-- **Day, night and any time:** 16 day, 14 night and 3 any-time fish, each
+- **Day, night and any time:** 23 day, 18 night and 3 any-time fish, each
   with a description and a one-line quip.
-- **The placeholders (3),** marked `placeholder: true`: Koi, Eel and
-  Anglerfish, waiting for their fish.
+- **Ids are forever.** A fish that replaces another keeps its id, so catches
+  carry over: the Koi, Eel and Anglerfish slots began as placeholders and are
+  now Old Money Koi, Midwest Emo and Screen Light Anglerfish.
+- **Gimmicks** (`behavior` on a fish, pure helpers in `data/fishBehavior.ts`,
+  drawn by `FishbowlTool`): a pace or path (circle, along the bottom,
+  jumping), rotating or scrolling quips, a look (fading, flickering, neon, a
+  dark bowl with its own light), a click action (flip with confetti, speedrun
+  timer, sinking, microwave turntable, vanishing) and a feed reaction
+  (ignores, complains, charges up, eats only one food). Timed parts only run
+  after a click or a feed, and reduced motion stops them like the swim.
+- **Rarity stays in order:** a test fails if any tier gets easier to catch,
+  fish by fish, than the tier below it.
 - **How they're drawn:** all fish share one 20×15 body, with tail-flick and
   blink frames, and per-fish palettes and accessories.
 
@@ -1774,7 +1784,7 @@ before pushing.
 - **Tokens are trusted from the browser.**
 - **The forgot-password email** needs a mail service on your own domain
   before real students rely on it.
-- **Placeholder content:** three fish (Koi, Eel, Anglerfish), and the arcade's Lucky River Casino, Ikae
+- **Placeholder content:** the arcade's Lucky River Casino, Ikae
   and Room decor cards.
 - **Real and logical pixels:** anything new that mixes pointer coordinates
   with window positions must divide by `currentScale()`.

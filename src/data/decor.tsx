@@ -92,6 +92,16 @@ export const DECOR: DecorDef[] = [
     x: 46,
     y: 41,
   },
+  {
+    id: 'fountain',
+    name: 'Marble fountain',
+    description: 'An heirloom. Do not touch it. Do not look at it for too long.',
+    from: 'fish',
+    rows: ['..u..u..', '.u.uu.u.', '..KmmK..', 'KmmmmmmK', 'KMuuuuMK', '.KmmmmK.', '..KmmK..', '.KmmmmK.', 'KKKKKKKK'],
+    palette: { K, m: '#ece9f2', M: '#b8b2c8', u: '#8fd3f4' },
+    x: 59,
+    y: 37,
+  },
 ];
 
 export const DECOR_BY_ID = Object.fromEntries(DECOR.map((d) => [d.id, d]));
@@ -105,6 +115,7 @@ export interface FoodDef {
 export const FOODS: FoodDef[] = [
   { id: 'flakes', name: 'Fish flakes', color: '#c98a5a' },
   { id: 'matcha', name: 'Matcha', color: '#7fae64' },
+  { id: 'caviar', name: 'Caviar', color: '#1c1b22' },
 ];
 
 export const FOOD_BY_ID = Object.fromEntries(FOODS.map((f) => [f.id, f]));

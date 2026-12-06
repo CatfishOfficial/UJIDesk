@@ -1,0 +1,65 @@
+import type { Accessory, FishDef } from './fish';
+
+/**
+ * The pure parts of the fish gimmicks (FishBehavior in fish.tsx), so they can
+ * be tested without a bowl on screen. FishbowlTool does the drawing.
+ */
+
+/** The usual swim: across and back in 20 s. */
+export const SWIM_MS = 20_000;
+
+/** How long one swim cycle takes for this fish right now (a charged Low Battery Fish swims normally). */
+export function swimMs(fish: FishDef, charged = false): number {
+  const pace = charged ? 1 : (fish.behavior?.pace ?? 1);
+  return Math.round(SWIM_MS * pace);
+}
+
+/** What it says on the nth click (counting from 0). */
+export function quipFor(fish: FishDef, n: number): string {
+  const lines = fish.behavior?.quips;
+  return lines?.length ? lines[((n % lines.length) + lines.length) % lines.length] : fish.quip;
+}
+
+/** Today's outfit, for a fish that changes every day; the same all day, on any device. */
+export function outfitFor(fish: FishDef, now: Date = new Date()): Accessory | undefined {
+  const outfits = fish.behavior?.outfits;
+  if (!outfits?.length) return fish.accessory;
+  const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000);
+  return outfits[day % outfits.length];
+}
+
+/** The fish as it looks today (its outfit on). */
+export function wornFish(fish: FishDef, now: Date = new Date()): FishDef {
+  const accessory = outfitFor(fish, now);
+  return accessory === fish.accessory ? fish : { ...fish, accessory };
+}
+
+/**
+ * The back-and-forth swim reaches the far right wall at 46% of its cycle and
+ * the left at 96% (see fish-swim in tools.css). How long until the next one.
+ */
+export function msToWall(elapsedMs: number, cycleMs: number): number {
+  const at = ((elapsedMs % cycleMs) + cycleMs) % cycleMs;
+  const walls = [0.46, 0.96, 1.46].map((f) => f * cycleMs);
+  return Math.round(walls.find((w) => w > at)! - at);
+}
+
+/** Where a jumping fish turns up next: somewhere in the water, facing either way. */
+export function jumpSpot(rand: () => number): { x: number; y: number; flip: boolean } {
+  return { x: Math.round(8 + rand() * 44), y: Math.round(14 + rand() * 18), flip: rand() < 0.5 };
+}
+
+/** Battery bars (1 to 4) for a fish that charges when fed: 1 when flat, full right after a meal, running down. */
+export function batteryBars(chargedUntil: number, now: number, chargeMs: number): number {
+  if (now >= chargedUntil || chargeMs <= 0) return 1;
+  return Math.max(1, Math.min(4, Math.ceil((4 * (chargedUntil - now)) / chargeMs)));
+}
+
+/** How a fish takes a food: eats it, ignores it, or refuses it with a line. */
+export function feedReaction(fish: FishDef, foodId: string): { eats: boolean; says?: string } {
+  const f = fish.behavior?.feed;
+  if (!f) return { eats: true };
+  if (f.ignore) return { eats: false };
+  if (f.only && f.only !== foodId) return { eats: false, says: f.refuse };
+  return { eats: true, says: f.complain };
+}

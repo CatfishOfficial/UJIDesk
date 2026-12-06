@@ -2493,11 +2493,11 @@ p.problem-error {
 .bowl-fish-path {
   /* Resting spot in the water, used when motion is reduced. */
   transform: translate(30px, 22px);
-  animation: fish-swim 20s infinite;
+  animation: fish-swim var(--swim, 20s) infinite;
 }
 .bowl-fish-flip {
   transform-origin: 10px 7.5px;
-  animation: fish-face 20s linear infinite;
+  animation: fish-face var(--swim, 20s) linear infinite;
 }
 .bowl-fish-path.is-beat .bowl-fish-hit {
   animation: fish-hop 0.5s steps(2) 3;
@@ -2641,6 +2641,171 @@ p.problem-error {
   white-space: nowrap;
   animation: rise-in var(--dur) var(--ease);
 }
+/* Fish gimmicks (behavior in data/fish.tsx). */
+.bowl-fish-path.swim-bottom {
+  animation-name: fish-swim-bottom;
+}
+.bowl-fish-path.swim-circle {
+  animation-name: fish-circle;
+  animation-timing-function: steps(4, end);
+}
+.bowl-fish-path.swim-jump {
+  animation: none;
+}
+.bowl-fish-path.is-paused,
+.bowl-fish-flip.is-paused {
+  animation-play-state: paused;
+}
+.bowl-fish-flip.is-turntable {
+  animation: fish-turntable 2.4s steps(12) infinite;
+}
+.bowl-fish-sink {
+  transition: transform 2.4s ease-in-out;
+}
+.bowl-fish-hit.look-ghost {
+  animation: ghost-fade 7s ease-in-out infinite;
+}
+.bowl-fish-hit.look-flicker {
+  animation: flicker 5s steps(1) infinite;
+}
+.bowl-fish-hit.is-gone {
+  animation: none !important;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.bowl-fish-path .bowl-fish-hit.is-flip {
+  transform-origin: 10px 7.5px;
+  animation: fish-flip 0.6s steps(8);
+}
+.bowl-confetti rect {
+  animation: confetti 0.7s ease-out forwards;
+}
+.bowl-dark {
+  transition: opacity 0.25s;
+}
+.bowl-dark.is-flash {
+  opacity: 0.08;
+}
+.bowl-hud {
+  position: absolute;
+  left: 16%;
+  top: 22%;
+  padding: 1px 5px;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  font-family: 'Silkscreen', var(--font-ui);
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--ink);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.bowl-quip.is-ticker {
+  width: 170px;
+  overflow: hidden;
+}
+.bowl-quip.is-ticker span {
+  display: inline-block;
+  padding-left: 100%;
+  animation: ticker linear forwards;
+}
+@keyframes fish-swim-bottom {
+  0% {
+    transform: translate(12px, 32px);
+    animation-timing-function: steps(18, end);
+  }
+  46% {
+    transform: translate(48px, 32px);
+    animation-timing-function: steps(1, end);
+  }
+  50% {
+    transform: translate(48px, 32px);
+    animation-timing-function: steps(18, end);
+  }
+  96%,
+  100% {
+    transform: translate(12px, 32px);
+  }
+}
+/* A circle: over the top facing right, back along the bottom facing left (fish-face flips it halfway). */
+@keyframes fish-circle {
+  0%,
+  100% {
+    transform: translate(16px, 21px);
+  }
+  12.5% {
+    transform: translate(20px, 16px);
+  }
+  25% {
+    transform: translate(30px, 14px);
+  }
+  37.5% {
+    transform: translate(40px, 16px);
+  }
+  50% {
+    transform: translate(44px, 21px);
+  }
+  62.5% {
+    transform: translate(40px, 26px);
+  }
+  75% {
+    transform: translate(30px, 28px);
+  }
+  87.5% {
+    transform: translate(20px, 26px);
+  }
+}
+@keyframes fish-turntable {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(-1);
+  }
+}
+@keyframes ghost-fade {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 0.1;
+  }
+}
+@keyframes flicker {
+  0% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.25;
+  }
+  72% {
+    opacity: 1;
+  }
+  76% {
+    opacity: 0.35;
+  }
+  78% {
+    opacity: 1;
+  }
+}
+@keyframes fish-flip {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes confetti {
+  to {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+@keyframes ticker {
+  to {
+    transform: translateX(-100%);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion='full']) .bowl-object *,
   :root:not([data-motion='full']) .is-animated * {
@@ -2652,6 +2817,23 @@ p.problem-error {
   animation: none !important;
 }
 
+/* No scrolling ticker without motion: the whole line, wrapped. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .bowl-quip.is-ticker {
+    width: 190px;
+    white-space: normal;
+  }
+  :root:not([data-motion='full']) .bowl-quip.is-ticker span {
+    padding-left: 0;
+  }
+}
+:root[data-motion='reduced'] .bowl-quip.is-ticker {
+  width: 190px;
+  white-space: normal;
+}
+:root[data-motion='reduced'] .bowl-quip.is-ticker span {
+  padding-left: 0;
+}
 /* ─── Challenge ─────────────────────────────────────── */
 
 .chal {

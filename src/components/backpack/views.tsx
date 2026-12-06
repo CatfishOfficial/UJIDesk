@@ -451,7 +451,7 @@ export function SettingsView() {
       <ul className="about-list small">
         <li>Everything is saved in this browser. Signing in also keeps it in your account, for any device.</li>
         <li>Photos are read by an AI reader that only transcribes. When it's sure of every number the tool opens with what it read, ready to fix; when it isn't, you check it first.</li>
-        <li>More fish are on the way, and a few are still placeholders.</li>
+        <li>More fish are on the way.</li>
       </ul>
     </div>
   );

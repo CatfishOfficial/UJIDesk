@@ -1,10 +1,12 @@
 import { pixelRects, silhouette, stamp, type Palette } from './pixel';
 
 /**
- * Every fish that can be caught on da Ship. Placeholder pixel art; entries
- * marked `placeholder` are stand-ins until the real roster (and jokes) exist.
+ * Every fish that can be caught on da Ship, plus the secret ones. Ids are
+ * forever: a fish that replaces another keeps its id, so catches carry over
+ * (the Koi, Eel and Anglerfish slots began as placeholders). The roster's
+ * pick list is docs/FISH-IDEAS.md.
  */
-export type Accessory = 'tote' | 'fringe' | 'vest' | 'monocle' | 'cap';
+export type Accessory = 'tote' | 'fringe' | 'vest' | 'monocle' | 'cap' | 'phone';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 export type FishTime = 'day' | 'night' | 'any';
 
@@ -25,11 +27,35 @@ export interface FishDef {
   secret?: true;
   /** A body other than the usual one. */
   shape?: 'squished';
+  /** What it does in the bowl besides swimming back and forth (FishbowlTool). */
+  behavior?: FishBehavior;
+}
+
+/** A fish's gimmick in the bowl. Everything is optional; most fish have none. */
+export interface FishBehavior {
+  /** Swim cycle length as a multiple of the usual 20 s: 0.5 swims twice as fast. */
+  pace?: number;
+  /** How it gets around: a circle, along the bottom, or jumping from spot to spot. */
+  swim?: 'circle' | 'bottom' | 'jump';
+  /** Lines for each click, in turn (the first is usually the quip). */
+  quips?: string[];
+  /** The quip scrolls past like a ticker instead of fitting in its bubble. */
+  ticker?: boolean;
+  /** How it looks: fading in and out, flickering now and then, glowing like a neon sign, or lighting a dark bowl. */
+  look?: 'ghost' | 'flicker' | 'neon' | 'lamp';
+  /** What a click does besides the quip ('still': not even a wiggle; 'flash': its light goes to full). */
+  click?: 'flip' | 'speedrun' | 'sink' | 'microwave' | 'vanish' | 'still' | 'flash';
+  /**
+   * How it takes food: ignores it, complains first, charges up for this many
+   * seconds, or eats only one food and refuses the rest with a line.
+   */
+  feed?: { ignore?: true; complain?: string; charge?: number; only?: string; refuse?: string };
+  /** Wears a different one of these each day. */
+  outfits?: Accessory[];
 }
 
 const OUTLINE = '#2a2932';
 const EYE = { w: '#ffffff', e: '#1c1b22', K: OUTLINE };
-const PLACEHOLDER = 'Placeholder fish. A real one with a real joke goes here.';
 
 export const FISH: FishDef[] = [
   // ── Day ──
@@ -84,13 +110,15 @@ export const FISH: FishDef[] = [
   },
   {
     id: 'koi',
-    name: 'Placeholder Koi',
-    description: PLACEHOLDER,
-    quip: '...',
+    name: 'Old Money Koi',
+    description: 'Has never said the word "budget." The pond has been in the family since 1840.',
+    quip: "it was my grandfather's pond",
     rarity: 'legendary',
     time: 'day',
     palette: { ...EYE, o: '#fbfbf6', b: '#ffffff', f: '#e5533d' },
-    placeholder: true,
+    unlocks: { food: ['caviar'], decor: ['fountain'] },
+    // Never in a hurry, and only eats caviar.
+    behavior: { pace: 1.4, feed: { only: 'caviar', refuse: 'is this… flakes?' } },
   },
   {
     id: 'freefood',
@@ -149,6 +177,7 @@ export const FISH: FishDef[] = [
     time: 'day',
     palette: { ...EYE, o: '#5b8fd1', b: '#cfe0f4', f: '#36659f', V: '#4a525c', W: '#ffffff' },
     accessory: 'vest',
+    behavior: { quips: ['what this taught me about B2B sales', 'humbled to share I ate today', 'agree?', "excited to announce I'm swimming left now", 'open to new tanks'] },
   },
   {
     id: 'groupaunt',
@@ -178,6 +207,78 @@ export const FISH: FishDef[] = [
     // School colours, on the cap too.
     palette: { ...EYE, o: '#e8c25a', b: '#f7e6b0', f: '#b8902e', C: '#7a1f2b', c: '#a83242', D: '#5c1620' },
     accessory: 'cap',
+  },
+  {
+    id: 'units',
+    name: 'Units Fish',
+    description: "The answer is 12. Twelve what? It doesn't know either.",
+    quip: 'just 12',
+    rarity: 'common',
+    time: 'day',
+    // Ruler wood.
+    palette: { ...EYE, o: '#e3b973', b: '#f6e3bd', f: '#b5803a' },
+    behavior: { quips: ['just 12', '12 meters', '12 seconds', '12 fish', '12 what?', '12. final answer.'] },
+  },
+  {
+    id: 'hype',
+    name: 'Hype Fish',
+    description: 'Says "let\'s go" when you get a C. Means it.',
+    quip: "let's goooo",
+    rarity: 'common',
+    time: 'day',
+    palette: { ...EYE, o: '#9b6bff', b: '#dccfff', f: '#6a3fd6' },
+    behavior: { pace: 0.8, click: 'flip' },
+  },
+  {
+    id: 'thrift',
+    name: 'Thrift Fish',
+    description: 'Paid $40 for a shirt the store got for 50 cents. Calls it a find.',
+    quip: "it's vintage",
+    rarity: 'uncommon',
+    time: 'day',
+    // Colours for every outfit it might have on.
+    palette: { ...EYE, o: '#c99a5b', b: '#efdcbc', f: '#8f6a3a', T: '#e8dcc0', t: '#a8916a', s: '#6b5a40', C: '#5d7a4e', c: '#7f9c6d', D: '#3f5535', V: '#7a4e6b', W: '#f2ead8', G: '#c9a227', H: '#6b4a32' },
+    behavior: { outfits: ['tote', 'cap', 'vest', 'monocle', 'fringe'] },
+  },
+  {
+    id: 'grumpy',
+    name: 'Grumpy Old Fish',
+    description: 'Says the bowl used to be all gravel.',
+    quip: 'nobody wants to swim anymore',
+    rarity: 'uncommon',
+    time: 'day',
+    palette: { ...EYE, o: '#8d8578', b: '#c9c2b5', f: '#5f584d' },
+    behavior: { swim: 'bottom', pace: 1.6, feed: { complain: 'these flakes used to be bigger' } },
+  },
+  {
+    id: 'speedrun',
+    name: 'Speedrun Fish',
+    description: 'Got out of the net in 4.2 seconds using a glitch. Submitted the run.',
+    quip: 'any% no castle',
+    rarity: 'rare',
+    time: 'day',
+    palette: { ...EYE, o: '#3ddc84', b: '#c3f5d8', f: '#1f9d55' },
+    behavior: { pace: 0.5, click: 'speedrun' },
+  },
+  {
+    id: 'pi',
+    name: 'Pi Fish',
+    description: 'Memorized 300 digits. Uses them as an icebreaker.',
+    quip: '3.1415926535 8979323846 2643383279 5028841971 6939937510 5820974944 5923078164 0628620899 8628034825 3421170679…',
+    rarity: 'rare',
+    time: 'day',
+    palette: { ...EYE, o: '#6f7fd6', b: '#c9d0f3', f: '#4554a8' },
+    behavior: { swim: 'circle', ticker: true },
+  },
+  {
+    id: 'electron',
+    name: 'Electron Fish',
+    description: 'Never where you left it. Probably nearby.',
+    quip: 'probably here',
+    rarity: 'rare',
+    time: 'day',
+    palette: { ...EYE, o: '#5ad1f0', b: '#c9f1fb', f: '#2a9cc0' },
+    behavior: { swim: 'jump' },
   },
   {
     id: 'crypto',
@@ -211,13 +312,15 @@ export const FISH: FishDef[] = [
   },
   {
     id: 'eel',
-    name: 'Placeholder Eel',
-    description: PLACEHOLDER,
-    quip: '...',
+    // The old placeholder eel's slot: anyone who caught the eel has this fish.
+    name: 'Midwest Emo Fish',
+    description: 'Twinkly guitar. Songs about a porch. Has never been to the Midwest.',
+    quip: 'you said the porch light would stay on but the bulb already burned out',
     rarity: 'uncommon',
     time: 'night',
-    palette: { ...EYE, o: '#5e7d6a', b: '#a9c4b2', f: '#3f5a4a' },
-    placeholder: true,
+    palette: { ...EYE, o: '#6d86a6', b: '#c3d0e0', f: '#46607f', H: '#2a2932' },
+    accessory: 'fringe',
+    behavior: { click: 'sink', ticker: true },
   },
   {
     id: 'philosopher',
@@ -231,13 +334,14 @@ export const FISH: FishDef[] = [
   },
   {
     id: 'angler',
-    name: 'Placeholder Anglerfish',
-    description: PLACEHOLDER,
-    quip: '...',
+    name: 'Screen Light Anglerfish',
+    description: 'Lit entirely by a phone at full brightness. Alarm set for 6:45.',
+    quip: 'if I fall asleep now I get four hours',
     rarity: 'legendary',
     time: 'night',
-    palette: { ...EYE, o: '#3f4466', b: '#6b7099', f: '#2a2d48', e: '#f6e27a' },
-    placeholder: true,
+    palette: { ...EYE, o: '#3f4466', b: '#6b7099', f: '#2a2d48', e: '#f6e27a', L: '#fffbe0' },
+    accessory: 'phone',
+    behavior: { look: 'lamp', click: 'flash' },
   },
   {
     id: 'lastminute',
@@ -323,6 +427,48 @@ export const FISH: FishDef[] = [
     time: 'night',
     // Salmon, rice, nori.
     palette: { ...EYE, o: '#f08a6c', b: '#fbf6ea', f: '#2f4a3a' },
+  },
+  {
+    id: 'lowbattery',
+    name: 'Low Battery Fish',
+    description: 'At 2% all day, every day. Has never owned a charger.',
+    quip: 'anyone have a charger',
+    rarity: 'common',
+    time: 'night',
+    palette: { ...EYE, o: '#9a8f8f', b: '#d6cfcf', f: '#c0392b' },
+    behavior: { pace: 2, look: 'flicker', feed: { charge: 30 } },
+  },
+  {
+    id: 'microwave',
+    name: 'Microwave Burrito Fish',
+    description: 'Frozen in the middle. Surface of the sun on the edges. Eats it anyway.',
+    quip: "it's fine",
+    rarity: 'common',
+    time: 'night',
+    // Red-hot on top, still frozen underneath.
+    palette: { ...EYE, o: '#e8553a', b: '#d4ecfa', f: '#9fc9e6' },
+    behavior: { click: 'microwave' },
+  },
+  {
+    id: 'ghost',
+    name: 'Ghost Fish',
+    description: 'Left everyone on read in 2022. Still watches their stories.',
+    quip: '(viewed)',
+    rarity: 'rare',
+    time: 'night',
+    palette: { ...EYE, o: '#e8eef7', b: '#ffffff', f: '#b9c6d8' },
+    behavior: { look: 'ghost', click: 'vanish' },
+  },
+  {
+    id: 'noblegas',
+    name: 'Noble Gas Fish',
+    description: "Doesn't react to anything. Full outer shell. The other fish find this insufferable.",
+    quip: "I'm good, thanks",
+    rarity: 'rare',
+    time: 'night',
+    // Neon orange, like the sign.
+    palette: { ...EYE, o: '#ff8a5c', b: '#ffd2bf', f: '#e0532b' },
+    behavior: { look: 'neon', click: 'still', feed: { ignore: true } },
   },
   // ── Any time ──
   {
@@ -429,6 +575,8 @@ const ACCESSORIES: Record<Accessory, { patch: string[]; x: number; y: number; hi
   vest: { patch: ['VWWV', 'VVWV', 'VVVV', 'VVVV', 'VVVV'], x: 7, y: 5 },
   monocle: { patch: ['.GG.', 'G..G', '.GG.', '...G', '...G'], x: 13, y: 5 },
   cap: { patch: ['..KKK....', '.KcCcK...', '.KCcCcK..', '..DDDDDDD'], x: 11, y: 2 },
+  // A phone held up in front of its face, screen at full brightness.
+  phone: { patch: ['KKK', 'KLK', 'KLK', 'KKK'], x: 17, y: 2 },
 };
 
 function grid(accessory?: Accessory, shape: keyof typeof SHAPES = 'normal'): string[] {

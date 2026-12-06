@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useWorkspace } from '../../state/store';
-import { FISH, FISH_BY_ID, FishSprite, fishLayers, visibleFish } from '../../data/fish';
+import { FISH, FISH_BY_ID, FishSprite, fishLayers, visibleFish, type FishDef } from '../../data/fish';
 import { DECOR, DECOR_BY_ID, FOOD_BY_ID } from '../../data/decor';
+import { batteryBars, feedReaction, jumpSpot, msToWall, quipFor, swimMs, wornFish } from '../../data/fishBehavior';
+import { RARITY } from '../../game/ship';
 import { useUI } from '../../state/ui';
+import { reducedMotion } from '../../state/motion';
 import { pixelRects } from '../../data/pixel';
 import { rng } from '../../math/challenge';
 import { ContextMenu, MenuChip, MenuChips, MenuLabel, MenuSeparator } from '../ui/ContextMenu';
@@ -69,10 +72,17 @@ const PLANT_A = ['..p...', '.pP...', '.pP...', '..pP..', '..pP..', '.pP...', '.p
 const PLANT_B = PLANT_A.map((r, i) => (i < 8 ? '.' + r.slice(0, -1) : r));
 const PLANT_PAL = { p: 'var(--bowl-plant-1)', P: 'var(--bowl-plant-2)' };
 
+const CONFETTI = ['#f2c94c', '#e07a5f', '#5c62c4', '#7fae64', '#ee8c95', '#5ad1f0'];
+
+/** m:ss.cc, for the speedrun timer. */
+const runTime = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms / 1000) % 60)).padStart(2, '0')}.${String(Math.floor((ms % 1000) / 10)).padStart(2, '0')}`;
+
 /**
  * A frameless fishbowl that sits on the desk. Right-click (or long-press, or
  * the menu key) opens the tank options. Idle motion stays inside the bowl
- * and stops for reduced motion; the fish never does anything on its own.
+ * and stops for reduced motion. Fish with a gimmick (`behavior` in
+ * data/fish.tsx) swim, look and react their own way; the timed parts of a
+ * gimmick only run after a click or a feed.
  */
 export function FishbowlTool({ winId }: { winId: string }) {
   const owned = useWorkspace((s) => s.progress.fishOwned);
@@ -85,22 +95,51 @@ export function FishbowlTool({ winId }: { winId: string }) {
   const setBackpack = useUI((s) => s.setBackpack);
   const selectFish = useWorkspace((s) => s.selectFish);
   const [beat, setBeat] = useState(0);
+  const [said, setSaid] = useState('');
+  const [hop, setHop] = useState(true);
   const [food, setFood] = useState<{ at: number; color: string } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const press = useRef<{ t: number; x: number; y: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const pathRef = useRef<SVGGElement>(null);
+  const clicks = useRef(0);
+  // The gimmicks' timed effects: each is "until" a time, or a start/end.
+  const [now, setNow] = useState(() => Date.now());
+  const [run, setRun] = useState<{ start: number; end: number } | null>(null);
+  const [sinkUntil, setSinkUntil] = useState(0);
+  const [microwaveUntil, setMicrowaveUntil] = useState(0);
+  const [goneUntil, setGoneUntil] = useState(0);
+  const [chargedUntil, setChargedUntil] = useState(0);
+  const [flipAt, setFlipAt] = useState(0);
+  const [flashAt, setFlashAt] = useState(0);
   // The bowl starts empty; fish arrive from da Ship.
   const fish = owned.includes(selected) ? FISH_BY_ID[selected] : owned.length ? FISH_BY_ID[owned[0]] : undefined;
+  const b = fish?.behavior ?? {};
+  const [jump, setJump] = useState(() => jumpSpot(Math.random));
+  const uid = winId.replace(/[^a-z0-9]/gi, '');
 
   const bowl = useMemo(() => pixelRects(buildBowl(), BOWL_PALETTE, 0, 0, 'bowl'), []);
-  const layers = useMemo(() => (fish ? fishLayers(fish) : null), [fish]);
+  const worn = useMemo(() => (fish ? wornFish(fish) : undefined), [fish]);
+  const layers = useMemo(() => (worn ? fishLayers(worn) : null), [worn]);
   const closeMenu = useCallback(() => setMenu(null), []);
 
+  // A different fish starts with a clean slate.
+  useEffect(() => {
+    clicks.current = 0;
+    setBeat(0);
+    setRun(null);
+    setSinkUntil(0);
+    setMicrowaveUntil(0);
+    setGoneUntil(0);
+    setChargedUntil(0);
+  }, [fish?.id]);
+
+  const tickerMs = b.ticker ? said.length * 110 + 1800 : 0;
   useEffect(() => {
     if (!beat) return;
-    const t = setTimeout(() => setBeat(0), 3200);
+    const t = setTimeout(() => setBeat(0), Math.max(3200, tickerMs));
     return () => clearTimeout(t);
-  }, [beat]);
+  }, [beat, tickerMs]);
 
   useEffect(() => {
     if (!food) return;
@@ -108,16 +147,73 @@ export function FishbowlTool({ winId }: { winId: string }) {
     return () => clearTimeout(t);
   }, [food]);
 
+  // An electron-ish fish turns up somewhere new every couple of seconds.
+  useEffect(() => {
+    if (b.swim !== 'jump' || reducedMotion()) return;
+    const t = setInterval(() => setJump(jumpSpot(Math.random)), 2200);
+    return () => clearInterval(t);
+  }, [b.swim]);
+
+  // Keep time while something timed is going on, faster while a speedrun timer is on screen.
+  const showingRun = !!run && now < run.end + 2500;
+  const busy = showingRun || now < sinkUntil || now < microwaveUntil + 1500 || now < goneUntil || now < chargedUntil;
+  useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(() => setNow(Date.now()), showingRun ? 50 : 400);
+    return () => clearInterval(t);
+  }, [busy, showingRun]);
+
+  const charged = now < chargedUntil;
+  const cycle = fish ? swimMs(fish, charged) : 20_000;
+  const sunk = now < sinkUntil;
+  const microwaving = now < microwaveUntil + 1500;
+  const gone = now < goneUntil;
+  const flipping = now - flipAt < 700;
+  const flashing = now - flashAt < 700;
+
   const openMenuAtCenter = () => {
     const r = rootRef.current?.getBoundingClientRect();
     if (r) setMenu({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
   };
 
-  const sayHi = () => fish && setBeat(Date.now());
+  const say = (text: string, wiggle: boolean) => {
+    setSaid(text);
+    setHop(wiggle);
+    setBeat(Date.now());
+  };
+
+  const startRun = (t: number) => {
+    const elapsed = Number(pathRef.current?.getAnimations?.()[0]?.currentTime ?? 0);
+    setRun({ start: t, end: t + (reducedMotion() ? 4210 : msToWall(elapsed, cycle)) });
+  };
+
+  const sayHi = () => {
+    if (!fish) return;
+    const t = Date.now();
+    setNow(t);
+    const click = b.click;
+    if (click === 'vanish') setGoneUntil(t + 4000);
+    if (click === 'flip') setFlipAt(t);
+    if (click === 'sink') setSinkUntil(t + 8000);
+    if (click === 'microwave') setMicrowaveUntil(t + 10_000);
+    if (click === 'flash') setFlashAt(t);
+    if (click === 'speedrun') startRun(t);
+    say(quipFor(fish, clicks.current++), click !== 'still' && click !== 'flip');
+  };
+
   const feed = (foodId: string) => {
     setFood({ at: Date.now(), color: FOOD_BY_ID[foodId]?.color ?? '#c98a5a' });
-    if (fish) setTimeout(() => setBeat(Date.now()), 900);
+    if (!fish) return;
+    const r = feedReaction(fish, foodId);
+    if (r.eats && b.feed?.charge) {
+      const t = Date.now();
+      setNow(t);
+      setChargedUntil(t + b.feed.charge * 1000);
+    }
+    if (r.says) setTimeout(() => say(r.says!, false), 900);
+    else if (r.eats) setTimeout(() => say(quipFor(fish, clicks.current), true), 900);
   };
+
   const goFishing = () => {
     openWindow('tripOnDaShip');
     setBackpack(false);
@@ -127,6 +223,28 @@ export function FishbowlTool({ winId }: { winId: string }) {
     if (press.current) window.clearTimeout(press.current.t);
     press.current = null;
   };
+
+  const pathClass = [
+    'bowl-fish-path',
+    b.swim ? `swim-${b.swim}` : '',
+    beat && hop ? 'is-beat' : '',
+    sunk || microwaving ? 'is-paused' : '',
+  ].join(' ');
+  const pathStyle = { '--swim': `${cycle}ms`, ...(b.swim === 'jump' ? { transform: `translate(${jump.x}px, ${jump.y}px)` } : {}) } as CSSProperties;
+  const flipClass = ['bowl-fish-flip', microwaving ? 'is-turntable' : sunk ? 'is-paused' : ''].join(' ');
+  const flipStyle = b.swim === 'jump' ? { animation: 'none', transform: jump.flip ? 'scaleX(-1)' : 'none' } : undefined;
+  const hitClass = [
+    'bowl-fish-hit',
+    b.look === 'ghost' ? 'look-ghost' : '',
+    b.look === 'flicker' && !charged ? 'look-flicker' : '',
+    gone ? 'is-gone' : '',
+    flipping ? 'is-flip' : '',
+  ].join(' ');
+  const bars = b.feed?.charge ? batteryBars(chargedUntil, now, b.feed.charge * 1000) : 0;
+
+  let hud: string | null = null;
+  if (showingRun && run) hud = now >= run.end ? `PB ${runTime(run.end - run.start)}` : runTime(now - run.start);
+  else if (microwaving) hud = now < microwaveUntil ? `0:${String(Math.ceil((microwaveUntil - now) / 1000)).padStart(2, '0')}` : 'BEEP BEEP';
 
   return (
     <div
@@ -161,6 +279,27 @@ export function FishbowlTool({ winId }: { winId: string }) {
       onPointerCancel={cancelPress}
     >
       <svg viewBox={`0 0 ${W} ${H}`} shapeRendering="crispEdges" className="pixel bowl-svg" aria-hidden="true">
+        <defs>
+          <clipPath id={`water-${uid}`}>
+            <ellipse cx={40} cy={30} rx={36} ry={24.5} />
+          </clipPath>
+          <filter id={`neon-${uid}`} x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="0.9" result="blur" />
+            <feFlood floodColor="#ff6a3d" />
+            <feComposite in2="blur" operator="in" result="glow" />
+            <feMerge>
+              <feMergeNode in="glow" />
+              <feMergeNode in="glow" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <radialGradient id={`lamp-${uid}`}>
+            <stop offset="0" stopColor="#fff6c8" stopOpacity="0.18" />
+            <stop offset="0.13" stopColor="#0b0d1a" stopOpacity="0" />
+            <stop offset="0.24" stopColor="#0b0d1a" stopOpacity="0.8" />
+            <stop offset="1" stopColor="#0b0d1a" stopOpacity="0.84" />
+          </radialGradient>
+        </defs>
         {bowl}
         <g className="plant-a">{pixelRects(PLANT_A, PLANT_PAL, 14, 31, 'pa')}</g>
         <g className="plant-b">{pixelRects(PLANT_B, PLANT_PAL, 14, 31, 'pb')}</g>
@@ -180,33 +319,68 @@ export function FishbowlTool({ winId }: { winId: string }) {
             ))}
           </g>
         )}
+        {b.swim === 'jump' && layers && <ProbabilityCloud x={jump.x + 10} y={jump.y + 7} />}
         {layers && (
-        <g className={`bowl-fish-path ${beat ? 'is-beat' : ''}`}>
-          <g className="bowl-fish-flip">
-            <g className="bowl-fish-hit" onClick={sayHi}>
-              <rect width="20" height="15" fill="transparent" />
-              <g>{layers.body}</g>
-              <g className="fish-tail-a">{layers.tailA}</g>
-              <g className="fish-tail-b">{layers.tailB}</g>
-              <g className="fish-blink">{layers.blink}</g>
+          <g ref={pathRef} className={pathClass} style={pathStyle}>
+            <g className="bowl-fish-sink" style={{ transform: sunk ? 'translateY(12px)' : undefined }}>
+              <g className={flipClass} style={flipStyle}>
+                <g className={hitClass} onClick={sayHi}>
+                  <rect width="20" height="15" fill="transparent" />
+                  <g filter={b.look === 'neon' ? `url(#neon-${uid})` : undefined}>
+                    <g>{layers.body}</g>
+                    <g className="fish-tail-a">{layers.tailA}</g>
+                    <g className="fish-tail-b">{layers.tailB}</g>
+                    <g className="fish-blink">{layers.blink}</g>
+                  </g>
+                </g>
+              </g>
+            </g>
+            {flipping && (
+              <g className="bowl-confetti" key={flipAt}>
+                {CONFETTI.concat(CONFETTI).map((c, i) => {
+                  const a = (i / 12) * Math.PI * 2;
+                  return <rect key={i} x={10} y={5} width="1" height="1" fill={c} style={{ '--dx': `${Math.round(Math.cos(a) * 11)}px`, '--dy': `${Math.round(Math.sin(a) * 8)}px` } as CSSProperties} />;
+                })}
+              </g>
+            )}
+          </g>
+        )}
+        {/* A fish that brings its own light: the bowl goes dark around it. Moves in step with the fish. */}
+        {b.look === 'lamp' && layers && (
+          <g clipPath={`url(#water-${uid})`} className={`bowl-dark ${flashing ? 'is-flash' : ''}`} pointerEvents="none">
+            <g className={pathClass.replace('is-beat', '')} style={pathStyle}>
+              <rect x={-90} y={-92} width={200} height={200} fill={`url(#lamp-${uid})`} />
             </g>
           </g>
-        </g>
+        )}
+        {bars > 0 && (
+          <g className="bowl-battery">
+            <rect x={60} y={10} width={9} height={5} fill="#2a2932" />
+            <rect x={69} y={11} width={1} height={3} fill="#2a2932" />
+            <rect x={61} y={11} width={7} height={3} fill="#f4f1ea" />
+            {Array.from({ length: bars }, (_, i) => (
+              <rect key={i} x={61 + i * 2} y={11} width={1} height={3} fill={bars === 1 ? '#d64545' : '#4caf6a'} />
+            ))}
+          </g>
         )}
       </svg>
+      {hud && <div className="bowl-hud">{hud}</div>}
       {beat > 0 && fish && (
-        <p className="bowl-quip" role="status">
-          {fish.quip}
+        <p className={`bowl-quip ${b.ticker ? 'is-ticker' : ''}`} role="status">
+          {b.ticker ? <span style={{ animationDuration: `${tickerMs}ms` }}>{said}</span> : said}
         </p>
       )}
 
       {menu && (
-        <ContextMenu x={menu.x} y={menu.y} label="Fish tank options" onClose={closeMenu}>
-          {fish ? (
+        <ContextMenu x={menu.x} y={menu.y} label="Fish tank options" onClose={closeMenu} className="ctx-bowl">
+          {fish && worn ? (
             <div className="ctx-head">
-              <FishSprite fish={fish} scale={2} />
+              <FishSprite fish={worn} scale={2} />
               <div>
                 <div className="ctx-head-name">{fish.name}</div>
+                <div className="ctx-head-meta">
+                  <span className="rarity-dot" style={{ background: RARITY[fish.rarity].color }} /> {RARITY[fish.rarity].label}
+                </div>
                 <div className="ctx-head-desc">{fish.description}</div>
               </div>
             </div>
@@ -235,11 +409,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
               <MenuLabel>
                 Fish · {owned.length} of {visibleFish(owned).length}
               </MenuLabel>
-              <div className="ctx-fish-grid" role="group" aria-label="Choose a fish">
-                {FISH.filter((f) => owned.includes(f.id)).map((f) => (
-                  <MenuChip key={f.id} kind="menuitemradio" checked={f.id === fish?.id} title={f.name} icon={<FishSprite fish={f} scale={1} />} onSelect={() => (selectFish(f.id), closeMenu())} />
-                ))}
-              </div>
+              <FishPicker owned={owned} current={fish} onPick={(id) => (selectFish(id), closeMenu())} />
             </>
           )}
           {decorOwned.length > 0 && (
@@ -256,6 +426,78 @@ export function FishbowlTool({ winId }: { winId: string }) {
           )}
           <ItemMenuFooter winId={winId} onClose={closeMenu} />
         </ContextMenu>
+      )}
+    </div>
+  );
+}
+
+/** Faint dots where a jumping fish might turn up (it's never quite where you look). */
+function ProbabilityCloud({ x, y }: { x: number; y: number }) {
+  const r = rng(x * 97 + y);
+  return (
+    <g className="bowl-cloud" aria-hidden="true">
+      {Array.from({ length: 14 }, (_, i) => (
+        <rect key={i} x={Math.round(x + (r() - 0.5) * 26)} y={Math.round(y + (r() - 0.5) * 14)} width="1" height="1" fill="#ffffff" opacity={0.35 + r() * 0.3} />
+      ))}
+    </g>
+  );
+}
+
+const GROUPS: { key: string; label: string; has: (f: FishDef) => boolean }[] = [
+  { key: 'day', label: 'Day', has: (f) => !f.secret && f.time === 'day' },
+  { key: 'night', label: 'Night', has: (f) => !f.secret && f.time === 'night' },
+  { key: 'any', label: 'Any time', has: (f) => !f.secret && f.time === 'any' },
+  { key: 'found', label: 'Found', has: (f) => !!f.secret },
+];
+
+/**
+ * Choosing a fish for the bowl: grouped like the catch log, big enough to
+ * tell apart, scrolling once the collection is long, with a search box and
+ * a line naming whichever fish is pointed at.
+ */
+function FishPicker({ owned, current, onPick }: { owned: string[]; current?: FishDef; onPick: (id: string) => void }) {
+  const [query, setQuery] = useState('');
+  const [pointed, setPointed] = useState<FishDef | null>(null);
+  const mine = FISH.filter((f) => owned.includes(f.id));
+  const q = query.trim().toLowerCase();
+  const shown = q ? mine.filter((f) => f.name.toLowerCase().includes(q)) : mine;
+  const info = pointed ?? current;
+  return (
+    <div className="ctx-fish">
+      {mine.length > 12 && (
+        <input
+          className="field ctx-fish-search"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Find a fish"
+          aria-label="Find a fish"
+          onKeyDown={(e) => e.key === 'Enter' && shown.length === 1 && onPick(shown[0].id)}
+        />
+      )}
+      <div className="ctx-fish-scroll" onMouseLeave={() => setPointed(null)}>
+        {GROUPS.map((g) => {
+          const list = shown.filter(g.has);
+          if (!list.length) return null;
+          return (
+            <div key={g.key} className="ctx-fish-group">
+              <div className="ctx-fish-group-name">{g.label}</div>
+              <div className="ctx-fish-grid" role="group" aria-label={`${g.label} fish`}>
+                {list.map((f) => (
+                  <MenuChip key={f.id} kind="menuitemradio" checked={f.id === current?.id} title={f.name} icon={<FishSprite fish={f} scale={2} />} onSelect={() => onPick(f.id)} onHover={() => setPointed(f)} />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+        {!shown.length && <p className="ctx-fish-empty">No fish by that name yet.</p>}
+      </div>
+      {info && (
+        <div className="ctx-fish-info" aria-hidden="true">
+          <span className="rarity-dot" style={{ background: RARITY[info.rarity].color }} />
+          <span className="ctx-fish-info-name">{info.name}</span>
+          {info.id === current?.id && <span className="muted">in the bowl</span>}
+        </div>
       )}
     </div>
   );

@@ -398,11 +398,15 @@
   font-size: 11.5px;
   color: var(--ink-3);
   line-height: 1.35;
+  margin-top: 2px;
+}
+.ctx-head-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ink-3);
   margin-top: 1px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 .ctx-head-unlock {
   font-family: 'Silkscreen', var(--font-ui);
@@ -2230,14 +2234,72 @@ button.arcade-card.is-ready:hover {
   min-width: 32px;
   justify-content: center;
 }
+/* The bowl's menu is a little wider, for the fish picker. */
+.ctx-menu.ctx-bowl {
+  width: 304px;
+}
+.ctx-fish {
+  padding: 0 4px 2px;
+}
+.ctx-fish-search {
+  width: 100%;
+  height: 30px;
+  margin: 2px 0 6px;
+  font-size: 12.5px;
+}
+.ctx-fish-scroll {
+  max-height: 212px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-right: -4px;
+  padding-right: 4px;
+}
+.ctx-fish-group + .ctx-fish-group {
+  margin-top: 6px;
+}
+.ctx-fish-group-name {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding: 0 0 3px 1px;
+}
 .ctx-fish-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 36px);
+  grid-template-columns: repeat(auto-fill, 52px);
   gap: 4px;
-  padding: 2px 4px 4px;
 }
 .ctx-fish-grid .ctx-chip.is-icon {
+  width: 52px;
+  height: 40px;
   background: var(--water-tint);
+}
+.ctx-fish-empty {
+  margin: 8px 2px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.ctx-fish-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin-top: 4px;
+  padding: 3px 2px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.ctx-fish-info-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ctx-fish-info .muted {
+  margin-left: auto;
+  font-size: 11px;
+  flex: none;
 }
 
 /* ─── Window arrangement ────────────────────────────── */

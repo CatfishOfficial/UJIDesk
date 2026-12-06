@@ -6,7 +6,7 @@ import { currentScale } from '../../state/scale';
  * A small right-click menu, rendered at the pointer (clamped on screen).
  * Arrow keys move between items, Escape or an outside click closes it.
  */
-export function ContextMenu({ x, y, label, onClose, children }: { x: number; y: number; label: string; onClose: () => void; children: ReactNode }) {
+export function ContextMenu({ x, y, label, onClose, children, className = '' }: { x: number; y: number; label: string; onClose: () => void; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x, y });
 
@@ -66,7 +66,7 @@ export function ContextMenu({ x, y, label, onClose, children }: { x: number; y: 
   return createPortal(
     <div
       ref={ref}
-      className="ctx-menu"
+      className={`ctx-menu ${className}`}
       role="menu"
       aria-label={label}
       style={{ left: pos.x, top: pos.y }}
@@ -145,6 +145,7 @@ export function MenuChip({
   icon,
   title,
   kind = 'menuitem',
+  onHover,
 }: {
   children?: ReactNode;
   onSelect: () => void;
@@ -152,6 +153,8 @@ export function MenuChip({
   icon?: ReactNode;
   title?: string;
   kind?: 'menuitem' | 'menuitemradio' | 'menuitemcheckbox';
+  /** Pointed at or focused (to show what it is somewhere else). */
+  onHover?: () => void;
 }) {
   return (
     <button
@@ -163,6 +166,8 @@ export function MenuChip({
       title={title}
       tabIndex={-1}
       onClick={onSelect}
+      onMouseEnter={onHover}
+      onFocus={onHover}
     >
       {icon}
       {children}
