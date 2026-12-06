@@ -14,8 +14,8 @@ function drag(d: ReturnType<typeof createSlamDetector>, t0: number, from: number
 describe('slamming a scroll bar', () => {
   it('counts the thumb yanked into the bottom, and into the top', () => {
     const d = createSlamDetector();
-    expect(drag(d, 0, 150, MAX, 4)).toBe(1);
-    expect(drag(d, 1000, MAX, 0, 6)).toBe(1);
+    expect(drag(d, 0, 150, MAX, 3)).toBe(1);
+    expect(drag(d, 1000, MAX, 0, 5)).toBe(1);
   });
 
   it('ignores a normal drag to the end', () => {
@@ -46,7 +46,7 @@ describe('slamming a scroll bar', () => {
 
   it('counts once while it stays at the end', () => {
     const d = createSlamDetector();
-    expect(drag(d, 0, 100, MAX, 5)).toBe(1);
+    expect(drag(d, 0, 100, MAX, 4)).toBe(1);
     for (let k = 0; k < 5; k++) expect(d.scroll(200 + k * 16, MAX, MAX, true)).toBe(false);
   });
 
@@ -55,14 +55,14 @@ describe('slamming a scroll bar', () => {
     expect(drag(d, 0, 100, MAX, 4)).toBe(1);
     // Off the end and straight back hard, within the gap.
     expect(d.scroll(100, 100, MAX, true)).toBe(false);
-    expect(d.scroll(200, MAX, MAX, true)).toBe(false);
+    expect(d.scroll(116, MAX, MAX, true)).toBe(false);
   });
 
   it('counts on a short page, where the thumb has little room', () => {
     const d = createSlamDetector();
-    d.scroll(0, 0, 60, false);
-    expect(d.scroll(1000, 50, 60, true)).toBe(false);
-    expect(d.scroll(1016, 60, 60, true)).toBe(true);
+    d.scroll(0, 0, 80, false);
+    expect(d.scroll(1000, 70, 80, true)).toBe(false);
+    expect(d.scroll(1016, 80, 80, true)).toBe(true);
   });
 
   it('ignores an area that can’t scroll', () => {

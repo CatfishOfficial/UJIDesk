@@ -1144,7 +1144,7 @@ again in `DeskEnv.arcadeOps`.
   (past `clientWidth`, or a mouse at the right edge for overlay scroll bars)
   until the pointer comes up, and feeds each scroll to the detector in thumb
   pixels. The detector (`state/slam.ts`, pure and tested) wants the thumb to
-  cover 90px (or half its track) on the way in, at 3px/ms at its fastest; a
+  cover 120px (or half its track) on the way in, at 4px/ms at its fastest; a
   normal drag is well under 1. The shake uses the Web Animations API on the
   `translate` property, skipped with reduced motion.
 - The fifth slam in a visit finds the **Squished Fish** (`findSecretFish`),

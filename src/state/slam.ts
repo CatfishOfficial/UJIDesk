@@ -21,7 +21,7 @@ export interface SlamOptions {
   gap: number;
 }
 
-export const SLAM_DEFAULTS: SlamOptions = { speed: 3, travel: 90, window: 100, gap: 400 };
+export const SLAM_DEFAULTS: SlamOptions = { speed: 4, travel: 120, window: 100, gap: 400 };
 
 /** Scroll events come once a frame; the move since the last one happened within about this long. */
 const FRAME = 16;
