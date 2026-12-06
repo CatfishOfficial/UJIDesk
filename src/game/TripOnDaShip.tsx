@@ -377,7 +377,8 @@ function CatchLog({ onBack }: { onBack: () => void }) {
                   <span className="log-name">{n ? f.name : '???'}</span>
                   <span className="log-meta">
                     <span className="rarity-dot" style={{ background: RARITY[f.rarity].color }} /> {RARITY[f.rarity].label}
-                    {n > 1 && ` · ×${n}`}
+                    {/* Schrödinger's fish: caught, maybe. */}
+                    {n > 0 && f.behavior?.look === 'maybe' ? ' · maybe' : n > 1 && ` · ×${n}`}
                   </span>
                 </li>
               );

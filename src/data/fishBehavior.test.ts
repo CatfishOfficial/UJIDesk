@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FISH, FISH_BY_ID } from './fish';
 import { DECOR_BY_ID, FOOD_BY_ID } from './decor';
-import { batteryBars, feedReaction, jumpSpot, msToWall, outfitFor, quipFor, swimMs, wornFish, SWIM_MS } from './fishBehavior';
+import { batteryBars, clock, feedReaction, jumpSpot, msToWall, outfitFor, quipFor, ramenLeft, swimMs, wornFish, RAMEN_RUN_MS, SWIM_MS } from './fishBehavior';
 
 describe('fish gimmicks', () => {
   it('swims at its own pace, and a charged battery swims normally', () => {
@@ -69,5 +69,29 @@ describe('fish gimmicks', () => {
       if (f.behavior?.feed?.only) expect(f.unlocks?.food, `${f.id} unlocks what it eats`).toContain(f.behavior.feed.only);
       expect(f.placeholder, f.id).toBeFalsy();
     }
+  });
+});
+
+describe('batch 2 gimmicks', () => {
+  it('shows minutes and seconds', () => {
+    expect(clock(0)).toBe('0:00');
+    expect(clock(41)).toBe('0:41');
+    expect(clock(180)).toBe('3:00');
+    expect(clock(-5)).toBe('0:00');
+  });
+
+  it('never lets the ramen get past 0:41', () => {
+    expect(ramenLeft(0, RAMEN_RUN_MS)).toBe(180);
+    expect(ramenLeft(RAMEN_RUN_MS, RAMEN_RUN_MS)).toBe(41);
+    expect(ramenLeft(RAMEN_RUN_MS + 5000, RAMEN_RUN_MS)).toBe(41);
+  });
+
+  it('a lab accident still counts as eating', () => {
+    expect(feedReaction(FISH_BY_ID.labgoggles, 'flakes')).toEqual({ eats: true, says: 'that was supposed to turn blue' });
+  });
+
+  it('the energy drink fish is boosted by the food it unlocks', () => {
+    const f = FISH_BY_ID.energydrink;
+    expect(f.unlocks?.food).toContain(f.behavior!.feed!.boost);
   });
 });

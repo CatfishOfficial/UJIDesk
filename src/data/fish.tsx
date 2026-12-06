@@ -6,7 +6,7 @@ import { pixelRects, silhouette, stamp, type Palette } from './pixel';
  * (the Koi, Eel and Anglerfish slots began as placeholders). The roster's
  * pick list is docs/FISH-IDEAS.md.
  */
-export type Accessory = 'tote' | 'fringe' | 'vest' | 'monocle' | 'cap' | 'phone';
+export type Accessory = 'tote' | 'fringe' | 'vest' | 'monocle' | 'cap' | 'phone' | 'goggles' | 'headset' | 'beret' | 'guitar';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 export type FishTime = 'day' | 'night' | 'any';
 
@@ -36,20 +36,23 @@ export interface FishBehavior {
   /** Swim cycle length as a multiple of the usual 20 s: 0.5 swims twice as fast. */
   pace?: number;
   /** How it gets around: a circle, along the bottom, or jumping from spot to spot. */
-  swim?: 'circle' | 'bottom' | 'jump';
+  swim?: 'circle' | 'bottom' | 'jump' | 'guard' | 'offbeat';
   /** Lines for each click, in turn (the first is usually the quip). */
   quips?: string[];
   /** The quip scrolls past like a ticker instead of fitting in its bubble. */
   ticker?: boolean;
   /** How it looks: fading in and out, flickering now and then, glowing like a neon sign, or lighting a dark bowl. */
-  look?: 'ghost' | 'flicker' | 'neon' | 'lamp';
+  look?: 'ghost' | 'flicker' | 'neon' | 'lamp' | 'rgb' | 'vibrate' | 'maybe';
   /** What a click does besides the quip ('still': not even a wiggle; 'flash': its light goes to full). */
-  click?: 'flip' | 'speedrun' | 'sink' | 'microwave' | 'vanish' | 'still' | 'flash';
+  click?: 'flip' | 'speedrun' | 'sink' | 'microwave' | 'vanish' | 'still' | 'flash' | 'notes' | 'solo' | 'record' | 'ball' | 'rec' | 'string' | 'ramen' | 'turnaway';
   /**
    * How it takes food: ignores it, complains first, charges up for this many
-   * seconds, or eats only one food and refuses the rest with a line.
+   * seconds, eats only one food and refuses the rest with a line, gets a
+   * boost from one food (then crashes), or makes the flakes smoke.
    */
-  feed?: { ignore?: true; complain?: string; charge?: number; only?: string; refuse?: string };
+  feed?: { ignore?: true; complain?: string; charge?: number; only?: string; refuse?: string; boost?: string; smoke?: true };
+  /** Leaves charcoal smudges on the glass as it swims. */
+  smudge?: true;
   /** Wears a different one of these each day. */
   outfits?: Accessory[];
 }
@@ -276,7 +279,7 @@ export const FISH: FishDef[] = [
     description: 'Never where you left it. Probably nearby.',
     quip: 'probably here',
     rarity: 'rare',
-    time: 'day',
+    time: 'night',
     palette: { ...EYE, o: '#5ad1f0', b: '#c9f1fb', f: '#2a9cc0' },
     behavior: { swim: 'jump' },
   },
@@ -289,6 +292,51 @@ export const FISH: FishDef[] = [
     time: 'day',
     // Laser eyes.
     palette: { ...EYE, o: '#f2a33a', b: '#fbd9a0', f: '#c47a17', e: '#ff2d2d' },
+  },
+  {
+    id: 'labgoggles',
+    name: 'Lab Goggles Fish',
+    description: 'Wore its goggles on its forehead for the whole lab. Everyone saw.',
+    quip: "they're on",
+    rarity: 'common',
+    time: 'day',
+    palette: { ...EYE, o: '#a3c9a8', b: '#e0efe2', f: '#6f9a75', S: '#3a3f4a', g: '#6cc6ec' },
+    accessory: 'goggles',
+    behavior: { feed: { smoke: true, complain: 'that was supposed to turn blue' } },
+  },
+  {
+    id: 'grilldad',
+    name: 'Grill Dad Fish',
+    description: "Stands next to the grill. Doesn't cook. Guards it.",
+    quip: 'five more minutes',
+    rarity: 'common',
+    time: 'day',
+    palette: { ...EYE, o: '#c96f4a', b: '#f0cdb8', f: '#8f4a2e' },
+    unlocks: { decor: ['grill'] },
+    behavior: { swim: 'guard', pace: 0.5 },
+  },
+  {
+    id: 'pickleball',
+    name: 'Pickleball Dad Fish',
+    description: 'Started last summer. Has opinions about paddles now.',
+    quip: "it's the fastest-growing sport",
+    rarity: 'uncommon',
+    time: 'day',
+    // Khaki, with a visor.
+    palette: { ...EYE, o: '#c2b280', b: '#ece4c8', f: '#8f8256', C: '#3fa7d6', c: '#7cc4e6', D: '#2a6f94' },
+    accessory: 'cap',
+    unlocks: { decor: ['paddle'] },
+    behavior: { click: 'ball', quips: ["it's the fastest-growing sport", 'kitchen!', "you'd love it, it's so social", 'dink', "I'm rated 4.0. self-rated."] },
+  },
+  {
+    id: 'artkid',
+    name: 'Art Kid Fish',
+    description: 'Charcoal on every fin. The sketchbook is private.',
+    quip: "don't look at that page",
+    rarity: 'uncommon',
+    time: 'day',
+    palette: { ...EYE, o: '#e9e4d8', b: '#faf8f2', f: '#3a3640' },
+    behavior: { smudge: true, click: 'turnaway' },
   },
   // ── Night ──
   {
@@ -470,6 +518,106 @@ export const FISH: FishDef[] = [
     palette: { ...EYE, o: '#ff8a5c', b: '#ffd2bf', f: '#e0532b' },
     behavior: { look: 'neon', click: 'still', feed: { ignore: true } },
   },
+  {
+    id: 'acoustic',
+    name: 'Acoustic Fish',
+    description: 'Brings a guitar to everything. Knows four chords. You know which song.',
+    quip: 'anyone know Wonderwall?',
+    rarity: 'common',
+    time: 'night',
+    palette: { ...EYE, o: '#e3c19a', b: '#f7ead8', f: '#b3804a', G: '#d9822b', g: '#2a2932', n: '#a8743f', N: '#5a3a1e' },
+    accessory: 'guitar',
+    behavior: { click: 'notes' },
+  },
+  {
+    id: 'podcast',
+    name: 'Podcast Fish',
+    description: 'Started a podcast. Episode 1 is two hours of "so, yeah."',
+    quip: 'link in bio',
+    rarity: 'common',
+    time: 'night',
+    palette: { ...EYE, o: '#7a9e7e', b: '#cfe0d1', f: '#4f6f53' },
+    unlocks: { decor: ['mic'] },
+    behavior: { click: 'rec', quips: ['link in bio', 'so, yeah', "we'll cut that out", 'this episode is sponsored by nobody yet', 'smash that subscribe'] },
+  },
+  {
+    id: 'ramen',
+    name: 'Instant Ramen Fish',
+    description: 'Has never once waited the full three minutes.',
+    quip: 'crunchy is a texture',
+    rarity: 'common',
+    time: 'night',
+    palette: { ...EYE, o: '#f3d27a', b: '#fff3d6', f: '#c98a2e' },
+    unlocks: { food: ['noodles'] },
+    behavior: { click: 'ramen' },
+  },
+  {
+    id: 'vinyl',
+    name: 'Vinyl Fish',
+    description: 'Owns 200 records. No record player.',
+    quip: 'it sounds warmer',
+    rarity: 'uncommon',
+    time: 'night',
+    palette: { ...EYE, o: '#b5838d', b: '#e5cdd1', f: '#6d4c55' },
+    unlocks: { decor: ['records'] },
+    behavior: { click: 'record', quips: ['it sounds warmer', "you wouldn't know this one", 'the b-side is better', 'I had this before the reissue'] },
+  },
+  {
+    id: 'jazz',
+    name: 'Jazz Fish',
+    description: 'Played an eleven-minute solo. Says it was short.',
+    quip: "you're not listening to the rests",
+    rarity: 'uncommon',
+    time: 'night',
+    palette: { ...EYE, o: '#8e5572', b: '#d9b8c8', f: '#5c3349', J: '#2a2730', j: '#2a2730' },
+    accessory: 'beret',
+    behavior: { swim: 'offbeat', click: 'solo' },
+  },
+  {
+    id: 'conspiracy',
+    name: 'Conspiracy Fish',
+    description: 'Has a corkboard and red string. Thinks the filter is listening.',
+    quip: "they don't want you to know",
+    rarity: 'uncommon',
+    time: 'night',
+    palette: { ...EYE, o: '#9c8f6a', b: '#d8d0b8', f: '#6b6045' },
+    unlocks: { decor: ['corkboard'] },
+    behavior: { click: 'string', quips: ["they don't want you to know", 'the filter is listening', 'the bubbles are a signal', 'follow the flakes', 'the castle is empty. ask why.'] },
+  },
+  {
+    id: 'energydrink',
+    name: 'Energy Drink Fish',
+    description: "Third can before first period. Says it doesn't even feel it. Vibrating.",
+    quip: "I don't even feel it",
+    rarity: 'uncommon',
+    time: 'night',
+    // Can colours, and very awake eyes.
+    palette: { ...EYE, o: '#2d4fa3', b: '#c9ced6', f: '#d93a3a', e: '#f2c94c' },
+    unlocks: { decor: ['can'], food: ['energy'] },
+    behavior: { look: 'vibrate', feed: { boost: 'energy' } },
+  },
+  {
+    id: 'gamer',
+    name: 'Gamer Fish',
+    description: "4,000 hours in one game. Says it isn't even that good.",
+    quip: 'I only play ranked',
+    rarity: 'rare',
+    time: 'night',
+    // RGB fins and ear cups: the colour cycles in the bowl (--rgb).
+    palette: { ...EYE, o: '#4a4e69', b: '#9a8c98', f: 'var(--rgb, #ff3b6b)', H: '#2a2932', C: 'var(--rgb, #ff3b6b)' },
+    accessory: 'headset',
+    behavior: { look: 'rgb' },
+  },
+  {
+    id: 'schrodinger',
+    name: "Schrödinger's Fish",
+    description: 'The catch log lists it as "maybe."',
+    quip: "don't open the lid",
+    rarity: 'legendary',
+    time: 'night',
+    palette: { ...EYE, o: '#7d7a8c', b: '#c9c6d6', f: '#4d4a5c' },
+    behavior: { look: 'maybe' },
+  },
   // ── Any time ──
   {
     id: 'introvert',
@@ -497,6 +645,17 @@ export const FISH: FishDef[] = [
     rarity: 'legendary',
     time: 'any',
     palette: { ...EYE, o: '#d6ecfa', b: '#ffffff', f: '#8fbfe0' },
+  },
+  {
+    id: 'gapyear',
+    name: 'Gap Year Fish',
+    description: 'Took a year off to find itself. Found a bowl in Bali. Will tell you about it.',
+    quip: 'it really changed my perspective',
+    rarity: 'rare',
+    time: 'any',
+    palette: { ...EYE, o: '#f4a259', b: '#fde3c8', f: '#d1603d' },
+    unlocks: { decor: ['palm'] },
+    behavior: { quips: ['it really changed my perspective', 'have you ever just… been present?', 'the fish there are so much more real', "I'm not lost, I'm wandering", 'anyway. back to Bali.'] },
   },
   // ── Secret ──
   {
@@ -577,6 +736,12 @@ const ACCESSORIES: Record<Accessory, { patch: string[]; x: number; y: number; hi
   cap: { patch: ['..KKK....', '.KcCcK...', '.KCcCcK..', '..DDDDDDD'], x: 11, y: 2 },
   // A phone held up in front of its face, screen at full brightness.
   phone: { patch: ['KKK', 'KLK', 'KLK', 'KKK'], x: 17, y: 2 },
+  // Up on its forehead, never over its eyes.
+  goggles: { patch: ['.SSSSSSS', 'SSgwSgwS', '.SSS.SSS'], x: 9, y: 3 },
+  // Side on: the band over its head, one ear cup, and a mic for callouts.
+  headset: { patch: ['.HHH..', 'H...H.', 'H...H.', 'H.....', 'CC....', 'CC....', 'CCHH..', '....HH'], x: 11, y: 1 },
+  beret: { patch: ['...j...', '.JJJJJ.', 'JJJJJJJ'], x: 9, y: 1 },
+  guitar: { patch: ['..........NN', '.GGGnnnnnn..', 'GGGG........', 'GgGG........', '.GG.........'], x: 7, y: 8 },
 };
 
 function grid(accessory?: Accessory, shape: keyof typeof SHAPES = 'normal'): string[] {

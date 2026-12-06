@@ -63,3 +63,22 @@ export function feedReaction(fish: FishDef, foodId: string): { eats: boolean; sa
   if (f.only && f.only !== foodId) return { eats: false, says: f.refuse };
   return { eats: true, says: f.complain };
 }
+
+/** An energy drink: zooming for this long, then a crash for this long. */
+export const BOOST_MS = 10_000;
+export const CRASH_MS = 4000;
+
+/** How long the instant-ramen timer takes to "count down three minutes". */
+export const RAMEN_RUN_MS = 2500;
+
+/** Whole seconds as m:ss. */
+export function clock(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** The ramen timer, in seconds left: 3:00 down to 0:41 in no time at all, and then it's ready. */
+export function ramenLeft(now: number, end: number): number {
+  const left = Math.min(1, Math.max(0, (end - now) / RAMEN_RUN_MS));
+  return Math.round(41 + (180 - 41) * left);
+}

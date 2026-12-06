@@ -2709,6 +2709,189 @@ p.problem-error {
   padding-left: 100%;
   animation: ticker linear forwards;
 }
+.bowl-fish-path.swim-guard {
+  animation-name: fish-guard;
+  animation-timing-function: steps(10, end);
+}
+.bowl-fish-path.swim-offbeat {
+  animation-name: fish-swim-offbeat;
+  animation-timing-function: steps(5, end);
+}
+.bowl-fish-sink.look-rgb {
+  animation: rgb-cycle 3s infinite;
+}
+.bowl-fish-sink.look-vibrate {
+  animation: vibrate 0.16s steps(1) infinite;
+}
+.bowl-fish-sink.look-vibrate.is-boost {
+  animation-duration: 0.08s;
+}
+.bowl-fish-hit.is-crashed {
+  opacity: 0.6;
+}
+.bowl-fish-path .bowl-fish-hit.is-turned {
+  transform-origin: 10px 7.5px;
+  transform: scaleX(-1);
+}
+.bowl-lid {
+  cursor: pointer;
+}
+.bowl-notes > g {
+  opacity: 0;
+  animation: note-rise 1.2s steps(6) forwards;
+}
+.bowl-notes.is-solo > g {
+  animation-iteration-count: infinite;
+}
+.bowl-smoke rect {
+  opacity: 0;
+  animation: smoke-rise 1.6s ease-out forwards;
+}
+.bowl-ball {
+  animation: ball-bounce 1.4s linear 3 alternate forwards;
+}
+.bowl-record {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 1.8s steps(8) infinite;
+}
+.bowl-string polyline {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: string-draw 1.2s steps(12) forwards;
+}
+@keyframes fish-guard {
+  0% {
+    transform: translate(17px, 24px);
+  }
+  46%,
+  50% {
+    transform: translate(27px, 24px);
+  }
+  96%,
+  100% {
+    transform: translate(17px, 24px);
+  }
+}
+/* The usual route, with a few held notes in odd places. */
+@keyframes fish-swim-offbeat {
+  0% {
+    transform: translate(12px, 20px);
+  }
+  10%,
+  15% {
+    transform: translate(20px, 20px);
+  }
+  21% {
+    transform: translate(25px, 19px);
+  }
+  31%,
+  34% {
+    transform: translate(35px, 21px);
+  }
+  46%,
+  50% {
+    transform: translate(48px, 20px);
+  }
+  58%,
+  65% {
+    transform: translate(40px, 21px);
+  }
+  71% {
+    transform: translate(34px, 22px);
+  }
+  83%,
+  87% {
+    transform: translate(22px, 20px);
+  }
+  96%,
+  100% {
+    transform: translate(12px, 20px);
+  }
+}
+/* --rgb isn't a registered property, so it steps from colour to colour: very gaming. */
+@keyframes rgb-cycle {
+  0% {
+    --rgb: #ff3b6b;
+  }
+  17% {
+    --rgb: #ff9f1c;
+  }
+  33% {
+    --rgb: #ffe14d;
+  }
+  50% {
+    --rgb: #3bd16f;
+  }
+  67% {
+    --rgb: #3bb8ff;
+  }
+  83% {
+    --rgb: #a35cff;
+  }
+}
+@keyframes vibrate {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(1px, 0);
+  }
+  50% {
+    transform: translate(0, 1px);
+  }
+  75% {
+    transform: translate(-1px, 0);
+  }
+}
+@keyframes note-rise {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes smoke-rise {
+  0% {
+    opacity: 0.9;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes ball-bounce {
+  0% {
+    transform: translate(14px, 28px);
+  }
+  15% {
+    transform: translate(21px, 44px);
+  }
+  33% {
+    transform: translate(31px, 30px);
+  }
+  50% {
+    transform: translate(40px, 44px);
+  }
+  68% {
+    transform: translate(50px, 32px);
+  }
+  85% {
+    transform: translate(58px, 44px);
+  }
+  100% {
+    transform: translate(65px, 32px);
+  }
+}
+@keyframes string-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 @keyframes fish-swim-bottom {
   0% {
     transform: translate(12px, 32px);

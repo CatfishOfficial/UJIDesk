@@ -1088,29 +1088,36 @@ scenes in `game/scenes.tsx`):
   new fish can unlock decor and food. There's a catch log, and a send-to-bowl
   button.
 
-**The fish** (`data/fish.tsx`): there are 44 to catch, plus the secret
+**The fish** (`data/fish.tsx`): there are 58 to catch, plus the secret
 Squished Fish (below). The roster is growing toward 70; `docs/FISH-IDEAS.md`
 is the owner's pick list, with the decisions made so far.
 
-- **Day, night and any time:** 23 day, 18 night and 3 any-time fish, each
+- **Day, night and any time:** 27 day, 27 night and 4 any-time fish, each
   with a description and a one-line quip.
 - **Ids are forever.** A fish that replaces another keeps its id, so catches
   carry over: the Koi, Eel and Anglerfish slots began as placeholders and are
   now Old Money Koi, Midwest Emo and Screen Light Anglerfish.
 - **Gimmicks** (`behavior` on a fish, pure helpers in `data/fishBehavior.ts`,
   drawn by `FishbowlTool`): a pace or path (circle, along the bottom,
-  jumping), rotating or scrolling quips, a look (fading, flickering, neon, a
-  dark bowl with its own light), a click action (flip with confetti, speedrun
-  timer, sinking, microwave turntable, vanishing) and a feed reaction
-  (ignores, complains, charges up, eats only one food). Timed parts only run
-  after a click or a feed, and reduced motion stops them like the swim.
+  jumping, off-beat, guarding one spot), rotating or scrolling quips, a look
+  (fading, flickering, neon, RGB, vibrating, a dark bowl with its own light,
+  there-or-not for Schrödinger's fish), a click action (flip with confetti,
+  speedrun timer, sinking, microwave turntable, vanishing, music notes, a
+  spinning record, a bouncing ball, a REC light, red string between the decor,
+  a ramen timer, turning its back) and a feed reaction (ignores, complains,
+  charges up, eats only one food, smokes, an energy boost then a crash). Art
+  Kid leaves charcoal smudges on the glass. Timed parts only run after a
+  click or a feed, and reduced motion stops them like the swim.
 - **Rarity stays in order:** a test fails if any tier gets easier to catch,
   fish by fish, than the tier below it.
 - **How they're drawn:** all fish share one 20×15 body, with tail-flick and
   blink frames, and per-fish palettes and accessories.
 
 **Decor** (`data/decor.tsx`): Women's literature (the book stack), Tiny
-castle, Pink coral, Treasure chest and Sea lantern, plus foods.
+castle, Pink coral, Treasure chest, Sea lantern, Marble fountain, Kettle
+grill, Pickleball paddle, Podcast mic, Rare pressing, Corkboard, Tiny palm
+tree and Energy drink can, plus foods (flakes, matcha, caviar, energy drink,
+noodles).
 
 **Fishbowl** (an item, `FishbowlTool.tsx`):
 
