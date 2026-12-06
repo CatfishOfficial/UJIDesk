@@ -719,6 +719,11 @@ export const FISH: FishDef[] = [
   },
 ];
 
+const RARITY_RANK: Record<Rarity, number> = { common: 0, uncommon: 1, rare: 2, legendary: 3 };
+
+/** Common first, legendary last, for lists of fish. Roster order within a tier (the sort is stable). */
+export const byRarity = <T extends { rarity: Rarity }>(list: readonly T[]): T[] => [...list].sort((a, b) => RARITY_RANK[a.rarity] - RARITY_RANK[b.rarity]);
+
 /** The roster as this student sees it: secret fish only once they own them. */
 export const visibleFish = (owned: readonly string[]) => FISH.filter((f) => !f.secret || owned.includes(f.id));
 

@@ -1096,7 +1096,7 @@ scenes in `game/scenes.tsx`):
 Squished Fish (below). The roster is growing toward 70; `docs/FISH-IDEAS.md`
 is the owner's pick list, with the decisions made so far.
 
-- **Day, night and any time:** 30 day, 28 night and 4 any-time fish, each
+- **Day, night and any time:** 29 day, 29 night and 4 any-time fish, each
   with a description and a one-line quip.
 - **Ids are forever.** A fish that replaces another keeps its id, so catches
   carry over: the Koi, Eel and Anglerfish slots began as placeholders and are

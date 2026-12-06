@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FISH, FISH_BY_ID } from './fish';
+import { FISH, FISH_BY_ID, byRarity } from './fish';
 import { DECOR_BY_ID, FOOD_BY_ID } from './decor';
 import { batteryBars, clock, feedReaction, jumpSpot, msToWall, outfitFor, quipFor, ramenLeft, swimMs, wornFish, RAMEN_RUN_MS, SWIM_MS } from './fishBehavior';
 
@@ -93,5 +93,18 @@ describe('batch 2 gimmicks', () => {
   it('the energy drink fish is boosted by the food it unlocks', () => {
     const f = FISH_BY_ID.energydrink;
     expect(f.unlocks?.food).toContain(f.behavior!.feed!.boost);
+  });
+});
+
+describe('fish lists', () => {
+  it('sort common first and legendary last, keeping roster order within a tier', () => {
+    const order = ['common', 'uncommon', 'rare', 'legendary'];
+    const sorted = byRarity(FISH);
+    expect(sorted).toHaveLength(FISH.length);
+    for (let i = 1; i < sorted.length; i++) expect(order.indexOf(sorted[i].rarity)).toBeGreaterThanOrEqual(order.indexOf(sorted[i - 1].rarity));
+    const commons = FISH.filter((f) => f.rarity === 'common').map((f) => f.id);
+    expect(sorted.filter((f) => f.rarity === 'common').map((f) => f.id)).toEqual(commons);
+    // A copy: the roster itself stays as it is.
+    expect(sorted).not.toBe(FISH);
   });
 });

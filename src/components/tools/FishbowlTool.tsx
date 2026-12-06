@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useWorkspace } from '../../state/store';
-import { FISH, FISH_BY_ID, FishSprite, fishLayers, visibleFish, type FishDef } from '../../data/fish';
+import { FISH, FISH_BY_ID, FishSprite, byRarity, fishLayers, visibleFish, type FishDef } from '../../data/fish';
 import { DECOR, DECOR_BY_ID, FOOD_BY_ID } from '../../data/decor';
 import { BOOST_MS, CRASH_MS, RAMEN_RUN_MS, batteryBars, clock, feedReaction, jumpSpot, msToWall, quipFor, ramenLeft, swimMs, wornFish } from '../../data/fishBehavior';
 import { RARITY } from '../../game/ship';
@@ -717,7 +717,7 @@ const GROUPS: { key: string; label: string; has: (f: FishDef) => boolean }[] = [
 function FishPicker({ owned, current, onPick }: { owned: string[]; current?: FishDef; onPick: (id: string) => void }) {
   const [query, setQuery] = useState('');
   const [pointed, setPointed] = useState<FishDef | null>(null);
-  const mine = FISH.filter((f) => owned.includes(f.id));
+  const mine = byRarity(FISH.filter((f) => owned.includes(f.id)));
   const q = query.trim().toLowerCase();
   const shown = q ? mine.filter((f) => f.name.toLowerCase().includes(q)) : mine;
   const info = pointed ?? current;

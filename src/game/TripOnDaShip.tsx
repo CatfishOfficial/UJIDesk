@@ -3,7 +3,7 @@ import { ArrowLeft, BookOpen } from 'lucide-react';
 import { useWindowData, useWorkspace } from '../state/store';
 import { useUI } from '../state/ui';
 import { reducedMotion } from '../state/motion';
-import { FISH_BY_ID, FishSprite, type FishDef } from '../data/fish';
+import { FISH_BY_ID, FishSprite, byRarity, type FishDef } from '../data/fish';
 import { DECOR_BY_ID, FOOD_BY_ID } from '../data/decor';
 import { Pixel } from '../data/pixel';
 import { PixelIcon } from '../components/ui/pixel-icons/PixelIcon';
@@ -375,7 +375,7 @@ function CatchLog({ onBack }: { onBack: () => void }) {
             <PixelIcon name={time === 'day' ? 'sun' : time === 'night' ? 'moon' : 'clock'} size={16} /> {time === 'day' ? 'Day' : time === 'night' ? 'Night' : 'Any time'}
           </h4>
           <ul className="log-grid">
-            {CATCHABLE.filter((f) => f.time === time).map((f) => {
+            {byRarity(CATCHABLE.filter((f) => f.time === time)).map((f) => {
               const n = progress.catches[f.id] ?? 0;
               return (
                 <li key={f.id} className={`log-item ${n ? '' : 'is-missing'}`} title={n ? f.description : 'Not caught yet'}>

@@ -4,7 +4,7 @@ import { SOLVER_TYPES, useWorkspace, usePracticeLock } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { MATH_CATALOG, BACKPACK_ITEMS, type BackpackItem } from '../../data/catalog';
 import { STICKERS } from '../../data/stickers';
-import { FISH_BY_ID, FishSprite, visibleFish } from '../../data/fish';
+import { FISH_BY_ID, FishSprite, byRarity, visibleFish } from '../../data/fish';
 import { DECOR } from '../../data/decor';
 import { ARCADE } from '../../data/arcade';
 import { TOOLS } from '../../data/tools';
@@ -286,7 +286,7 @@ export function StuffView() {
       status: has ? 'ready' : 'locked',
     };
   });
-  const roster = visibleFish(progress.fishOwned);
+  const roster = byRarity(visibleFish(progress.fishOwned));
   const caught = roster.filter((f) => progress.fishOwned.includes(f.id)).length;
   return (
     <div className="bag-view">
