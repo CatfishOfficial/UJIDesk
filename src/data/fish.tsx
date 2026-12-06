@@ -37,8 +37,8 @@ export interface FishDef {
 export interface FishBehavior {
   /** Swim cycle length as a multiple of the usual 20 s: 0.5 swims twice as fast. */
   pace?: number;
-  /** How it gets around: a circle, along the bottom, or jumping from spot to spot. */
-  swim?: 'circle' | 'bottom' | 'jump' | 'guard' | 'offbeat';
+  /** How it gets around: a circle, along the bottom, jumping from spot to spot, or drifting up and down as it goes. */
+  swim?: 'circle' | 'bottom' | 'jump' | 'guard' | 'offbeat' | 'drift';
   /** Lines for each click, in turn (the first is usually the quip). */
   quips?: string[];
   /** The quip scrolls past like a ticker instead of fitting in its bubble. */
@@ -423,7 +423,7 @@ export const FISH: FishDef[] = [
     // Drawn with o (yellow) and b (the darker yellow). Its lights flash on a honk (--bus-r and --bus-a in tools.css).
     palette: { ...EYE, o: '#f2c230', b: '#d9a51f', f: '#2a2932', w: '#bfe3f2', R: 'var(--bus-r, #d64545)', A: 'var(--bus-a, #f29b30)', H: '#fff3b8', g: '#55535f', D: '#a9a7b2', s: '#d8d6e0' },
     shape: 'bus',
-    behavior: { swim: 'bottom', click: 'honk', quips: ['everybody sit down', 'this is not your stop', 'we are not stopping for food', 'eleven minutes late. every day.'] },
+    behavior: { swim: 'drift', pace: 2, click: 'honk', quips: ['everybody sit down', 'this is not your stop', 'we are not stopping for food', 'eleven minutes late. every day.'] },
   },
   {
     id: 'bigfish',
@@ -932,17 +932,17 @@ const BUS = [
   '....................',
   '....................',
   '....................',
-  '..KKKKKKKKKKKKKKKK..',
+  '.KKKKKKKKKKKKKKKKKK.',
   '.KRAooooooooooooARK.',
-  '.KowwKwwKwwKwwKoooK.',
-  '.KowwKwwKwwKwwKowwwK',
-  '.KoooooooooooooowwwK',
-  '.KKKKKKKKKKKKKKKKKKK',
-  '.KooooooooooooooooHK',
-  '.KbbbKKKKbbbbKKKKbbK',
-  '.KKKKgDgKKKKKgDgKKKK',
-  '....KgggK...KgggK...',
-  '.....KKK.....KKK....',
+  '.KowwKwwKwwKwwKwwoK.',
+  '.KowwKwwKwwKwwKwwoK.',
+  '.KooooooooooooooooK.',
+  '.KKKKKKKKKKKKKKKKKK.',
+  '.KoooooooooooooooHK.',
+  '.KbbbbbbbbbbbbbbbbK.',
+  '.KKKgDgKKKKKKgDgKKK.',
+  '....KKK......KKK....',
+  '....................',
   '....................',
 ];
 

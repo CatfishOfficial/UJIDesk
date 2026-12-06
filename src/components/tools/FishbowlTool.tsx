@@ -6,7 +6,7 @@ import { BOOST_MS, CRASH_MS, RAMEN_RUN_MS, RINGS, zoomPalette, batteryBars, cloc
 import { RARITY } from '../../game/ship';
 import { useUI } from '../../state/ui';
 import { reducedMotion } from '../../state/motion';
-import { pixelRects, withOutline } from '../../data/pixel';
+import { pixelRects } from '../../data/pixel';
 import { FourDSpin } from '../../data/fourD';
 import { rng } from '../../math/challenge';
 import { ContextMenu, MenuChip, MenuChips, MenuLabel, MenuSeparator } from '../ui/ContextMenu';
@@ -174,17 +174,14 @@ const CLICK_MS: Record<string, number> = {
   devour: 6000,
 };
 
-/** "HONK!" in a 3×5 pixel font, outlined, for the School Bus Fish. 20×7. */
-const HONK = withOutline(
-  [
-    ['h.h', 'hhh', 'h..h', 'h.h', 'h'],
-    ['h.h', 'h.h', 'hh.h', 'h.h', 'h'],
-    ['hhh', 'h.h', 'h.hh', 'hh.', 'h'],
-    ['h.h', 'h.h', 'h..h', 'h.h', '.'],
-    ['h.h', 'hhh', 'h..h', 'h.h', 'h'],
-  ].map((letters) => letters.join('.')),
-);
-const HONK_PAL = { h: '#ffe14d', '@': '#2a2932' };
+/** A little "honk!" in a 3×4 lowercase pixel font, for the School Bus Fish. 17×4, drawn at half size. */
+const HONK = [
+  ['h..', 'hhh', 'hh.', 'h..', 'h'],
+  ['hhh', 'h.h', 'h.h', 'h.h', 'h'],
+  ['h.h', 'h.h', 'h.h', 'hh.', '.'],
+  ['h.h', 'hhh', 'h.h', 'h.h', 'h'],
+].map((letters) => letters.join('.'));
+const HONK_PAL = { h: '#2a2932' };
 
 /** Hatsune Mikoi's concert: spotlights (x, colour), glowsticks rising (x, colour, delay in s), notes (x, y, colour). */
 const BEAMS: [number, string][] = [
@@ -700,8 +697,8 @@ export function FishbowlTool({ winId }: { winId: string }) {
               </g>
             )}
             {on('honk') && (
-              <g className="bowl-honk" key={`honk-${fx.honk}`}>
-                {pixelRects(HONK, HONK_PAL, 0, -9, 'honk')}
+              <g key={`honk-${fx.honk}`} transform="translate(6 -0.5) scale(0.5)">
+                <g className="bowl-honk">{pixelRects(HONK, HONK_PAL, 0, 0, 'honk')}</g>
               </g>
             )}
             {/* Its battery floats over its head, like a status bar in a game. */}

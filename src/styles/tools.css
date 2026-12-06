@@ -2953,11 +2953,47 @@ p.problem-error {
   }
 }
 .bowl-honk {
-  animation: honk-shout 0.24s steps(1) infinite;
+  animation: honk-shout 0.4s steps(1) infinite;
 }
 @keyframes honk-shout {
   50% {
-    transform: translate(1px, -1px);
+    transform: translateY(-1px);
+  }
+}
+/* The School Bus Fish floats: across and back, drifting up and down on the way, a pixel at a time. */
+.bowl-fish-path.swim-drift {
+  animation-name: fish-drift;
+  animation-timing-function: steps(10, end);
+}
+@keyframes fish-drift {
+  0% {
+    transform: translate(12px, 18px);
+  }
+  12% {
+    transform: translate(20px, 14px);
+  }
+  25% {
+    transform: translate(29px, 19px);
+  }
+  37% {
+    transform: translate(39px, 15px);
+  }
+  46%,
+  50% {
+    transform: translate(46px, 20px);
+  }
+  62% {
+    transform: translate(38px, 26px);
+  }
+  75% {
+    transform: translate(28px, 22px);
+  }
+  87% {
+    transform: translate(19px, 27px);
+  }
+  96%,
+  100% {
+    transform: translate(12px, 18px);
   }
 }
 /* The Big Fish can't turn around: now and then it tries, gets halfway, and gives up. */
