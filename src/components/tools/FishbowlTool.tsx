@@ -68,6 +68,44 @@ function buildBowl(): string[] {
   return rows;
 }
 
+const BOWL_ROWS = buildBowl();
+/** The water and gravel, pixel for pixel (no glass, rim or air): the part of the bowl that can go dark. */
+const WATER_ROWS = BOWL_ROWS.map((r, y) => (y < 14 ? '' : r.replace(/[oS]/g, '.').replace(/[^.]/g, 'w')));
+
+/**
+ * The Screen Light Anglerfish's dark bowl, in the fish's own coordinates: dark
+ * everywhere except a stepped circle of light around its phone screen. It's
+ * drawn in the fish's path and turn groups, so the light stays on the phone.
+ */
+const LAMP_AT = { x: 18.5, y: 4 };
+const LAMP_RECTS = (() => {
+  const rects: JSX.Element[] = [];
+  const left = -64;
+  const right = 84;
+  const push = (x0: number, x1: number, y: number, opacity: number) => {
+    if (x1 > x0) rects.push(<rect key={`${x0},${y}`} x={x0} y={y} width={x1 - x0} height={1} fill="#0b0d1a" opacity={opacity} />);
+  };
+  for (let y = -40; y < 50; y++) {
+    const dy = y + 0.5 - LAMP_AT.y;
+    const half = (r: number) => (r * r > dy * dy ? Math.round(Math.sqrt(r * r - dy * dy)) : -1);
+    const outer = half(16);
+    const inner = half(10);
+    const c = Math.round(LAMP_AT.x);
+    if (outer < 0) {
+      push(left, right, y, 0.84);
+      continue;
+    }
+    push(left, c - outer, y, 0.84);
+    if (inner < 0) push(c - outer, c + outer, y, 0.5);
+    else {
+      push(c - outer, c - inner, y, 0.5);
+      push(c + inner, c + outer, y, 0.5);
+    }
+    push(c + outer, right, y, 0.84);
+  }
+  return rects;
+})();
+
 const PLANT_A = ['..p...', '.pP...', '.pP...', '..pP..', '..pP..', '.pP...', '.pP...', '..pP..', '..pP..', '.pP..p', '.pP.pP', '..pPP.', '..pP..', '.pP...', '.pP...', '..pP..'];
 const PLANT_B = PLANT_A.map((r, i) => (i < 8 ? '.' + r.slice(0, -1) : r));
 const PLANT_PAL = { p: 'var(--bowl-plant-1)', P: 'var(--bowl-plant-2)' };
@@ -157,7 +195,8 @@ export function FishbowlTool({ winId }: { winId: string }) {
   const [jump, setJump] = useState(() => jumpSpot(Math.random));
   const uid = winId.replace(/[^a-z0-9]/gi, '');
 
-  const bowl = useMemo(() => pixelRects(buildBowl(), BOWL_PALETTE, 0, 0, 'bowl'), []);
+  const bowl = useMemo(() => pixelRects(BOWL_ROWS, BOWL_PALETTE, 0, 0, 'bowl'), []);
+  const waterClip = useMemo(() => pixelRects(WATER_ROWS, { w: '#000' }, 0, 0, 'wc'), []);
   const worn = useMemo(() => (fish ? wornFish(fish) : undefined), [fish]);
   const layers = useMemo(() => (worn ? fishLayers(worn) : null), [worn]);
   const closeMenu = useCallback(() => setMenu(null), []);
@@ -381,7 +420,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
       <svg viewBox={`0 0 ${W} ${H}`} shapeRendering="crispEdges" className="pixel bowl-svg" aria-hidden="true">
         <defs>
           <clipPath id={`water-${uid}`}>
-            <ellipse cx={40} cy={30} rx={36} ry={24.5} />
+            {waterClip}
           </clipPath>
           <filter id={`neon-${uid}`} x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur in="SourceAlpha" stdDeviation="0.9" result="blur" />
@@ -393,12 +432,6 @@ export function FishbowlTool({ winId }: { winId: string }) {
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
-          <radialGradient id={`lamp-${uid}`}>
-            <stop offset="0" stopColor="#fff6c8" stopOpacity="0.18" />
-            <stop offset="0.13" stopColor="#0b0d1a" stopOpacity="0" />
-            <stop offset="0.24" stopColor="#0b0d1a" stopOpacity="0.8" />
-            <stop offset="1" stopColor="#0b0d1a" stopOpacity="0.84" />
-          </radialGradient>
         </defs>
         {bowl}
         <g className="plant-a">{pixelRects(PLANT_A, PLANT_PAL, 14, 31, 'pa')}</g>
@@ -413,14 +446,14 @@ export function FishbowlTool({ winId }: { winId: string }) {
         <rect className="bubble b2" x="58" y="42" width="1" height="1" fill="#fff" />
         <rect className="bubble b3" x="24" y="43" width="1" height="1" fill="#fff" />
         {food && (
-          <g className="food-flakes" key={food.at}>
+          <g className="food-flakes" key={`food-${food.at}`}>
             {[28, 34, 39, 45, 50].map((x, i) => (
               <rect key={x} x={x} y={11} width="1" height="1" fill={food.color} style={{ animationDelay: `${i * 0.12}s` }} />
             ))}
           </g>
         )}
         {on('string') && (
-          <g className="bowl-string" key={fx.string} pointerEvents="none">
+          <g className="bowl-string" key={`string-${fx.string}`} pointerEvents="none">
             <polyline points={pins.map((p) => p.join(',')).join(' ')} fill="none" stroke="#d64545" strokeWidth={0.6} pathLength={1} />
             {pins.map(([x, y]) => (
               <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#f2c94c" />
@@ -428,15 +461,28 @@ export function FishbowlTool({ winId }: { winId: string }) {
           </g>
         )}
         {on('record') && (
-          <g className="bowl-record" key={fx.record}>
+          <g className="bowl-record" key={`record-${fx.record}`}>
             {pixelRects(RECORD, RECORD_PAL, 58, 17, 'vinyl')}
           </g>
         )}
         {b.swim === 'jump' && layers && <ProbabilityCloud x={jump.x + 10} y={jump.y + 7} />}
+        {/* A fish that brings its own light: the water goes dark except around its phone.
+            Same swim and turn as the fish, started in the same render, so they never drift apart.
+            Drawn under the fish, which is lit by its own screen. */}
+        {b.look === 'lamp' && layers && (
+          <g key={`lamp-${fish?.id}`} clipPath={`url(#water-${uid})`} className={`bowl-dark ${flashing ? 'is-flash' : ''}`} pointerEvents="none">
+            <g className={pathClass.replace('is-beat', '')} style={pathStyle}>
+              <g className={flipClass} style={flipStyle}>
+                {LAMP_RECTS}
+              </g>
+            </g>
+          </g>
+        )}
         {/* Nobody home (maybe): the empty water still answers. */}
         {absent && <rect className="bowl-lid" x={8} y={15} width={64} height={31} fill="transparent" onClick={sayHi} />}
         {layers && !absent && (
-          <g ref={pathRef} className={pathClass} style={pathStyle}>
+          // Keyed by fish: a new fish starts its swim fresh, in step with its light (below).
+          <g key={`fish-${fish?.id}`} ref={pathRef} className={pathClass} style={pathStyle}>
             <g className={sinkClass} style={{ transform: sunk ? 'translateY(12px)' : undefined }}>
               <g className={flipClass} style={flipStyle}>
                 <g className={hitClass} onClick={sayHi}>
@@ -451,15 +497,26 @@ export function FishbowlTool({ winId }: { winId: string }) {
               </g>
             </g>
             {flipping && (
-              <g className="bowl-confetti" key={fx.flip}>
+              <g className="bowl-confetti" key={`flip-${fx.flip}`}>
                 {CONFETTI.concat(CONFETTI).map((c, i) => {
                   const a = (i / 12) * Math.PI * 2;
                   return <rect key={i} x={10} y={5} width="1" height="1" fill={c} style={{ '--dx': `${Math.round(Math.cos(a) * 11)}px`, '--dy': `${Math.round(Math.sin(a) * 8)}px` } as CSSProperties} />;
                 })}
               </g>
             )}
+            {/* Its battery floats over its head, like a status bar in a game. */}
+            {bars > 0 && (
+              <g className="bowl-battery" transform="translate(5 -7)">
+                <rect width={9} height={5} fill="#2a2932" />
+                <rect x={9} y={1} width={1} height={3} fill="#2a2932" />
+                <rect x={1} y={1} width={7} height={3} fill="#f4f1ea" />
+                {Array.from({ length: bars }, (_, i) => (
+                  <rect key={i} x={1 + i * 2} y={1} width={1} height={3} fill={bars === 1 ? '#d64545' : '#4caf6a'} />
+                ))}
+              </g>
+            )}
             {(on('notes') || on('solo')) && (
-              <g className={`bowl-notes ${on('solo') ? 'is-solo' : ''}`} key={fx.solo ?? fx.notes}>
+              <g className={`bowl-notes ${on('solo') ? 'is-solo' : ''}`} key={`notes-${fx.solo ?? fx.notes}`}>
                 {[0, 1, 2].map((i) => (
                   <g key={i} style={{ animationDelay: `${i * 0.35}s` }}>
                     {pixelRects(NOTE, NOTE_PAL, 12 + i * 3, -3 - (i % 2), `note${i}`)}
@@ -468,7 +525,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
               </g>
             )}
             {on('smoke') && (
-              <g className="bowl-smoke" key={fx.smoke}>
+              <g className="bowl-smoke" key={`smoke-${fx.smoke}`}>
                 {SMOKE.map(([x, y], i) => (
                   <rect key={i} x={x} y={y} width={2} height={2} fill="#c9c6d6" style={{ animationDelay: `${i * 0.15}s` }} />
                 ))}
@@ -476,30 +533,12 @@ export function FishbowlTool({ winId }: { winId: string }) {
             )}
           </g>
         )}
-        {on('ball') && <rect className="bowl-ball" key={fx.ball} width={2} height={2} fill="#e6e25a" />}
-        {/* A fish that brings its own light: the bowl goes dark around it. Moves in step with the fish. */}
-        {b.look === 'lamp' && layers && (
-          <g clipPath={`url(#water-${uid})`} className={`bowl-dark ${flashing ? 'is-flash' : ''}`} pointerEvents="none">
-            <g className={pathClass.replace('is-beat', '')} style={pathStyle}>
-              <rect x={-90} y={-92} width={200} height={200} fill={`url(#lamp-${uid})`} />
-            </g>
-          </g>
-        )}
+        {on('ball') && <rect className="bowl-ball" key={`ball-${fx.ball}`} width={2} height={2} fill="#e6e25a" />}
         {smudges.length > 0 && (
           <g clipPath={`url(#water-${uid})`} pointerEvents="none">
             {smudges.map((m, i) => (
               // Older smudges have faded more.
               <rect key={i} x={m.x} y={m.y} width={2} height={1} fill="#3a3640" opacity={0.08 + (0.3 * (i + 1)) / smudges.length} />
-            ))}
-          </g>
-        )}
-        {bars > 0 && (
-          <g className="bowl-battery">
-            <rect x={60} y={10} width={9} height={5} fill="#2a2932" />
-            <rect x={69} y={11} width={1} height={3} fill="#2a2932" />
-            <rect x={61} y={11} width={7} height={3} fill="#f4f1ea" />
-            {Array.from({ length: bars }, (_, i) => (
-              <rect key={i} x={61 + i * 2} y={11} width={1} height={3} fill={bars === 1 ? '#d64545' : '#4caf6a'} />
             ))}
           </g>
         )}
