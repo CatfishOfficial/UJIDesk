@@ -74,10 +74,11 @@ const WATER_ROWS = BOWL_ROWS.map((r, y) => (y < 14 ? '' : r.replace(/[oS]/g, '.'
 
 /**
  * The Screen Light Anglerfish's dark bowl, in the fish's own coordinates: dark
- * everywhere except a stepped circle of light around its phone screen. It's
- * drawn in the fish's path and turn groups, so the light stays on the phone.
+ * everywhere except a stepped circle of light, centred on the fish. It moves
+ * with the fish, and the lamp-swing animation (tools.css) holds it over the
+ * phone, swinging it across in a few steps when the fish turns around.
  */
-const LAMP_AT = { x: 18.5, y: 4 };
+const LAMP_AT = { x: 10.5, y: 4 };
 const LAMP_RECTS = (() => {
   const rects: JSX.Element[] = [];
   const left = -64;
@@ -472,9 +473,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
         {b.look === 'lamp' && layers && (
           <g key={`lamp-${fish?.id}`} clipPath={`url(#water-${uid})`} className={`bowl-dark ${flashing ? 'is-flash' : ''}`} pointerEvents="none">
             <g className={pathClass.replace('is-beat', '')} style={pathStyle}>
-              <g className={flipClass} style={flipStyle}>
-                {LAMP_RECTS}
-              </g>
+              <g className={`bowl-lamp-swing ${sunk || microwaving ? 'is-paused' : ''}`}>{LAMP_RECTS}</g>
             </g>
           </g>
         )}

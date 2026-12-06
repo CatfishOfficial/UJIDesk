@@ -2497,7 +2497,8 @@ p.problem-error {
 }
 .bowl-fish-flip {
   transform-origin: 10px 7.5px;
-  animation: fish-face var(--swim, 20s) linear infinite;
+  /* Turns in one frame: nothing in between, so nothing looks squashed mid-turn. */
+  animation: fish-face var(--swim, 20s) steps(1, end) infinite;
 }
 .bowl-fish-path.is-beat .bowl-fish-hit {
   animation: fish-hop 0.5s steps(2) 3;
@@ -2682,6 +2683,30 @@ p.problem-error {
 }
 .bowl-dark {
   transition: opacity 0.25s;
+}
+/* The anglerfish's light sits over its phone (8px ahead of its middle) and
+   swings to the other side in a few steps each time it turns around. */
+.bowl-lamp-swing {
+  transform: translateX(8px);
+  animation: lamp-swing var(--swim, 20s) infinite;
+}
+.bowl-lamp-swing.is-paused {
+  animation-play-state: paused;
+}
+@keyframes lamp-swing {
+  0% {
+    transform: translateX(-8px);
+    animation-timing-function: steps(8, end);
+  }
+  3%,
+  50% {
+    transform: translateX(8px);
+    animation-timing-function: steps(8, end);
+  }
+  53%,
+  100% {
+    transform: translateX(-8px);
+  }
 }
 .bowl-dark.is-flash {
   opacity: 0.08;
