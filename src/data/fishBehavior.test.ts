@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FISH, FISH_BY_ID, byRarity, fishLayers } from './fish';
+import { FISH, FISH_BY_ID, byRarity, fishGrid, fishLayers } from './fish';
 import { DECOR_BY_ID, FOOD_BY_ID } from './decor';
-import { batteryBars, clock, zoomPalette, feedReaction, jumpSpot, msToWall, outfitFor, quipFor, ramenLeft, swimMs, wornFish, RAMEN_RUN_MS, SWIM_MS } from './fishBehavior';
+import { batteryBars, clock, zoomPalette, feedReaction, jumpSpot, msToWall, outfitFor, quipFor, ramenLeft, swimMs, wornFish, OUTFIT_MS, RAMEN_RUN_MS, SWIM_MS } from './fishBehavior';
 
 describe('fish gimmicks', () => {
   it('swims at its own pace, and a charged battery swims normally', () => {
@@ -20,12 +20,13 @@ describe('fish gimmicks', () => {
     expect(quipFor(FISH_BY_ID.performative, 5)).toBe(FISH_BY_ID.performative.quip);
   });
 
-  it('wears one outfit all day and a different one tomorrow', () => {
+  it('wears one outfit for two minutes, then changes into the next', () => {
     const thrift = FISH_BY_ID.thrift;
-    const morning = outfitFor(thrift, new Date(2026, 11, 6, 8));
-    expect(outfitFor(thrift, new Date(2026, 11, 6, 22))).toBe(morning);
-    expect(outfitFor(thrift, new Date(2026, 11, 7, 8))).not.toBe(morning);
-    expect(wornFish(thrift, new Date(2026, 11, 6)).accessory).toBe(morning);
+    const start = OUTFIT_MS * 14_800_000;
+    const now = outfitFor(thrift, new Date(start));
+    expect(outfitFor(thrift, new Date(start + OUTFIT_MS - 1))).toBe(now);
+    expect(outfitFor(thrift, new Date(start + OUTFIT_MS))).not.toBe(now);
+    expect(wornFish(thrift, new Date(start)).accessory).toBe(now);
     // Plain fish keep their own look.
     expect(wornFish(FISH_BY_ID.senior)).toBe(FISH_BY_ID.senior);
   });
@@ -33,7 +34,7 @@ describe('fish gimmicks', () => {
   it('changes into the next outfit on each click, coming back round to the first', () => {
     const thrift = FISH_BY_ID.thrift;
     const outfits = thrift.behavior!.outfits!;
-    const day = new Date(2026, 11, 6, 8);
+    const day = new Date(OUTFIT_MS * 14_800_000);
     const today = outfitFor(thrift, day);
     const seen = outfits.map((_, tries) => outfitFor(thrift, day, tries));
     expect(new Set(seen).size).toBe(outfits.length);
@@ -42,6 +43,17 @@ describe('fish gimmicks', () => {
     expect(wornFish(thrift, day, 1).accessory).toBe(seen[1]);
     // Clicking a fish with one look changes nothing.
     expect(outfitFor(FISH_BY_ID.senior, day, 3)).toBe(FISH_BY_ID.senior.accessory);
+  });
+
+  it('has a colour for every piece of every outfit, and never two things on its head', () => {
+    const heads = ['cap', 'fringe', 'goggles', 'beret', 'beanie', 'headset'];
+    for (const f of FISH) {
+      for (const outfit of [f.accessory, ...(f.behavior?.outfits ?? [])]) {
+        const pieces = outfit === undefined ? [] : typeof outfit === 'string' ? [outfit] : outfit;
+        expect(pieces.filter((p) => heads.includes(p)).length, `${f.id} ${pieces}`).toBeLessThanOrEqual(1);
+        for (const c of new Set(fishGrid({ ...f, accessory: outfit }).join('').replace(/./g, ''))) expect(f.palette[c], `${f.id} ${pieces} '${c}'`).toBeTruthy();
+      }
+    }
   });
 
   it('times a speedrun to the next wall', () => {

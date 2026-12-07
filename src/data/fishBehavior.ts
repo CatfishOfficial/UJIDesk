@@ -1,4 +1,4 @@
-import type { Accessory, FishDef } from './fish';
+import type { FishDef, Outfit } from './fish';
 
 /**
  * The pure parts of the fish gimmicks (FishBehavior in fish.tsx), so they can
@@ -23,20 +23,24 @@ export function quipFor(fish: FishDef, n: number): string {
 /** Late at night (11 PM to 5 AM, the student's own clock), when the Insomniac Fish puts up its sign. */
 export const isBedtime = (now: Date = new Date()) => now.getHours() >= 23 || now.getHours() < 5;
 
-/** Which day it is on the student's own clock, as a whole number: it ticks over at their midnight. */
-export const dayNumber = (now: Date = new Date()) => Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000);
+/** A fish that changes outfits (the Thrift Fish) changes every this long. */
+export const OUTFIT_MS = 2 * 60_000;
+
+/** Which two-minute stretch it is: the same moment on every device, whatever its time zone. */
+export const outfitSlot = (now: Date = new Date()) => Math.floor(now.getTime() / OUTFIT_MS);
 
 /**
- * Today's outfit, for a fish that changes every day; the same all day, on any
- * device. `tries` is how many times it's been clicked into the next one today.
+ * The outfit it has on right now, for a fish that changes every two minutes
+ * (its own look otherwise). `tries` is how many times it's been clicked into
+ * the next one since the last change.
  */
-export function outfitFor(fish: FishDef, now: Date = new Date(), tries = 0): Accessory | undefined {
+export function outfitFor(fish: FishDef, now: Date = new Date(), tries = 0): Outfit | undefined {
   const outfits = fish.behavior?.outfits;
   if (!outfits?.length) return fish.accessory;
-  return outfits[(dayNumber(now) + tries) % outfits.length];
+  return outfits[(outfitSlot(now) + tries) % outfits.length];
 }
 
-/** The fish as it looks today (its outfit on). */
+/** The fish as it looks right now (its outfit on). */
 export function wornFish(fish: FishDef, now: Date = new Date(), tries = 0): FishDef {
   const accessory = outfitFor(fish, now, tries);
   return accessory === fish.accessory ? fish : { ...fish, accessory };

@@ -2,7 +2,8 @@ import { pixelRects, silhouette, stamp, type Palette } from './pixel';
 import { FourDArt, FourDSpin } from './fourD';
 import { BLACKHOLE_FRAMES, BlackHoleArt, BlackHoleSpin } from './blackHoleArt';
 import { SEASONS, type SeasonId } from './seasons';
-import { wornFish } from './fishBehavior';
+import { useEffect, useMemo, useState } from 'react';
+import { OUTFIT_MS, outfitSlot, wornFish } from './fishBehavior';
 
 /**
  * Every fish that can be caught on da Ship, plus the secret ones. Ids are
@@ -11,6 +12,8 @@ import { wornFish } from './fishBehavior';
  * pick list is docs/FISH-IDEAS.md.
  */
 export type Accessory = 'tote' | 'fringe' | 'vest' | 'monocle' | 'cap' | 'phone' | 'goggles' | 'headset' | 'beret' | 'guitar' | 'beanie';
+/** One accessory, or several worn together (drawn in order, so later ones go on top). */
+export type Outfit = Accessory | readonly Accessory[];
 /** 'wacky' is the tier above legendary: fish with their own format and a big click. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary' | 'wacky';
 export type FishTime = 'day' | 'night' | 'any';
@@ -24,7 +27,7 @@ export interface FishDef {
   /** When this fish bites on da Ship. */
   time: FishTime;
   palette: Palette;
-  accessory?: Accessory;
+  accessory?: Outfit;
   /** Catching it for the first time unlocks these (ids from data/decor). */
   unlocks?: { food?: string[]; decor?: string[] };
   placeholder?: boolean;
@@ -99,8 +102,8 @@ export interface FishBehavior {
   hydra?: true;
   /** Leaves charcoal smudges on the glass as it swims. */
   smudge?: true;
-  /** Wears a different one of these each day. */
-  outfits?: Accessory[];
+  /** Changes into the next of these every two minutes (OUTFIT_MS in fishBehavior.ts). */
+  outfits?: Outfit[];
   /** Leaves the bowl now and then to wander across the desk (the Hall Pass Fish). */
   roam?: true;
 }
@@ -287,10 +290,44 @@ export const FISH: FishDef[] = [
     quip: "it's vintage",
     rarity: 'uncommon',
     time: 'day',
-    // Colours for every outfit it might have on.
-    palette: { ...EYE, o: '#c99a5b', b: '#efdcbc', f: '#8f6a3a', T: '#e8dcc0', t: '#a8916a', s: '#6b5a40', C: '#5d7a4e', c: '#7f9c6d', D: '#3f5535', V: '#7a4e6b', W: '#f2ead8', G: '#c9a227', H: '#6b4a32' },
+    // Colours for every piece it might have on: tote, cap, vest, monocle, fringe, beret, beanie, goggles.
+    palette: {
+      ...EYE,
+      o: '#c99a5b',
+      b: '#efdcbc',
+      f: '#8f6a3a',
+      T: '#e8dcc0',
+      t: '#a8916a',
+      s: '#6b5a40',
+      C: '#5d7a4e',
+      c: '#7f9c6d',
+      D: '#3f5535',
+      V: '#7a4e6b',
+      W: '#f2ead8',
+      G: '#c9a227',
+      H: '#6b4a32',
+      J: '#8a3b3b',
+      j: '#5e2626',
+      B: '#d98c3a',
+      P: '#f2e2c4',
+      R: '#b5692a',
+      S: '#4a4a55',
+      g: '#9fd3e6',
+    },
     behavior: {
-      outfits: ['tote', 'cap', 'vest', 'monocle', 'fringe'],
+      // Never more than one thing on its head. Body pieces first, the monocle last so it sits on top.
+      outfits: [
+        ['tote'],
+        ['vest', 'cap'],
+        ['vest', 'tote', 'monocle'],
+        ['tote', 'fringe'],
+        ['beret', 'monocle'],
+        ['vest', 'tote', 'beanie'],
+        ['tote', 'cap', 'monocle'],
+        ['vest', 'fringe'],
+        ['tote', 'goggles'],
+        ['vest', 'tote', 'beret', 'monocle'],
+      ],
       click: 'restyle',
       quips: ["it's vintage", 'new fit. thrifted, obviously.', 'this one was 50 cents', "you wouldn't get it, it's archival", 'ok wait, one more'],
     },
@@ -1134,20 +1171,45 @@ const ACCESSORIES: Record<Accessory, { patch: string[]; x: number; y: number; hi
 
 type ShapeName = keyof typeof SHAPES;
 
-function grid(accessory?: Accessory, shape: ShapeName = 'normal'): string[] {
+/** The pieces of an outfit, in the order they're put on. */
+const pieces = (outfit?: Outfit): readonly Accessory[] => (outfit === undefined ? [] : typeof outfit === 'string' ? [outfit] : outfit);
+
+function grid(accessory?: Outfit, shape: ShapeName = 'normal'): string[] {
   let rows = SHAPES[shape].body;
-  if (accessory) {
-    const a = ACCESSORIES[accessory];
+  for (const piece of pieces(accessory)) {
+    const a = ACCESSORIES[piece];
     rows = stamp(rows, a.patch, a.x, a.y);
   }
   return rows;
+}
+
+/** A fish's pixels with its outfit on (no tail split off), for checking its colours. */
+export const fishGrid = (fish: Pick<FishDef, 'accessory' | 'shape'>): string[] => grid(fish.accessory, fish.shape ?? 'normal');
+
+/**
+ * Which two-minute stretch it is while `on`, moving on as each one ends, so
+ * whatever shows a fish that changes outfits keeps up with it.
+ */
+export function useOutfitSlot(on: boolean) {
+  const [slot, setSlot] = useState(() => outfitSlot());
+  useEffect(() => {
+    if (!on) return;
+    let t = 0;
+    const tick = () => {
+      setSlot(outfitSlot());
+      t = window.setTimeout(tick, OUTFIT_MS - (Date.now() % OUTFIT_MS) + 50);
+    };
+    tick();
+    return () => window.clearTimeout(t);
+  }, [on]);
+  return slot;
 }
 
 /** Every body grid, for checking they all fit the 20×15 canvas. */
 export const SHAPE_GRIDS = Object.fromEntries(Object.entries(SHAPES).map(([k, s]) => [k, s.body]));
 
 /** Fish sprite as rects, for embedding in a larger pixel scene. `shape` overrides the fish's own (the crockpot with its lid up). */
-export function fishLayers(fish: { palette: Palette; accessory?: Accessory; shape?: FishDef['shape'] }, opts: { silhouette?: boolean; ox?: number; oy?: number; shape?: ShapeName } = {}) {
+export function fishLayers(fish: { palette: Palette; accessory?: Outfit; shape?: FishDef['shape'] }, opts: { silhouette?: boolean; ox?: number; oy?: number; shape?: ShapeName } = {}) {
   const pal = opts.silhouette ? silhouette(fish.palette) : fish.palette;
   const ox = opts.ox ?? 0;
   const oy = opts.oy ?? 0;
@@ -1157,7 +1219,7 @@ export function fishLayers(fish: { palette: Palette; accessory?: Accessory; shap
   // Clear the tail area from the body; tails are drawn as separate frames.
   const body = shape.keepBody ? g : g.map((r, y) => (y >= shape.tailY && y < shape.tailY + shape.tailA.length ? '.....' + r.slice(5) : r));
   const tx = ox + (shape.tailX ?? 0);
-  const hidesEye = !!fish.accessory && ACCESSORIES[fish.accessory].hidesEye;
+  const hidesEye = pieces(fish.accessory).some((p) => ACCESSORIES[p].hidesEye);
   return {
     body: pixelRects(body, pal, ox, oy, 'b'),
     tailA: pixelRects(shape.tailA, pal, tx, oy + shape.tailY, 'ta'),
@@ -1170,11 +1232,12 @@ export function fishLayers(fish: { palette: Palette; accessory?: Accessory; shap
  * A standalone fish. Animated sprites flick their tail and blink now and then.
  * The 4D Fish is drawn in lines (turning, when animated), the Black Hole's disk
  * goes round, and the Big Fish is too big for its own picture. A fish that
- * changes outfits wears today's, unless `dressed` says it's already got one on
- * (the bowl's, which a click can change).
+ * changes outfits wears the current one, unless `dressed` says it's already got
+ * one on (the bowl's, which a click can change).
  */
 export function FishSprite({ fish: plain, scale = 3, animated, silhouette: sil, dressed }: { fish: FishDef; scale?: number; animated?: boolean; silhouette?: boolean; dressed?: boolean }) {
-  const fish = dressed ? plain : wornFish(plain);
+  const slot = useOutfitSlot(!dressed && !!plain.behavior?.outfits);
+  const fish = useMemo(() => (dressed ? plain : wornFish(plain)), [plain, dressed, slot]);
   const cls = `pixel fish-sprite ${animated ? 'is-animated' : ''} ${fish.behavior?.look === 'blurry' && !sil ? 'is-blurry' : ''}`;
   if (fish.shape === 'blackhole') {
     return (
