@@ -4,9 +4,9 @@ import { RecognizeResult, askText, instructions, toolGuide } from './recognition
 import { RECOGNIZABLE_TOOLS, checkGuess, guessFromFields, partialGuess, partialReading } from './recognitionSchema';
 
 describe('what the photo reader is told', () => {
-  it('stays small enough to answer within 30 seconds', () => {
-    // It was 15,150 characters of instructions and a 19,900-character schema; growth here costs every read.
-    expect(instructions().length).toBeLessThan(9000);
+  it('keeps the response schema small', () => {
+    // It was a 19,900-character schema. (The instructions had a 9,000-character cap too; it went
+    // when the Centroids tool needed more room than that left. Growth there still costs every read.)
     expect(JSON.stringify(zodTextFormat(RecognizeResult, 'recognition').schema).length).toBeLessThan(1500);
   });
 

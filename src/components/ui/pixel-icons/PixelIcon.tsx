@@ -569,6 +569,18 @@ const DRAW = {
     c.px(12, 12, 'g');
     c.px(11, 11, 'G');
   },
+  // Centroids: a green triangle with its three medians crossing at a red dot.
+  centroid: (c: Canvas) => {
+    for (let y = 3; y <= 13; y++) {
+      const half = Math.round(((y - 3) * 6.5) / 10);
+      for (let x = 8 - half; x <= 7 + half; x++) c.px(x, y, y === 13 ? 'G' : x <= 8 - half ? 'e' : 'g');
+    }
+    c.vline(7, 4, 12, 'w');
+    c.line(2, 12, 10, 8, 'w');
+    c.line(13, 12, 5, 8, 'w');
+    c.rect(7, 9, 8, 10, 'r');
+    c.px(7, 9, 'R');
+  },
   // The Terminal: a dark screen with a green >_ prompt.
   terminal: (c: Canvas) => {
     c.box(1, 2, 14, 13, DARK);

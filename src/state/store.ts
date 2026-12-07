@@ -867,6 +867,7 @@ export const SOLVER_TYPES: WindowType[] = [
   'isosceles',
   'linearEq',
   'triangleAngles',
+  'centroid',
   'stats',
   'sequences',
   'nuclearDecay',

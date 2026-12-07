@@ -68,6 +68,7 @@ const PRIMARY: Partial<Record<WindowType, string>> = {
   isosceles: 'isosceles',
   linearEq: 'equation',
   triangleAngles: 'angles',
+  centroid: 'centroid',
   stats: 'stats',
   sequences: 'sequences',
   nuclearDecay: 'decay',

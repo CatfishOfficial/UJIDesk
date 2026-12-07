@@ -335,6 +335,15 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     { mode: 'sum', tri: '', ang1: '', ang2: '', ang3: '', ext: '' },
     { w: 460, h: 600 },
   ),
+  // Matches CENTROID_EMPTY in math/centroid.ts (written out: this file stays import-free).
+  centroid: problemTool(
+    'centroid',
+    'Centroids',
+    'Where the medians cross: the average of the corners, a missing corner, and the 2 : 1 split along a median.',
+    'The balance point. Put a pencil there and it balances. Probably.',
+    { mode: 'coords', tri: '', cen: '', mid: '', p1x: '', p1y: '', p2x: '', p2y: '', p3x: '', p3y: '', gx: '', gy: '', vg: '', gm: '', vm: '', find: '' },
+    { w: 460, h: 640 },
+  ),
   stats: problemTool('stats', 'Mean, median, mode', 'Summary statistics for a list of numbers.', 'Three kinds of average walk into a bar. They disagree.', { list: '' }),
   sequences: problemTool('sequences', 'Sequences & series', 'Arithmetic and geometric: next term, nth term, sums.', 'Spot the pattern before it spots you.', { terms: '', n: '' }),
   // A UJI Core command line (src/terminal/). What it shows lives in the session, never in window

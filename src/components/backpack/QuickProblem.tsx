@@ -33,6 +33,7 @@ const SHORT: Record<string, string> = {
   isosceles: 'Isosceles triangles',
   linearEq: 'Solve for x',
   triangleAngles: 'Triangle angles',
+  centroid: 'Centroids',
   stats: 'Mean, median, mode',
   sequences: 'Sequences & series',
 };

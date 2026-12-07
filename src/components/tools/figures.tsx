@@ -1085,3 +1085,178 @@ export function AngleSumFigure({
     </Fig>
   );
 }
+
+/**
+ * A triangle on a coordinate grid with its three medians and the centroid
+ * where they cross. Draws whatever is known so far: with fewer than three
+ * corners, just the points. Same units across and up, so it looks like itself.
+ */
+export function CentroidPlot({
+  v,
+  g,
+  corners,
+  centroid,
+  ask,
+}: {
+  v: [string, string, string];
+  g: string;
+  corners: ([number, number] | null)[];
+  centroid: [number, number] | null;
+  /** The point being found: the centroid, or a corner. */
+  ask?: 'g' | number;
+}) {
+  const W = 290;
+  const H = 210;
+  const PAD = 30;
+  const known = [...corners, centroid].filter((p): p is [number, number] => !!p);
+  const xs = known.length ? known.map((p) => p[0]) : [-5, 5];
+  const ys = known.length ? known.map((p) => p[1]) : [-5, 5];
+  let x0 = Math.min(...xs, 0) - 1;
+  let x1 = Math.max(...xs, 0) + 1;
+  let y0 = Math.min(...ys, 0) - 1;
+  let y1 = Math.max(...ys, 0) + 1;
+  const unit = Math.min((W - 2 * PAD) / (x1 - x0), (H - 2 * PAD) / (y1 - y0));
+  // Centre the window, widening the short way so a unit is the same across and up.
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  x0 = cx - (W - 2 * PAD) / unit / 2;
+  x1 = cx + (W - 2 * PAD) / unit / 2;
+  y0 = cy - (H - 2 * PAD) / unit / 2;
+  y1 = cy + (H - 2 * PAD) / unit / 2;
+  const X = (x: number) => PAD + (x - x0) * unit;
+  const Y = (y: number) => PAD + (y1 - y) * unit;
+  const step = niceStep((x1 - x0) / 10) || 1;
+  const lines = (lo: number, hi: number) => {
+    const out: number[] = [];
+    for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) out.push(Math.round(t * 1e6) / 1e6);
+    return out;
+  };
+  const fmt = (n: number) => (Number.isInteger(n) ? String(n) : round(n, 2)).replace('-', '−');
+  const full = corners.every(Boolean) ? (corners as [number, number][]) : null;
+  const mid = (a: [number, number], b: [number, number]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const mids = full ? [mid(full[1], full[2]), mid(full[0], full[2]), mid(full[0], full[1])] : [];
+  const center: Pt2 = full ? [X((full[0][0] + full[1][0] + full[2][0]) / 3), Y((full[0][1] + full[1][1] + full[2][1]) / 3)] : [W / 2, H / 2];
+  const label = (p: [number, number], name: string, unknown: boolean, away: Pt2) => {
+    const P: Pt2 = [X(p[0]), Y(p[1])];
+    const q = along(P, away, 15);
+    const anchor: Anchor = q[0] < P[0] - 4 ? 'end' : q[0] > P[0] + 4 ? 'start' : 'middle';
+    return (
+      <text x={Math.min(W - 4, Math.max(4, q[0]))} y={Math.min(H - 6, Math.max(10, q[1]))} textAnchor={anchor} dominantBaseline="middle" className={`fig-label ${unknown ? 'is-unknown' : ''}`}>
+        {name}({fmt(p[0])}, {fmt(p[1])})
+      </text>
+    );
+  };
+  const what = full ? `Triangle ${v.join('')} with its medians${centroid ? ` meeting at ${g}` : ''}` : 'A grid with the points typed so far';
+  return (
+    <svg className="fig fig-plot fig-cen" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={what}>
+      {lines(x0, x1).map((t) => (
+        <line key={`x${t}`} x1={X(t)} y1={4} x2={X(t)} y2={H - 4} className={t === 0 ? 'fig-axis' : 'fig-grid'} />
+      ))}
+      {lines(y0, y1).map((t) => (
+        <line key={`y${t}`} x1={4} y1={Y(t)} x2={W - 4} y2={Y(t)} className={t === 0 ? 'fig-axis' : 'fig-grid'} />
+      ))}
+      {full && <polygon points={full.map((p) => `${X(p[0])},${Y(p[1])}`).join(' ')} className="fig-shape" />}
+      {full &&
+        full.map((p, i) => (
+          <g key={`m${i}`}>
+            <line x1={X(p[0])} y1={Y(p[1])} x2={X(mids[i][0])} y2={Y(mids[i][1])} className="fig-dash" />
+            <circle cx={X(mids[i][0])} cy={Y(mids[i][1])} r={2.2} className="fig-pt" />
+          </g>
+        ))}
+      {corners.map((p, i) =>
+        p ? (
+          <g key={`c${i}`}>
+            <circle cx={X(p[0])} cy={Y(p[1])} r={3.4} className={ask === i ? 'fig-dot' : 'fig-pt'} />
+            {label(p, v[i], ask === i, sub2([X(p[0]), Y(p[1])], center))}
+          </g>
+        ) : null,
+      )}
+      {centroid && (
+        <g>
+          <circle cx={X(centroid[0])} cy={Y(centroid[1])} r={4} className="fig-dot" />
+          {label(centroid, g, ask === 'g', [1, -0.9])}
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * A triangle with its three medians crossing at the centroid, one of them
+ * lettered: from corner 0 at the top down to the midpoint of the base. Its two
+ * pieces are labelled on the left, the whole median on the right; the piece
+ * being asked for is marked in the accent.
+ */
+export function MedianFigure({
+  v,
+  g,
+  m,
+  parts,
+  vertexLabels,
+  centroidLabel,
+  midLabel,
+  ask = [],
+}: {
+  v: [string, string, string];
+  g: string;
+  m: string;
+  /** Corner to centroid, centroid to midpoint, the whole median: a label each (null for none). */
+  parts: Record<'vg' | 'gm' | 'vm', Label | null>;
+  vertexLabels?: Label[];
+  centroidLabel?: Label;
+  midLabel?: Label;
+  ask?: ('vg' | 'gm' | 'vm')[];
+}) {
+  const W = 300;
+  const H = 216;
+  const P: [Pt2, Pt2, Pt2] = [
+    [124, 26],
+    [30, 184],
+    [272, 184],
+  ];
+  const mid = (a: Pt2, b: Pt2): Pt2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const M = mid(P[1], P[2]);
+  const others = [mid(P[0], P[2]), mid(P[0], P[1])];
+  const G: Pt2 = [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3];
+  // Left of the median, going down it.
+  const dir = unit2(sub2(M, P[0]));
+  const left: Pt2 = [dir[1], -dir[0]];
+  const off = (p: Pt2, d: number): Pt2 => [p[0] + left[0] * d, p[1] + left[1] * d];
+  const vg = off(mid(P[0], G), 16);
+  const gm = off(mid(G, M), 16);
+  const vm = off(mid(P[0], M), -18);
+  const tick = (a: Pt2, b: Pt2) => {
+    const c = mid(a, b);
+    return <line x1={c[0]} y1={c[1] - 5} x2={c[0]} y2={c[1] + 5} className="fig-mark" />;
+  };
+  const part = (k: 'vg' | 'gm' | 'vm') => (parts[k] ? { ...parts[k]!, unknown: ask.includes(k) || parts[k]!.unknown } : ask.includes(k) ? { text: '?', unknown: true } : null);
+  const seg = (k: 'vg' | 'gm' | 'vm'): [Pt2, Pt2] => (k === 'vg' ? [P[0], G] : k === 'gm' ? [G, M] : [P[0], M]);
+  return (
+    <Fig W={W} H={H} className="fig-med" label={`Triangle ${v.join('')}: the median ${v[0]}${m} through the centroid ${g}`}>
+      <polygon points={P.map((p) => p.join(',')).join(' ')} className="fig-shape" />
+      {[1, 2].map((i) => (
+        <line key={`o${i}`} x1={P[i][0]} y1={P[i][1]} x2={others[i - 1][0]} y2={others[i - 1][1]} className="fig-dash" />
+      ))}
+      <line x1={P[0][0]} y1={P[0][1]} x2={M[0]} y2={M[1]} className="fig-line" />
+      {ask.filter((k) => k !== 'vm').map((k) => {
+        const [a, b] = seg(k);
+        return <line key={`ask${k}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className="fig-ask" />;
+      })}
+      {tick(P[1], M)}
+      {tick(M, P[2])}
+      <circle cx={M[0]} cy={M[1]} r={2.6} className="fig-pt" />
+      <circle cx={G[0]} cy={G[1]} r={4} className="fig-dot" />
+      {P.map((p, i) => {
+        const q = along(p, sub2(p, G), 13);
+        return <Tag key={`v${i}`} x={q[0]} y={q[1]} label={vertexLabels?.[i] ?? { text: v[i] }} />;
+      })}
+      <Tag x={G[0] - left[0] * 14 + 2} y={G[1] - left[1] * 14 - 6} label={centroidLabel ?? { text: g }} anchor="start" />
+      <Tag x={M[0]} y={M[1] + 16} label={midLabel ?? { text: m }} />
+      {(['vg', 'gm', 'vm'] as const).map((k) => {
+        const l = part(k);
+        const at = k === 'vg' ? vg : k === 'gm' ? gm : vm;
+        return l ? <Tag key={k} x={at[0]} y={at[1]} label={l} anchor={k === 'vm' ? 'start' : 'end'} /> : null;
+      })}
+    </Fig>
+  );
+}

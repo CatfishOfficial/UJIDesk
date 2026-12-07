@@ -15,13 +15,14 @@ import { angleNameFor, MID_EMPTY, numText, readNames, segName, sideName, solveMi
 import { ISO_EMPTY, ISO_SIDE_ORDER, isoSide, pairText, readMarked, readPair, sidesInOrder, solveIsosceles } from './isosceles';
 import { readLinearEq, solveLinearEq } from './linearEq';
 import { TRI_ANGLE_EMPTY, solveTriangleAngles } from './triangleAngles';
+import { CENTROID_EMPTY, partName, solveCentroid, type MedianPart } from './centroid';
 
 /**
  * Practice topics for the newer tools. Each problem is stored as the same
  * inputs its tool takes (a "spec"), so checking reuses the real solver and
  * a student's own problem works exactly like a generated one.
  */
-export type NewTopic = 'pointSlope' | 'systems' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'isosceles' | 'linearEq' | 'triangleAngles' | 'stats' | 'sequences';
+export type NewTopic = 'pointSlope' | 'systems' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'isosceles' | 'linearEq' | 'triangleAngles' | 'centroid' | 'stats' | 'sequences';
 export type Spec = Record<string, string>;
 type Difficulty = 'gentle' | 'regular' | 'spicy';
 
@@ -803,5 +804,141 @@ const triangleAngles: TopicDef = {
   },
 };
 
-export const TOPICS: Record<NewTopic, TopicDef> = { pointSlope, systems, quadratic, factoring, pythag, area, trig, midsegment, isosceles, linearEq, triangleAngles, stats, sequences };
+// ─── Centroids ──────────────────────────────────────────────────────
+
+const CEN_LETTERS: [string, string, string][] = [
+  ['ABC', 'G', 'D'],
+  ['PQR', 'G', 'S'],
+  ['JKL', 'P', 'M'],
+  ['XYZ', 'C', 'W'],
+  ['DEF', 'G', 'H'],
+  ['RST', 'O', 'M'],
+];
+const MEDIAN_UNITS: Record<MedianPart, number> = { vg: 2, gm: 1, vm: 3 };
+/** What a centroid problem asks for: x, a piece of the median, or a point. */
+const cenAsk = (s: Spec) => {
+  const r = solveCentroid(s);
+  if (r.kind === 'error') return { label: 'x', point: false };
+  if (r.mode === 'coords') return { label: r.asked.kind === 'vertex' ? r.v[r.asked.i] : r.g, point: true };
+  const L = { v: r.v, g: r.g, m: r.m };
+  return { label: r.find && r.find !== 'x' ? partName(r.find, L) : r.variable ?? partName(r.found[0] ?? 'gm', L), point: false };
+};
+
+const centroid: TopicDef = {
+  label: 'Centroids',
+  generate: (r, d) => {
+    const [tri, cen, mid] = pick(r, CEN_LETTERS);
+    const base: Spec = { ...CENTROID_EMPTY, tri, cen, mid };
+    const coords = d === 'gentle' || (d === 'regular' && r() < 0.5);
+    if (coords) {
+      for (;;) {
+        const G = [int(r, -4, 5), int(r, -4, 5)];
+        const A = [int(r, -6, 8), int(r, -6, 8)];
+        const B = [int(r, -6, 8), int(r, -6, 8)];
+        const C = [3 * G[0] - A[0] - B[0], 3 * G[1] - A[1] - B[1]];
+        if (Math.abs(C[0]) > 12 || Math.abs(C[1]) > 12) continue;
+        // A real triangle, not three points on a line.
+        if ((B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]) === 0) continue;
+        const pts = [A, B, C];
+        const out: Spec = { ...base };
+        const blank = d === 'gentle' ? -1 : int(r, 0, 2);
+        pts.forEach((p, i) => {
+          if (i === blank) return;
+          out[`p${i + 1}x`] = String(p[0]);
+          out[`p${i + 1}y`] = String(p[1]);
+        });
+        if (blank >= 0) {
+          out.gx = String(G[0]);
+          out.gy = String(G[1]);
+        }
+        return out;
+      }
+    }
+    const parts: MedianPart[] = ['vg', 'gm', 'vm'];
+    if (d === 'regular') {
+      const u = int(r, 2, 12);
+      const given = pick(r, parts);
+      const find = pick(r, parts.filter((p) => p !== given));
+      return { ...base, mode: 'median', [given]: String(u * MEDIAN_UNITS[given]), find };
+    }
+    // Spicy: x in two of the pieces.
+    for (;;) {
+      const x = int(r, 2, 9);
+      const u = int(r, 3, 14);
+      const pair = pick(r, [
+        ['vg', 'gm'],
+        ['gm', 'vm'],
+        ['vg', 'vm'],
+      ] as [MedianPart, MedianPart][]);
+      const expr: Partial<Record<MedianPart, string>> = {};
+      const coefs: number[] = [];
+      for (const p of pair) {
+        const a = int(r, 1, 5);
+        const b = u * MEDIAN_UNITS[p] - a * x;
+        coefs.push(a);
+        expr[p] = linText(a, b);
+      }
+      // The x's mustn't cancel: unit-for-unit, the two sides need different amounts of x.
+      if (coefs[0] * MEDIAN_UNITS[pair[1]] === coefs[1] * MEDIAN_UNITS[pair[0]]) continue;
+      return { ...base, mode: 'median', ...expr, find: 'x' };
+    }
+  },
+  prompt: (s) => {
+    const r = solveCentroid(s);
+    if (r.kind === 'error') return { text: 'Find the centroid:', math: '' };
+    const T = r.v.join('');
+    if (r.mode === 'coords') {
+      const shown = r.pts.map((p, i) => (r.asked.kind === 'vertex' && r.asked.i === i ? '' : `${r.v[i]}(${txt(p[0].toString())}, ${txt(p[1].toString())})`)).filter(Boolean);
+      if (r.asked.kind === 'vertex') shown.push(`${r.g}(${txt(r.G[0].toString())}, ${txt(r.G[1].toString())})`);
+      return {
+        text: r.asked.kind === 'vertex' ? `${r.g} is the centroid of △${T}. Find corner ${r.v[r.asked.i]}:` : `Find the centroid ${r.g} of △${T}:`,
+        math: shown.join(',  '),
+      };
+    }
+    const L = { v: r.v, g: r.g, m: r.m };
+    const given = (['vg', 'gm', 'vm'] as MedianPart[]).filter((p) => s[p]).map((p) => `${partName(p, L)} = ${s[p]}`);
+    return { text: `${r.g} is the centroid of △${T}, and ${partName('vm', L)} is a median. Find ${cenAsk(s).label}:`, math: given.join(',  ') };
+  },
+  fields: (s) => {
+    const a = cenAsk(s);
+    return a.point
+      ? [
+          { key: 'x', label: `x of ${a.label}` },
+          { key: 'y', label: `y of ${a.label}` },
+        ]
+      : [{ key: 'x', label: a.label }];
+  },
+  check: (s, a) => {
+    const r = solveCentroid(s);
+    if (r.kind === 'error') return {};
+    if (r.mode === 'coords') {
+      const p = r.asked.kind === 'vertex' ? r.pts[r.asked.i] : r.real;
+      return { x: exactValue(a.x ?? '', p[0]), y: exactValue(a.y ?? '', p[1]) };
+    }
+    const want = r.find && r.find !== 'x' ? r.len[r.find] : r.x ?? r.len[r.found[0] ?? 'gm'];
+    return { x: exactValue(a.x ?? '', want) };
+  },
+  hints: (s) => {
+    const r = solveCentroid(s);
+    if (r.kind === 'error') return [];
+    const key = r.steps[Math.min(1, r.steps.length - 1)];
+    return [
+      r.mode === 'coords' ? 'The centroid is the average of the three corners: add the x’s and divide by 3, then the y’s.' : 'The centroid is two-thirds of the way from the corner: the corner piece is twice the other.',
+      `${key.title}: $${key.eq}$.`,
+      `Answer: $${r.answer}$.`,
+    ];
+  },
+  answers: (s) => {
+    const r = solveCentroid(s);
+    if (r.kind === 'error') return {};
+    if (r.mode === 'coords') {
+      const p = r.asked.kind === 'vertex' ? r.pts[r.asked.i] : r.real;
+      return { x: p[0].toString(), y: p[1].toString() };
+    }
+    const want = r.find && r.find !== 'x' ? r.len[r.find] : r.x ?? r.len[r.found[0] ?? 'gm'];
+    return { x: want.toString() };
+  },
+};
+
+export const TOPICS: Record<NewTopic, TopicDef> = { pointSlope, systems, quadratic, factoring, pythag, area, trig, midsegment, isosceles, linearEq, triangleAngles, centroid, stats, sequences };
 export const NEW_TOPICS = Object.keys(TOPICS) as NewTopic[];

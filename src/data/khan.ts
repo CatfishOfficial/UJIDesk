@@ -118,6 +118,11 @@ export const KHAN = {
     K('video', 'Triangle exterior angle example', 'https://en.khanacademy.org/math/mr-class-9/xdc44757038a09aa4:triangles/xdc44757038a09aa4:theorems-of-angles-of-triangles/v/triangle-angle-example-1'),
     K('practice', 'Finding angle measures using triangles', 'https://www.khanacademy.org/math/geometry/hs-geo-foundations/hs-geo-polygons/e/angles_2'),
   ],
+  centroid: [
+    K('video', 'Triangle medians & centroids', 'https://en.khanacademy.org/math/geometry-home/triangle-properties/medians-centroids/v/triangle-medians-and-centroids'),
+    K('video', 'Triangle medians and centroids (2D proof)', 'https://www.khanacademy.org/math/engageny-geo/geo-1/geo-1e/v/triangle-medians-and-centroids-2d-proof'),
+    K('video', 'Median, centroid example', 'https://en.khanacademy.org/math/geometry-fl-best/xba45aeb1cf923a80:lines-angles-and-geometric-figures/xba45aeb1cf923a80:medians-and-centroids/v/median-centroid-right-triangle-example'),
+  ],
   decay: [
     K('video', 'Writing nuclear equations for alpha, beta & gamma decay', 'https://en.khanacademy.org/science/physics/quantum-physics/in-in-nuclei/v/alpha-beta-and-gamma-decay'),
     K('video', 'Types of decay (incl. positron emission)', 'https://www.khanacademy.org/science/in-in-class-12th-physics-india/nuclei/in-in-nuclear-physics/v/types-of-decay'),

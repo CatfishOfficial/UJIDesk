@@ -24,8 +24,9 @@ import { parsePointsInput, solveSlopeFromPoints } from '../../math/slopeFromPoin
 import { solveStandardToSlope } from '../../math/standardToSlope';
 import { detectProblem } from '../../math/detect';
 import { TOPICS, type NewTopic } from '../../math/challengeTopics';
-import { AngleSumFigure, DotPlot, IsoscelesFigure, MidsegmentFigure, PointPlot, RightTriangle, ShapeFigure, TermStrip, type ShapeKind } from './figures';
+import { AngleSumFigure, CentroidPlot, DotPlot, IsoscelesFigure, MedianFigure, MidsegmentFigure, PointPlot, RightTriangle, ShapeFigure, TermStrip, type ShapeKind } from './figures';
 import { figureAngles as triangleShape, solveTriangleAngles, triLetters } from '../../math/triangleAngles';
+import { partName, solveCentroid } from '../../math/centroid';
 import { figureAngles, readAngleName, readNames } from '../../math/midsegment';
 import { isoShape, readWant as readIsoWant } from '../../math/isosceles';
 import { Rational } from '../../math/rational';
@@ -89,6 +90,7 @@ const DETECTED_TOPIC: Partial<Record<string, NewTopic>> = {
   linearEq: 'linearEq',
   triangleAngles: 'triangleAngles',
   stats: 'stats',
+  centroid: 'centroid',
   sequences: 'sequences',
 };
 
@@ -556,6 +558,31 @@ function ChallengeFigure({ problem }: { problem: ChallengeProblem }) {
             ask={ask}
           />
         );
+        break;
+      }
+      case 'centroid': {
+        const r = solveCentroid(s);
+        if (r.kind !== 'ok') break;
+        if (r.mode === 'coords') {
+          const at = (p: [{ toNumber(): number }, { toNumber(): number }]): [number, number] => [p[0].toNumber(), p[1].toNumber()];
+          const missing = r.asked.kind === 'vertex' ? r.asked.i : -1;
+          fig = <CentroidPlot v={r.v} g={r.g} corners={r.pts.map((p, i) => (i === missing ? null : at(p)))} centroid={missing >= 0 ? at(r.G) : null} />;
+        } else {
+          const L = { v: r.v, g: r.g, m: r.m };
+          fig = (
+            <MedianFigure
+              v={r.v}
+              g={r.g}
+              m={r.m}
+              parts={{
+                vg: s.vg ? { text: `${partName('vg', L)} = ${s.vg}` } : null,
+                gm: s.gm ? { text: `${partName('gm', L)} = ${s.gm}` } : null,
+                vm: s.vm ? { text: `${partName('vm', L)} = ${s.vm}` } : null,
+              }}
+              ask={r.find && r.find !== 'x' ? [r.find] : []}
+            />
+          );
+        }
         break;
       }
       case 'stats': {

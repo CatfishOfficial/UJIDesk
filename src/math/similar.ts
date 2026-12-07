@@ -50,6 +50,7 @@ export const PRACTICE_TOPIC: Partial<Record<ProblemType, ChallengeTopic>> = {
   linearEq: 'linearEq',
   triangleAngles: 'triangleAngles',
   stats: 'stats',
+  centroid: 'centroid',
   sequences: 'sequences',
 };
 
@@ -146,6 +147,16 @@ export function similarProblem(type: ProblemType, current: Inputs, seed = Math.f
       return until(
         () => TOPICS.linearEq.generate(r, level),
         (s) => differs(s) && (level !== 'spicy' || s.eq.includes('(')),
+      );
+    }
+    case 'centroid': {
+      // Same kind: the centroid, a missing corner, a length along a median, or x.
+      const shape = (s: Inputs) => (s.mode === 'median' ? (/[a-z]/i.test((s.vg ?? '') + (s.gm ?? '') + (s.vm ?? '')) ? 'x' : 'len') : s.gx || s.gy ? 'corner' : 'centroid');
+      const want = shape(current);
+      const level = want === 'centroid' ? 'gentle' : want === 'x' ? 'spicy' : 'regular';
+      return until(
+        () => TOPICS.centroid.generate(r, level),
+        (s) => shape(s) === want && differs(s),
       );
     }
     case 'triangleAngles': {

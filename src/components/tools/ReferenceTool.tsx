@@ -81,6 +81,8 @@ const TOPICS: { id: string; name: string; items: Formula[] }[] = [
       { name: 'SOH CAH TOA', m: 'sin θ = {opp/hyp},  cos θ = {adj/hyp},  tan θ = {opp/adj}', keywords: 'trig trigonometry' },
       { name: 'Midsegment theorem', m: 'DE ∥ BC,   DE = {1/2}BC', note: 'D and E are the midpoints of AB and AC.', keywords: 'midpoint midsegment medial triangle parallel' },
       { name: 'Triangle angle sum', m: '∠A + ∠B + ∠C = 180°', keywords: 'angles interior' },
+      { name: 'Centroid', m: 'G = ({x_1 + x_2 + x_3/3}, {y_1 + y_2 + y_3/3})', note: 'Where the three medians cross: the average of the corners.', keywords: 'centroid medians balance point average vertices coordinates' },
+      { name: 'Centroid on a median', m: 'AG = {2/3}AD,   AG = 2 · GD', note: 'The centroid is two-thirds of the way from the corner A to the midpoint D of the side across.', keywords: 'centroid median 2:1 ratio two thirds' },
       { name: 'Exterior angle theorem', m: '"exterior" ∠ = ∠A + ∠C', note: 'An exterior angle at B equals the two interior angles away from it, and makes 180° with ∠B.', keywords: 'exterior remote interior angles' },
       { name: 'Base angles theorem', m: 'AB = AC  ⇔  ∠B = ∠C', note: 'In an isosceles triangle, the angles across from the congruent sides are congruent, and the other way around.', keywords: 'isosceles base angles legs vertex congruent' },
       { name: 'Equilateral triangle', m: 'AB = BC = CA,   ∠A = ∠B = ∠C = 60°', keywords: 'equilateral equiangular' },

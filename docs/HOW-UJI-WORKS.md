@@ -423,6 +423,15 @@ There are 17 problem tools: 15 math and 2 science.
   - Triangle angles: the angle sum and the exterior angle theorem, with
     numbers or x-expressions (`math/triangleAngles.ts`; the x algebra reuses
     `linearEq.ts`)
+  - Centroids (`math/centroid.ts`): on a grid, the centroid as the average
+    of the corners, a missing corner from the centroid and two corners, or a
+    check of a given centroid; along a median, the 2 : 1 split
+    (AG = 2·GD, AD = 3·GD) from one length, or x from two expressions (the
+    algebra reuses `linearEq.ts`). Coordinates are typed in `PointField`s
+    under a plot of the triangle and its medians (`CentroidPlot`); median
+    lengths and letters are typed on the figure (`MedianFigure`). With all
+    three corners given, half a centroid counts as blank, so a photo reading
+    that kept one worked-out coordinate still solves.
 - **Science:**
   - Nuclear decay
   - Electron configuration

@@ -31,6 +31,7 @@ const TOOL_XP: Record<WindowType, PixelIconName> = {
   isosceles: 'isosceles',
   linearEq: 'balance',
   triangleAngles: 'angles',
+  centroid: 'centroid',
   stats: 'stats',
   sequences: 'sums',
   terminal: 'terminal',

@@ -8,7 +8,7 @@ import { TOOLS } from './tools.js';
  * the model's prompt and response schema, and to validate whatever it comes back
  * with). Keeping it dependency-free is what makes that second import safe.
  */
-export type RecognitionKind = 'equation' | 'points' | 'any' | 'nuclear' | 'electron' | 'pointSlope' | 'system' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'isosceles' | 'linearEq' | 'triangleAngles' | 'list' | 'sequence';
+export type RecognitionKind = 'equation' | 'points' | 'any' | 'nuclear' | 'electron' | 'pointSlope' | 'system' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'isosceles' | 'linearEq' | 'triangleAngles' | 'centroid' | 'list' | 'sequence';
 
 export interface RecognizableField {
   /** Short name for the review step ("Base 1: 4"). */
@@ -252,6 +252,32 @@ const BASE: Omit<RecognizableTool, 'fields'>[] = [
       ang2: { label: 'Angle 2', hint: 'angles inside, in tri\'s order (number or x-expression); exterior: ang2 is beside it' },
       ang3: { label: 'Angle 3', hint: 'angles inside, in tri\'s order (number or x-expression); exterior: ang2 is beside it' },
       ext: { label: 'Exterior angle', hint: 'the exterior angle' },
+    },
+  },
+  {
+    type: 'centroid',
+    kind: 'centroid',
+    label: 'The centroid problem',
+    placeholder: 'A(1, 2), B(5, 4), C(3, 9): find the centroid',
+    example: 'G is the centroid of triangle ABC. AG = 3x + 2 and GD = x + 4. Find x.',
+    when: "A triangle's centroid (where the three medians meet): its coordinates from three corners, a missing corner from the centroid and two corners, or lengths along a median, which the centroid splits 2 : 1.",
+    spec: {
+      mode: { label: 'Given', hint: 'coords: corners or centroid as (x, y) points; median: lengths along one median', options: ['coords', 'median'] },
+      tri: { label: 'Triangle', hint: "corner letters in order (ABC); median: start with the median's corner (A for median AD)" },
+      cen: { label: 'Centroid letter', hint: "the centroid's letter (often G or P)" },
+      mid: { label: 'Midpoint letter', hint: 'median: the midpoint the median runs to (D in AD)' },
+      p1x: { label: 'Corner 1 x', hint: "coords: each corner's x and y, in tri's order; leave the missing corner blank" },
+      p1y: { label: 'Corner 1 y', hint: "coords: each corner's x and y, in tri's order; leave the missing corner blank" },
+      p2x: { label: 'Corner 2 x', hint: "coords: each corner's x and y, in tri's order; leave the missing corner blank" },
+      p2y: { label: 'Corner 2 y', hint: "coords: each corner's x and y, in tri's order; leave the missing corner blank" },
+      p3x: { label: 'Corner 3 x', hint: "coords: each corner's x and y, in tri's order; leave the missing corner blank" },
+      p3y: { label: 'Corner 3 y', hint: "coords: each corner's x and y, in tri's order; leave the missing corner blank" },
+      gx: { label: 'Centroid x', hint: "coords: the centroid's x and y when given; blank when it's what to find" },
+      gy: { label: 'Centroid y', hint: "coords: the centroid's x and y when given; blank when it's what to find" },
+      vg: { label: 'Corner to centroid', hint: 'median: corner to centroid (AG in median AD), a number or x-expression' },
+      gm: { label: 'Centroid to midpoint', hint: 'median: centroid to midpoint (GD), a number or x-expression' },
+      vm: { label: 'Whole median', hint: 'median: the whole median (AD), a number or x-expression' },
+      find: { label: 'Find', hint: "median: what's asked, vg, gm, vm or x; blank if it doesn't say" },
     },
   },
   {

@@ -16,6 +16,7 @@ import { innerName, numText, segName, sideName, triName, type MidResult } from '
 import { isoSide, sidesInOrder, type IsoResult } from './isosceles';
 import type { LinEqResult } from './linearEq';
 import type { TriAngleResult } from './triangleAngles';
+import type { CoordResult, MedianResult } from './centroid';
 
 /**
  * The teaching wrapped around a lesson, following the usual classroom arc:
@@ -468,6 +469,51 @@ export function guideTriangleAngles(r: Extract<TriAngleResult, { kind: 'ok' }>):
       ? `The three angles, ${r.angles.map((a) => `${P(a!)}°`).join(', ')}, add up to 180°${r.ext ? `, and the exterior angle ${P(r.ext)}° is ${P(r.angles[0]!)}° + ${P(r.angles[2]!)}°` : ''}.`
       : 'The angles should fit the theorem you used.',
     khan: KHAN.triangleAngles,
+  };
+}
+
+export function guideCentroid(r: CoordResult | MedianResult): LessonGuide {
+  const T = r.v.join('');
+  const vocab = [
+    { term: 'median', meaning: 'a segment from a corner to the midpoint of the side across from it' },
+    { term: 'centroid', meaning: 'where the three medians cross: the balance point of the triangle' },
+    { term: 'midpoint', meaning: 'the point halfway along a side' },
+  ];
+  if (r.mode === 'coords') {
+    const what = r.asked.kind === 'centroid' ? `the centroid ${r.g}` : r.asked.kind === 'vertex' ? `corner ${r.v[r.asked.i]}` : `whether ${r.g} is the centroid`;
+    const avg = (k: 0 | 1) => `(${r.pts.map((p) => P(p[k])).join(' + ')}) ÷ 3 = ${P(r.real[k])}`;
+    return {
+      goal: `Find ${what} of △${T}.`,
+      idea: 'Every triangle has three **medians**, each from a corner to the middle of the side across, and they all cross at one point, the **centroid**. On a grid it is simply the **average** of the corners: $({x_1 + x_2 + x_3/3}, {y_1 + y_2 + y_3/3})$.',
+      plan:
+        r.asked.kind === 'vertex'
+          ? ['Multiply the centroid’s x by 3: that is what the three x’s add up to.', 'Take away the two x’s you know to get the missing one.', 'Do the same with the y’s.', 'Check: the three corners should average to the centroid.']
+          : ['Add the three x-coordinates and divide by 3.', 'Add the three y-coordinates and divide by 3.', 'Write the two answers as a point.'],
+      vocab,
+      watch: ['Mind the signs when adding negative coordinates.', 'Divide the total by 3, not by 2: that would be a midpoint.', ...(r.asked.kind === 'vertex' ? ['Multiply the centroid by 3 before subtracting, not after.'] : [])],
+      check: `x: ${avg(0)}; y: ${avg(1)}.`,
+      khan: KHAN.centroid,
+    };
+  }
+  const nm = (p: 'vg' | 'gm' | 'vm') => `${p === 'gm' ? r.g : r.v[0]}${p === 'vg' ? r.g : r.m}`;
+  const xv = r.variable ?? 'x';
+  const what = r.find === 'x' || (r.variable && !r.find) ? xv : r.find ? nm(r.find) : r.check ? 'whether the lengths fit' : r.found.map(nm).join(' and ');
+  return {
+    goal: `Find ${what} along the median ${nm('vm')} of △${T}.`,
+    idea: `The centroid sits **two-thirds of the way** along every median, measured from the corner. So it splits the median **2 : 1**: ${nm('vg')} is twice ${nm('gm')}, and the whole median ${nm('vm')} is three times ${nm('gm')}.`,
+    plan: [
+      r.x ? `Write the 2 : 1 fact as an equation with the two expressions.` : `Find the short piece ${nm('gm')}: one of the three equal parts.`,
+      ...(r.x ? [`Solve it for ${xv}.`, `Put ${xv} back into the lengths.`] : [`${nm('vg')} is 2 of those parts, ${nm('vm')} is all 3.`]),
+      `Check: ${nm('vg')} = 2 · ${nm('gm')}, and the two pieces add up to ${nm('vm')}.`,
+    ],
+    vocab,
+    watch: [
+      `The longer piece is at the corner: ${nm('vg')}, not ${nm('gm')}.`,
+      `${nm('vg')} is ⅔ of the median, not ½: the centroid isn't the midpoint.`,
+      ...(r.x ? [`${xv} is a step on the way: if the question wants a length, put ${xv} back in.`] : []),
+    ],
+    check: `${nm('vg')} = ${P(r.len.vg)} is twice ${nm('gm')} = ${P(r.len.gm)}, and together they make ${nm('vm')} = ${P(r.len.vm)}.`,
+    khan: KHAN.centroid,
   };
 }
 

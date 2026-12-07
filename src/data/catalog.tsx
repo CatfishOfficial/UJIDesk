@@ -45,6 +45,7 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('trig', 'Geometry', { name: 'Triangle trig', keywords: ['sohcahtoa', 'sine', 'cosine', 'tangent', 'angle'] }),
   tool('midsegment', 'Geometry', { name: 'Midsegments', keywords: ['midpoint', 'midsegment', 'medial triangle', 'parallel', 'corresponding angles', 'triangle angles'] }),
   tool('triangleAngles', 'Geometry', { keywords: ['triangle angle sum', 'angle sum theorem', '180', 'exterior angle', 'remote interior angles', 'missing angle', 'triangle angles'] }),
+  tool('centroid', 'Geometry', { name: 'Centroids', keywords: ['centroid', 'median', 'medians', 'balance point', 'center of mass', 'average of vertices', '2:1', 'two thirds'] }),
   tool('isosceles', 'Geometry', { name: 'Isosceles', keywords: ['isosceles', 'equilateral', 'base angles', 'legs', 'vertex angle', 'congruent sides', 'congruent angles', 'tick marks'] }),
   tool('calculator', 'Instruments'),
   tool('graph', 'Instruments', { name: 'Graph paper', keywords: ['graphing calculator', 'desmos', 'plot', 'circle', 'inequality', 'table', 'slider', 'polar', 'parametric'] }),
@@ -263,6 +264,15 @@ export const MATH_CATALOG: CatalogItem[] = [
     category: 'Geometry',
     keywords: ['triangle angle sum', 'angle sum theorem', 'exterior angle theorem', 'remote interior angles', 'missing angle', '180 degrees'],
     opens: 'triangleAngles',
+  },
+  {
+    id: 'centroid',
+    name: 'Centroids',
+    description: 'Where a triangle’s medians cross: the average of its corners on a grid, a missing corner, and the 2 : 1 split along a median, with x.',
+    icon: icon('centroid'),
+    category: 'Geometry',
+    keywords: ['centroid', 'median', 'medians of a triangle', 'balance point', 'center of gravity', 'average of the vertices', '2:1 ratio', 'two thirds'],
+    opens: 'centroid',
   },
   {
     id: 'pythag',

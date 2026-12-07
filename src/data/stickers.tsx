@@ -206,6 +206,7 @@ export const SUBJECT_STICKERS: { topic: string; icon: PixelIconName; name: strin
   { topic: 'isosceles', icon: 'isosceles', name: 'Isosceles', description: 'Two sides alike, and the angles to match.' },
   { topic: 'linearEq', icon: 'balance', name: 'Solve for x', description: 'Both sides, kept perfectly even.' },
   { topic: 'triangleAngles', icon: 'angles', name: 'Triangle angles', description: 'Three corners, 180°, every single time.' },
+  { topic: 'centroid', icon: 'centroid', name: 'Centroids', description: 'Found the balance point. It balanced.' },
   { topic: 'stats', icon: 'stats', name: 'Statistics', description: 'Mean, median, mode, and a very calm range.' },
   { topic: 'sequences', icon: 'sums', name: 'Sequences', description: 'Saw the pattern coming from a mile off.' },
 ];

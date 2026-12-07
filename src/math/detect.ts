@@ -22,6 +22,7 @@ export type ProblemType =
   | 'isosceles'
   | 'linearEq'
   | 'triangleAngles'
+  | 'centroid'
   | 'stats'
   | 'sequences';
 
@@ -294,6 +295,88 @@ function detectMidsegment(t: string): Record<string, string> | null {
  * angle i at corner i, side i across from it. With no letters at all ("the
  * vertex angle of an isosceles triangle is 40°"), the legs meet at A.
  */
+/**
+ * Centroids: "Find the centroid of the triangle with vertices A(1, 2), B(5, 4)
+ * and C(3, 9)", "The centroid of triangle ABC is G(3, 5)… find C", or lengths
+ * along a median: "G is the centroid of triangle ABC. AG = 3x + 2 and
+ * GD = x + 4. Find x." Only when the word centroid is there.
+ */
+function detectCentroid(t: string): Record<string, string> | null {
+  const s = t.replace(/[−–]/g, '-');
+  if (!/centroid/i.test(s)) return null;
+  const triRaw = /(?:triangle|△|Δ)\s*([A-Z]{3})\b/.exec(s)?.[1] ?? '';
+  const cen = (/\b(?:point\s+)?([A-Z])\s+is\s+the\s+centroid/.exec(s) ?? /centroid(?:\s+of\s+(?:triangle|△|Δ)\s*[A-Z]{3})?\s+(?:is\s+)?(?:at\s+)?(?:point\s+)?([A-Z])(?![A-Za-z])/.exec(s))?.[1] ?? '';
+  const NUMBER = String.raw`-?\d*\.?\d+(?:\/\d+)?`;
+
+  // ── Points on a grid ──
+  const found = [...s.matchAll(new RegExp(String.raw`(?:\b([A-Z])\s*(?:is\s+(?:at\s+)?|at\s+|=\s*)?)?\(\s*(${NUMBER})\s*,\s*(${NUMBER})\s*\)`, 'g'))].map((m) => ({
+    letter: m[1] ?? '',
+    x: m[2],
+    y: m[3],
+    // An unlettered point straight after "centroid … is/at" is the centroid.
+    isG: m[1] ? m[1] === cen : /centroid[^()]*$/i.test(s.slice(Math.max(0, m.index! - 40), m.index!)),
+  }));
+  if (found.length >= 3) {
+    const g = found.find((p) => p.isG);
+    const corners = found.filter((p) => !p.isG).slice(0, 3);
+    if (!g && corners.length < 3) return null;
+    const out: Record<string, string> = { mode: 'coords', tri: '', cen: g?.letter || cen, mid: '', p1x: '', p1y: '', p2x: '', p2y: '', p3x: '', p3y: '', gx: g?.x ?? '', gy: g?.y ?? '' };
+    const letters = corners.map((c) => c.letter);
+    let tri = triRaw;
+    if (!tri && letters.every(Boolean)) {
+      const want = /\b[Ff]ind\s+(?:the\s+)?(?:coordinates\s+of\s+)?(?:(?:vertex|point|corner)\s+)?([A-Z])\b/.exec(s)?.[1];
+      const all = corners.length === 3 ? letters : want && !letters.includes(want) ? [...letters, want] : [];
+      if (new Set(all).size === 3) tri = all.join('');
+    }
+    out.tri = tri;
+    corners.forEach((c, k) => {
+      const i = tri && c.letter && tri.includes(c.letter) ? tri.indexOf(c.letter) : k;
+      out[`p${i + 1}x`] = c.x;
+      out[`p${i + 1}y`] = c.y;
+    });
+    return out;
+  }
+
+  // ── Lengths along a median ──
+  const END = String.raw`(?=\s*(?:,|;|\.\s|\.$|\?|$|\band\b|\b[Ff]ind\b|\bthen\b|\b[Ww]hat\b))`;
+  const segs = [...s.matchAll(new RegExp(String.raw`\b([A-Z]{2})\s*=\s*([^,;?]+?)${END}`, 'g'))]
+    .map((m) => ({ name: m[1], expr: angleExpr(m[2]) }))
+    .filter((x): x is { name: string; expr: string } => !!x.expr);
+  if (!segs.length) return null;
+  const medianName = /\b([A-Z]{2})\s+is\s+(?:a|the)\s+median|\bmedian\s+([A-Z]{2})\b/.exec(s);
+  const findM = /\b(?:[Ff]ind|[Ww]hat\s+is)\s+(?:the\s+)?(?:length\s+of\s+|value\s+of\s+)?([A-Z]{2}|[a-z])\b/.exec(s);
+  const names = [...segs.map((x) => x.name), ...(findM && /^[A-Z]{2}$/.test(findM[1]) ? [findM[1]] : [])];
+  const G = cen || 'G';
+  // The corner: named by the median, or the letter written before the centroid ("AG"), or the one in the triangle.
+  const med = medianName ? medianName[1] ?? medianName[2] : '';
+  let V = med ? med[0] : '';
+  if (!V) V = names.find((n) => n[1] === G)?.[0] ?? '';
+  if (!V && triRaw) V = names.flatMap((n) => [...n]).find((c) => c !== G && triRaw.includes(c)) ?? '';
+  if (!V) V = names.find((n) => !n.includes(G))?.[0] ?? '';
+  if (!V) return null;
+  const M = (med ? med[1] : '') || names.flatMap((n) => [...n]).find((c) => c !== G && c !== V) || '';
+  const partOf = (n: string) => {
+    const set = new Set(n);
+    return set.has(V) && set.has(G) ? 'vg' : set.has(G) && set.has(M) ? 'gm' : set.has(V) && set.has(M) ? 'vm' : null;
+  };
+  const out: Record<string, string> = { mode: 'median', tri: '', cen: G, mid: M, vg: '', gm: '', vm: '', find: '' };
+  for (const x of segs) {
+    const p = partOf(x.name);
+    if (p) out[p] = x.expr;
+  }
+  if (!out.vg && !out.gm && !out.vm) return null;
+  if (findM) out.find = /^[A-Z]{2}$/.test(findM[1]) ? partOf(findM[1]) ?? '' : findM[1];
+  // Corner letters starting at the median's corner.
+  if (triRaw && triRaw.includes(V)) {
+    const i = triRaw.indexOf(V);
+    out.tri = triRaw.slice(i) + triRaw.slice(0, i);
+  } else {
+    const spare = [...'ABCDEFHJKLNQRSTUVWXYZ'].filter((c) => c !== V && c !== G && c !== M);
+    out.tri = V + spare.slice(0, 2).join('');
+  }
+  return out;
+}
+
 /** An angle's value as written, if it is one: a number, or an expression in one letter ("2x + 10"). */
 function angleExpr(raw: string): string | null {
   const t = raw.replace(/°|degrees?/gi, '').trim();
@@ -488,6 +571,10 @@ export function detectProblem(text: string): DetectedProblem | null {
     const n = parseNuclide(t.replace(/→.*$/, ''));
     if (n.el && n.a) return { type: 'nuclearDecay', inputs: { el: n.el.symbol, a: String(n.a), type: decay } };
   }
+
+  // Centroids before lists: "AD is a median" isn't the statistics kind.
+  const cen = detectCentroid(t);
+  if (cen) return { type: 'centroid', inputs: cen };
 
   // Lists: statistics by keyword, sequences by keyword or a trailing "…".
   if (/\b(mean|median|mode|average)\b/.test(s)) {

@@ -30,6 +30,7 @@ export type WindowType =
   | 'isosceles'
   | 'linearEq'
   | 'triangleAngles'
+  | 'centroid'
   | 'stats'
   | 'sequences'
   | 'terminal'
