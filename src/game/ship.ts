@@ -40,7 +40,7 @@ export const RARITY: Record<Rarity, { label: string; weight: number; luckyWeight
   uncommon: { label: 'Uncommon', weight: 27, luckyWeight: 30, biteWindowMs: 1300, decorChance: 0.07, color: '#4f8f6c' },
   rare: { label: 'Rare', weight: 10, luckyWeight: 14, biteWindowMs: 1100, decorChance: 0.2, color: '#4f55b8' },
   legendary: { label: 'Legendary', weight: 3, luckyWeight: 6, biteWindowMs: 900, decorChance: 0.45, color: '#c9961a' },
-  wacky: { label: 'Wacky', weight: 1, luckyWeight: 2, biteWindowMs: 850, decorChance: 0.6, color: '#d6409f' },
+  wacky: { label: 'Mythical', weight: 1, luckyWeight: 2, biteWindowMs: 850, decorChance: 0.6, color: '#d6409f' },
 };
 
 export const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'legendary', 'wacky'];

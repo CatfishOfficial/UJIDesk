@@ -3069,17 +3069,6 @@ p.problem-error {
     transform: scaleX(0.74);
   }
 }
-/* Every breath squeezes it a little harder into the glass: the pale squashed bits spread. */
-.bowl-big-breathe {
-  opacity: 0;
-  animation: big-breathe 3.2s steps(1, end) infinite;
-}
-@keyframes big-breathe {
-  50%,
-  95% {
-    opacity: 1;
-  }
-}
 @keyframes big-wiggle {
   0% {
     transform: rotate(-3deg);

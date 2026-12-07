@@ -75,6 +75,9 @@ function buildBowl(): string[] {
 const BOWL_ROWS = buildBowl();
 /** The water and gravel, pixel for pixel (no glass, rim or air): the part of the bowl that can go dark. */
 const WATER_ROWS = BOWL_ROWS.map((r, y) => (y < 14 ? '' : r.replace(/[oS]/g, '.').replace(/[^.]/g, 'w')));
+/** Everything inside the glass, the air above the water included: the Big Fish's back fin sticks up out of the water. */
+const INSIDE_ROWS = BOWL_ROWS.map((r, y) => (y <= 8 ? '' : r.replace(/[oS]/g, '.').replace(/[^.]/g, 'w')));
+const INSIDE_CLIP = pixelRects(INSIDE_ROWS, { w: '#000' }, 0, 0, 'ic');
 
 /**
  * The Screen Light Anglerfish's dark bowl, in the fish's own coordinates: dark
@@ -600,6 +603,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
           <clipPath id={`water-${uid}`}>
             {waterClip}
           </clipPath>
+          <clipPath id={`inside-${uid}`}>{INSIDE_CLIP}</clipPath>
           <filter id={`neon-${uid}`} x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur in="SourceAlpha" stdDeviation="0.9" result="blur" />
             <feFlood floodColor="#ff6a3d" />
@@ -692,10 +696,10 @@ export function FishbowlTool({ winId }: { winId: string }) {
         {absent && <rect className="bowl-lid" x={8} y={15} width={64} height={31} fill="transparent" onClick={sayHi} />}
         {/* The Big Fish fills the bowl, pressed into the glass all round, and doesn't swim: it can't. */}
         {layers && !absent && b.big && (
-          <g key={`big-${fish?.id}`} clipPath={`url(#water-${uid})`}>
+          <g key={`big-${fish?.id}`} clipPath={`url(#inside-${uid})`}>
             <g className={`bowl-big ${on('wiggle') ? 'is-wiggle' : ''}`}>
               <g className={hitClass} onClick={sayHi}>
-                <rect x={3} y={15} width={74} height={32} fill="transparent" />
+                <rect x={3} y={10} width={74} height={40} fill="transparent" />
                 <BigFishArt palette={worn?.palette ?? fish!.palette} />
               </g>
             </g>

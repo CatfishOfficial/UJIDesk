@@ -1151,7 +1151,7 @@ with the decisions made so far.
   and wanders the desk dragging a giant wooden pass, leaving a "back in 5"
   note; clicking it sends it racing back. It never leaves while the bowl is
   tucked away, the tab is hidden, or motion is reduced.
-- **Wacky fish (batch 4):** the tier above legendary, four in each time of
+- **Wacky fish (batch 4):** the tier above legendary (labelled Mythical; the code still calls it `wacky`), four in each time of
   day (the Hydra counts for both), so each is about 1 cast in 400. Each has
   its own format and does something big on a click:
   - **School Bus Fish** (day) is a boxy bus that floats slowly around the
@@ -1159,15 +1159,12 @@ with the decisions made so far.
     warning lights with a little pixel "honk!" (no sound). Its one line is
     "With the frizz? No way!".
   - **Big Fish** (day) is too big for the bowl and can't swim. In the bowl
-    it's a chunky 20×15 pixel fish like the others, drawn four times bigger
-    so it fills the bowl's 80×60 grid exactly (`data/bigFishArt.tsx`). It's
-    pressed into the glass: its face is flat on the right with its lips
-    squashed, its tail is crumpled against the left, its back fin is flat
-    against the surface and its belly is on the gravel. Where it touches the
-    glass it has no outline, it goes paler, and the glass trims it. Every few
-    seconds it breathes in and the pale squashed bits spread; now and then it
-    tries to turn around and gives up. A click makes it wiggle. Its icon is
-    too big for its own picture too.
+    it's the same fish as its icon, drawn four times bigger
+    (`data/bigFishArt.tsx`): its nose is against the right glass, the left
+    glass cuts off the tip of its tail, and its back fin sticks up out of the
+    water (it's clipped to the inside of the glass, not to the water). Its
+    tail flicks and it blinks; now and then it tries to turn around and gives
+    up. A click makes it wiggle. Its icon is too big for its own picture too.
   - **Crockpot Fish** (day) is a crockpot that slides slowly along the
     bottom, steaming. A click lifts the lid and lets out a puff of steam.
   - **Black Hole Fish** (night) isn't fish-shaped any more: it's a black hole
