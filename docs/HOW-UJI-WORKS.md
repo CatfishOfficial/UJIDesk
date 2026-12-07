@@ -1138,6 +1138,13 @@ with the decisions made so far.
   charges up, eats only one food, smokes, an energy boost then a crash). Art
   Kid leaves charcoal smudges on the glass. Timed parts only run after a
   click or a feed, and reduced motion stops them like the swim.
+- **Thrift Fish outfits:** it wears a different one of five outfits each day
+  (`behavior.outfits`, `outfitFor` in `fishBehavior.ts`): tote, cap, vest,
+  monocle or fringe, the same all day and changing at the student's midnight,
+  even with the bowl open. Every icon of it (collection, picker, catch card)
+  shows today's. A click (`click: 'restyle'`) makes it duck behind a puff of
+  smoke and come out in the next one; that lasts until midnight, switching
+  fish or reloading, and isn't saved.
 - **Batch 3 specials:** the Fractal Fish (its own shape: fish outlines
   nested inside each other, four colour rings) zooms into itself on a click.
   For 3 seconds the ring colours step outward (`zoomPalette` in

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { useWorkspace } from '../../state/store';
 import { FISH, FISH_BY_ID, FishSprite, byRarity, fishLayers, visibleFish, type FishDef } from '../../data/fish';
 import { DECOR, DECOR_BY_ID, FOOD_BY_ID } from '../../data/decor';
-import { BOOST_MS, CRASH_MS, RAMEN_RUN_MS, RINGS, zoomPalette, batteryBars, clock, feedReaction, isBedtime, jumpSpot, msToWall, quipFor, ramenLeft, swimMs, wornFish } from '../../data/fishBehavior';
+import { BOOST_MS, CRASH_MS, RAMEN_RUN_MS, RINGS, zoomPalette, batteryBars, clock, dayNumber, feedReaction, isBedtime, jumpSpot, msToWall, quipFor, ramenLeft, swimMs, wornFish } from '../../data/fishBehavior';
 import { RARITY } from '../../game/ship';
 import { useUI } from '../../state/ui';
 import { reducedMotion } from '../../state/motion';
@@ -212,6 +212,19 @@ function useBedtime(on: boolean) {
   return late;
 }
 
+/** Today's day number while `on`, ticking over at midnight even if the bowl stays open. */
+function useDay(on: boolean) {
+  const [day, setDay] = useState(() => dayNumber());
+  useEffect(() => {
+    if (!on) return;
+    const check = () => setDay(dayNumber());
+    check();
+    const t = window.setInterval(check, 60_000);
+    return () => window.clearInterval(t);
+  }, [on]);
+  return day;
+}
+
 /** Hatsune Mikoi's concert: spotlights (x, colour), glowsticks rising (x, colour, delay in s), notes (x, y, colour). */
 const BEAMS: [number, string][] = [
   [22, '#39c5bb'],
@@ -306,7 +319,12 @@ export function FishbowlTool({ winId }: { winId: string }) {
 
   const bowl = useMemo(() => pixelRects(BOWL_ROWS, BOWL_PALETTE, 0, 0, 'bowl'), []);
   const waterClip = useMemo(() => pixelRects(WATER_ROWS, { w: '#000' }, 0, 0, 'wc'), []);
-  const worn = useMemo(() => (fish ? wornFish(fish) : undefined), [fish]);
+  // The Thrift Fish's outfit: today's, moved on one for each click today (a new fish or a new day starts over).
+  const day = useDay(!!b.outfits);
+  const [restyle, setRestyle] = useState({ key: '', tries: 0 });
+  const restyleKey = `${fish?.id}:${day}`;
+  const tries = restyle.key === restyleKey ? restyle.tries : 0;
+  const worn = useMemo(() => (fish ? wornFish(fish, new Date(), tries) : undefined), [fish, day, tries]);
   const layers = useMemo(() => (worn ? fishLayers(worn) : null), [worn]);
   // The Fractal Fish's zoom: the same fish with its ring colours shifted one more step outward each frame.
   const zoomFrames = useMemo(() => (worn?.behavior?.click === 'zoom' ? RINGS.map((_, s) => fishLayers({ ...worn, palette: zoomPalette(worn.palette, s) })) : null), [worn]);
@@ -450,6 +468,11 @@ export function FishbowlTool({ winId }: { winId: string }) {
     if (click === 'speedrun') startRun(Date.now());
     // Lifting the crockpot's lid lets a puff of steam out.
     if (click === 'lid') start('smoke', 2200);
+    // The Thrift Fish ducks behind a puff of smoke and comes out in its next outfit.
+    if (click === 'restyle') {
+      setRestyle({ key: restyleKey, tries: tries + 1 });
+      start('smoke', 1600);
+    }
     const line = quipFor(fish, clicks.current++);
     // Instant ramen: the timer runs (badly) first, then it talks.
     if (click === 'ramen') setTimeout(() => say(line, true), RAMEN_RUN_MS);
@@ -811,7 +834,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
         <ContextMenu x={menu.x} y={menu.y} label="Fish tank options" onClose={closeMenu} className="ctx-bowl">
           {fish && worn ? (
             <div className="ctx-head">
-              <FishSprite fish={worn} scale={2} />
+              <FishSprite fish={worn} scale={2} dressed />
               <div>
                 <div className="ctx-head-name">{fish.name}</div>
                 <div className="ctx-head-meta">

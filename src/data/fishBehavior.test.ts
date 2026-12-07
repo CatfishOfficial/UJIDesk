@@ -30,6 +30,20 @@ describe('fish gimmicks', () => {
     expect(wornFish(FISH_BY_ID.senior)).toBe(FISH_BY_ID.senior);
   });
 
+  it('changes into the next outfit on each click, coming back round to the first', () => {
+    const thrift = FISH_BY_ID.thrift;
+    const outfits = thrift.behavior!.outfits!;
+    const day = new Date(2026, 11, 6, 8);
+    const today = outfitFor(thrift, day);
+    const seen = outfits.map((_, tries) => outfitFor(thrift, day, tries));
+    expect(new Set(seen).size).toBe(outfits.length);
+    expect(seen[0]).toBe(today);
+    expect(outfitFor(thrift, day, outfits.length)).toBe(today);
+    expect(wornFish(thrift, day, 1).accessory).toBe(seen[1]);
+    // Clicking a fish with one look changes nothing.
+    expect(outfitFor(FISH_BY_ID.senior, day, 3)).toBe(FISH_BY_ID.senior.accessory);
+  });
+
   it('times a speedrun to the next wall', () => {
     expect(msToWall(0, 10_000)).toBe(4600);
     expect(msToWall(4600, 10_000)).toBe(5000);

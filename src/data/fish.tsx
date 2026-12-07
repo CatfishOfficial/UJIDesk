@@ -2,6 +2,7 @@ import { pixelRects, silhouette, stamp, type Palette } from './pixel';
 import { FourDArt, FourDSpin } from './fourD';
 import { BLACKHOLE_FRAMES, BlackHoleArt, BlackHoleSpin } from './blackHoleArt';
 import { SEASONS, type SeasonId } from './seasons';
+import { wornFish } from './fishBehavior';
 
 /**
  * Every fish that can be caught on da Ship, plus the secret ones. Ids are
@@ -56,6 +57,7 @@ export interface FishBehavior {
    * The wacky ones: 'honk' flashes its lights, 'wiggle' shakes the whole bowl's worth of fish, 'lid' lifts
    * its lid, 'spin' turns it faster through the fourth dimension, 'split' pops out two more of it for a
    * moment, 'concert' puts on a show, and 'devour' offers to let it eat the desk (asking twice).
+   * 'restyle' changes into its next outfit (`outfits`) in a puff of smoke.
    */
   click?:
     | 'flip'
@@ -82,7 +84,8 @@ export interface FishBehavior {
     | 'spin'
     | 'split'
     | 'concert'
-    | 'devour';
+    | 'devour'
+    | 'restyle';
   /**
    * How it takes food: ignores it, complains first, charges up for this many
    * seconds, eats only one food and refuses the rest with a line, gets a
@@ -286,7 +289,11 @@ export const FISH: FishDef[] = [
     time: 'day',
     // Colours for every outfit it might have on.
     palette: { ...EYE, o: '#c99a5b', b: '#efdcbc', f: '#8f6a3a', T: '#e8dcc0', t: '#a8916a', s: '#6b5a40', C: '#5d7a4e', c: '#7f9c6d', D: '#3f5535', V: '#7a4e6b', W: '#f2ead8', G: '#c9a227', H: '#6b4a32' },
-    behavior: { outfits: ['tote', 'cap', 'vest', 'monocle', 'fringe'] },
+    behavior: {
+      outfits: ['tote', 'cap', 'vest', 'monocle', 'fringe'],
+      click: 'restyle',
+      quips: ["it's vintage", 'new fit. thrifted, obviously.', 'this one was 50 cents', "you wouldn't get it, it's archival", 'ok wait, one more'],
+    },
   },
   {
     id: 'grumpy',
@@ -1162,9 +1169,12 @@ export function fishLayers(fish: { palette: Palette; accessory?: Accessory; shap
 /**
  * A standalone fish. Animated sprites flick their tail and blink now and then.
  * The 4D Fish is drawn in lines (turning, when animated), the Black Hole's disk
- * goes round, and the Big Fish is too big for its own picture.
+ * goes round, and the Big Fish is too big for its own picture. A fish that
+ * changes outfits wears today's, unless `dressed` says it's already got one on
+ * (the bowl's, which a click can change).
  */
-export function FishSprite({ fish, scale = 3, animated, silhouette: sil }: { fish: FishDef; scale?: number; animated?: boolean; silhouette?: boolean }) {
+export function FishSprite({ fish: plain, scale = 3, animated, silhouette: sil, dressed }: { fish: FishDef; scale?: number; animated?: boolean; silhouette?: boolean; dressed?: boolean }) {
+  const fish = dressed ? plain : wornFish(plain);
   const cls = `pixel fish-sprite ${animated ? 'is-animated' : ''} ${fish.behavior?.look === 'blurry' && !sil ? 'is-blurry' : ''}`;
   if (fish.shape === 'blackhole') {
     return (

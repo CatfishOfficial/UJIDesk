@@ -23,17 +23,22 @@ export function quipFor(fish: FishDef, n: number): string {
 /** Late at night (11 PM to 5 AM, the student's own clock), when the Insomniac Fish puts up its sign. */
 export const isBedtime = (now: Date = new Date()) => now.getHours() >= 23 || now.getHours() < 5;
 
-/** Today's outfit, for a fish that changes every day; the same all day, on any device. */
-export function outfitFor(fish: FishDef, now: Date = new Date()): Accessory | undefined {
+/** Which day it is on the student's own clock, as a whole number: it ticks over at their midnight. */
+export const dayNumber = (now: Date = new Date()) => Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000);
+
+/**
+ * Today's outfit, for a fish that changes every day; the same all day, on any
+ * device. `tries` is how many times it's been clicked into the next one today.
+ */
+export function outfitFor(fish: FishDef, now: Date = new Date(), tries = 0): Accessory | undefined {
   const outfits = fish.behavior?.outfits;
   if (!outfits?.length) return fish.accessory;
-  const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000);
-  return outfits[day % outfits.length];
+  return outfits[(dayNumber(now) + tries) % outfits.length];
 }
 
 /** The fish as it looks today (its outfit on). */
-export function wornFish(fish: FishDef, now: Date = new Date()): FishDef {
-  const accessory = outfitFor(fish, now);
+export function wornFish(fish: FishDef, now: Date = new Date(), tries = 0): FishDef {
+  const accessory = outfitFor(fish, now, tries);
   return accessory === fish.accessory ? fish : { ...fish, accessory };
 }
 
