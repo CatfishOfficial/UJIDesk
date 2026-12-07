@@ -86,28 +86,44 @@ describe('the Black Hole Fish', () => {
 
 describe('the 4D Fish', () => {
   const span = (pts: [number, number][]) => Math.max(...pts.map((p) => p[0])) - Math.min(...pts.map((p) => p[0]));
+  const at = (theta: number, z: number, w: number) => fourDView(theta).copies.find((c) => c.z === z && c.w === w)!;
 
-  it('draws one copy nearer (bigger) than the other, facing right', () => {
+  it('is a tesseract of fish: four copies, joined along z and along w', () => {
     const v = fourDView(0);
-    expect(span(v.a)).toBeGreaterThan(span(v.b) * 1.4);
-    // Nose (the first point) to the right of the middle.
-    expect(v.a[0][0]).toBeGreaterThan(10);
-    expect(v.struts).toHaveLength(5);
+    expect(v.copies).toHaveLength(4);
+    expect(v.struts.filter((s) => s.along === 'z')).toHaveLength(10);
+    expect(v.struts.filter((s) => s.along === 'w')).toHaveLength(10);
   });
 
-  it('turned halfway round, the copies have swapped sizes and it faces left', () => {
-    const v = fourDView(Math.PI);
-    expect(span(v.a)).toBeLessThan(span(v.b));
-    expect(v.a[0][0]).toBeLessThan(10);
+  it('draws the copies "here" along w bigger than the ones over there, facing right', () => {
+    for (const z of [1, -1]) {
+      expect(span(at(0, z, 1).pts)).toBeGreaterThan(span(at(0, z, -1).pts) * 1.4);
+      // Nose (the first point) to the right of the middle.
+      expect(at(0, z, 1).pts[0][0]).toBeGreaterThan(10);
+    }
   });
 
-  it('rests at an angle that keeps it inside its picture', () => {
-    const v = fourDView(REST_ANGLE);
-    for (const [x, y] of [...v.a, ...v.b]) {
-      expect(x).toBeGreaterThanOrEqual(0);
-      expect(x).toBeLessThanOrEqual(20);
-      expect(y).toBeGreaterThanOrEqual(0);
-      expect(y).toBeLessThanOrEqual(15);
+  it('turned halfway round in x–w, it has turned inside out: the sizes swap and it faces left', () => {
+    for (const z of [1, -1]) {
+      expect(span(at(Math.PI, z, 1).pts)).toBeLessThan(span(at(Math.PI, z, -1).pts));
+      expect(at(Math.PI, z, 1).pts[0][0]).toBeLessThan(10);
+    }
+  });
+
+  it('shows its thickness: front and back copies do not line up', () => {
+    expect(at(REST_ANGLE, 1, 1).pts[0]).not.toEqual(at(REST_ANGLE, -1, 1).pts[0]);
+  });
+
+  it('stays inside its picture all the way round', () => {
+    for (let i = 0; i < 48; i++) {
+      for (const c of fourDView((i / 48) * Math.PI * 2).copies) {
+        for (const [x, y] of [...c.pts, c.eye]) {
+          expect(x).toBeGreaterThanOrEqual(0);
+          expect(x).toBeLessThanOrEqual(20);
+          expect(y).toBeGreaterThanOrEqual(0);
+          expect(y).toBeLessThanOrEqual(15);
+        }
+      }
     }
   });
 });

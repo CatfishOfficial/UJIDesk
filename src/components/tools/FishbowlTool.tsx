@@ -9,6 +9,8 @@ import { reducedMotion } from '../../state/motion';
 import { pixelRects } from '../../data/pixel';
 import { FourDSpin } from '../../data/fourD';
 import { BlackHoleSpin } from '../../data/blackHoleArt';
+import { BigFishArt } from '../../data/bigFishArt';
+import { BOWL_H, BOWL_W, insideBowl } from '../../data/bowlShape';
 import { rng } from '../../math/challenge';
 import { ContextMenu, MenuChip, MenuChips, MenuLabel, MenuSeparator } from '../ui/ContextMenu';
 import { ArmedButton } from '../ui/ArmedButton';
@@ -18,8 +20,8 @@ import { CalcScreen } from './CalcScreen';
 import { HallPassRoam } from './HallPassRoam';
 import { devourDesk } from './blackHole';
 
-const W = 80;
-const H = 60;
+const W = BOWL_W;
+const H = BOWL_H;
 
 /** Every bowl color is a theme token, so the bowl has its own night skin. */
 const BOWL_PALETTE = {
@@ -40,12 +42,8 @@ const BOWL_PALETTE = {
 
 /** Generates the bowl pixel by pixel: glass outline, air, banded water, gravel, glint, and a soft shadow. */
 function buildBowl(): string[] {
-  const cx = 40;
-  const cy = 30;
-  const rx = 37;
-  const ry = 25.5;
-  const inside = (x: number, y: number) => y >= 8 && y < H && x >= 0 && x < W && ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1;
-  const shadow = (x: number, y: number) => ((x + 0.5 - cx) / 26) ** 2 + ((y + 0.5 - 56.6) / 1.4) ** 2 <= 1;
+  const inside = insideBowl;
+  const shadow = (x: number, y: number) => ((x + 0.5 - 40) / 26) ** 2 + ((y + 0.5 - 56.6) / 1.4) ** 2 <= 1;
   const r = rng(7);
   const rows: string[] = [];
   for (let y = 0; y < H; y++) {
@@ -692,14 +690,14 @@ export function FishbowlTool({ winId }: { winId: string }) {
         )}
         {/* Nobody home (maybe): the empty water still answers. */}
         {absent && <rect className="bowl-lid" x={8} y={15} width={64} height={31} fill="transparent" onClick={sayHi} />}
-        {/* The Big Fish fills the bowl, nose and tail against the glass, and doesn't swim: it can't. */}
+        {/* The Big Fish fills the bowl, pressed into the glass all round, and doesn't swim: it can't. */}
         {layers && !absent && b.big && (
           <g key={`big-${fish?.id}`} clipPath={`url(#water-${uid})`}>
-            <g transform="translate(5 5) scale(3.5)">
-              <g className={`bowl-big ${on('wiggle') ? 'is-wiggle' : ''}`}>
-                <g className={hitClass} onClick={sayHi}>
-                  <rect width="20" height="15" fill="transparent" />
-                  {art}
+            <g className={`bowl-big ${on('wiggle') ? 'is-wiggle' : ''}`}>
+              <g className={hitClass} onClick={sayHi}>
+                <rect x={3} y={15} width={74} height={32} fill="transparent" />
+                <g className="bowl-big-breathe">
+                  <BigFishArt palette={worn?.palette ?? fish!.palette} />
                 </g>
               </g>
             </g>

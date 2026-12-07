@@ -3047,7 +3047,7 @@ p.problem-error {
 }
 /* The Big Fish can't turn around: now and then it tries, gets halfway, and gives up. */
 .bowl-big {
-  transform-origin: 10px 7.5px;
+  transform-origin: 40px 30px;
   animation: big-stuck 18s steps(1, end) infinite;
 }
 .bowl-big.is-wiggle {
@@ -3067,6 +3067,21 @@ p.problem-error {
   82%,
   84% {
     transform: scaleX(0.74);
+  }
+}
+/* Every breath squeezes it a little harder into the glass. */
+.bowl-big-breathe {
+  transform-origin: 40px 30px;
+  animation: big-breathe 3.2s steps(1, end) infinite;
+}
+@keyframes big-breathe {
+  0%,
+  45% {
+    transform: none;
+  }
+  50%,
+  95% {
+    transform: scale(1.02, 1.04);
   }
 }
 @keyframes big-wiggle {

@@ -1158,7 +1158,12 @@ with the decisions made so far.
     bowl, drifting up and down (`swim: 'drift'`). A click flashes its
     warning lights with a little pixel "honk!" (no sound). Its one line is
     "With the frizz? No way!".
-  - **Big Fish** (day) fills the bowl at 3.5× size and can't swim; now and
+  - **Big Fish** (day) is too big for the bowl and can't swim. In the bowl
+    it's drawn on the bowl's own grid (`data/bigFishArt.tsx`, using the
+    bowl's shape from `data/bowlShape.ts`): pressed into the glass, with its
+    face flat on the right, its lips squashed, its tail crumpled against the
+    left and its back against the surface. Where it touches the glass it goes
+    paler. Every few seconds it breathes and swells into the glass; now and
     then it tries to turn around and gives up. A click makes it wiggle. Its
     icon is too big for its own picture too.
   - **Crockpot Fish** (day) is a crockpot that slides slowly along the
@@ -1175,10 +1180,15 @@ with the decisions made so far.
     falls in last (`blackHole.ts`), and the desk is cleared exactly like the
     bag's Close every window, with Undo in the toast. With reduced motion it
     just clears.
-  - **4D Fish** (night) is drawn in lines (`data/fourD.tsx`): its outline is
-    pulled into a fourth dimension and turned in perspective like a
-    tesseract, so it rolls through itself and comes back facing the other
-    way. A click spins it faster.
+  - **4D Fish** (night) is drawn in lines (`data/fourD.tsx`) and built like
+    a tesseract: its outline is pulled out along z (thickness) and again
+    along w (the fourth direction), so there are four copies joined by
+    struts (dashed along w). It turns in the x–w plane, with a wobble in z–w,
+    and is drawn in perspective twice (4D to 3D to the page): the far copies
+    grow and pass through the near ones, it turns inside out and comes back
+    facing the other way. Each copy's colour shows where it is along w. It's
+    scaled once from a whole turn so it always fits its picture. A click
+    spins it faster.
   - **Hatsune Mikoi** (night) is an homage (pun name, teal twin-tail fins,
     a leek), not the official character art. It sways to a beat. A click
     puts on a 10-second concert: the bowl goes dark, with spotlights,
