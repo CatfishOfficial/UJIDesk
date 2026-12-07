@@ -696,9 +696,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
             <g className={`bowl-big ${on('wiggle') ? 'is-wiggle' : ''}`}>
               <g className={hitClass} onClick={sayHi}>
                 <rect x={3} y={15} width={74} height={32} fill="transparent" />
-                <g className="bowl-big-breathe">
-                  <BigFishArt palette={worn?.palette ?? fish!.palette} />
-                </g>
+                <BigFishArt palette={worn?.palette ?? fish!.palette} />
               </g>
             </g>
           </g>

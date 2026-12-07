@@ -1159,13 +1159,15 @@ with the decisions made so far.
     warning lights with a little pixel "honk!" (no sound). Its one line is
     "With the frizz? No way!".
   - **Big Fish** (day) is too big for the bowl and can't swim. In the bowl
-    it's drawn on the bowl's own grid (`data/bigFishArt.tsx`, using the
-    bowl's shape from `data/bowlShape.ts`): pressed into the glass, with its
-    face flat on the right, its lips squashed, its tail crumpled against the
-    left and its back against the surface. Where it touches the glass it goes
-    paler. Every few seconds it breathes and swells into the glass; now and
-    then it tries to turn around and gives up. A click makes it wiggle. Its
-    icon is too big for its own picture too.
+    it's a chunky 20×15 pixel fish like the others, drawn four times bigger
+    so it fills the bowl's 80×60 grid exactly (`data/bigFishArt.tsx`). It's
+    pressed into the glass: its face is flat on the right with its lips
+    squashed, its tail is crumpled against the left, its back fin is flat
+    against the surface and its belly is on the gravel. Where it touches the
+    glass it has no outline, it goes paler, and the glass trims it. Every few
+    seconds it breathes in and the pale squashed bits spread; now and then it
+    tries to turn around and gives up. A click makes it wiggle. Its icon is
+    too big for its own picture too.
   - **Crockpot Fish** (day) is a crockpot that slides slowly along the
     bottom, steaming. A click lifts the lid and lets out a puff of steam.
   - **Black Hole Fish** (night) isn't fish-shaped any more: it's a black hole
