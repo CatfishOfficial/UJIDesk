@@ -190,15 +190,101 @@ function Broke({ onEarn }: { onEarn: () => void }) {
 /* ── Roulette ──────────────────────────────────── */
 
 const WEDGE = 360 / WHEEL.length;
-const COLOR: Record<WheelColor, string> = { red: '#e7735a', black: '#3a3942', green: '#5cb84a' };
+const COLOR: Record<WheelColor, string> = { red: '#de3a55', black: '#2e1026', green: '#4cc85a' };
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
+
+/* The wheel is pixel art: drawn one pixel at a time on a 72×72 canvas and scaled
+   up crisp. The spin maths works in a 200-unit square, so K maps it to pixels. */
+const WHEEL_PX = 72;
+const MID = WHEEL_PX / 2;
+const K = MID / 100;
+type RGB = readonly [number, number, number];
+const rgb = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const WP = {
+  line: rgb('#2a1420'),
+  rim: rgb('#ecc890'),
+  rimShade: rgb('#c99a5c'),
+  hub: rgb('#fbe3b4'),
+  hubRing: rgb('#dcb072'),
+  spoke: rgb('#5a3418'),
+  knob: rgb('#f2c45a'),
+  ball: rgb('#f6cf4a'),
+  ballLine: rgb('#a8741a'),
+  shine: rgb('#fff8d8'),
+};
+// Each pocket is two-toned: bright at the outside, deeper towards the hub.
+const POCKET: Record<WheelColor, readonly [RGB, RGB]> = {
+  red: [rgb('#de3a55'), rgb('#9a1f56')],
+  black: [rgb('#2e1026'), rgb('#55193f')],
+  green: [rgb('#4cc85a'), rgb('#1f8f62')],
+};
+const BALL_ROLL = 80;
+const BALL_REST = 64;
+
+function wheelPixel(dx: number, dy: number, turn: number): RGB | null {
+  const d = Math.hypot(dx, dy);
+  if (d > MID - 0.5) return null;
+  if (d > MID - 1.5) return WP.line;
+  if (d > MID - 3.5) return dx + dy > 6 && d > MID - 2.5 ? WP.rimShade : WP.rim;
+  if (d > MID - 4.5) return WP.line;
+  // In the wheel's own frame, so pockets and spokes turn with it.
+  const t = (turn * Math.PI) / 180;
+  const u = dx * Math.cos(t) + dy * Math.sin(t);
+  const v = -dx * Math.sin(t) + dy * Math.cos(t);
+  if (d > 19.5) {
+    const deg = (Math.atan2(u, -v) * 180) / Math.PI;
+    const i = (((Math.round(deg / WEDGE) % WHEEL.length) + WHEEL.length) % WHEEL.length);
+    return POCKET[WHEEL[i]][d > 25.5 ? 0 : 1];
+  }
+  if (d > 18.5) return WP.line;
+  if (d > 15.5) return WP.hubRing;
+  if (d > 14.5) return WP.line;
+  // A gold knob in the middle and one at the end of each spoke.
+  const knob = (cx: number, cy: number, r: number) => {
+    const k = Math.hypot(u - cx, v - cy);
+    return k <= r ? (k > r - 0.9 ? WP.line : WP.knob) : null;
+  };
+  const end = 9;
+  const hit = knob(0, 0, 3) ?? knob(end, end, 2.4) ?? knob(-end, end, 2.4) ?? knob(end, -end, 2.4) ?? knob(-end, -end, 2.4);
+  if (hit) return hit;
+  if (Math.abs(u - v) < 1.6 || Math.abs(u + v) < 1.6) return WP.spoke;
+  return WP.hub;
+}
+
+function PixelWheel({ turn, ball, label }: { turn: number; ball: { a: number; r: number }; label: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d');
+    if (!ctx) return;
+    const img = ctx.createImageData(WHEEL_PX, WHEEL_PX);
+    const a = (ball.a * Math.PI) / 180;
+    const bx = ball.r * K * Math.sin(a);
+    const by = -ball.r * K * Math.cos(a);
+    for (let y = 0; y < WHEEL_PX; y++)
+      for (let x = 0; x < WHEEL_PX; x++) {
+        const dx = x + 0.5 - MID;
+        const dy = y + 0.5 - MID;
+        let c = wheelPixel(dx, dy, turn);
+        const b = Math.hypot(dx - bx, dy - by);
+        if (b <= 2.6) c = Math.hypot(dx - bx + 0.9, dy - by + 0.9) < 0.9 ? WP.shine : b > 1.7 ? WP.ballLine : WP.ball;
+        if (!c) continue;
+        const o = (y * WHEEL_PX + x) * 4;
+        img.data[o] = c[0];
+        img.data[o + 1] = c[1];
+        img.data[o + 2] = c[2];
+        img.data[o + 3] = 255;
+      }
+    ctx.putImageData(img, 0, 0);
+  }, [turn, ball]);
+  return <canvas ref={ref} className="casino-wheel" width={WHEEL_PX} height={WHEEL_PX} role="img" aria-label={label} />;
+}
 
 function Roulette(p: GameProps) {
   const { placeBet, earnMore } = usePlaceBet();
   const payOut = useWorkspace((s) => s.payOut);
   const [pick, setPick] = useState<WheelColor>('red');
   const [wheel, setWheel] = useState(0);
-  const [ball, setBall] = useState({ a: 0, r: 84 });
+  const [ball, setBall] = useState({ a: 0, r: BALL_ROLL });
   const [result, setResult] = useState<{ landed: WheelColor; won: number } | null>(null);
   const raf = useRef(0);
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
@@ -220,7 +306,7 @@ function Roulette(p: GameProps) {
       const t = Math.min(1, (now - t0) / ms);
       const e = easeOut(t);
       setWheel(w0 + (w1 - w0) * e);
-      setBall({ a: b0 + (b1 - b0) * e, r: t < 0.7 ? 84 : 84 - (84 - 70) * ((t - 0.7) / 0.3) });
+      setBall({ a: b0 + (b1 - b0) * e, r: t < 0.7 ? BALL_ROLL : BALL_ROLL - (BALL_ROLL - BALL_REST) * ((t - 0.7) / 0.3) });
       if (t < 1) raf.current = requestAnimationFrame(step);
       else {
         const landed = WHEEL[pocket];
@@ -233,31 +319,9 @@ function Roulette(p: GameProps) {
     raf.current = requestAnimationFrame(step);
   };
 
-  const rad = (deg: number) => ((deg - 90) * Math.PI) / 180;
-  const at = (deg: number, r: number) => [100 + r * Math.cos(rad(deg)), 100 + r * Math.sin(rad(deg))];
   return (
     <div className="casino-body">
-      <svg className="casino-wheel" viewBox="0 0 200 200" role="img" aria-label={result ? `The ball landed on ${result.landed}` : 'A roulette wheel of red, black and one green pocket'}>
-        <circle cx={100} cy={100} r={97} className="casino-wheel-rim" />
-        <g transform={`rotate(${wheel} 100 100)`}>
-          {WHEEL.map((c, i) => {
-            const [x1, y1] = at(i * WEDGE - WEDGE / 2, 90);
-            const [x2, y2] = at(i * WEDGE + WEDGE / 2, 90);
-            return <path key={i} d={`M100 100 L${x1} ${y1} A90 90 0 0 1 ${x2} ${y2} Z`} fill={COLOR[c]} stroke="var(--surface)" strokeWidth={1.2} />;
-          })}
-          <circle cx={100} cy={100} r={56} className="casino-wheel-hub" />
-          <circle cx={100} cy={100} r={12} className="casino-wheel-cap" />
-        </g>
-        {(() => {
-          const [x, y] = at(ball.a, ball.r);
-          return (
-            <g>
-              <circle cx={x} cy={y} r={6} fill="#f6cf4a" stroke="#c9961a" strokeWidth={1.4} />
-              <circle cx={x - 1.8} cy={y - 1.8} r={1.6} fill="#fff6cf" />
-            </g>
-          );
-        })()}
-      </svg>
+      <PixelWheel turn={wheel} ball={ball} label={result ? `The ball landed on ${result.landed}` : 'A roulette wheel of red, black and one green pocket'} />
       <div className="casino-picks" role="radiogroup" aria-label="Your colour">
         {(['red', 'black', 'green'] as WheelColor[]).map((c) => (
           <button key={c} type="button" role="radio" aria-checked={pick === c} className={`casino-pick is-${c} ${pick === c ? 'is-on' : ''}`} onClick={() => setPick(c)} disabled={p.busy}>
@@ -289,7 +353,7 @@ function MiniWheel() {
         const a2 = (((i + 1) * 36 - 90) * Math.PI) / 180;
         return <path key={i} d={`M20 20 L${20 + 18 * Math.cos(a1)} ${20 + 18 * Math.sin(a1)} A18 18 0 0 1 ${20 + 18 * Math.cos(a2)} ${20 + 18 * Math.sin(a2)} Z`} fill={i === 0 ? COLOR.green : i % 2 ? COLOR.red : COLOR.black} />;
       })}
-      <circle cx={20} cy={20} r={8} fill="var(--surface)" />
+      <circle cx={20} cy={20} r={8} fill="#fbe3b4" stroke="#2a1420" strokeWidth={1} />
       <circle cx={20} cy={6} r={2.6} fill="#f6cf4a" stroke="#c9961a" strokeWidth={0.8} />
     </svg>
   );

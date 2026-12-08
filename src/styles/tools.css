@@ -7211,25 +7211,13 @@ p.problem-error {
 }
 
 /* Roulette */
+/* A 72px pixel-art canvas shown at 3× (or smaller in a narrow window), kept crisp. */
 .casino-wheel {
-  width: min(210px, 70%);
+  width: min(216px, 70%);
   height: auto;
+  aspect-ratio: 1;
   flex: none;
-}
-.casino-wheel-rim {
-  fill: #c08548;
-  stroke: #7d4a1c;
-  stroke-width: 2;
-}
-.casino-wheel-hub {
-  fill: var(--surface);
-  stroke: var(--line-strong);
-  stroke-width: 1.5;
-}
-.casino-wheel-cap {
-  fill: #f6cf4a;
-  stroke: #c9961a;
-  stroke-width: 1.5;
+  image-rendering: pixelated;
 }
 .casino-picks {
   display: flex;
@@ -7247,13 +7235,13 @@ p.problem-error {
   transition: opacity var(--dur-fast), transform var(--dur-fast);
 }
 .casino-pick.is-red {
-  background: #e7735a;
+  background: #de3a55;
 }
 .casino-pick.is-black {
-  background: #3a3942;
+  background: #2e1026;
 }
 .casino-pick.is-green {
-  background: #5cb84a;
+  background: #2f9e55;
 }
 .casino-pick.is-on {
   opacity: 1;

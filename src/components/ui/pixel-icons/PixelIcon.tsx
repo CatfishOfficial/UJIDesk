@@ -630,23 +630,31 @@ const DRAW = {
     c.px(12, 9, 'r');
     c.px(10, 10, 'b');
   },
-  // Lucky River Casino: a poker chip, a green rim with white edge stripes and a blue middle.
+  // Lucky River Casino: a classic red and white poker chip seen from a little
+  // above. A red rim with white edge inserts, a thin dark ring, a red middle,
+  // and the chip's striped edge showing underneath.
   casino: (c: Canvas) => {
+    // Which of the twelve rim inserts a point falls in (even = white).
+    const insert = (dx: number, dy: number) =>
+      Math.floor((((Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI)) * 12 + 0.5) % 12);
     for (let y = 0; y < 16; y++)
       for (let x = 0; x < 16; x++) {
         const dx = x - 7.5;
-        const dy = y - 7.5;
-        const d = Math.hypot(dx, dy);
-        if (d > 7) continue;
-        const stripe = Math.abs(dx) < 1 || Math.abs(dy) < 1;
-        if (d > 6.2) c.px(x, y, 'G');
-        else if (d > 4.4) c.px(x, y, stripe ? 'w' : 'g');
-        else if (d > 3.4) c.px(x, y, 'B');
-        else c.px(x, y, 'b');
+        if (Math.hypot(dx, y - 8.4) <= 6.9) c.px(x, y, insert(dx, y - 8.4) % 2 ? 'R' : 'm');
       }
-    c.px(6, 6, 'l');
-    c.px(7, 6, 'l');
-    c.px(6, 7, 'l');
+    for (let y = 0; y < 16; y++)
+      for (let x = 0; x < 16; x++) {
+        const dx = x - 7.5;
+        const dy = y - 7;
+        const d = Math.hypot(dx, dy);
+        if (d > 6.9) continue;
+        if (d > 4.7) c.px(x, y, insert(dx, dy) % 2 ? 'r' : 'w');
+        else if (d > 3.9) c.px(x, y, 'R');
+        else c.px(x, y, 'r');
+      }
+    c.px(6, 5, 'p');
+    c.px(7, 5, 'p');
+    c.px(5, 6, 'p');
   },
   desks: (c: Canvas) => {
     // A little desk with a sheet of paper and a mug on it.
