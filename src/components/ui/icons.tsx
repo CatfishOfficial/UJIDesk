@@ -14,6 +14,7 @@ const TOOL_XP: Record<WindowType, PixelIconName> = {
   fishbowl: 'fishbowl',
   challenge: 'challenge',
   tripOnDaShip: 'boat',
+  casino: 'casino',
   clock: 'clock',
   periodicTable: 'periodic',
   nuclearDecay: 'atom',

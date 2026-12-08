@@ -7016,3 +7016,362 @@ p.problem-error {
   flex-wrap: wrap;
   gap: 6px;
 }
+/* ── Lucky River Casino (game/LuckyRiver.tsx) ── */
+.casino {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.casino-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--water-tint), transparent);
+}
+.casino-title {
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+.casino-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+}
+.casino-river {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+  width: 100%;
+  padding: 14px 0 8px;
+  border-radius: var(--radius);
+  background: var(--water-tint);
+}
+.casino-games {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.casino-game {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  transition: border-color var(--dur-fast), transform var(--dur-fast);
+}
+.casino-game:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+.casino-game-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.casino-game-name {
+  display: block;
+  font-weight: 700;
+  font-size: 13px;
+}
+.casino-game-blurb {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.casino-notice {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  text-align: center;
+}
+
+/* Bets */
+.casino-bet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.casino-bet.is-busy {
+  opacity: 0.6;
+}
+.casino-bet-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.casino-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+.casino-bet-input {
+  width: 64px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.casino-step {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+}
+.casino-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.casino-chip {
+  min-width: 38px;
+  height: 28px;
+  padding: 0 10px;
+  border: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.casino-chip.is-on {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.casino-chip.is-all {
+  background: var(--coral-soft);
+  color: var(--coral);
+  border-color: color-mix(in srgb, var(--coral) 45%, transparent);
+}
+.casino-chip.is-all.is-on {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: #fff;
+}
+.casino-chip:disabled,
+.casino-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.casino-pays {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.casino-go {
+  display: flex;
+  justify-content: center;
+}
+.casino-result {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-align: center;
+}
+.casino-result.is-win {
+  color: var(--green);
+}
+.casino-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-align: center;
+}
+
+/* Roulette */
+.casino-wheel {
+  width: min(210px, 70%);
+  height: auto;
+  flex: none;
+}
+.casino-wheel-rim {
+  fill: #c08548;
+  stroke: #7d4a1c;
+  stroke-width: 2;
+}
+.casino-wheel-hub {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+.casino-wheel-cap {
+  fill: #f6cf4a;
+  stroke: #c9961a;
+  stroke-width: 1.5;
+}
+.casino-picks {
+  display: flex;
+  gap: 6px;
+}
+.casino-pick {
+  height: 30px;
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 12.5px;
+  opacity: 0.72;
+  transition: opacity var(--dur-fast), transform var(--dur-fast);
+}
+.casino-pick.is-red {
+  background: #e7735a;
+}
+.casino-pick.is-black {
+  background: #3a3942;
+}
+.casino-pick.is-green {
+  background: #5cb84a;
+}
+.casino-pick.is-on {
+  opacity: 1;
+  border-color: var(--surface);
+  box-shadow: 0 0 0 2px var(--ink-2);
+  transform: translateY(-1px);
+}
+
+/* Slots */
+.casino-slots {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--sun);
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--sun-ink) 25%, transparent);
+}
+.casino-reel {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 72px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: inset 0 2px 4px rgba(36, 32, 48, 0.12);
+}
+.casino-reel.is-spinning > * {
+  filter: blur(1px);
+  transform: translateY(2px);
+}
+.casino-reel.is-jackpot {
+  box-shadow: inset 0 2px 4px rgba(36, 32, 48, 0.12), 0 0 0 3px #f6cf4a;
+}
+
+/* High card, low card */
+.casino-table {
+  display: flex;
+  gap: 28px;
+  padding: 14px 22px;
+  border-radius: var(--radius);
+  background: var(--green-soft);
+}
+.casino-hand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.casino-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 88px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--line-strong);
+}
+.casino-card.is-small {
+  width: 30px;
+  height: 40px;
+  border-radius: 6px;
+}
+.casino-card.is-small .casino-card-rank {
+  font-size: 13px;
+}
+.casino-card.is-small .casino-card-suit {
+  font-size: 12px;
+}
+.casino-card.is-red {
+  color: var(--coral);
+}
+.casino-card.is-down {
+  background: var(--accent);
+  border-color: var(--accent-ink);
+  color: color-mix(in srgb, #fff 70%, transparent);
+  font-size: 22px;
+}
+.casino-card.is-empty {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}
+.casino-card.is-flip {
+  animation: casino-flip 260ms var(--ease);
+}
+.casino-card-rank {
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1;
+}
+.casino-card-suit {
+  font-size: 20px;
+  line-height: 1.1;
+}
+@keyframes casino-flip {
+  from {
+    transform: rotateY(90deg);
+  }
+  to {
+    transform: rotateY(0);
+  }
+}
+.casino-pips {
+  display: flex;
+  gap: 6px;
+}
+.cast-pip.is-won {
+  background: var(--green);
+}
+.casino-calls {
+  display: flex;
+  gap: 8px;
+}
+:root[data-motion='reduced'] .casino-card.is-flip {
+  animation: none;
+}

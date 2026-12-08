@@ -214,6 +214,21 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     // Tickets and catches are real: no undoing a purchase or a cast.
     undo: false,
   },
+  casino: {
+    type: 'casino',
+    title: 'Lucky River Casino',
+    description: 'Roulette, slots and high card, low card, played with tokens. Pretend tokens only: no cash value.',
+    tip: 'The house is a duck. The duck is fair.',
+    size: { w: 440, h: 600 },
+    min: { w: 340, h: 440 },
+    resizable: true,
+    singleton: true,
+    initialData: () => ({ phase: 'lobby', bet: 10 }),
+    // A spin or a hand in play has its bet on the table.
+    hasContent: (d) => !!d.busy,
+    // Bets and payouts are real tokens: no undoing a spin.
+    undo: false,
+  },
   clock: {
     type: 'clock',
     title: 'Clock',

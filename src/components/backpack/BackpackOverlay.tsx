@@ -44,14 +44,14 @@ function panelStyle(pos: EdgePosition, panelH: number, uiScale: number): CSSProp
 }
 
 /** The bag's top bar. Views switch in place; activities open their own windows. */
-const BAR: { id: BagView | 'challenge' | 'trip'; icon: PixelIconName; label: string }[] = [
+const BAR: { id: BagView | 'challenge' | 'trip' | 'casino'; icon: PixelIconName; label: string }[] = [
   { id: 'home', icon: 'backpack', label: 'Backpack' },
   { id: 'catalog', icon: 'mathTools', label: 'Math tools (Ctrl+K)' },
   { id: 'desks', icon: 'desks', label: 'Desks' },
   { id: 'notes', icon: 'scratchpad', label: 'Notes' },
   { id: 'challenge', icon: 'challenge', label: 'Challenge practice' },
   { id: 'trip', icon: 'boat', label: 'Trip on da Ship' },
-  { id: 'arcade', icon: 'arcade', label: 'Arcade' },
+  { id: 'casino', icon: 'casino', label: 'Lucky River Casino' },
   { id: 'stuff', icon: 'myStuff', label: 'My stuff' },
   { id: 'settings', icon: 'settings', label: 'Settings' },
 ];
@@ -174,6 +174,9 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
       setBackpack(false);
     } else if (id === 'trip') {
       openWindow('tripOnDaShip');
+      setBackpack(false);
+    } else if (id === 'casino') {
+      openWindow('casino');
       setBackpack(false);
     } else setBackpack(true, id);
   };

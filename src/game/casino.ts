@@ -1,0 +1,138 @@
+/**
+ * Lucky River Casino: the odds and payouts, kept apart from the drawing so
+ * they can be tested. Everything is bet in tokens (pretend: no cash value,
+ * nothing to buy). Payouts are what comes back in all, bet included, rounded
+ * down to whole tokens. Every game takes its random numbers as `rng`.
+ */
+
+type Rng = () => number;
+
+const pickOf = <T,>(rng: Rng, xs: readonly T[]): T => xs[Math.min(xs.length - 1, Math.floor(rng() * xs.length))];
+
+/** What a bet returns in all: a multiple of the bet, in whole tokens. */
+const times = (bet: number, k: number) => Math.floor(bet * k);
+
+// ─── Roulette ──────────────────────────────────────────────────────
+
+export type WheelColor = 'red' | 'black' | 'green';
+
+/** 25 pockets: green at the top, then red and black taking turns all the way round. */
+export const WHEEL: WheelColor[] = ['green', ...Array.from({ length: 24 }, (_, i): WheelColor => (i % 2 === 0 ? 'red' : 'black'))];
+
+/** What each colour returns in all: a right red or black is 1.5× the bet, green 5×. */
+export const ROULETTE_PAYS: Record<WheelColor, number> = { red: 1.5, black: 1.5, green: 5 };
+
+/** A fair spin: any pocket, equally likely. */
+export const spinWheel = (rng: Rng = Math.random) => Math.min(WHEEL.length - 1, Math.floor(rng() * WHEEL.length));
+
+export const roulettePayout = (bet: number, pick: WheelColor, landed: WheelColor) => (pick === landed ? times(bet, ROULETTE_PAYS[pick]) : 0);
+
+// ─── Slots ─────────────────────────────────────────────────────────
+
+export const SLOT_SYMBOLS = ['fish', 'shell', 'star', 'token', 'bubble', 'lily', 'duck', 'clover'] as const;
+export type SlotSymbol = (typeof SLOT_SYMBOLS)[number];
+export type SlotOutcome = 'miss' | 'half' | 'jackpot';
+
+/** How often each happens, and what it returns in all. */
+export const SLOT_ODDS: Record<SlotOutcome, { chance: number; pays: number }> = {
+  miss: { chance: 0.6, pays: 0 },
+  half: { chance: 0.3, pays: 1.5 },
+  jackpot: { chance: 0.1, pays: 2 },
+};
+
+/**
+ * One pull. The outcome is rolled first, with the odds above, then the reels
+ * are picked to show it: three of a kind for the jackpot, a pair for a half
+ * win, three different for a miss.
+ */
+export function spinSlots(rng: Rng = Math.random): { outcome: SlotOutcome; reels: [SlotSymbol, SlotSymbol, SlotSymbol] } {
+  const roll = rng();
+  const outcome: SlotOutcome = roll < SLOT_ODDS.jackpot.chance ? 'jackpot' : roll < SLOT_ODDS.jackpot.chance + SLOT_ODDS.half.chance ? 'half' : 'miss';
+  const a = pickOf(rng, SLOT_SYMBOLS);
+  if (outcome === 'jackpot') return { outcome, reels: [a, a, a] };
+  const b = pickOf(rng, SLOT_SYMBOLS.filter((s) => s !== a));
+  if (outcome === 'half') {
+    // The odd one out can sit on any reel.
+    const odd = Math.min(2, Math.floor(rng() * 3));
+    const reels: [SlotSymbol, SlotSymbol, SlotSymbol] = [a, a, a];
+    reels[odd] = b;
+    return { outcome, reels };
+  }
+  const c = pickOf(rng, SLOT_SYMBOLS.filter((s) => s !== a && s !== b));
+  return { outcome, reels: [a, b, c] };
+}
+
+export const slotPayout = (bet: number, outcome: SlotOutcome) => times(bet, SLOT_ODDS[outcome].pays);
+
+// ─── High card, low card ───────────────────────────────────────────
+
+export type Suit = 'hearts' | 'diamonds' | 'clubs' | 'spades';
+export interface Card {
+  /** 1 (ace, low) to 13 (king). */
+  rank: number;
+  suit: Suit;
+}
+export type HiLoCall = 'higher' | 'same' | 'lower';
+
+const SUITS: Suit[] = ['hearts', 'diamonds', 'clubs', 'spades'];
+export const RANK_NAME = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+/** How many calls in a row win the game. */
+export const HILO_ROUNDS = 3;
+
+export function shuffledDeck(rng: Rng = Math.random): Card[] {
+  const deck = SUITS.flatMap((suit) => Array.from({ length: 13 }, (_, i) => ({ rank: i + 1, suit })));
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.min(i, Math.floor(rng() * (i + 1)));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+export interface HiLoState {
+  bet: number;
+  /** Correct calls so far (out of HILO_ROUNDS). */
+  wins: number;
+  /** Correct "same" calls among them: each adds 2× the bet to a finished game. */
+  sames: number;
+  /** Your card, face up, and the dealer's, face down until you call. */
+  player: Card;
+  dealer: Card;
+  deck: Card[];
+  status: 'playing' | 'won' | 'lost';
+  /** What the game pays in all: set once it's won (0 when lost). */
+  payout: number;
+}
+
+/** Two more cards off the deck, with a fresh shuffle when it runs low. */
+function deal(deck: Card[], rng: Rng): { player: Card; dealer: Card; deck: Card[] } {
+  const d = deck.length < 2 ? shuffledDeck(rng) : deck;
+  return { player: d[0], dealer: d[1], deck: d.slice(2) };
+}
+
+export function startHiLo(bet: number, rng: Rng = Math.random): HiLoState {
+  return { bet, wins: 0, sames: 0, ...deal(shuffledDeck(rng), rng), status: 'playing', payout: 0 };
+}
+
+/** What a game that's won pays in all: 2× the bet, plus 2× for each "same" called right. */
+export const hiLoPayout = (bet: number, sames: number) => times(bet, 2 + 2 * sames);
+
+/** The truth about your card against the dealer's. */
+export const compareCards = (player: Card, dealer: Card): HiLoCall => (player.rank > dealer.rank ? 'higher' : player.rank < dealer.rank ? 'lower' : 'same');
+
+/**
+ * Makes a call. `shown` is the round just played (both cards face up), `next`
+ * is the state after it: the next round dealt, or the game over. A tie you
+ * didn't call is a push: new cards, same round, nothing lost.
+ */
+export function callHiLo(s: HiLoState, call: HiLoCall, rng: Rng = Math.random): { result: 'right' | 'push' | 'wrong'; truth: HiLoCall; shown: { player: Card; dealer: Card }; next: HiLoState } {
+  const truth = compareCards(s.player, s.dealer);
+  const shown = { player: s.player, dealer: s.dealer };
+  if (s.status !== 'playing') return { result: 'wrong', truth, shown, next: s };
+  if (truth === 'same' && call !== 'same') return { result: 'push', truth, shown, next: { ...s, ...deal(s.deck, rng) } };
+  if (call !== truth) return { result: 'wrong', truth, shown, next: { ...s, status: 'lost', payout: 0 } };
+  const wins = s.wins + 1;
+  const sames = s.sames + (call === 'same' ? 1 : 0);
+  if (wins >= HILO_ROUNDS) return { result: 'right', truth, shown, next: { ...s, wins, sames, status: 'won', payout: hiLoPayout(s.bet, sames) } };
+  return { result: 'right', truth, shown, next: { ...s, wins, sames, ...deal(s.deck, rng) } };
+}

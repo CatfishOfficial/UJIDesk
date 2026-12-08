@@ -155,6 +155,16 @@ export const arcadeCommands: Command[] = [
     },
   },
   {
+    name: 'casino',
+    aliases: ['luckyriver', 'gamble'],
+    group: 'arcade',
+    summary: 'Open Lucky River Casino (pretend tokens, no cash value)',
+    run(ctx) {
+      ctx.env.openWindow('casino');
+      ctx.print(`✓ Opened Lucky River Casino. You have ${plural(ctx.env.arcade().tokens, 'token')} to play with. Pretend tokens only.`, 'ok');
+    },
+  },
+  {
     name: 'stickers',
     aliases: ['sticker'],
     group: 'arcade',

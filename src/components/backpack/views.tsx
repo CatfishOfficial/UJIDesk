@@ -247,9 +247,10 @@ export function ArcadeView() {
             <button
               type="button"
               className={`arcade-card ${a.ready ? 'is-ready' : ''}`}
-              disabled={!a.ready}
+              disabled={!a.ready || !a.opens}
               onClick={() => {
-                openWindow('tripOnDaShip');
+                if (!a.opens) return;
+                openWindow(a.opens);
                 setBackpack(false);
               }}
             >

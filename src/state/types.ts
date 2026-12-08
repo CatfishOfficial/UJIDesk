@@ -13,6 +13,7 @@ export type WindowType =
   | 'fishbowl'
   | 'challenge'
   | 'tripOnDaShip'
+  | 'casino'
   | 'clock'
   | 'periodicTable'
   | 'nuclearDecay'

@@ -5,6 +5,7 @@ import { FloatingWindow } from './FloatingWindow';
 import { BareObject } from './BareObject';
 import { TOOLS } from '../../data/tools';
 import { TripOnDaShip } from '../../game/TripOnDaShip';
+import { LuckyRiver } from '../../game/LuckyRiver';
 import { ClockItem } from '../../items/ClockItem';
 import { PeriodicTableTool } from '../../science/PeriodicTableTool';
 import { NuclearDecayTool } from '../../science/NuclearDecayTool';
@@ -65,6 +66,8 @@ function body(win: Win): ReactNode {
       return <ChallengeTool winId={win.id} />;
     case 'tripOnDaShip':
       return <TripOnDaShip winId={win.id} />;
+    case 'casino':
+      return <LuckyRiver winId={win.id} />;
     case 'clock':
       return <ClockItem winId={win.id} />;
     case 'periodicTable':

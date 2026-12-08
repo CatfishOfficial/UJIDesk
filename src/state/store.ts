@@ -62,6 +62,10 @@ export interface WorkspaceState {
   setMode: (mode: AssistMode) => void;
   pushRecent: (r: RecentProblem) => void;
   addTokens: (n: number) => void;
+  /** Lucky River: takes a bet (a whole number of tokens, at least 1, no more than you have); returns whether it worked. */
+  placeBet: (n: number) => boolean;
+  /** Lucky River: pays winnings back. Not "earned": the casino never counts toward the token sticker. */
+  payOut: (n: number) => void;
   /** Spends tokens if there are enough; returns whether it worked. */
   buyTicket: (kind: 'day' | 'night', price: number) => boolean;
   /** Uses a ticket: 'lucky' if it was one bought at the other-time-of-day price (those go first), false if there isn't one. */
@@ -556,6 +560,18 @@ export const useWorkspace = create<WorkspaceState>()(
 
       addTokens: (n) =>
         set((s) => ({ progress: { ...s.progress, tokens: s.progress.tokens + n, tokensEarned: s.progress.tokensEarned + Math.max(0, n) } })),
+
+      placeBet: (n) => {
+        const p = get().progress;
+        if (!Number.isInteger(n) || n < 1 || n > p.tokens) return false;
+        set({ progress: { ...p, tokens: p.tokens - n } });
+        return true;
+      },
+
+      payOut: (n) => {
+        if (!Number.isInteger(n) || n <= 0) return;
+        set((s) => ({ progress: { ...s.progress, tokens: s.progress.tokens + n } }));
+      },
 
       buyTicket: (kind, price) => {
         const p = get().progress;

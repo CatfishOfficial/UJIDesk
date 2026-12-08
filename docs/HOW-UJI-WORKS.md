@@ -135,7 +135,7 @@ src/
   science/           Elements, decay, electrons, the Bohr atom, bonding (chem/), and their tools
   components/        React UI: windows, backpack, tools, drawing, stickers, account
   items/             Desk items (clock) and their shared menu
-  game/              Trip on da Ship: rules (ship.ts), scenes, the game window
+  game/              Trip on da Ship (ship.ts, scenes) and Lucky River Casino (casino.ts)
   terminal/          The Terminal's engine, commands and bridge to the app
   python/            The Python runtime and its worker
   pwa/               Service worker and its registration
@@ -335,8 +335,7 @@ switches views (`BagView` in `state/ui.ts`):
     twice; the first three can be undone.
   - In dev builds only, a "Give 100 tokens" button.
 - **Stickers:** the sticker sheet.
-- **Arcade:** Trip on da Ship (playable), plus placeholder cards for later
-  ideas.
+- **Arcade:** Trip on da Ship and Lucky River Casino.
 
 The pen on the right of the icon bar enters Draw mode.
 
@@ -382,7 +381,8 @@ Ctrl+Z means is in `state/undo.ts`.
     doesn't undo a resize the app made since.
 - **Not undoable on purpose:**
   - Challenge answers, and closing a set.
-  - Trip on da Ship and the fishbowl (tokens and catches are real).
+  - Trip on da Ship, Lucky River Casino and the fishbowl (tokens and catches
+    are real).
   - The Terminal and Feedback windows' insides.
   - Starting and pausing the timer, and graph panning.
   - Resetting progress or everything.
@@ -1079,7 +1079,8 @@ to that window.
 ## 19. The arcade: tokens, da Ship, the fishbowl
 
 **The economy is deliberately tiny.** Tokens come only from Challenge
-practice, and they only buy tickets for da Ship.
+practice. They buy tickets for da Ship, and they can be bet at Lucky River
+Casino.
 
 **Trip on da Ship** (`game/TripOnDaShip.tsx`; rules in `game/ship.ts`; pixel
 scenes in `game/scenes.tsx`):
@@ -1266,7 +1267,7 @@ Store actions:
 **From the Terminal** (`terminal/commands/arcade.ts`): `tokens`/`stats`,
 `fish` and `fish pick`, `decor` and `decor toggle`, `stickers` and
 `stickers place`, `bowl` (open or focus the fishbowl) and `ship` (open da
-Ship; it never buys tickets). They only read, or choose among things already
+Ship; it never buys tickets) and `casino` (opens Lucky River; it never bets). They only read, or choose among things already
 owned; unowned fish show as `???`. Ownership is checked in the command and
 again in `DeskEnv.arcadeOps`.
 
@@ -1293,8 +1294,32 @@ again in `DeskEnv.arcadeOps`.
   apply while the fish is owned, so resetting the collection (which hides
   the buttons) can't leave a page stuck inverted.
 
+**Lucky River Casino** (`game/LuckyRiver.tsx`; odds and payouts in
+`game/casino.ts`, tested in `casino.test.ts`). Three small games bet in
+tokens; the lobby says plainly that they're pretend (no real money, no cash
+value, nothing to buy or cash out). Payouts are the total returned, bet
+included, rounded down to whole tokens:
+
+- **Roulette:** 25 colour-only pockets (12 red, 12 black, 1 green), a fair
+  spin. A right red or black returns 1.5× the bet; green returns 5×.
+- **Slots:** three reels of eight symbols. The outcome is rolled first (60%
+  miss, 30% a pair for 1.5×, 10% three of a kind for 2×), then reels are
+  picked to show it.
+- **High card, low card:** your card up, the dealer's down; call higher,
+  same or lower. Three right calls return 2× the bet, and each right "same"
+  adds 2× more. One wrong call loses the bet; a tie you didn't call is a
+  push (new cards, same round).
+
+Bets come off with `placeBet` the moment a spin or hand starts (closing the
+window mid-hand forfeits it; the window asks first while `busy`). Winnings
+come back with `payOut`, which **doesn't** add to `tokensEarned`, so the
+casino can never earn the token sticker. Every game favours the house, so it
+drains tokens over time rather than making them. The Terminal's `casino`
+just opens the window.
+
 **Rule for any new feature:** nothing outside practice and da Ship may grant
-tokens, stickers, fish or decor. The deliberate exceptions are the secret
+tokens, stickers, fish or decor. (The casino's payouts are the owner's
+exception: they only ever pay back on a bet placed.) The deliberate exceptions are the secret
 fish, which the owner asked for: the Squished Fish above, and the Perfect Set
 and Insomniac Fish (above), which come from practice and da Ship anyway. The
 Terminal must never grant them.
@@ -1498,8 +1523,8 @@ is bound to the real stores in `session.ts`. Tests use a recording fake
     window holds as JSON (`terminal/commands/export.ts`). A graph also gets
     an outline of its folders and lines, with each line's results. Pen
     strokes are left out unless `--ink`.
-- **Arcade:** `tokens`/`stats`, `fish`, `decor`, `stickers`, `bowl`, `ship`
-  (§19).
+- **Arcade:** `tokens`/`stats`, `fish`, `decor`, `stickers`, `bowl`, `ship`,
+  `casino` (§19).
 - **Drawing:** `draw`, `ink`, `shapes`.
 - **Account:**
   - `whoami`, `sync`, `logout`;
@@ -1907,8 +1932,6 @@ before pushing.
 - **Tokens are trusted from the browser.**
 - **The forgot-password email** needs a mail service on your own domain
   before real students rely on it.
-- **Placeholder content:** the arcade's Lucky River Casino, Ikae
-  and Room decor cards.
 - **Real and logical pixels:** anything new that mixes pointer coordinates
   with window positions must divide by `currentScale()`.
 - **Two tabs are safe** because of the storage listeners and the sync lock.
