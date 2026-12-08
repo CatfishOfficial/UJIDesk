@@ -1298,16 +1298,25 @@ again in `DeskEnv.arcadeOps`.
 `game/casino.ts`, tested in `casino.test.ts`). Three small games bet in
 tokens; the lobby says plainly that they're pretend (no real money, no cash
 value, nothing to buy or cash out). Payouts are the total returned, bet
-included, rounded down to whole tokens:
+included, rounded down to whole tokens.
+
+The look is pixel art in the classic casino colours (red and black, gold
+trim, dark oak), shared from `game/casinoPixels.ts`. Each game draws its whole
+body on a small canvas scaled up crisp: the roulette wheel, the slot machine
+(`game/slotMachine.ts`: cabinet, bulbs, lever, screen, coin tray) and the card
+table (`game/cardTable.ts`: oak rail, felt, shoe, discards, lamps, betting
+circle). What moves smoothly sits on top as sprites: the slot reels (moved
+every frame), and the cards and chips (CSS transitions, with 3D flips).
+
 
 - **Roulette:** 25 colour-only pockets (12 red, 12 black, 1 green), a fair
   spin. A right red or black returns 1.5× the bet; green returns 5×.
-- **Slots:** three reels of eight symbols. The outcome is rolled first (60%
-  miss, 30% a pair for 1.5×, 10% three of a kind for 2×), then reels are
+- **Slots:** three reels of eight symbols. The outcome is rolled first (70%
+  miss, 25% a pair for 1.5×, 5% three of a kind for 5×), then reels are
   picked to show it.
-- **High card, low card:** your card up, the dealer's down; call higher,
-  same or lower. Three right calls return 2× the bet, and each right "same"
-  adds 2× more. One wrong call loses the bet; a tie you didn't call is a
+- **High card, low card:** your card up, the dealer's down; call whether the
+  dealer's card is higher, the same or lower than yours. Three right calls
+  return 2× the bet, and each right "same" adds 2× more. One wrong call loses the bet; a tie you didn't call is a
   push (new cards, same round).
 
 Bets come off with `placeBet` the moment a spin or hand starts (closing the

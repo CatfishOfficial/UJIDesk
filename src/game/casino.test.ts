@@ -5,6 +5,7 @@ import {
   SLOT_SYMBOLS,
   WHEEL,
   callHiLo,
+  compareCards,
   hiLoPayout,
   roulettePayout,
   shuffledDeck,
@@ -50,13 +51,13 @@ describe('roulette', () => {
 });
 
 describe('slots', () => {
-  it('lands 60% miss, 30% half, 10% jackpot', () => {
+  it('lands 70% miss, 25% half, 5% jackpot', () => {
     const r = rng(11);
     const n = { miss: 0, half: 0, jackpot: 0 };
     for (let i = 0; i < N; i++) n[spinSlots(r).outcome]++;
-    expect(n.miss / N).toBeCloseTo(0.6, 1);
-    expect(n.half / N).toBeCloseTo(0.3, 1);
-    expect(n.jackpot / N).toBeCloseTo(0.1, 1);
+    expect(n.miss / N).toBeCloseTo(0.7, 1);
+    expect(n.half / N).toBeCloseTo(0.25, 1);
+    expect(n.jackpot / N).toBeCloseTo(0.05, 1);
   });
 
   it('always shows what happened: three of a kind, a pair, or three different', () => {
@@ -69,10 +70,10 @@ describe('slots', () => {
     }
   });
 
-  it('pays 50 → 0, 75 or 100', () => {
+  it('pays 50 → 0, 75 or 250', () => {
     expect(slotPayout(50, 'miss')).toBe(0);
     expect(slotPayout(50, 'half')).toBe(75);
-    expect(slotPayout(50, 'jackpot')).toBe(100);
+    expect(slotPayout(50, 'jackpot')).toBe(250);
   });
 });
 
@@ -90,13 +91,19 @@ describe('high card, low card', () => {
     expect(new Set(deck.map((c) => `${c.rank}${c.suit}`)).size).toBe(52);
   });
 
+  it('calls are about the dealer’s card: higher means it beats yours', () => {
+    expect(compareCards(card(4), card(9))).toBe('higher');
+    expect(compareCards(card(9), card(4))).toBe('lower');
+    expect(compareCards(card(7), card(7))).toBe('same');
+  });
+
   it('three right calls pay double', () => {
     let s = rigged(50, [
       [9, 4],
       [2, 10],
       [13, 1],
     ]);
-    for (const call of ['higher', 'lower', 'higher'] as const) {
+    for (const call of ['lower', 'higher', 'lower'] as const) {
       const r = callHiLo(s, call);
       expect(r.result).toBe('right');
       s = r.next;
@@ -108,12 +115,12 @@ describe('high card, low card', () => {
 
   it('one wrong call ends it, bet lost', () => {
     const s = rigged(50, [[9, 4]]);
-    const r = callHiLo(s, 'lower');
+    const r = callHiLo(s, 'higher');
     expect(r.result).toBe('wrong');
     expect(r.next.status).toBe('lost');
     expect(r.next.payout).toBe(0);
     // Nothing more happens after the game is over.
-    expect(callHiLo(r.next, 'higher').next).toBe(r.next);
+    expect(callHiLo(r.next, 'lower').next).toBe(r.next);
   });
 
   it('a tie you didn’t call is a push: new cards, same round', () => {
@@ -134,7 +141,7 @@ describe('high card, low card', () => {
       [9, 4],
       [3, 8],
     ]);
-    for (const call of ['same', 'higher', 'lower'] as const) s = callHiLo(s, call).next;
+    for (const call of ['same', 'lower', 'higher'] as const) s = callHiLo(s, call).next;
     expect(s.status).toBe('won');
     expect(s.sames).toBe(1);
     expect(s.payout).toBe(200);
@@ -145,7 +152,7 @@ describe('high card, low card', () => {
 
   it('shuffles a fresh deck when it runs out', () => {
     const s = { ...rigged(10, [[9, 4]]), deck: [] };
-    const r = callHiLo(s, 'higher', rng(2));
+    const r = callHiLo(s, 'lower', rng(2));
     expect(r.next.status).toBe('playing');
     expect(r.next.deck.length).toBe(50);
   });

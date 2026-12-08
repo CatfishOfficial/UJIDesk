@@ -35,9 +35,9 @@ export type SlotOutcome = 'miss' | 'half' | 'jackpot';
 
 /** How often each happens, and what it returns in all. */
 export const SLOT_ODDS: Record<SlotOutcome, { chance: number; pays: number }> = {
-  miss: { chance: 0.6, pays: 0 },
-  half: { chance: 0.3, pays: 1.5 },
-  jackpot: { chance: 0.1, pays: 2 },
+  miss: { chance: 0.7, pays: 0 },
+  half: { chance: 0.25, pays: 1.5 },
+  jackpot: { chance: 0.05, pays: 5 },
 };
 
 /**
@@ -72,6 +72,7 @@ export interface Card {
   rank: number;
   suit: Suit;
 }
+/** A guess about the dealer's hidden card, compared with yours. */
 export type HiLoCall = 'higher' | 'same' | 'lower';
 
 const SUITS: Suit[] = ['hearts', 'diamonds', 'clubs', 'spades'];
@@ -117,8 +118,8 @@ export function startHiLo(bet: number, rng: Rng = Math.random): HiLoState {
 /** What a game that's won pays in all: 2× the bet, plus 2× for each "same" called right. */
 export const hiLoPayout = (bet: number, sames: number) => times(bet, 2 + 2 * sames);
 
-/** The truth about your card against the dealer's. */
-export const compareCards = (player: Card, dealer: Card): HiLoCall => (player.rank > dealer.rank ? 'higher' : player.rank < dealer.rank ? 'lower' : 'same');
+/** The truth about the dealer's hidden card against yours: higher, lower or the same? */
+export const compareCards = (player: Card, dealer: Card): HiLoCall => (dealer.rank > player.rank ? 'higher' : dealer.rank < player.rank ? 'lower' : 'same');
 
 /**
  * Makes a call. `shown` is the round just played (both cards face up), `next`
