@@ -32,8 +32,8 @@ export type WheelColor = 'red' | 'black' | 'green';
 /** 25 pockets: green at the top, then red and black taking turns all the way round. */
 export const WHEEL: WheelColor[] = ['green', ...Array.from({ length: 24 }, (_, i): WheelColor => (i % 2 === 0 ? 'red' : 'black'))];
 
-/** What each colour returns in all: a right red or black is 1.5× the bet, green 5×. */
-export const ROULETTE_PAYS: Record<WheelColor, number> = { red: 1.5, black: 1.5, green: 5 };
+/** What each colour returns in all: a right red or black is 2× the bet, green 5×. */
+export const ROULETTE_PAYS: Record<WheelColor, number> = { red: 2, black: 2, green: 5 };
 
 /** A fair spin: any pocket, equally likely. */
 export const spinWheel = (rng: Rng = Math.random) => Math.min(WHEEL.length - 1, Math.floor(rng() * WHEEL.length));

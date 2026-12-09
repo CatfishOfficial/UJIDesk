@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Pixel, pixelRects } from '../../data/pixel';
 import { PixelIcon } from '../../components/ui/pixel-icons/PixelIcon';
-import { GRACE_TO, graceTopUp, slotPayout, type HiLoCall, type WheelColor } from '../casino';
+import { GRACE_TO, ROULETTE_PAYS, graceTopUp, slotPayout, type HiLoCall, type WheelColor } from '../casino';
 import { reducedMotion } from '../../state/motion';
 import { useFitScale, useRolling, type Wallet } from './wallet';
 import { useRoulette, WHEEL_PX } from './roulette';
@@ -752,7 +752,7 @@ function Broke({ wallet }: { wallet: Wallet }) {
 
 /* ── Roulette ──────────────────────────────────── */
 
-const PAY: Record<WheelColor, number> = { red: 1.5, black: 1.5, green: 5 };
+const PAY = ROULETTE_PAYS;
 
 function Roulette(ui: GameUI) {
   const stageRef = useRef<HTMLDivElement>(null);

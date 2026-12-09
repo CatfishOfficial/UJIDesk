@@ -32,15 +32,15 @@ describe('roulette', () => {
     for (let i = 1; i < WHEEL.length - 1; i++) expect(WHEEL[i]).not.toBe(WHEEL[i + 1]);
   });
 
-  it('pays back what comes back in all: 1.5× a colour, 5× green', () => {
-    expect(roulettePayout(50, 'red', 'red')).toBe(75);
-    expect(roulettePayout(50, 'black', 'black')).toBe(75);
+  it('pays back what comes back in all: 2× a colour, 5× green', () => {
+    expect(roulettePayout(50, 'red', 'red')).toBe(100);
+    expect(roulettePayout(50, 'black', 'black')).toBe(100);
     expect(roulettePayout(50, 'green', 'green')).toBe(250);
     expect(roulettePayout(50, 'red', 'black')).toBe(0);
     expect(roulettePayout(50, 'green', 'red')).toBe(0);
-    // Whole tokens, rounded down.
-    expect(roulettePayout(5, 'red', 'red')).toBe(7);
-    expect(roulettePayout(1, 'red', 'red')).toBe(1);
+    // Small bets double too.
+    expect(roulettePayout(5, 'red', 'red')).toBe(10);
+    expect(roulettePayout(1, 'red', 'red')).toBe(2);
   });
 
   it('is fair: every pocket comes up about as often', () => {
