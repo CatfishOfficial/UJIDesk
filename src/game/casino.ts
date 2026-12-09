@@ -49,8 +49,8 @@ export type SlotOutcome = 'miss' | 'half' | 'jackpot';
 /** How often each happens, and what it returns in all. */
 export const SLOT_ODDS: Record<SlotOutcome, { chance: number; pays: number }> = {
   miss: { chance: 0.7, pays: 0 },
-  half: { chance: 0.25, pays: 1.5 },
-  jackpot: { chance: 0.05, pays: 5 },
+  half: { chance: 0.25, pays: 4 },
+  jackpot: { chance: 0.05, pays: 10 },
 };
 
 /**

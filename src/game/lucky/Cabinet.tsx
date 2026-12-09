@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Pixel, pixelRects } from '../../data/pixel';
 import { PixelIcon } from '../../components/ui/pixel-icons/PixelIcon';
-import { GRACE_TO, graceTopUp, type HiLoCall, type WheelColor } from '../casino';
+import { GRACE_TO, graceTopUp, slotPayout, type HiLoCall, type WheelColor } from '../casino';
 import { reducedMotion } from '../../state/motion';
 import { useFitScale, useRolling, type Wallet } from './wallet';
 import { useRoulette, WHEEL_PX } from './roulette';
@@ -841,7 +841,7 @@ function Slots(ui: GameUI) {
         : g.result.outcome === 'half'
           ? { text: `A PAIR! +${g.result.won}`, tone: 'win' as Tone }
           : { text: 'NO MATCH · MAYBE NEXT PULL', tone: 'lose' as Tone }
-      : idle(ui, `PAIR PAYS ${Math.floor(ui.bet * 1.5)} · THREE PAY ${ui.bet * 5}`);
+      : idle(ui, `PAIR PAYS ${slotPayout(ui.bet, 'half')} · THREE PAY ${slotPayout(ui.bet, 'jackpot')}`);
   return (
     <div {...roomProps(ui, c.ref)}>
       <Room ui={ui} fx={fx} stageRef={stageRef} stage={g.machine} ticker={ticker} risk={g.busy ? `The reels are still spinning. If you leave now, you lose your ${staked.current} token bet.` : null}>

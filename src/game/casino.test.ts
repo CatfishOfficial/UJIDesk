@@ -72,10 +72,10 @@ describe('slots', () => {
     }
   });
 
-  it('pays 50 → 0, 75 or 250', () => {
+  it('pays 50 → 0, 200 or 500', () => {
     expect(slotPayout(50, 'miss')).toBe(0);
-    expect(slotPayout(50, 'half')).toBe(75);
-    expect(slotPayout(50, 'jackpot')).toBe(250);
+    expect(slotPayout(50, 'half')).toBe(200);
+    expect(slotPayout(50, 'jackpot')).toBe(500);
   });
 });
 
