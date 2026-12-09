@@ -46,12 +46,22 @@
 }
 
 
-/* In the lobby the scoreboard sits in the sentence under the picture */
+/* In the lobby your tokens are just part of the sentence under the picture: no scoreboard box */
 .pc-line .pc-score {
-  height: 20px;
-  margin: 0 4px;
-  vertical-align: -4px;
-  font-size: 11px;
+  gap: 4px;
+  margin: 0 2px;
+  vertical-align: -3px;
+  height: auto;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 700;
+  text-shadow: none;
+  background: none;
+  box-shadow: none;
+}
+:root[data-theme='light'] .pc-line .pc-score {
+  color: #8e1414;
 }
 
 /* A game window: the velvet picture, then the felt */
@@ -766,10 +776,8 @@
 }
 .pc-lobby-panel .pc-line {
   min-height: 28px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 4px;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 .pc-lobby-panel .pc-line u,
 .pc-lobby-panel .pc-line .pc-earn {
