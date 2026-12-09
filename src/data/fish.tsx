@@ -36,7 +36,7 @@ export interface FishDef {
   /** Only bites on da Ship part of the year (data/seasons.ts). */
   season?: SeasonId;
   /** A body other than the usual one. */
-  shape?: 'squished' | 'fractal' | 'calculator' | 'bus' | 'crockpot' | 'blackhole' | 'fourd' | 'hydra' | 'mikoi' | 'paper' | 'highlighter' | 'tired';
+  shape?: 'squished' | 'fractal' | 'calculator' | 'bus' | 'crockpot' | 'blackhole' | 'fourd' | 'hydra' | 'mikoi' | 'paper' | 'highlighter' | 'tired' | 'master';
   /** What it does in the bowl besides swimming back and forth (FishbowlTool). */
   behavior?: FishBehavior;
 }
@@ -971,10 +971,12 @@ export const FISH: FishDef[] = [
     quip: "I'd like to thank my calculator",
     rarity: 'legendary',
     time: 'any',
-    // Graduation black with gold trim.
-    palette: { ...EYE, o: '#2a2932', b: '#f2c94c', f: '#c9971c', w: '#fff8dc' },
+    // Royal purple with scales (s), gold fins, a mortarboard (m, C) and tassel (T, g), a medal (G, Y) on a ribbon (r).
+    palette: { ...EYE, o: '#3b2a7a', s: '#5a46a8', b: '#a596e6', f: '#f2c94c', m: '#1c1b22', C: '#2f2d3a', T: '#f2c94c', g: '#f2c94c', G: '#e0a91c', Y: '#fff3b0', r: '#d64545' },
     secret: true,
-    behavior: { quips: ["I'd like to thank my calculator", 'and my pencil', 'no further questions', 'show your work. I did.'] },
+    shape: 'master',
+    // A click tosses its cap in the air: a flip and a burst of confetti.
+    behavior: { click: 'flip', quips: ["I'd like to thank my calculator", 'and my pencil', 'no further questions', 'show your work. I did.'] },
   },
 ];
 
@@ -1070,6 +1072,23 @@ const PAPER = stamp(
 /* The Finals Fish: highlighter stripes, colour-coded. */
 const HIGHLIGHTER = BASE.map((r, y) => [...r].map((c) => ('ob'.includes(c) ? (y <= 5 ? 'y' : y <= 7 ? 'p' : y <= 9 ? 'g' : 'u') : c)).join(''));
 
+/*
+ * The Master Fish: royal purple with a scale pattern (s), gold fins, a
+ * mortarboard (m on top, C underneath) with its gold tassel (T, g) hanging
+ * off the front, and a gold medal (G, Y) on a red ribbon (r).
+ */
+const MASTER = stamp(
+  stamp(
+    BASE.map((r, y) => [...r].map((c, x) => (c === 'o' && (x + 2 * y) % 4 === 0 ? 's' : c)).join('')),
+    ['KKKKKKKKKKK.', 'KmmmmmmmmmKT', 'KKKKCCCCKKKT', '...KCCCCK..g', '...........g'],
+    7,
+    0,
+  ),
+  ['r...r', '.r.r.', '..G..', '.GYG.', '..G..'],
+  8,
+  6,
+);
+
 /* The Insomniac Fish: bags under its eyes. */
 const TIRED = stamp(BASE, ['zz'], 14, 7);
 
@@ -1160,6 +1179,7 @@ const SHAPES: Record<NonNullable<FishDef['shape']> | 'normal' | 'crockpotOpen', 
   paper: { body: PAPER, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
   highlighter: { body: HIGHLIGHTER, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
   tired: { body: TIRED, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
+  master: { body: MASTER, tailA: TAIL_A, tailB: TAIL_B, tailY: TAIL_Y, eyes: [EYE_AT] },
   // A void doesn't blink.
   blackhole: { body: BLACKHOLE, tailA: [], tailB: [], tailY: 0, keepBody: true, eyes: [] },
   // Exhaust puffs out the back.
