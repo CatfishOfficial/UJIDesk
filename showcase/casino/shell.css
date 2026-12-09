@@ -1,0 +1,257 @@
+/* The showcase around the concepts: a mock UJI desk, tabs and notes. */
+:root {
+  --board: #faf9f6;
+  --board-dot: #dedad1;
+  --surface: #ffffff;
+  --surface-2: #f7f6f3;
+  --surface-3: #efede8;
+  --line: #e8e5de;
+  --line-strong: #d5d1c7;
+  --ink: #24232b;
+  --ink-2: #57555f;
+  --ink-3: #8b8994;
+  --ink-4: #b4b2bb;
+  --accent: #6d74cf;
+  --accent-soft: #eeeffb;
+  --accent-ink: #474da3;
+  --shadow-3: 0 4px 8px rgba(36, 32, 48, 0.06), 0 22px 56px rgba(36, 32, 48, 0.16);
+  --radius: 12px;
+  --font-ui: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-px: 'Silkscreen', ui-monospace, monospace;
+  --font-serif: 'STIX Two Text', Georgia, serif;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --board: #16161b;
+  --board-dot: #2b2b34;
+  --surface: #1f1f26;
+  --surface-2: #26262e;
+  --surface-3: #30303a;
+  --line: #34343e;
+  --line-strong: #464652;
+  --ink: #ecebf2;
+  --ink-2: #bcbbc7;
+  --ink-3: #8c8b98;
+  --ink-4: #5f5e6b;
+  --accent: #8a90ea;
+  --accent-soft: #2a2c4a;
+  --accent-ink: #bcc0fb;
+  --shadow-3: 0 4px 8px rgba(0, 0, 0, 0.3), 0 22px 56px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  font: 14px/1.45 var(--font-ui);
+  color: var(--ink);
+  background: var(--board);
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.sc {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.sc-top {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.sc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-2);
+}
+.sc-brand b {
+  color: var(--ink);
+}
+.sc-theme {
+  margin-left: auto;
+}
+.sc-theme button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sc-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.sc-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.sc-desk {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  padding: 32px 24px;
+  background-color: var(--board);
+  background-image: radial-gradient(var(--board-dot) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+.sc-frame {
+  position: relative;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-3);
+  /* Each concept draws its own surface and chrome. */
+}
+.sc-grip {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 22px;
+  height: 22px;
+  cursor: nwse-resize;
+  z-index: 50;
+  touch-action: none;
+}
+.sc-grip::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid #b8862f;
+  border-bottom: 2px solid #b8862f;
+  border-bottom-right-radius: 3px;
+}
+
+.sc-notes {
+  width: 340px;
+  flex: none;
+  overflow: auto;
+  padding: 24px 24px 40px;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+.sc-notes h1 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+.sc-pitch {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+}
+.sc-notes ul {
+  margin: 0 0 14px;
+  padding-left: 18px;
+  color: var(--ink-2);
+}
+.sc-notes li {
+  margin: 4px 0;
+}
+.sc-controls {
+  display: grid;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.sc-row {
+  display: grid;
+  gap: 6px;
+}
+.sc-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.sc-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.sc-seg button {
+  border-color: var(--line);
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.sc-sub {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 900px) {
+  .sc-main {
+    flex-direction: column;
+  }
+  .sc-notes {
+    width: auto;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .sc-desk {
+    overflow: auto;
+    min-height: 680px;
+  }
+}
+
+/* UJI's own titlebar, for concepts that keep it */
+.uji-titlebar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  user-select: none;
+}
+.uji-titlebar-name {
+  flex: 1;
+}
+.uji-titlebar-btns {
+  display: flex;
+  gap: 14px;
+  color: var(--ink-3);
+}
+
+/* Pixel chip with a number on it */
+.px-chip {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.px-chip > .pixel {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.px-chip-num {
+  position: relative;
+  margin-top: -6%;
+  font-family: var(--font-px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}

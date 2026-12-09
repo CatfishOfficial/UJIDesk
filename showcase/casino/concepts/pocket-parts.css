@@ -1,0 +1,830 @@
+/* Pocket Cabinet's controls: Night Cabinet's parts, small */
+
+/* In the scene: a gold plaque and a little LED scoreboard */
+.pc-plaque {
+  pointer-events: auto;
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  font-family: var(--font-px);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pc-line);
+  background: var(--rim);
+  box-shadow:
+    inset -2px -2px 0 var(--rim-shade),
+    inset 2px 2px 0 #fff3c4,
+    0 0 0 2px var(--pc-line),
+    0 3px 0 2px var(--pc-line);
+}
+.pc-plaque:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset -2px -2px 0 var(--rim-shade),
+    0 0 0 2px var(--pc-line),
+    0 1px 0 2px var(--pc-line);
+}
+.pc-plaque:disabled {
+  opacity: 0.5;
+}
+.pc-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 6px;
+  font-family: var(--font-px);
+  font-size: 15px;
+  color: var(--gold);
+  text-shadow: 0 0 6px rgba(246, 207, 74, 0.6);
+  font-variant-numeric: tabular-nums;
+  background: #0b0809;
+  box-shadow:
+    0 0 0 2px var(--rim-shade),
+    0 0 0 4px var(--pc-line);
+}
+
+
+/* In the lobby the scoreboard sits in the sentence under the picture */
+.pc-line .pc-score {
+  height: 20px;
+  margin: 0 4px;
+  vertical-align: -4px;
+  font-size: 11px;
+}
+
+/* A game window: the velvet picture, then the felt */
+.pc-room {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The felt: your chips on the left, your pile, the big button */
+.pc-felt {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: end;
+  gap: 10px;
+  margin: 0 2px;
+  padding: 12px 14px 10px;
+  border-radius: 10px;
+  background: radial-gradient(70% 90% at 50% 30%, rgba(255, 120, 110, 0.16), transparent 70%), repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 4px), #6a1218;
+  box-shadow:
+    inset 0 0 0 3px var(--rim-shade),
+    inset 0 0 0 4px var(--pc-line),
+    inset 0 6px 10px rgba(0, 0, 0, 0.35),
+    0 0 0 2px var(--pc-line),
+    0 4px 0 2px rgba(14, 11, 12, 0.3);
+  user-select: none;
+}
+.pc .pixel {
+  display: block;
+}
+
+/* Four little stacks of chips you never run out of */
+.pc-trays {
+  display: flex;
+  gap: 6px;
+}
+.pc-tray {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transition: transform 120ms var(--ease);
+}
+.pc-tray:hover:not(:disabled) {
+  transform: translateY(-3px);
+}
+.pc-tray:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.pc-tray:disabled {
+  filter: grayscale(0.7) brightness(0.75);
+  opacity: 0.7;
+}
+.pc-tray-stack,
+.pc-pile-stack {
+  position: relative;
+  display: block;
+}
+.pc-tray-chip,
+.pc-pile-chip {
+  position: absolute;
+  left: 0;
+}
+.pc-tray-label {
+  font-family: var(--font-px);
+  font-size: 12px;
+  color: var(--bulb);
+  text-shadow: 0 2px 0 var(--pc-line);
+}
+
+/* Your pile: what you're betting. Click it to take it all back */
+.pc-pile {
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.pc-pile-ring {
+  position: absolute;
+  bottom: 0;
+  transition: filter 120ms;
+}
+.pc-pile:not(.is-empty):not(:disabled):hover .pc-pile-ring {
+  filter: brightness(1.4);
+}
+.pc-pile-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 52px;
+  justify-content: center;
+  height: 24px;
+  padding: 0 9px 0 6px;
+  font-family: var(--font-px);
+  font-size: 16px;
+  color: var(--gold);
+  text-shadow: 0 0 6px rgba(246, 207, 74, 0.55);
+  font-variant-numeric: tabular-nums;
+  background: #0b0809;
+  box-shadow:
+    0 0 0 2px var(--rim-shade),
+    0 0 0 4px var(--pc-line);
+}
+.pc-pile.is-empty .pc-pile-total {
+  color: #8c7f83;
+  text-shadow: none;
+}
+.pc-pile:not(.is-empty):not(:disabled):hover .pc-pile-stack {
+  filter: brightness(1.15) drop-shadow(0 0 6px rgba(246, 207, 74, 0.6));
+}
+.pc-pile:not(.is-empty):not(:disabled):hover .pc-pile-total::after {
+  content: '✕';
+  margin-left: 2px;
+  font-size: 11px;
+  color: var(--pink);
+  text-shadow: none;
+}
+
+/* Chips in the air */
+.pc-flyer {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  animation: pc-fly 320ms cubic-bezier(0.3, 0.6, 0.4, 1) both;
+}
+.pc-flyer.is-back {
+  animation-duration: 260ms;
+}
+@keyframes pc-fly {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * 0.5 - 28px)) scale(1.12);
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+
+/* Tactile keys: a chunky cap on a dark base. It sinks when you press it */
+.pc-felt-action {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 4px;
+}
+.pc-key {
+  --face: var(--gold);
+  --hi: #fff3b0;
+  --shade: var(--rim-shade);
+  --wall: #7a5212;
+  --ink-key: #2e1a0e;
+  --lift: 6px;
+  position: relative;
+  display: block;
+  padding: 0 0 var(--lift);
+  border: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+/* The well the key sits in */
+.pc-key::before {
+  content: '';
+  position: absolute;
+  inset: var(--lift) -3px -3px;
+  background: #0b0809;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.06);
+}
+.pc-key-cap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 84px;
+  height: 50px;
+  padding: 0 14px;
+  font-family: var(--font-px);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-key);
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.22) 0 3px, transparent 3px) 6px 5px / calc(100% - 12px) 3px no-repeat,
+    var(--face);
+  box-shadow:
+    inset 3px 3px 0 var(--hi),
+    inset -3px -3px 0 var(--shade),
+    0 0 0 2px var(--pc-line),
+    0 var(--lift) 0 0 var(--wall),
+    0 var(--lift) 0 2px var(--pc-line);
+  transform: translateY(0);
+  transition:
+    transform 60ms,
+    box-shadow 60ms,
+    filter 120ms;
+}
+.pc-key.is-red {
+  --face: var(--red);
+  --hi: #ff7d6a;
+  --shade: var(--red-deep);
+  --wall: #5a0a0d;
+  --ink-key: #fff6e6;
+}
+.pc-key.is-black {
+  --face: #2e272b;
+  --hi: #55494e;
+  --shade: #151114;
+  --wall: #0e0b0c;
+  --ink-key: var(--gold);
+}
+.pc-key.is-red .pc-key-cap,
+.pc-key.is-black .pc-key-cap {
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+.pc-key:hover:not(:disabled) .pc-key-cap {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 3px 3px 0 var(--hi),
+    inset -3px -3px 0 var(--shade),
+    0 0 0 2px var(--pc-line),
+    0 calc(var(--lift) + 1px) 0 0 var(--wall),
+    0 calc(var(--lift) + 1px) 0 2px var(--pc-line);
+}
+.pc-key.is-down .pc-key-cap,
+.pc-key.is-down:hover .pc-key-cap {
+  transform: translateY(calc(var(--lift) - 1px));
+  box-shadow:
+    inset 3px 3px 0 var(--shade),
+    inset -3px -3px 0 var(--hi),
+    0 0 0 2px var(--pc-line),
+    0 1px 0 0 var(--wall),
+    0 1px 0 2px var(--pc-line);
+}
+.pc-key:disabled:not(.is-down) .pc-key-cap {
+  --face: #4a3f43;
+  --hi: #6a5a5e;
+  --shade: #2a2326;
+  --wall: #1d181b;
+  color: #8c7f83;
+  text-shadow: none;
+}
+.pc-key.is-small .pc-key-cap {
+  min-width: 72px;
+  height: 42px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.pc-key.is-small {
+  --lift: 5px;
+}
+/* High / low: three keys, one per call */
+.pc-felt.is-calls {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  padding: 16px 16px 14px;
+}
+.pc-felt.is-calls .pc-key-cap {
+  min-width: 0;
+  width: 100%;
+}
+
+/* Roulette: three betting spots in a row, just above the felt */
+.pc-spots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 2px 2px 0;
+}
+.pc-spot {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 0;
+  font-family: var(--font-px);
+  font-size: 12px;
+  text-transform: uppercase;
+  color: #fff;
+  box-shadow:
+    0 0 0 2px var(--pc-line),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.3),
+    inset 2px 2px 0 rgba(255, 255, 255, 0.2);
+}
+.pc-spot small {
+  font-size: 10px;
+  opacity: 0.85;
+}
+.pc-spot.is-red {
+  background: var(--red);
+}
+.pc-spot.is-black {
+  background: #2e272b;
+  color: var(--gold);
+}
+.pc-spot.is-green {
+  background: #2f9a48;
+}
+.pc-spot:not(.is-on) {
+  filter: saturate(0.55) brightness(0.75);
+}
+.pc-spot:hover:not(.is-on):not(:disabled) {
+  filter: none;
+}
+.pc-spot.is-on {
+  box-shadow:
+    0 0 0 2px var(--pc-line),
+    0 0 0 4px var(--gold),
+    0 0 10px 4px rgba(246, 207, 74, 0.35),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.3),
+    inset 2px 2px 0 rgba(255, 255, 255, 0.2);
+}
+.pc-spot-chips {
+  position: absolute;
+  right: -6px;
+  top: -8px;
+  width: 20px;
+  height: 16px;
+}
+.pc-spot-chips > span {
+  position: absolute;
+  left: 0;
+}
+
+/* Broke: where the button would be */
+.pc-broke {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding-bottom: 4px;
+  font-family: var(--font-px);
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--pink);
+}
+.pc-broke u {
+  color: var(--gold);
+  text-underline-offset: 3px;
+}
+
+@container (max-width: 400px) {
+  .pc-felt {
+    gap: 8px;
+    padding: 10px 10px 8px;
+  }
+  .pc-trays {
+    gap: 4px;
+  }
+  .pc-spots {
+    gap: 8px;
+  }
+  .pc-spot {
+    padding: 6px 4px;
+    font-size: 11px;
+  }
+  .pc-felt.is-calls {
+    gap: 10px;
+    padding: 12px 12px 11px;
+  }
+}
+
+/* Leaving mid-game: a small sign over the room */
+.pc-room {
+  position: relative;
+}
+.pc-ask-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(14, 8, 10, 0.62);
+  animation: pc-veil 140ms var(--ease) both;
+}
+.pc-ask {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  max-width: 300px;
+  padding: 16px 18px 16px;
+  text-align: center;
+  color: #fbe8c0;
+  background: linear-gradient(#2a2124, #151012);
+  box-shadow:
+    0 0 0 2px var(--pc-line),
+    inset 0 0 0 2px var(--rim-shade),
+    inset 0 0 0 4px var(--pc-line),
+    0 6px 0 2px var(--pc-line);
+  animation: pc-ask 180ms var(--ease) both;
+}
+.pc-ask p {
+  margin: 0;
+}
+.pc-ask-title {
+  font-family: var(--font-px);
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+  text-shadow: 0 2px 0 #7a5212;
+}
+.pc-ask-text {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #e6d2b0;
+}
+.pc-ask-keys {
+  display: flex;
+  gap: 14px;
+  margin-top: 4px;
+}
+@keyframes pc-veil {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pc-ask {
+  from {
+    transform: translateY(8px) scale(0.96);
+    opacity: 0;
+  }
+}
+
+/* Chips on their way to the house, and winnings on their way back */
+.pc-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pc-fx-chip {
+  position: absolute;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
+}
+.pc-fx-chip.is-home {
+  filter: drop-shadow(0 0 5px rgba(246, 207, 74, 0.75)) drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4));
+}
+.pc-fx-burst {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 8px var(--gold);
+  animation: pc-burst 460ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+@keyframes pc-burst {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+.pc-fx-plus {
+  position: absolute;
+  font-family: var(--font-px);
+  font-size: 16px;
+  color: #9dff8c;
+  white-space: nowrap;
+  text-shadow:
+    0 2px 0 var(--pc-line),
+    0 0 8px rgba(157, 255, 140, 0.7);
+  animation: pc-plus 1700ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes pc-plus {
+  0% {
+    transform: translate(-50%, 8px) scale(0.7);
+    opacity: 0;
+  }
+  12% {
+    transform: translate(-50%, 0) scale(1.2);
+    opacity: 1;
+  }
+  22% {
+    transform: translate(-50%, 0) scale(1);
+  }
+  75% {
+    transform: translate(-50%, -6px);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -16px);
+    opacity: 0;
+  }
+}
+
+/* The counter: the coin pops as each chip lands, and it glows while it counts up */
+.pc-score-coin {
+  display: inline-flex;
+}
+.pc-score-coin.is-pop {
+  animation: pc-coin 280ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes pc-coin {
+  from {
+    transform: scale(1.6) rotate(-12deg);
+  }
+}
+.pc-score {
+  transition:
+    box-shadow 200ms,
+    color 200ms;
+}
+.pc-score.is-gaining {
+  color: #fff3b0;
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 0 4px var(--pc-line),
+    0 0 16px 4px rgba(246, 207, 74, 0.45);
+}
+
+/* Your pile: away while the round plays, then it drops back onto the ring */
+.pc-felt.is-locked .pc-pile-chip {
+  visibility: hidden;
+}
+.pc-felt.is-locked .pc-pile-total {
+  opacity: 0.6;
+}
+.pc-pile-chip.is-drop {
+  animation: pc-drop 380ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+@keyframes pc-drop {
+  0% {
+    transform: translateY(-26px);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(2px);
+    opacity: 1;
+  }
+  80% {
+    transform: translateY(-1px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+/* ── The lobby: the floor ── */
+.pc-floor-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  overflow: hidden;
+  /* Past the picture: wall at the top, then more carpet */
+  background:
+    repeating-linear-gradient(45deg, transparent 0 15px, #3d1219 15px 17px) 0 100% / 100% 67% no-repeat,
+    repeating-linear-gradient(-45deg, transparent 0 15px, #3d1219 15px 17px) 0 100% / 100% 67% no-repeat,
+    linear-gradient(
+      #0e0b0c 0 0.57%,
+      #e8c271 0.57% 1.14%,
+      #b8862f 1.14% 1.70%,
+      #24070b 1.70% 2.27%,
+      #4a1016 2.27% 30.11%,
+      #24070b 30.11% 30.68%,
+      #e8c271 30.68% 31.25%,
+      #4a2c18 31.25% 32.39%,
+      #2e1a0e 32.39% 32.95%,
+      #2a0d12 32.95%
+    );
+}
+.pc-floor {
+  position: relative;
+  width: min(100cqw, 100cqh * 160 / 176);
+  aspect-ratio: 160 / 176;
+  user-select: none;
+  transition:
+    transform 420ms cubic-bezier(0.55, 0, 0.45, 1),
+    opacity 200ms ease-in 220ms;
+}
+/* Sitting down: the room zooms in on the game, and only fades right at the end */
+.pc-floor.is-going {
+  transform: scale(2.6);
+  opacity: 0;
+  pointer-events: none;
+}
+/* Standing up: it zooms back out from where you were */
+.pc-floor.is-back {
+  animation: pc-floor-back 440ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes pc-floor-back {
+  from {
+    transform: scale(2.2);
+    opacity: 0.25;
+  }
+}
+.pc-floor-wrap:has(.pc-floor.is-going) + .pc-lobby-panel {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.pc-lobby-panel {
+  transition:
+    opacity 200ms,
+    transform 200ms;
+}
+.pc-floor-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* A game lights up when you point at it: a blinking gold edge, and it lifts a little */
+.pc-floor-glow {
+  opacity: 0;
+}
+.pc-floor-obj {
+  transition: transform 140ms var(--ease);
+}
+.pc-floor-obj.is-hot {
+  transform: translateY(-1px);
+}
+.pc-floor-obj.is-hot .pc-floor-glow {
+  opacity: 1;
+  animation: pc-floor-blink 0.9s steps(1) infinite;
+}
+@keyframes pc-floor-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+.pc-floor-hit {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+}
+.pc-floor-hit:focus-visible {
+  outline-offset: -2px;
+}
+.pc-floor-label {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, 0);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  pointer-events: none;
+  font-family: var(--font-px);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--rim);
+  background: rgba(11, 8, 9, 0.82);
+  box-shadow:
+    0 0 0 1px var(--rim-shade),
+    0 0 0 2px var(--pc-line);
+  transition:
+    transform 140ms var(--ease),
+    color 140ms,
+    background 140ms;
+}
+.pc-floor-label i {
+  display: none;
+  font-style: normal;
+}
+.pc-floor-label.is-hot {
+  transform: translate(-50%, -2px) scale(1.08);
+  color: var(--pc-line);
+  background: var(--gold);
+  box-shadow:
+    inset -2px -2px 0 var(--rim-shade),
+    inset 2px 2px 0 #fff3c4,
+    0 0 0 2px var(--pc-line),
+    0 0 12px rgba(246, 207, 74, 0.6);
+}
+.pc-floor-label.is-hot i {
+  display: inline;
+}
+.pc-lobby-panel {
+  flex: none;
+  gap: 6px;
+  padding: 10px 14px 9px;
+}
+.pc-lobby-panel .pc-line {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 4px;
+}
+.pc-lobby-panel .pc-line u {
+  color: var(--gold);
+  text-underline-offset: 3px;
+}
+
+/* ── Between the lobby and a game ── */
+.pc-room.is-arriving > .pc-scene {
+  animation: pc-arrive-scene 340ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.pc-room.is-arriving > .pc-panel {
+  animation: pc-arrive-panel 320ms cubic-bezier(0.2, 0.8, 0.3, 1) 80ms both;
+}
+@keyframes pc-arrive-scene {
+  from {
+    transform: scale(var(--arrive-from, 1.12));
+    opacity: 0;
+  }
+}
+@keyframes pc-arrive-panel {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+}
+.pc-room.is-leaving {
+  animation: pc-leave 190ms ease-in both;
+  pointer-events: none;
+}
+@keyframes pc-leave {
+  to {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+}
+
+/* ── Light mode ── */
+:root[data-theme='light'] .pc-felt {
+  background:
+    radial-gradient(70% 90% at 50% 30%, rgba(255, 150, 130, 0.2), transparent 70%),
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.08) 0 1px, transparent 1px 4px),
+    #8f1c23;
+  box-shadow:
+    inset 0 0 0 3px var(--rim-shade),
+    inset 0 0 0 4px #5a3a14,
+    inset 0 6px 10px rgba(0, 0, 0, 0.22),
+    0 0 0 2px #5a3a14,
+    0 4px 0 2px rgba(120, 70, 20, 0.25);
+}
+:root[data-theme='light'] .pc-floor-wrap {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 15px, #8f3540 15px 17px) 0 100% / 100% 67% no-repeat,
+    repeating-linear-gradient(-45deg, transparent 0 15px, #8f3540 15px 17px) 0 100% / 100% 67% no-repeat,
+    linear-gradient(
+      #0e0b0c 0 0.57%,
+      #e8c271 0.57% 1.14%,
+      #b8862f 1.14% 1.7%,
+      #6e2630 1.7% 2.27%,
+      #a8404a 2.27% 30.11%,
+      #6e2630 30.11% 30.68%,
+      #e8c271 30.68% 31.25%,
+      #4a2c18 31.25% 32.39%,
+      #2e1a0e 32.39% 32.95%,
+      #7a2b35 32.95%
+    );
+}
+:root[data-theme='light'] .pc-lobby-panel .pc-line u {
+  color: #8e1414;
+}
+:root[data-theme='light'] .pc-spots .pc-spot:not(.is-on) {
+  filter: saturate(0.7) brightness(0.9);
+}

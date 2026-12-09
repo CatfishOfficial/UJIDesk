@@ -1,0 +1,787 @@
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { Pixel, pixelRects } from '../../../src/data/pixel';
+import { PixelIcon } from '../../../src/components/ui/pixel-icons/PixelIcon';
+import type { HiLoCall, WheelColor } from '../../../src/game/casino';
+import { reducedMotion } from '../../../src/state/motion';
+import { useFitScale, useRolling, type Wallet } from '../engine/wallet';
+import { useRoulette, WHEEL_PX } from '../engine/roulette';
+import { useSlots, SLOT_FOOT } from '../engine/slots';
+import { useHiLo, TABLE_FOOT } from '../engine/hilo';
+import { CHIPS, NOTICE, type ChipKind, type Game } from '../engine/chips';
+import { CasinoTitlebar } from '../engine/ui';
+import { FLOOR_BASE, FLOOR_BULBS_A, FLOOR_BULBS_B, FLOOR_H, FLOOR_OBJECTS, FLOOR_PAL, FLOOR_W } from './lobbyFloor';
+import { BET_RING, CHIP_H, CHIP_SIDE, CHIP_STEP, CHIP_W, RING_H, RING_PAL, RING_SEAT, RING_W } from './pocketSprites';
+import { AWAY_GAP, AWAY_MS, pointOn, useFx, type Fx } from './pocketFx';
+import './pocket.css';
+import './pocket-parts.css';
+
+/**
+ * Pocket Cabinet, the casino's look: red velvet, gold bulbs and an LED ticker
+ * at mini-game size. The game sits in a picture up top; underneath is a
+ * little felt where chips fly onto your pile and chunky keys start the game.
+ * The lobby is the casino floor: click a game to sit down at it.
+ */
+
+type Tone = 'idle' | 'win' | 'lose' | 'live';
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const KIND: Record<number, ChipKind> = Object.fromEntries(CHIPS.map((k) => [k.value, k]));
+
+interface GameUI {
+  wallet: Wallet;
+  pile: number[];
+  setPile: Dispatch<SetStateAction<number[]>>;
+  bet: number;
+  onBusy: (b: boolean) => void;
+  back: () => void;
+  busy: boolean;
+  /** The room is fading out on its way back to the lobby. */
+  leaving: boolean;
+  /** The fade's done: show the lobby. */
+  left: () => void;
+}
+
+/** A game room: settles in when you sit down, fades out when you leave. */
+const roomProps = (ui: GameUI, ref: React.RefObject<HTMLDivElement>) => ({
+  ref,
+  className: `pc-room is-arriving ${ui.leaving ? 'is-leaving' : ''}`,
+  onAnimationEnd: (e: React.AnimationEvent) => e.target === e.currentTarget && ui.leaving && ui.left(),
+});
+
+export function PocketCabinet({ wallet }: { wallet: Wallet }) {
+  const [game, setGame] = useState<Game | null>(null);
+  // The table you just left, so the lobby can come back out from it.
+  const [from, setFrom] = useState<Game | null>(null);
+  // Your pile of chips, bottom first. The bet is what's in it; it stays on the felt between games.
+  const [pile, setPile] = useState<number[]>([10]);
+  const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  // Can't bet more than you have: chips come off the top until it fits.
+  useEffect(() => {
+    if (busy || sum(pile) <= wallet.tokens) return;
+    const next = [...pile];
+    while (next.length && sum(next) > wallet.tokens) next.pop();
+    setPile(next);
+  }, [wallet.tokens, pile, busy]);
+  const ui: GameUI = {
+    wallet,
+    pile,
+    setPile,
+    bet: sum(pile),
+    onBusy: setBusy,
+    back: () => {
+      if (leaving) return;
+      if (reducedMotion()) return left();
+      setLeaving(true);
+    },
+    busy,
+    leaving,
+    left: () => left(),
+  };
+  // If the fade's animationend never arrives (motion switched off in CSS, say), go anyway.
+  useEffect(() => {
+    if (!leaving) return;
+    const t = window.setTimeout(left, 400);
+    return () => window.clearTimeout(t);
+  }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
+  function left() {
+    setLeaving(false);
+    setBusy(false);
+    setFrom(game);
+    setGame(null);
+  }
+  return (
+    <div className="pc">
+      <CasinoTitlebar />
+      {game === null && <FloorLobby wallet={wallet} onPick={setGame} from={from} />}
+      {game === 'roulette' && <Roulette {...ui} />}
+      {game === 'slots' && <Slots {...ui} />}
+      {game === 'cards' && <Cards {...ui} />}
+    </div>
+  );
+}
+
+/* ── Bits ──────────────────────────────────────── */
+
+function Tokens({ tokens, bump = 0, gaining = false }: { tokens: number; bump?: number; gaining?: boolean }) {
+  const shown = useRolling(tokens);
+  return (
+    <span className={`pc-score ${gaining ? 'is-gaining' : ''}`} title="Tokens">
+      <span key={bump} className={`pc-score-coin ${bump ? 'is-pop' : ''}`}>
+        <PixelIcon name="token" size={16} />
+      </span>
+      {shown.toLocaleString()}
+    </span>
+  );
+}
+
+function Ticker({ text, tone }: { text: string; tone: Tone }) {
+  const box = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLSpanElement>(null);
+  const [scroll, setScroll] = useState(false);
+  useLayoutEffect(() => {
+    if (box.current && inner.current) setScroll(inner.current.scrollWidth > box.current.clientWidth - 12);
+  }, [text]);
+  return (
+    <div className={`pc-ticker is-${tone} ${scroll ? 'is-scroll' : ''}`} ref={box} role="status">
+      <span ref={inner} key={text}>
+        {text}
+        {scroll && <span aria-hidden="true"> ✦ {text}</span>}
+      </span>
+    </div>
+  );
+}
+
+function Bulbs({ live }: { live: boolean }) {
+  return (
+    <span className={`pc-bulbs ${live ? 'is-live' : ''}`} aria-hidden="true">
+      {Array.from({ length: 34 }, (_, i) => (
+        <i key={i} style={{ ['--k' as string]: i % 2 }} />
+      ))}
+    </span>
+  );
+}
+
+function SideChip({ value, size }: { value: number; size: number }) {
+  return <Pixel rows={CHIP_SIDE} palette={KIND[value].palette} size={size} />;
+}
+
+/** A chunky key that sinks into its base when pressed, and stays down while `held`. */
+function Key({ label, kind, onClick, disabled, held, small }: { label: string; kind: 'red' | 'gold' | 'black'; onClick: () => void; disabled: boolean; held?: boolean; small: boolean }) {
+  const [down, setDown] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`pc-key is-${kind} ${down || held ? 'is-down' : ''} ${small ? 'is-small' : ''}`}
+      onClick={onClick}
+      disabled={disabled}
+      onPointerDown={() => !disabled && setDown(true)}
+      onPointerUp={() => setDown(false)}
+      onPointerLeave={() => setDown(false)}
+    >
+      <span className="pc-key-cap">{label}</span>
+    </button>
+  );
+}
+
+/* ── The felt: your chip stacks, your pile, the button ── */
+
+interface Flyer {
+  id: number;
+  value: number;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  delay: number;
+  back: boolean;
+}
+const PILE_CAP = 10;
+/** A little sideways wobble so the pile looks stacked by hand. */
+const jitter = (i: number) => [0, 1, -1, 2, 0, -2, 1, -1][i % 8];
+
+function Felt({ ui, locked, action, chip }: { ui: GameUI; locked: boolean; action: ReactNode; chip: number }) {
+  const { pile, setPile, wallet } = ui;
+  const step = (chip / CHIP_W) * CHIP_STEP;
+  const chipH = (chip / CHIP_W) * CHIP_H;
+  const ring = { w: (chip / CHIP_W) * RING_W, h: (chip / CHIP_W) * RING_H, seat: (chip / CHIP_W) * RING_SEAT };
+  const stackW = Math.max(ring.w, chip + 8);
+  const chipX = (stackW - chip) / 2;
+  const feltRef = useRef<HTMLDivElement>(null);
+  const stackRef = useRef<HTMLSpanElement>(null);
+  const tops = useRef<Record<number, HTMLElement | null>>({});
+  const [flyers, setFlyers] = useState<Flyer[]>([]);
+  const ids = useRef(0);
+  // After a round your chips drop back onto the ring, ready to go again (and when you sit down).
+  const [round, setRound] = useState(0);
+  const [drop, setDrop] = useState(pile.length);
+  const wasLocked = useRef(locked);
+  useEffect(() => {
+    if (wasLocked.current && !locked) {
+      setRound((r) => r + 1);
+      setDrop(pile.length);
+    }
+    wasLocked.current = locked;
+  }, [locked]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inFlight = sum(flyers.filter((f) => !f.back).map((f) => f.value));
+  const bet = sum(pile);
+  const committed = bet + inFlight;
+  const landing = pile.length + flyers.filter((f) => !f.back).length;
+
+  const rel = (el: Element) => {
+    const f = feltRef.current!.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { x: r.left - f.left, y: r.top - f.top, w: r.width, h: r.height };
+  };
+  /** Where the i-th chip of the pile sits, in felt coordinates. */
+  const pileSlot = (i: number) => {
+    const p = rel(stackRef.current!);
+    const k = Math.min(i, PILE_CAP - 1);
+    return { x: p.x + chipX + jitter(i), y: p.y + p.h - ring.seat - chipH - k * step };
+  };
+
+  const add = (value: number) => {
+    if (locked || committed + value > wallet.tokens) return;
+    const top = tops.current[value];
+    if (reducedMotion() || !top || !feltRef.current || !stackRef.current) {
+      setPile((p) => [...p, value]);
+      return;
+    }
+    const from = rel(top);
+    const to = pileSlot(landing);
+    setFlyers((fs) => [
+      ...fs,
+      {
+        id: ++ids.current,
+        value,
+        x: from.x,
+        y: from.y,
+        dx: to.x - from.x,
+        dy: to.y - from.y,
+        delay: 0,
+        back: false,
+      },
+    ]);
+  };
+
+  const clear = () => {
+    if (locked || !pile.length) return;
+    if (!reducedMotion() && feltRef.current && stackRef.current) {
+      const shown = pile.slice(-8);
+      const base = pile.length - shown.length;
+      const back: Flyer[] = [];
+      shown.forEach((value, j) => {
+        const top = tops.current[value];
+        if (!top) return;
+        const from = pileSlot(base + j);
+        const to = rel(top);
+        back.push({
+          id: ++ids.current,
+          value,
+          x: from.x,
+          y: from.y,
+          dx: to.x - from.x,
+          dy: to.y - from.y,
+          delay: (shown.length - 1 - j) * 45,
+          back: true,
+        });
+      });
+      setFlyers((fs) => [...fs, ...back]);
+    }
+    setDrop(0);
+    setPile([]);
+  };
+
+  const landed = (f: Flyer) => {
+    setFlyers((fs) => fs.filter((x) => x.id !== f.id));
+    if (!f.back) setPile((p) => [...p, f.value]);
+  };
+
+  const visible = pile.slice(-PILE_CAP);
+  const base = pile.length - visible.length;
+
+  return (
+    <div className={`pc-felt ${locked ? 'is-locked' : ''}`} ref={feltRef}>
+      <div className="pc-trays" role="group" aria-label="Your chips: click one to bet it">
+        {CHIPS.map((k) => {
+          const can = !locked && committed + k.value <= wallet.tokens;
+          return (
+            <button key={k.value} type="button" className="pc-tray" onClick={() => add(k.value)} disabled={!can} aria-label={`Bet ${k.value} more`}>
+              <span className="pc-tray-stack" style={{ height: chipH + 3 * step, width: chip }}>
+                {[0, 1, 2, 3].map((i) => (
+                  <span
+                    key={i}
+                    className="pc-tray-chip"
+                    style={{ bottom: i * step }}
+                    ref={
+                      i === 3
+                        ? (el) => {
+                            tops.current[k.value] = el;
+                          }
+                        : undefined
+                    }
+                  >
+                    <SideChip value={k.value} size={chip} />
+                  </span>
+                ))}
+              </span>
+              <span className="pc-tray-label">{k.value}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <button
+        type="button"
+        className={`pc-pile ${pile.length ? '' : 'is-empty'}`}
+        onClick={clear}
+        disabled={locked}
+        aria-label={pile.length ? `Your bet: ${bet} tokens. Click to take your chips back.` : 'Your bet is empty'}
+        title={pile.length && !locked ? 'Click to take your chips back' : undefined}
+      >
+        <span className="pc-pile-stack" ref={stackRef} style={{ width: stackW, height: ring.seat + chipH + (PILE_CAP - 1) * step }}>
+          <span className="pc-pile-ring" style={{ left: (stackW - ring.w) / 2 }} aria-hidden="true">
+            <Pixel rows={BET_RING} palette={RING_PAL} size={ring.w} />
+          </span>
+          {visible.map((value, j) => (
+            <span
+              key={`${round}:${base + j}`}
+              className={`pc-pile-chip ${base + j < drop ? 'is-drop' : ''}`}
+              data-value={value}
+              style={{ bottom: ring.seat + j * step, left: chipX + jitter(base + j), animationDelay: `${300 + j * 45}ms` }}
+            >
+              <SideChip value={value} size={chip} />
+            </span>
+          ))}
+        </span>
+        <span className="pc-pile-total">
+          <PixelIcon name="token" size={14} />
+          {bet}
+        </span>
+      </button>
+
+      <div className="pc-felt-action">{action}</div>
+
+      {flyers.map((f) => (
+        <span
+          key={f.id}
+          className={`pc-flyer ${f.back ? 'is-back' : ''}`}
+          style={{
+            left: f.x,
+            top: f.y,
+            ['--dx' as string]: `${f.dx}px`,
+            ['--dy' as string]: `${f.dy}px`,
+            animationDelay: `${f.delay}ms`,
+          }}
+          onAnimationEnd={() => landed(f)}
+          aria-hidden="true"
+        >
+          <SideChip value={f.value} size={chip} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The bet that's actually on the table: the pile as it was when the round began. */
+function useStake(live: boolean, bet: number) {
+  const staked = useRef(bet);
+  const was = useRef(live);
+  if (live && !was.current) staked.current = bet;
+  was.current = live;
+  return staked;
+}
+
+/** Chips and buttons a size down in narrow windows. */
+function useCompact() {
+  const [compact, setCompact] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setCompact(el.clientWidth < 400));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return { ref, chip: compact ? 32 : 48, small: compact };
+}
+
+/* ── Lobby ─────────────────────────────────────── */
+
+const NAME: Record<Game, string> = { slots: 'Slots', roulette: 'Roulette', cards: 'High / low' };
+const BLURB: Record<Game, string> = {
+  roulette: 'Red, black or green. A gold ball decides.',
+  slots: 'Three reels, eight friends. Pull and hope.',
+  cards: 'Higher or lower? Three in a row.',
+};
+const pct = (n: number, of: number) => `${(n / of) * 100}%`;
+
+function LobbyPanel({ wallet, hint }: { wallet: Wallet; hint: string }) {
+  return (
+    <div className="pc-panel pc-lobby-panel">
+      <p className="pc-line">
+        {wallet.tokens < 1 ? (
+          <>
+            You’re out of tokens. <u title="Opens Practice in the real app">Earn more</u> to play.
+          </>
+        ) : (
+          <>
+            You have <Tokens tokens={wallet.tokens} /> {hint}
+          </>
+        )}
+      </p>
+      <p className="pc-notice" title={NOTICE}>
+        Pretend tokens only: no cash value.
+      </p>
+    </div>
+  );
+}
+
+/* ── The lobby: the casino floor. Click a game to sit down at it ── */
+
+const FLOOR_ORDER: Game[] = ['slots', 'roulette', 'cards'];
+
+function FloorLobby({ wallet, onPick, from }: { wallet: Wallet; onPick: (g: Game) => void; from: Game | null }) {
+  const [hot, setHot] = useState<Game | null>(null);
+  const [going, setGoing] = useState<Game | null>(null);
+  const go = (g: Game) => {
+    if (going) return;
+    if (reducedMotion()) return onPick(g);
+    setGoing(g);
+  };
+  // In case the zoom's transitionend never comes (a background tab, say), sit down anyway.
+  useEffect(() => {
+    if (!going) return;
+    const t = window.setTimeout(() => onPick(going), 700);
+    return () => window.clearTimeout(t);
+  }, [going]); // eslint-disable-line react-hooks/exhaustive-deps
+  const zoom = going ?? from;
+  const f = zoom ? FLOOR_OBJECTS[zoom].focus : null;
+  return (
+    <>
+      <div className="pc-floor-wrap">
+        <div
+          className={`pc-floor ${going ? 'is-going' : from ? 'is-back' : ''}`}
+          style={f ? { transformOrigin: `${pct(f.x, FLOOR_W)} ${pct(f.y, FLOOR_H)}` } : undefined}
+          onTransitionEnd={(e) => e.target === e.currentTarget && e.propertyName === 'transform' && going && onPick(going)}
+        >
+          <svg className="pc-floor-art" viewBox={`0 0 ${FLOOR_W} ${FLOOR_H}`} shapeRendering="crispEdges" aria-hidden="true">
+            {pixelRects(FLOOR_BASE, FLOOR_PAL, 0, 0, 'b')}
+            <g className="pc-bulbs-a">{pixelRects(FLOOR_BULBS_A, FLOOR_PAL, 0, 0, 'a')}</g>
+            <g className="pc-bulbs-b">{pixelRects(FLOOR_BULBS_B, FLOOR_PAL, 0, 0, 'c')}</g>
+            {FLOOR_ORDER.map((id) => (
+              <g key={id} className={`pc-floor-obj ${hot === id || going === id ? 'is-hot' : ''}`}>
+                <g className="pc-floor-glow">{pixelRects(FLOOR_OBJECTS[id].outline, FLOOR_PAL, 0, 0, `${id}o`)}</g>
+                {pixelRects(FLOOR_OBJECTS[id].rows, FLOOR_PAL, 0, 0, id)}
+              </g>
+            ))}
+          </svg>
+          {FLOOR_ORDER.map((id) => {
+            const o = FLOOR_OBJECTS[id];
+            return (
+              <span key={id}>
+                <button
+                  type="button"
+                  className="pc-floor-hit"
+                  style={{ left: pct(o.box.x0, FLOOR_W), top: pct(o.box.y0, FLOOR_H), width: pct(o.box.x1 - o.box.x0 + 1, FLOOR_W), height: pct(o.box.y1 - o.box.y0 + 1, FLOOR_H) }}
+                  onClick={() => go(id)}
+                  onPointerEnter={() => setHot(id)}
+                  onPointerLeave={() => setHot((h) => (h === id ? null : h))}
+                  onFocus={() => setHot(id)}
+                  onBlur={() => setHot((h) => (h === id ? null : h))}
+                  aria-label={`${NAME[id]}: ${BLURB[id]} Sit down.`}
+                />
+                <span className={`pc-floor-label ${hot === id ? 'is-hot' : ''}`} style={{ left: pct(o.label.x, FLOOR_W), top: pct(o.label.y, FLOOR_H) }} aria-hidden="true">
+                  {NAME[id]}
+                  <i>▸</i>
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      </div>
+      <LobbyPanel wallet={wallet} hint={hot ? `· ${BLURB[hot]}` : 'to play with. Click a table to sit down.'} />
+    </>
+  );
+}
+
+/* ── A game: velvet picture above, the felt below ── */
+
+function Room({
+  ui,
+  stageRef,
+  stage,
+  ticker,
+  onStage,
+  risk,
+  onLeave,
+  fx,
+  children,
+}: {
+  ui: GameUI;
+  fx: Fx;
+  stageRef: React.RefObject<HTMLDivElement>;
+  stage: ReactNode;
+  ticker: { text: string; tone: Tone };
+  onStage?: () => void;
+  /** Set while leaving would cost you your bet: what to tell you before you go. */
+  risk?: string | null;
+  /** Runs on a free exit, e.g. to hand back a bet nobody has played yet. */
+  onLeave?: () => void;
+  children: ReactNode;
+}) {
+  const [asking, setAsking] = useState(false);
+  // The game settled while you were deciding: nothing left to lose, so no need to ask.
+  useEffect(() => {
+    if (!risk) setAsking(false);
+  }, [risk]);
+  const leave = () => {
+    if (risk) return setAsking(true);
+    onLeave?.();
+    ui.back();
+  };
+  return (
+    <>
+      <div className={`pc-scene is-velvet ${onStage ? 'can-act' : ''}`}>
+        <Bulbs live={ticker.tone === 'live' || ticker.tone === 'win'} />
+        <div className="pc-stage" ref={stageRef} onClick={onStage}>
+          {stage}
+        </div>
+        <div className="pc-hud">
+          <button type="button" className="pc-plaque" onClick={leave} title="Back to the lobby">
+            ◀ Lobby
+          </button>
+          <Tokens tokens={ui.wallet.tokens - fx.pending} bump={fx.bump} gaining={fx.pending > 0} />
+        </div>
+        <Ticker {...ticker} />
+      </div>
+      <div className="pc-panel">
+        {children}
+        <p className="pc-notice" title={NOTICE}>
+          Pretend tokens only: no cash value.
+        </p>
+      </div>
+      {fx.layer}
+      {asking && risk && <LeaveAsk text={risk} onStay={() => setAsking(false)} onLeave={ui.back} />}
+    </>
+  );
+}
+
+/** "Leave and lose your bet?" A small sign over the room, with Stay first. */
+function LeaveAsk({ text, onStay, onLeave }: { text: string; onStay: () => void; onLeave: () => void }) {
+  const stay = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    stay.current?.querySelector('button')?.focus();
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onStay();
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onStay]);
+  return (
+    <div className="pc-ask-veil" onClick={onStay}>
+      <div className="pc-ask" role="alertdialog" aria-modal="true" aria-labelledby="pc-ask-title" aria-describedby="pc-ask-text" onClick={(e) => e.stopPropagation()}>
+        <p className="pc-ask-title" id="pc-ask-title">
+          Leave the table?
+        </p>
+        <p className="pc-ask-text" id="pc-ask-text">
+          {text}
+        </p>
+        <div className="pc-ask-keys">
+          <div ref={stay}>
+            <Key label="Stay" kind="gold" onClick={onStay} disabled={false} small />
+          </div>
+          <Key label="Leave" kind="red" onClick={onLeave} disabled={false} small />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const idle = (ui: GameUI, ask: string): { text: string; tone: Tone } =>
+  ui.wallet.tokens < 1 ? { text: 'OUT OF TOKENS · PRACTICE EARNS MORE', tone: 'lose' } : ui.bet < 1 ? { text: 'CLICK YOUR CHIPS TO BET', tone: 'idle' } : { text: ask, tone: 'idle' };
+
+function Broke() {
+  return (
+    <span className="pc-broke" title="Opens Practice in the real app">
+      Out of tokens
+      <u>Earn more</u>
+    </span>
+  );
+}
+
+/* ── Roulette ──────────────────────────────────── */
+
+const PAY: Record<WheelColor, number> = { red: 1.5, black: 1.5, green: 5 };
+
+function Roulette(ui: GameUI) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const c = useCompact();
+  const fx = useFx(c.ref, () => pointOn(stageRef.current?.querySelector('.pc-wheel'), 0.5, 0.5), c.chip);
+  const g = useRoulette(fx.wrap(ui.wallet), ui.bet);
+  const s = useFitScale(stageRef, WHEEL_PX, WHEEL_PX, {
+    max: 4,
+    min: 1,
+    step: 0.5,
+  });
+  useEffect(() => ui.onBusy(g.busy), [g.busy]); // eslint-disable-line react-hooks/exhaustive-deps
+  const canSpin = g.canSpin && ui.bet > 0;
+  const staked = useStake(g.busy, ui.bet);
+  const ticker = g.busy
+    ? { text: 'NO MORE BETS…', tone: 'live' as Tone }
+    : g.result
+      ? g.result.won
+        ? {
+            text: `${g.result.landed.toUpperCase()}! +${g.result.won}`,
+            tone: 'win' as Tone,
+          }
+        : {
+            text: `${g.result.landed.toUpperCase()} · NOT THIS TIME`,
+            tone: 'lose' as Tone,
+          }
+      : idle(ui, `${g.pick.toUpperCase()} PAYS ${Math.floor(ui.bet * PAY[g.pick])} · CLICK THE WHEEL OR SPIN`);
+  return (
+    <div {...roomProps(ui, c.ref)}>
+      <Room
+        ui={ui}
+        fx={fx}
+        stageRef={stageRef}
+        stage={<div className={`pc-wheel ${g.result?.won ? 'is-win' : ''}`}>{g.wheel(WHEEL_PX * s)}</div>}
+        onStage={canSpin ? g.spin : undefined}
+        ticker={ticker}
+        risk={g.busy ? `The wheel's still spinning. If you leave now, you lose your ${staked.current} token bet.` : null}
+      >
+        <div className="pc-spots" role="radiogroup" aria-label="Your colour">
+          {(['red', 'black', 'green'] as WheelColor[]).map((col) => (
+            <button
+              key={col}
+              type="button"
+              role="radio"
+              aria-checked={g.pick === col}
+              className={`pc-spot is-${col} ${g.pick === col ? 'is-on' : ''}`}
+              onClick={() => g.setPick(col)}
+              disabled={g.busy}
+            >
+              <span>{col}</span>
+              <small>×{PAY[col]}</small>
+              {g.pick === col && ui.bet > 0 && (
+                <span className="pc-spot-chips" aria-hidden="true">
+                  {ui.pile.slice(-3).map((v, i) => (
+                    <span key={i} style={{ bottom: i * 3 }}>
+                      <SideChip value={v} size={20} />
+                    </span>
+                  ))}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        <Felt ui={ui} locked={g.busy} chip={c.chip} action={ui.wallet.tokens < 1 ? <Broke /> : <Key label="Spin" kind="gold" onClick={g.spin} disabled={!canSpin} held={g.busy} small={c.small} />} />
+      </Room>
+    </div>
+  );
+}
+
+/* ── Slots ─────────────────────────────────────── */
+
+function Slots(ui: GameUI) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const s = useFitScale(stageRef, SLOT_FOOT.w, SLOT_FOOT.h, { max: 3, min: 1 });
+  const c = useCompact();
+  // The coin slot under the reels.
+  const fx = useFx(c.ref, () => pointOn(stageRef.current?.querySelector('.slot-machine'), 0.47, 0.79), c.chip);
+  const g = useSlots(fx.wrap(ui.wallet), ui.bet, s);
+  const staked = useStake(g.busy, ui.bet);
+  useEffect(() => ui.onBusy(g.busy), [g.busy]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ticker = g.busy
+    ? { text: 'GOOD LUCK…', tone: 'live' as Tone }
+    : g.result
+      ? g.result.outcome === 'jackpot'
+        ? { text: `JACKPOT! +${g.result.won}`, tone: 'win' as Tone }
+        : g.result.outcome === 'half'
+          ? { text: `A PAIR! +${g.result.won}`, tone: 'win' as Tone }
+          : { text: 'NO MATCH · MAYBE NEXT PULL', tone: 'lose' as Tone }
+      : idle(ui, `PAIR PAYS ${Math.floor(ui.bet * 1.5)} · THREE PAY ${ui.bet * 5}`);
+  return (
+    <div {...roomProps(ui, c.ref)}>
+      <Room ui={ui} fx={fx} stageRef={stageRef} stage={g.machine} ticker={ticker} risk={g.busy ? `The reels are still spinning. If you leave now, you lose your ${staked.current} token bet.` : null}>
+        <Felt
+          ui={ui}
+          locked={g.busy}
+          chip={c.chip}
+          action={ui.wallet.tokens < 1 ? <Broke /> : <Key label="Pull" kind="red" onClick={g.pull} disabled={!g.canPull || ui.bet < 1} held={g.busy} small={c.small} />}
+        />
+      </Room>
+    </div>
+  );
+}
+
+/* ── High card, low card ───────────────────────── */
+
+const CALLS: { c: HiLoCall; label: string; kind: 'red' | 'gold' | 'black' }[] = [
+  { c: 'higher', label: 'Higher', kind: 'red' },
+  { c: 'same', label: 'Same', kind: 'gold' },
+  { c: 'lower', label: 'Lower', kind: 'black' },
+];
+
+function Cards(ui: GameUI) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const s = useFitScale(stageRef, TABLE_FOOT.w, TABLE_FOOT.h, {
+    max: 3,
+    min: 1,
+  });
+  const c = useCompact();
+  // The betting circle printed on the table.
+  // Winnings wait for the table's chips to slide off towards you, then fly to your counter.
+  const fx = useFx(c.ref, () => pointOn(stageRef.current?.querySelector('.hl-table'), 103.5 / TABLE_FOOT.w, 72 / TABLE_FOOT.h), c.chip, { payDelay: 760 });
+  // Your chips land in the circle about 80% of the way through their flight.
+  const g = useHiLo(fx.wrap(ui.wallet), ui.bet, s, reducedMotion() ? undefined : { chips: ui.pile, arrive: Math.round(AWAY_MS * 0.8), gap: AWAY_GAP });
+  const [last, setLast] = useState<HiLoCall | null>(null);
+  // Have you made a call this hand? Until you do, walking away hands your bet back.
+  const [played, setPlayed] = useState(false);
+  const staked = useStake(g.inPlay, ui.bet);
+  useEffect(() => ui.onBusy(g.inPlay), [g.inPlay]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ticker = g.note
+    ? {
+        text: g.note.short,
+        tone: (g.note.win ? 'win' : g.note.lose ? 'lose' : 'idle') as Tone,
+      }
+    : g.inPlay
+      ? {
+          text: g.canCall ? 'HIGHER, LOWER OR THE SAME?' : 'DEALING…',
+          tone: 'live' as Tone,
+        }
+      : idle(ui, `THREE IN A ROW PAYS ${ui.bet * 2}`);
+  return (
+    <div {...roomProps(ui, c.ref)}>
+      <Room
+        ui={ui}
+        fx={fx}
+        stageRef={stageRef}
+        stage={g.table}
+        ticker={ticker}
+        risk={g.inPlay && played ? `You've already made a call this hand. If you leave now, you lose your ${staked.current} token bet.` : null}
+        onLeave={() => g.inPlay && ui.wallet.payOut(staked.current)}
+      >
+        {g.inPlay ? (
+          <div className="pc-felt is-calls">
+            {CALLS.map(({ c: call, label, kind }) => (
+              <Key
+                key={call}
+                label={label}
+                kind={kind}
+                small={c.small}
+                disabled={!g.canCall}
+                held={!g.canCall && last === call}
+                onClick={() => {
+                  setLast(call);
+                  setPlayed(true);
+                  g.call(call);
+                }}
+              />
+            ))}
+          </div>
+        ) : (
+          <Felt
+            ui={ui}
+            locked={false}
+            chip={c.chip}
+            action={
+              ui.wallet.tokens < 1 ? (
+                <Broke />
+              ) : (
+                <Key
+                  label={g.phase === 'over' ? 'Again' : 'Deal'}
+                  kind="red"
+                  onClick={() => {
+                    setPlayed(false);
+                    g.deal();
+                  }}
+                  disabled={!g.canDeal || ui.bet < 1}
+                  small={c.small}
+                />
+              )
+            }
+          />
+        )}
+      </Room>
+    </div>
+  );
+}

@@ -1,0 +1,428 @@
+/* Concept A+: Pocket Cabinet. Night Cabinet's colours, da Ship's proportions. */
+.pc {
+  --gold: #f6cf4a;
+  --rim: #e8c271;
+  --rim-shade: #b8862f;
+  --red: #d42a2a;
+  --red-deep: #8e1414;
+  --pc-line: #0e0b0c;
+  --bulb: #ffe9a0;
+  --pink: #ff8a7a;
+  --dur: 170ms;
+  /* The floor's wall and carpet */
+  --fl-wall: #4a1016;
+  --fl-wall-2: #3a0c11;
+  --fl-wall-3: #24070b;
+  --fl-carpet: #2a0d12;
+  --fl-carpet-2: #3d1219;
+  --fl-carpet-dot: #6b4c1d;
+  --fl-shadow: #16060a;
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius);
+  /* The casino's colours all the way to the edges, in light mode and dark */
+  background: #120d0f;
+  color: #f1e4cc;
+}
+/* A gold hairline round the whole window, drawn over everything */
+.pc::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px #0e0b0c,
+    inset 0 0 0 2px rgba(184, 134, 47, 0.75),
+    inset 0 0 0 3px rgba(14, 11, 12, 0.6);
+}
+/* Zero specificity, so each control's own font wins */
+.pc :where(button) {
+  font: inherit;
+  cursor: pointer;
+}
+.pc button:disabled {
+  cursor: default;
+}
+.pc button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The scene: 16:10 like da Ship's, never stretched */
+.pc-scene {
+  position: relative;
+  flex: none;
+  aspect-ratio: 16 / 10;
+  max-height: 58%;
+  min-height: 150px;
+  overflow: hidden;
+  user-select: none;
+}
+.pc-scene.is-velvet {
+  background:
+    radial-gradient(60% 70% at 50% 46%, rgba(255, 200, 140, 0.2), transparent 70%), repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.14) 0 2px, transparent 2px 12px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.14) 0 2px, transparent 2px 12px), linear-gradient(#3a0f14, #250a0d);
+}
+.pc-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pc-bulbs-a {
+  animation: pc-swap 0.9s steps(1) infinite;
+}
+.pc-bulbs-b {
+  animation: pc-swap 0.9s steps(1) infinite reverse;
+}
+@keyframes pc-swap {
+  50% {
+    opacity: 0;
+  }
+}
+
+.pc-hud.is-right {
+  justify-content: flex-end;
+}
+.pc-hud {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+/* A thin row of marquee bulbs along the top of the velvet */
+.pc-bulbs {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  right: 4px;
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+  height: 4px;
+}
+.pc-bulbs i {
+  flex: none;
+  width: 3px;
+  height: 3px;
+  background: #6b4c1d;
+  animation: pc-bulb 1.8s steps(1) infinite;
+  animation-delay: calc(var(--k) * -0.9s);
+}
+.pc-bulbs.is-live i {
+  animation-duration: 0.3s;
+  animation-delay: calc(var(--k) * -0.15s);
+}
+@keyframes pc-bulb {
+  0% {
+    background: var(--bulb);
+    box-shadow: 0 0 3px var(--gold);
+  }
+  50% {
+    background: #6b4c1d;
+    box-shadow: none;
+  }
+}
+
+/* Where the game sits: between the pills and the ticker */
+.pc-stage {
+  position: absolute;
+  inset: 44px 10px 36px;
+  display: grid;
+  place-items: center;
+}
+.pc-scene.can-act .pc-stage {
+  cursor: pointer;
+}
+.pc-stage .slot-machine,
+.pc-stage .hl-table,
+.pc-wheel {
+  filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.35));
+}
+.pc-wheel.is-win {
+  animation: pc-glow 0.5s steps(1) 6;
+}
+@keyframes pc-glow {
+  50% {
+    filter: drop-shadow(0 0 12px var(--gold));
+  }
+}
+
+/* LED ticker, small, along the bottom of the scene */
+.pc-ticker {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 7px;
+  height: 22px;
+  overflow: hidden;
+  padding: 3px 8px 0;
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--font-px);
+  font-size: 12px;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0 1px, transparent 1px 3px), repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.5) 0 1px, transparent 1px 3px), #0a0708;
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 0 2px rgba(232, 194, 113, 0.5);
+  color: var(--gold);
+  text-shadow: 0 0 5px currentColor;
+}
+.pc-ticker > span {
+  display: inline-block;
+}
+.pc-ticker.is-win {
+  color: #9dff8c;
+}
+.pc-ticker.is-win > span {
+  animation: pc-blink 0.35s steps(1) 5;
+}
+.pc-ticker.is-lose {
+  color: var(--pink);
+}
+.pc-ticker.is-live {
+  color: var(--bulb);
+}
+.pc-ticker.is-scroll {
+  text-align: left;
+}
+.pc-ticker.is-scroll > span {
+  padding-left: 100%;
+  animation: pc-marquee 8s linear infinite;
+}
+@keyframes pc-marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes pc-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* The panel under the scene, like da Ship's */
+.pc-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px 14px 11px;
+  /* Black lacquer under a gold rail */
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.04), transparent 40%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0 2px, transparent 2px 5px),
+    #161012;
+  box-shadow:
+    inset 0 1px 0 #0e0b0c,
+    inset 0 2px 0 #b8862f,
+    inset 0 3px 0 #e8c271,
+    inset 0 4px 0 #0e0b0c,
+    inset 0 10px 12px -6px rgba(0, 0, 0, 0.6);
+  padding-top: 14px;
+}
+.pc-line {
+  margin: 0;
+  font-size: 13px;
+  color: #e6d2b0;
+}
+.pc-notice {
+  margin: auto 0 0;
+  font-size: 11px;
+  color: #8c7a72;
+  text-align: center;
+}
+
+/* ── The casino's own titlebar ── */
+.cb-bar {
+  flex: none;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 36px;
+  padding: 0 8px 0 12px;
+  user-select: none;
+  cursor: default;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.07), transparent 55%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0 2px, transparent 2px 5px),
+    #1a1316;
+  box-shadow:
+    inset 0 -1px 0 #e8c271,
+    inset 0 -3px 0 #b8862f,
+    inset 0 -4px 0 #0e0b0c,
+    0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.cb-name {
+  flex: 1;
+  font-family: var(--font-px);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-shadow:
+    0 2px 0 #5a3a0c,
+    0 0 8px rgba(246, 207, 74, 0.45);
+}
+.cb-btns {
+  display: flex;
+  gap: 6px;
+  padding: 3px;
+  margin-bottom: 3px;
+  /* A little recessed tray the keys sit in */
+  background: #0b0809;
+  box-shadow:
+    inset 0 2px 0 rgba(0, 0, 0, 0.6),
+    inset 0 -1px 0 rgba(232, 194, 113, 0.18);
+}
+.pc .cb-btn {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  color: #c9963a;
+  background: linear-gradient(#2e2427, #1d1619);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 243, 196, 0.12),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.5),
+    0 0 0 1px #0e0b0c,
+    0 2px 0 0 #0e0b0c;
+  transition:
+    color 120ms,
+    background 120ms,
+    transform 60ms;
+}
+.pc .cb-btn:hover {
+  color: var(--bulb);
+  background: linear-gradient(#3a2e32, #261d21);
+}
+.pc .cb-btn.is-close:hover {
+  color: #fff6e6;
+  background: linear-gradient(#d42a2a, #8e1414);
+}
+.pc .cb-btn:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 1px 1px 0 rgba(0, 0, 0, 0.5),
+    0 0 0 1px #0e0b0c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc *,
+  .pc {
+    animation: none !important;
+  }
+}
+
+/* In a game the picture takes every bit of height the felt doesn't need */
+.pc-room .pc-scene {
+  flex: 1 1 auto;
+  aspect-ratio: auto;
+  max-height: none;
+  min-height: 150px;
+}
+.pc-room .pc-panel {
+  flex: none;
+}
+
+/* ── Light mode: cream lacquer and brighter reds, so it sits on a white desk ── */
+:root[data-theme='light'] .pc {
+  --fl-wall: #a8404a;
+  --fl-wall-2: #933641;
+  --fl-wall-3: #6e2630;
+  --fl-carpet: #7a2b35;
+  --fl-carpet-2: #8f3540;
+  --fl-carpet-dot: #d6a54e;
+  --fl-shadow: #5a1d25;
+  background: #f4e7cf;
+  color: #3a2318;
+}
+:root[data-theme='light'] .pc::after {
+  box-shadow:
+    inset 0 0 0 1px #9a6a35,
+    inset 0 0 0 2px rgba(241, 214, 138, 0.8);
+}
+:root[data-theme='light'] .pc-scene.is-velvet {
+  background:
+    radial-gradient(60% 70% at 50% 46%, rgba(255, 220, 170, 0.28), transparent 70%),
+    repeating-linear-gradient(45deg, rgba(60, 0, 10, 0.12) 0 2px, transparent 2px 12px),
+    repeating-linear-gradient(-45deg, rgba(60, 0, 10, 0.12) 0 2px, transparent 2px 12px),
+    linear-gradient(#a8404a, #7e2a33);
+}
+:root[data-theme='light'] .pc-panel {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.5), transparent 50%),
+    repeating-linear-gradient(90deg, rgba(120, 70, 20, 0.025) 0 2px, transparent 2px 5px),
+    #f4e7cf;
+  box-shadow:
+    inset 0 1px 0 #9a6a35,
+    inset 0 2px 0 #c9963a,
+    inset 0 3px 0 #f1d68a,
+    inset 0 4px 0 #9a6a35,
+    inset 0 10px 12px -8px rgba(120, 70, 20, 0.28);
+}
+:root[data-theme='light'] .pc-line {
+  color: #4a2c18;
+}
+:root[data-theme='light'] .pc-notice {
+  color: #8c6f55;
+}
+:root[data-theme='light'] .cb-bar {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.6), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(120, 70, 20, 0.03) 0 2px, transparent 2px 5px),
+    #f1e2c4;
+  box-shadow:
+    inset 0 -1px 0 #f1d68a,
+    inset 0 -3px 0 #c9963a,
+    inset 0 -4px 0 #9a6a35,
+    0 2px 6px rgba(120, 70, 20, 0.2);
+}
+:root[data-theme='light'] .cb-name {
+  color: #8e1414;
+  text-shadow: 0 1px 0 #fff6d6;
+}
+:root[data-theme='light'] .cb-btns {
+  background: #e0caa0;
+  box-shadow:
+    inset 0 2px 0 rgba(120, 70, 20, 0.25),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.6);
+}
+:root[data-theme='light'] .pc .cb-btn {
+  color: #8a5a2e;
+  background: linear-gradient(#fffaf0, #efe0c2);
+  box-shadow:
+    inset 1px 1px 0 #fff,
+    inset -1px -1px 0 rgba(120, 70, 20, 0.18),
+    0 0 0 1px #b08a52,
+    0 2px 0 0 #b08a52;
+}
+:root[data-theme='light'] .pc .cb-btn:hover {
+  color: #8e1414;
+  background: linear-gradient(#fff, #f6ead2);
+}
+:root[data-theme='light'] .pc .cb-btn.is-close:hover {
+  color: #fff6e6;
+  background: linear-gradient(#d42a2a, #8e1414);
+}
