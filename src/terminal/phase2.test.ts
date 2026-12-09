@@ -278,6 +278,8 @@ describe('recent, similar, practice', () => {
     await eng.run('practice quadratics spicy 10');
     expect(called(d, 'openWindow')).toEqual([['openWindow', 'challenge', { data: { phase: 'setup', mix: 'quadratic', difficulty: 'spicy', count: 10 } }]]);
     expect(await eng.run('practice 7')).toBe(1);
+    await eng.run('practice trig unlimited');
+    expect(called(d, 'openWindow')[1]).toEqual(['openWindow', 'challenge', { data: { phase: 'setup', mix: 'trig', count: 'unlimited' } }]);
     expect(await eng.run('practice basket weaving')).toBe(1);
     d.wins = [win('c1', 'challenge', { data: { phase: 'playing', mix: 'slope' } })];
     await eng.run('practice trig');

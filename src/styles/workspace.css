@@ -11,6 +11,19 @@
    */
   overflow: clip;
   background: var(--board);
+  transition: rotate 600ms var(--ease);
+}
+/* The Australian Fish, clicked: the whole desk goes down under for a few seconds (ui.ts flipScreen) */
+.workspace.is-down-under {
+  rotate: 180deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .workspace {
+    transition: none;
+  }
+}
+:root[data-motion='reduced'] .workspace {
+  transition: none;
 }
 
 /*

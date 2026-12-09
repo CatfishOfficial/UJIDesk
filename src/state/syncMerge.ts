@@ -77,6 +77,8 @@ export function mergeProgress(base: Progress, local: Progress, cloud: Progress):
     fishOwned: union(cloud.fishOwned, local.fishOwned),
     decorOwned: union(cloud.decorOwned, local.decorOwned),
     foods: union(cloud.foods, local.foods),
+    // Mastered anywhere counts. Left out while empty, like most progress before anyone's mastered a thing.
+    ...(cloud.masteredTopics?.length || local.masteredTopics?.length ? { masteredTopics: union(cloud.masteredTopics, local.masteredTopics) } : {}),
     fishSelected: local.fishSelected !== base.fishSelected ? local.fishSelected : cloud.fishSelected,
     decorShown: same(local.decorShown, base.decorShown) ? cloud.decorShown : local.decorShown,
   };

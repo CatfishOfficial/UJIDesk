@@ -9,7 +9,9 @@ const PAUSED = 'That’s paused while a practice set is going. Calc, graph, scra
 const DIFFICULTIES: Difficulty[] = ['gentle', 'regular', 'spicy'];
 /** Other words students use for the three levels. */
 const DIFFICULTY_WORDS: Record<string, Difficulty> = { easy: 'gentle', normal: 'regular', medium: 'regular', hard: 'spicy' };
-const difficultyOf = (w: string): Difficulty | undefined => (DIFFICULTIES.includes(w.toLowerCase() as Difficulty) ? (w.toLowerCase() as Difficulty) : DIFFICULTY_WORDS[w.toLowerCase()]);
+/** Ways to ask for a set that keeps going. */
+const UNLIMITED_WORDS = ['unlimited', 'endless', 'infinite', '∞'];
+const difficultyOf =(w: string): Difficulty | undefined => (DIFFICULTIES.includes(w.toLowerCase() as Difficulty) ? (w.toLowerCase() as Difficulty) : DIFFICULTY_WORDS[w.toLowerCase()]);
 
 /** A practice topic by its id or name: "quadratic", "quadratics", "pythag", "standard form". */
 function topicFrom(words: string[]): ChallengeTopic | null {
@@ -164,20 +166,25 @@ export const problemCommands: Command[] = [
   {
     name: 'practice',
     group: 'problems',
-    usage: `practice [topic] [${DIFFICULTIES.join('|')}] [5|10]`,
+    usage: `practice [topic] [${DIFFICULTIES.join('|')}] [5|10|unlimited]`,
     summary: 'Set up a practice set: practice quadratics spicy 10',
-    details: [`Topics: ${ALL_TOPICS.map((t) => TOPIC_LABEL[t].toLowerCase()).join(', ')}`, 'A set that’s already going is brought forward, not changed.'],
-    complete: (i) => (i === 0 ? ALL_TOPICS : i === 1 ? DIFFICULTIES : i === 2 ? ['5', '10'] : []),
+    details: [`Topics: ${ALL_TOPICS.map((t) => TOPIC_LABEL[t].toLowerCase()).join(', ')}`, 'An unlimited set keeps going until you press End set.', 'A set that’s already going is brought forward, not changed.'],
+    complete: (i) => (i === 0 ? ALL_TOPICS : i === 1 ? DIFFICULTIES : i === 2 ? ['5', '10', 'unlimited'] : []),
     run(ctx) {
       const env = ctx.env;
       const words = [...ctx.argv];
       const patch: Record<string, unknown> = { phase: 'setup' };
       const di = words.findIndex((w) => difficultyOf(w));
       if (di >= 0) patch.difficulty = difficultyOf(words.splice(di, 1)[0]);
+      const ui = words.findIndex((w) => UNLIMITED_WORDS.includes(w.toLowerCase()));
+      if (ui >= 0) {
+        words.splice(ui, 1);
+        patch.count = 'unlimited';
+      }
       const ci = words.findIndex((w) => /^\d+$/.test(w));
       if (ci >= 0) {
         const count = Number(words.splice(ci, 1)[0]);
-        if (count !== 5 && count !== 10) { ctx.print('A set is 5 or 10 problems.', 'err'); return 1; }
+        if (count !== 5 && count !== 10) { ctx.print('A set is 5 or 10 problems, or unlimited.', 'err'); return 1; }
         patch.count = count;
       }
       if (words.length) {

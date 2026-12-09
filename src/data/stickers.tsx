@@ -108,7 +108,7 @@ const BASS_ROWS = stamp(PLAQUE, FULL_FISH.slice(0, 10), 2, 1);
  * The stickers earned over time (not the subject ones): spaced out so they
  * land one at a time early on, not all in the first set. Later stickers
  * cover the long game. A problem is worth up to 10 points and a set is 5 or
- * 10 problems.
+ * 10 problems, or as many as you like in an unlimited set.
  */
 export const MATCHA_SOLVED = 10;
 export const GOLDSTAR_SETS = 3;

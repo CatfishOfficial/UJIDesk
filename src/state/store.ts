@@ -12,6 +12,7 @@ import { STICKER_BY_KIND, milestoneStickers } from '../data/stickers';
 import { FISH_BY_ID } from '../data/fish';
 import { TICKET_PRICE } from '../game/ship';
 import { graceStillSpent, graceTopUp } from '../game/casino';
+import { ALL_TOPICS, masteredAll, type ChallengeTopic } from '../math/challenge';
 import { clearHistory, isReplaying, record, undoEntry } from './history';
 
 /**
@@ -94,6 +95,8 @@ export interface WorkspaceState {
    * between 2 and 4 AM (Insomniac). Returns whether it was new.
    */
   findSecretFish: (id: string) => boolean;
+  /** Records practice topics mastered (math/challenge.ts masteredBy). Returns the new ones, and whether every topic is now mastered. */
+  masterTopics: (topics: string[]) => { added: string[]; mastered: number; all: boolean };
   setNudge: (on: boolean) => void;
 
   placeSticker: (kind: string, at?: { x: number; y: number }, on?: { winId: string; local: { x: number; y: number } }) => string;
@@ -696,6 +699,15 @@ export const useWorkspace = create<WorkspaceState>()(
         if (!FISH_BY_ID[id]?.secret || p.fishOwned.includes(id)) return false;
         set({ progress: { ...p, fishOwned: [...p.fishOwned, id], fishSelected: p.fishSelected || id } });
         return true;
+      },
+
+      masterTopics: (topics) => {
+        const p = get().progress;
+        const had = p.masteredTopics ?? [];
+        const added = [...new Set(topics)].filter((t) => !had.includes(t));
+        const now = [...had, ...added];
+        if (added.length) set({ progress: { ...p, masteredTopics: now } });
+        return { added, mastered: now.filter((t) => ALL_TOPICS.includes(t as ChallengeTopic)).length, all: masteredAll(now) };
       },
 
       setNudge: (on) => set({ nudge: on }),

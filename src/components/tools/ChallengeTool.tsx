@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Lightbulb, RotateCcw, SkipForward, Sparkles } from 'lucide-react';
+import { ArrowRight, Flag, Lightbulb, RotateCcw, SkipForward, Sparkles } from 'lucide-react';
 import { useWindowData, useWorkspace } from '../../state/store';
 import { useUI } from '../../state/ui';
 import {
@@ -9,12 +9,16 @@ import {
   checkChallenge,
   findsPerfectSetFish,
   generateSet,
+  masteredBy,
+  PERFECT_SET_SIZE,
   pointsFor,
   problemPrompt,
   subjectStickersFor,
   errorFree,
   setTopics,
   TOPIC_LABEL,
+  UNLIMITED_MIN,
+  unlimitedTotal,
   type ChallengeCheck,
   type ChallengeProblem,
   type ChallengeTopic,
@@ -53,7 +57,8 @@ interface ChallengeData extends Record<string, unknown> {
   /** The topic to practice (the name is from when a Mixed set was also offered). */
   mix: ChallengeTopic;
   difficulty: Difficulty;
-  count: number;
+  /** Questions in a set: 5, 10, or 'unlimited' (keeps going until you end it). */
+  count: number | 'unlimited';
   seed?: number;
   custom?: ChallengeProblem[];
   index?: number;
@@ -65,6 +70,8 @@ interface ChallengeData extends Record<string, unknown> {
   results?: Result[];
   /** Subject stickers earned by finishing this set, for the summary. */
   newStickers?: string[];
+  /** This set mastered a new topic: how many are mastered now, for the summary. */
+  mastered?: number;
 }
 
 const TOPIC_CHOICES = ALL_TOPICS.map((t) => ({ id: t, label: TOPIC_LABEL[t] }));
@@ -74,6 +81,12 @@ const DIFFS: { id: Difficulty; label: string; tip: string }[] = [
   { id: 'gentle', label: 'Gentle', tip: 'Small whole numbers, friendly answers.' },
   { id: 'regular', label: 'Regular', tip: 'Fractions and negatives, the odd special case.' },
   { id: 'spicy', label: 'Spicy', tip: 'Bigger numbers and trickier forms.' },
+];
+
+const LENGTHS: { id: ChallengeData['count']; label: string; tip?: string }[] = [
+  { id: 5, label: '5 problems' },
+  { id: 10, label: '10 problems' },
+  { id: 'unlimited', label: 'Unlimited', tip: 'Keeps going until you press End set.' },
 ];
 
 /** Topics a typed problem can become; the slope and standard-form ones keep their own shapes. */
@@ -100,12 +113,34 @@ export function ChallengeTool({ winId }: { winId: string }) {
   const recordSolve = useWorkspace((s) => s.recordSolve);
   const finishSet = useWorkspace((s) => s.finishSet);
   const earnStickers = useWorkspace((s) => s.earnStickers);
+  const masterTopics = useWorkspace((s) => s.masterTopics);
   const totalPoints = useWorkspace((s) => s.progress.tokens);
 
+  const unlimited = d.count === 'unlimited' && !d.custom;
+  // An unlimited set is made one question ahead of where you are: the same seed
+  // always deals the same questions in the same order, so it just grows.
+  const length = unlimited ? (d.index ?? 0) + 1 : typeof d.count === 'number' ? d.count : 5;
   const problems = useMemo<ChallengeProblem[]>(
-    () => d.custom ?? (d.seed != null ? generateSet(topicOf(d), d.difficulty, d.count, d.seed) : []),
-    [d.custom, d.seed, d.mix, d.difficulty, d.count],
+    () => d.custom ?? (d.seed != null ? generateSet(topicOf(d), d.difficulty, length, d.seed) : []),
+    [d.custom, d.seed, d.mix, d.difficulty, length],
   );
+
+  /** The set's over: stickers, the summary, and maybe a secret fish. Nothing answered yet: back to setup. */
+  const finish = (results: Result[]) => {
+    if (!results.length) return update({ phase: 'setup' });
+    const total = unlimited ? unlimitedTotal(results.length) : problems.length;
+    const fresh = earnStickers(subjectStickersFor(results, !!d.custom, total).map(subjectStickerKind));
+    // A perfect ten (or more) masters its topic; every topic mastered finds the Master Fish.
+    const m = masterTopics(masteredBy(results, !!d.custom, total));
+    update({ phase: 'summary', results, newStickers: fresh, mastered: m.added.length ? m.mastered : undefined });
+    finishSet();
+    // A perfect ten turns up a secret fish (found, not caught).
+    const ws = useWorkspace.getState();
+    if (findsPerfectSetFish(results, !!d.custom, total) && ws.findSecretFish('perfectset')) {
+      useUI.getState().toast('You found the Perfect Set Fish! It’s in My stuff.');
+    }
+    if (m.all && ws.findSecretFish('master')) useUI.getState().toast('Every topic mastered. You found the Master Fish! It’s in My stuff.');
+  };
 
   const start = (custom?: ChallengeProblem[]) =>
     update({
@@ -119,6 +154,7 @@ export function ChallengeTool({ winId }: { winId: string }) {
       check: null,
       solved: false,
       results: [],
+      mastered: undefined,
     });
 
   if (d.phase === 'setup' || problems.length === 0) return <Setup d={d} update={update} start={start} totalPoints={totalPoints} />;
@@ -138,6 +174,11 @@ export function ChallengeTool({ winId }: { winId: string }) {
           {firstTry} of {results.length} on the first try. <strong>+{earned}</strong> tokens.
         </p>
         <p className="hand chal-note">{firstTry === results.length ? 'Clean sweep. Very tidy.' : 'Every attempt counted. Nothing was lost.'}</p>
+        {d.mastered != null && (
+          <p className="small muted chal-mastered">
+            A perfect set of {PERFECT_SET_SIZE} or more: topic mastered. That’s {d.mastered} of {ALL_TOPICS.length}.
+          </p>
+        )}
         {(d.newStickers?.length ?? 0) > 0 && (
           <div className="chal-stickers" aria-label="New stickers">
             <div className="lesson-label">New sticker{d.newStickers!.length > 1 ? 's' : ''}</div>
@@ -152,7 +193,7 @@ export function ChallengeTool({ winId }: { winId: string }) {
             <p className="muted small">They’re in your backpack, under Stickers.</p>
           </div>
         )}
-        {!d.custom && !d.newStickers?.length && <StickersInReach results={results} />}
+        {!d.custom && !d.newStickers?.length && <StickersInReach results={results} short={unlimited && results.length < UNLIMITED_MIN} />}
         <div className="chal-actions">
           <button type="button" className="btn btn-primary" onClick={() => (update({ newStickers: [] }), start(d.custom))}>
             <RotateCcw size={14} /> Another set
@@ -174,22 +215,18 @@ export function ChallengeTool({ winId }: { winId: string }) {
       update={update}
       problem={problem}
       index={index}
-      total={problems.length}
+      total={unlimited ? null : problems.length}
       onSolved={(pts, firstTry, how) => {
         addTokens(pts);
         recordSolve();
         update((cur) => ({ solved: true, results: [...(cur.results ?? []), { points: pts, firstTry, topic: problem.topic, ...how }] }));
       }}
+      // Ending an unlimited set: the question you're on doesn't count unless it's already answered.
+      onEnd={() => finish(d.results ?? [])}
       onNext={(skipped) => {
         const results = skipped ? [...(d.results ?? []), { points: 0, firstTry: false, skipped: true, topic: problem.topic }] : d.results ?? [];
-        if (index + 1 >= problems.length) {
-          const fresh = earnStickers(subjectStickersFor(results, !!d.custom, problems.length).map(subjectStickerKind));
-          update({ phase: 'summary', results, newStickers: fresh });
-          finishSet();
-          // A perfect ten turns up a secret fish (found, not caught).
-          if (findsPerfectSetFish(results, !!d.custom, problems.length) && useWorkspace.getState().findSecretFish('perfectset')) {
-            useUI.getState().toast('You found the Perfect Set Fish! It’s in My stuff.');
-          }
+        if (!unlimited && index + 1 >= problems.length) {
+          finish(results);
         } else {
           update({ index: index + 1, answers: {}, attempts: 0, hints: 0, check: null, solved: false, results });
         }
@@ -262,9 +299,9 @@ function Setup({ d, update, start, totalPoints }: { d: ChallengeData; update: (p
       <fieldset className="chal-group">
         <legend className="field-label">Length</legend>
         <div className="inv-chips">
-          {[5, 10].map((n) => (
-            <button key={n} type="button" className="chip" aria-pressed={d.count === n} onClick={() => update({ count: n })}>
-              {n} problems
+          {LENGTHS.map((x) => (
+            <button key={x.id} type="button" className="chip" title={x.tip} aria-pressed={d.count === x.id} onClick={() => update({ count: x.id })}>
+              {x.label}
             </button>
           ))}
         </div>
@@ -312,14 +349,18 @@ function Play({
   total,
   onSolved,
   onNext,
+  onEnd,
 }: {
   d: ChallengeData;
   update: (p: Partial<ChallengeData>) => void;
   problem: ChallengeProblem;
   index: number;
-  total: number;
+  /** Questions in the set; null for an unlimited set. */
+  total: number | null;
   onSolved: (points: number, firstTry: boolean, how: { attempts: number; revealed: boolean }) => void;
   onNext: (skipped: boolean) => void;
+  /** Ends an unlimited set where it is. */
+  onEnd: () => void;
 }) {
   const fields = useMemo(() => challengeFields(problem), [problem]);
   const hints = useMemo(() => challengeHints(problem), [problem]);
@@ -352,11 +393,15 @@ function Play({
 
   return (
     <div className="chal chal-play">
-      <div className="chal-progress" aria-label={`Problem ${index + 1} of ${total}`}>
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={`chal-dot ${i < index ? 'is-done' : i === index ? 'is-now' : ''}`} />
-        ))}
-      </div>
+      {total == null ? (
+        <p className="chal-count">Question {index + 1}</p>
+      ) : (
+        <div className="chal-progress" aria-label={`Problem ${index + 1} of ${total}`}>
+          {Array.from({ length: total }, (_, i) => (
+            <span key={i} className={`chal-dot ${i < index ? 'is-done' : i === index ? 'is-now' : ''}`} />
+          ))}
+        </div>
+      )}
       <p className="chal-prompt">{prompt.text}</p>
       <ChallengeFigure problem={problem} />
       <div className="chal-problem">
@@ -400,8 +445,9 @@ function Play({
             <span>Correct.</span>
             {gained != null && gained > 0 && <span className="chal-gain">+{gained}</span>}
             <span style={{ flex: 1 }} />
+            {total == null && <EndSet onEnd={onEnd} />}
             <button ref={nextRef} type="submit" className="btn btn-primary">
-              {index + 1 >= total ? 'Finish' : 'Next'} <ArrowRight size={14} />
+              {total != null && index + 1 >= total ? 'Finish' : 'Next'} <ArrowRight size={14} />
             </button>
           </div>
         ) : (
@@ -417,6 +463,7 @@ function Play({
             <button type="button" className="btn btn-quiet btn-sm" onClick={() => onNext(true)} title="Skip with no penalty">
               <SkipForward size={14} /> Skip
             </button>
+            {total == null && <EndSet onEnd={onEnd} />}
             {(d.attempts ?? 0) > 0 && !d.check?.correct && <span className="muted small chal-again">Try again, as many times as you like.</span>}
           </div>
         )}
@@ -432,6 +479,15 @@ function Play({
         </div>
       )}
     </div>
+  );
+}
+
+/** Ends an unlimited set: the summary covers the questions answered so far. */
+function EndSet({ onEnd }: { onEnd: () => void }) {
+  return (
+    <button type="button" className="btn btn-quiet btn-sm" onClick={onEnd} title="See how the set went">
+      <Flag size={14} /> End set
+    </button>
   );
 }
 
@@ -605,10 +661,13 @@ function ChallengeFigure({ problem }: { problem: ChallengeProblem }) {
 }
 
 /** After an imperfect set: the subject stickers a perfect one would have earned, as a nudge. */
-function StickersInReach({ results }: { results: Result[] }) {
+function StickersInReach({ results, short }: { results: Result[]; short?: boolean }) {
   const earned = useWorkspace((s) => s.progress.stickersEarned);
   const missing = setTopics(results).filter((t) => !earned.includes(subjectStickerKind(t)));
-  if (!missing.length || results.every(errorFree)) return null;
+  if (!missing.length) return null;
+  // A perfect unlimited set that ended too soon to count.
+  if (short && results.every(errorFree)) return <p className="small muted">Answer at least {UNLIMITED_MIN} questions in an unlimited set to earn stickers.</p>;
+  if (results.every(errorFree)) return null;
   const names = missing.map((t) => STICKER_BY_KIND[subjectStickerKind(t)]?.name).filter(Boolean);
   return (
     <div className="chal-reach">

@@ -53,14 +53,15 @@ export interface FishBehavior {
   quips?: string[];
   /** The quip scrolls past like a ticker instead of fitting in its bubble. */
   ticker?: boolean;
-  /** How it looks: fading in and out, flickering now and then, glowing like a neon sign, or lighting a dark bowl. */
-  look?: 'ghost' | 'flicker' | 'neon' | 'lamp' | 'rgb' | 'vibrate' | 'maybe' | 'blurry' | 'void' | 'sway';
+  /** How it looks: fading in and out, flickering now and then, glowing like a neon sign, lighting a dark bowl, or swimming upside down. */
+  look?: 'ghost' | 'flicker' | 'neon' | 'lamp' | 'rgb' | 'vibrate' | 'maybe' | 'blurry' | 'void' | 'sway' | 'upsidedown';
   /**
    * What a click does besides the quip ('still': not even a wiggle; 'flash': its light goes to full).
    * The wacky ones: 'honk' flashes its lights, 'wiggle' shakes the whole bowl's worth of fish, 'lid' lifts
    * its lid, 'spin' turns it faster through the fourth dimension, 'split' pops out two more of it for a
    * moment, 'concert' puts on a show, and 'devour' offers to let it eat the desk (asking twice).
-   * 'restyle' changes into its next outfit (`outfits`) in a puff of smoke.
+   * 'restyle' changes into its next outfit (`outfits`) in a puff of smoke. 'downunder' turns the whole
+   * desk upside down for a few seconds (flipScreen in state/ui.ts).
    */
   click?:
     | 'flip'
@@ -88,7 +89,8 @@ export interface FishBehavior {
     | 'split'
     | 'concert'
     | 'devour'
-    | 'restyle';
+    | 'restyle'
+    | 'downunder';
   /**
    * How it takes food: ignores it, complains first, charges up for this many
    * seconds, eats only one food and refuses the rest with a line, gets a
@@ -556,6 +558,22 @@ export const FISH: FishDef[] = [
     behavior: { look: 'lamp', click: 'flash' },
   },
   {
+    // Bites at night: it's daytime where it's from.
+    id: 'aussie',
+    name: 'Australian Fish',
+    description: "Lives down under. Swims upside down. Thinks you're the one who's upside down.",
+    quip: "g'day",
+    rarity: 'legendary',
+    time: 'night',
+    // Green and gold.
+    palette: { ...EYE, o: '#2e8b57', b: '#f5c542', f: '#1f6b40' },
+    behavior: {
+      look: 'upsidedown',
+      click: 'downunder',
+      quips: ["g'day", "you're the one upside down, mate", 'no worries', "this water's not even trying to kill me"],
+    },
+  },
+  {
     id: 'lastminute',
     name: '11:59 Fish',
     description: 'Submitted at 11:59:58. Considers this a skill.',
@@ -944,6 +962,19 @@ export const FISH: FishDef[] = [
     secret: true,
     shape: 'tired',
     behavior: { bedtime: true, quips: ['go to bed', 'seriously', 'it is a school night'] },
+  },
+  {
+    // Found by getting a perfect practice set of ten or more in every topic (ChallengeTool, masteredTopics).
+    id: 'master',
+    name: 'Master Fish',
+    description: 'Every topic. Ten in a row. First try. Still showed its work.',
+    quip: "I'd like to thank my calculator",
+    rarity: 'legendary',
+    time: 'any',
+    // Graduation black with gold trim.
+    palette: { ...EYE, o: '#2a2932', b: '#f2c94c', f: '#c9971c', w: '#fff8dc' },
+    secret: true,
+    behavior: { quips: ["I'd like to thank my calculator", 'and my pencil', 'no further questions', 'show your work. I did.'] },
   },
 ];
 

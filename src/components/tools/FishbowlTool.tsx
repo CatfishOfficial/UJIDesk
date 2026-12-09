@@ -149,6 +149,9 @@ type Effect =
   | 'concert'
   | 'devour';
 
+/** How long the Australian Fish keeps the desk upside down. */
+const DOWN_UNDER_MS = 5000;
+
 /** How long each click gimmick lasts (ms), including any time its result stays on screen. */
 const CLICK_MS: Record<string, number> = {
   vanish: 4000,
@@ -461,6 +464,8 @@ export function FishbowlTool({ winId }: { winId: string }) {
     const len = CLICK_MS[click ?? ''];
     if (click && len) start(click === 'vanish' ? 'gone' : click === 'turnaway' ? 'turn' : (click as Effect), len);
     if (click === 'speedrun') startRun(Date.now());
+    // The Australian Fish: now you're the one upside down.
+    if (click === 'downunder') useUI.getState().flipScreen(DOWN_UNDER_MS);
     // Lifting the crockpot's lid lets a puff of steam out.
     if (click === 'lid') start('smoke', 2200);
     // The Thrift Fish ducks behind a puff of smoke and comes out in its next outfit.
@@ -738,7 +743,8 @@ export function FishbowlTool({ winId }: { winId: string }) {
                 <g className={hitClass} onClick={sayHi}>
                   <rect width="20" height="15" fill="transparent" />
                   <g filter={b.look === 'neon' ? `url(#neon-${uid})` : blurred ? `url(#blur-${uid})` : undefined}>
-                    {art}
+                    {/* The Australian Fish swims belly up: from where it's from, that's the right way. */}
+                    {b.look === 'upsidedown' ? <g transform="matrix(1 0 0 -1 0 15)">{art}</g> : art}
                   </g>
                 </g>
               </g>

@@ -70,6 +70,7 @@ export default function App() {
   const grayscale = useWorkspace((s) => s.settings.grayscale) && eggFound;
   const drawMode = useUI((s) => s.drawMode);
   const arranging = useUI((s) => s.arranging);
+  const downUnder = useUI((s) => s.downUnder);
   const arrange = useWorkspace((s) => s.settings.arrange ?? DEFAULT_ARRANGE);
   const [boardMenu, setBoardMenu] = useState<{ x: number; y: number } | null>(null);
   useApplyTheme();
@@ -131,7 +132,7 @@ export default function App() {
 
   return (
     <div
-      className={`workspace ${grid ? 'has-grid' : ''} ${arrange.grid ? 'snap-grid' : ''} ${drawMode ? 'is-drawing' : ''} ${compact ? 'is-compact' : ''} ${arranging ? 'is-arranging' : ''}`}
+      className={`workspace ${grid ? 'has-grid' : ''} ${arrange.grid ? 'snap-grid' : ''} ${drawMode ? 'is-drawing' : ''} ${compact ? 'is-compact' : ''} ${arranging ? 'is-arranging' : ''} ${downUnder ? 'is-down-under' : ''}`}
       style={{ '--snap': `${arrange.gridSize}px` } as CSSProperties}
       // The board never scrolls (see .workspace); this catches browsers without overflow: clip.
       onScroll={(e) => {

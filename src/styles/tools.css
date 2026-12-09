@@ -2330,6 +2330,42 @@ p.problem-error {
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
 }
 
+/* "party time!!": the note and its title bar flash through all four papers.
+   An animation outranks the inline background, so the chosen colour is
+   untouched underneath. 0.4 s a colour: well under three flashes a second. */
+@keyframes sticky-party {
+  0% {
+    background: var(--paper-sun);
+  }
+  25% {
+    background: var(--paper-rose);
+  }
+  50% {
+    background: var(--paper-mint);
+  }
+  75% {
+    background: var(--paper-lilac);
+  }
+  100% {
+    background: var(--paper-sun);
+  }
+}
+.sticky.is-party,
+.win-sticky:has(.sticky.is-party) .win-titlebar {
+  animation: sticky-party 1.6s steps(1, end) infinite;
+}
+/* Asked for less motion: no flashing, just a slow drift through the colours */
+:root[data-motion='reduced'] .sticky.is-party,
+:root[data-motion='reduced'] .win-sticky:has(.sticky.is-party) .win-titlebar {
+  animation: sticky-party 8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .sticky.is-party,
+  :root:not([data-motion='full']) .win-sticky:has(.sticky.is-party) .win-titlebar {
+    animation: sticky-party 8s linear infinite;
+  }
+}
+
 /* ─── Reference ─────────────────────────────────────── */
 
 .ref {
@@ -3481,6 +3517,14 @@ p.problem-error {
 .chal-progress {
   display: flex;
   gap: 5px;
+}
+/* An unlimited set has no end to show dots up to: just which question this is */
+.chal-count {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
 }
 .chal-dot {
   width: 22px;

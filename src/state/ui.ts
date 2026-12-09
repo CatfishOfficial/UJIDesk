@@ -33,6 +33,8 @@ interface UIState {
   arranging: boolean;
   /** The backpack's photo reader is open (the bag's camera button, or `import` in the terminal). */
   importOpen: boolean;
+  /** The Australian Fish was clicked: the whole desk is upside down for a moment. */
+  downUnder: boolean;
 
   setBackpack: (open: boolean, view?: BagView) => void;
   setDrawMode: (on: boolean) => void;
@@ -47,9 +49,12 @@ interface UIState {
   setGuides: (g: Guide[]) => void;
   setArranging: (on: boolean) => void;
   setImportOpen: (on: boolean) => void;
+  /** Turns the desk upside down for ms, then back. Again while it's over restarts the wait. */
+  flipScreen: (ms: number) => void;
 }
 
 let toastSeq = 1;
+let flipTimer = 0;
 
 export const useUI = create<UIState>()((set, get) => ({
   backpackOpen: false,
@@ -65,7 +70,13 @@ export const useUI = create<UIState>()((set, get) => ({
   guides: [],
   arranging: false,
   importOpen: false,
+  downUnder: false,
   setImportOpen: (on) => set({ importOpen: on }),
+  flipScreen: (ms) => {
+    window.clearTimeout(flipTimer);
+    set({ downUnder: true });
+    flipTimer = window.setTimeout(() => set({ downUnder: false }), ms);
+  },
   // Only update when the lines actually change, so dragging stays cheap.
   setGuides: (g) => {
     const cur = get().guides;

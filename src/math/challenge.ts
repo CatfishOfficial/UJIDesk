@@ -226,6 +226,26 @@ export function subjectStickersFor(results: SetResult[], custom: boolean, total:
 
 /** A perfect set of ten generated questions (the longer set) finds the Perfect Set Fish. */
 export const PERFECT_SET_SIZE = 10;
+
+/**
+ * The topics a set masters: all of them, if it's a perfect set of ten or more
+ * (what finds the Perfect Set Fish). Master every topic for the Master Fish.
+ */
+export const masteredBy = (results: SetResult[], custom: boolean, total: number): ChallengeTopic[] =>
+  findsPerfectSetFish(results, custom, total) ? setTopics(results) : [];
+
+/** Has every practice topic been mastered? */
+export const masteredAll = (topics: readonly string[]) => ALL_TOPICS.every((t) => topics.includes(t));
+
+/** The fewest questions an unlimited set needs before its perfect run earns anything (the short set's length). */
+export const UNLIMITED_MIN = 5;
+
+/**
+ * How long an unlimited set counts as, for stickers and fish: however many you
+ * answered, but never under UNLIMITED_MIN, so a perfect run of one or two
+ * questions comes up short (results.length < total) and earns nothing.
+ */
+export const unlimitedTotal = (answered: number) => Math.max(answered, UNLIMITED_MIN);
 export const findsPerfectSetFish = (results: SetResult[], custom: boolean, total: number) =>
   total >= PERFECT_SET_SIZE && subjectStickersFor(results, custom, total).length > 0;
 

@@ -7,6 +7,9 @@ export function stickyPaper(color: unknown) {
   return `var(--paper-${PAPERS.includes(color as never) ? color : 'sun'})`;
 }
 
+/** The easter egg: a note that says "party time!!" (any case, any spacing) flashes through all four colours. */
+export const isPartyTime = (text: unknown) => typeof text === 'string' && /party\s*time\s*!!/i.test(text);
+
 export function StickyNoteTool({ winId }: { winId: string }) {
   const [data, update] = useWindowData<{ text: string; color: string }>(winId);
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -16,8 +19,9 @@ export function StickyNoteTool({ winId }: { winId: string }) {
     if (!data.text) textRef.current?.focus({ preventScroll: true });
   }, []);
 
+  // The party only changes how it looks: its own colour stays picked, for when the party's over.
   return (
-    <div className="sticky" style={{ background: stickyPaper(data.color) }}>
+    <div className={`sticky ${isPartyTime(data.text) ? 'is-party' : ''}`} style={{ background: stickyPaper(data.color) }}>
       <textarea
         ref={textRef}
         className="sticky-text hand"

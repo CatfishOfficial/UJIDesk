@@ -111,6 +111,8 @@ export interface Progress {
   trips: number;
   /** Lucky River's gambler's grace has been given and you haven't been back up to 10 tokens since. */
   graceSpent?: boolean;
+  /** Practice topics with a perfect generated set of ten or more questions behind them. All of them finds the Master Fish. */
+  masteredTopics?: string[];
 }
 
 export type ScreenEdge = 'left' | 'right' | 'top' | 'bottom';
