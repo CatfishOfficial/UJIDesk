@@ -54,9 +54,10 @@ const PAL: Palette = {
   j: '#2a2932',
 };
 
-function sky(c: PixelCanvas, time: TimeOfDay, seed: number) {
+/** The sky, painted down to `to`: right to the water, or a gap of the window's background shows through. */
+function sky(c: PixelCanvas, time: TimeOfDay, seed: number, to = HORIZON) {
   const bands = time === 'day' ? 'abcd' : 'ABCD';
-  for (let y = 0; y < HORIZON; y++) {
+  for (let y = 0; y < to; y++) {
     const i = Math.min(3, Math.floor((y / HORIZON) * 4));
     // dithered band edges
     const edge = (y + 1) % Math.ceil(HORIZON / 4) === 0;
@@ -163,7 +164,7 @@ export function Scene({ kind, time, children, className }: { kind: 'shop' | 'sea
   const { bg, waveA, waveB } = useMemo(() => {
     const c = new PixelCanvas(SCENE_W, SCENE_H);
     const horizon = kind === 'shop' ? HORIZON + 4 : HORIZON;
-    sky(c, time, kind === 'shop' ? 3 : 5);
+    sky(c, time, kind === 'shop' ? 3 : 5, horizon);
     sea(c, time, horizon);
     if (kind === 'shop') shop(c);
     return {

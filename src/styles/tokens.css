@@ -57,6 +57,7 @@
   --font-math: 'STIX Two Text', 'Cambria Math', Cambria, Georgia, serif;
   --font-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-px: 'Silkscreen', ui-monospace, monospace;
 
   --dur-fast: 110ms;
   --dur: 170ms;

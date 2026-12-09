@@ -181,12 +181,25 @@
 .pc-pile:not(.is-empty):not(:disabled):hover .pc-pile-stack {
   filter: brightness(1.15) drop-shadow(0 0 6px rgba(246, 207, 74, 0.6));
 }
-.pc-pile:not(.is-empty):not(:disabled):hover .pc-pile-total::after {
-  content: '✕';
-  margin-left: 2px;
-  font-size: 11px;
+/* Pointing at it says "take these back" without taking up any room: the
+   chips lift as if about to be scooped up, and the total's rim turns pink */
+.pc-pile-stack,
+.pc-pile-total {
+  transition:
+    transform 120ms var(--ease),
+    filter 120ms,
+    box-shadow 120ms,
+    color 120ms;
+}
+.pc-pile:not(.is-empty):not(:disabled):hover .pc-pile-stack {
+  transform: translateY(-3px);
+}
+.pc-pile:not(.is-empty):not(:disabled):hover .pc-pile-total {
   color: var(--pink);
   text-shadow: none;
+  box-shadow:
+    0 0 0 2px var(--pink),
+    0 0 0 4px var(--pc-line);
 }
 
 /* Chips in the air */
@@ -635,6 +648,7 @@
 
 /* ── The lobby: the floor ── */
 .pc-floor-wrap {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   container-type: size;
@@ -642,7 +656,15 @@
   justify-items: center;
   align-content: start;
   overflow: hidden;
-  /* Past the picture: wall at the top, then more carpet */
+}
+/* Past the picture: wall at the top, then more carpet. On its own layer so it
+   fades out with the zoom: the room comes in over the window's plain colour,
+   never over a full-size copy of the floor. */
+.pc-floor-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transition: opacity 200ms ease-in 220ms;
   background:
     repeating-linear-gradient(45deg, transparent 0 15px, #3d1219 15px 17px) 0 100% / 100% 67% no-repeat,
     repeating-linear-gradient(-45deg, transparent 0 15px, #3d1219 15px 17px) 0 100% / 100% 67% no-repeat,
@@ -658,6 +680,17 @@
       #2e1a0e 32.39% 32.95%,
       #2a0d12 32.95%
     );
+}
+.pc-floor-wrap:has(.pc-floor.is-going)::before {
+  opacity: 0;
+}
+.pc-floor-wrap:has(.pc-floor.is-back)::before {
+  animation: pc-floor-wrap-back 440ms ease-out both;
+}
+@keyframes pc-floor-wrap-back {
+  from {
+    opacity: 0;
+  }
 }
 .pc-floor {
   position: relative;
@@ -694,9 +727,21 @@
     transform 200ms;
 }
 .pc-floor-art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+/* Each layer of the picture: the room, the bulbs, each game. All the floor's full size, stacked. */
+.pc-floor-px,
+.pc-floor-obj {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+}
+canvas.pc-floor-px {
+  image-rendering: pixelated;
 }
 /* A game lights up when you point at it: a blinking gold edge, and it lifts a little */
 .pc-floor-glow {
@@ -706,7 +751,8 @@
   transition: transform 140ms var(--ease);
 }
 .pc-floor-obj.is-hot {
-  transform: translateY(-1px);
+  /* One floor pixel up */
+  transform: translateY(calc(-100% / 176));
 }
 .pc-floor-obj.is-hot .pc-floor-glow {
   opacity: 1;
@@ -828,7 +874,7 @@
     0 0 0 2px #5a3a14,
     0 4px 0 2px rgba(120, 70, 20, 0.25);
 }
-:root[data-theme='light'] .pc-floor-wrap {
+:root[data-theme='light'] .pc-floor-wrap::before {
   background:
     repeating-linear-gradient(45deg, transparent 0 15px, #8f3540 15px 17px) 0 100% / 100% 67% no-repeat,
     repeating-linear-gradient(-45deg, transparent 0 15px, #8f3540 15px 17px) 0 100% / 100% 67% no-repeat,

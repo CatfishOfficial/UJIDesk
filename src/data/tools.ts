@@ -18,9 +18,9 @@ export interface ToolMeta {
   /**
    * 'bare' marks an *item*: a frameless, interactable object on the desk (the
    * fishbowl, the clock), drawn as itself with its own right-click menu.
-   * 'casino' is a normal window painted in the casino's colours, bar and all.
+   * 'casino' and 'ship' are normal windows painted in their game's colours, bar and all.
    */
-  chrome?: 'default' | 'sticky' | 'clear' | 'bare' | 'casino';
+  chrome?: 'default' | 'sticky' | 'clear' | 'bare' | 'casino' | 'ship';
   /** Locked width/height ratio for bare objects. */
   aspect?: number;
   initialData: () => Record<string, unknown>;
@@ -206,6 +206,8 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     title: 'Trip on da Ship',
     description: 'Buy a ticket, sail out, and catch fish for your bowl.',
     tip: 'Tickets cost tokens. Tokens come from practice. Fish come from patience.',
+    // Harbour colours edge to edge, titlebar included.
+    chrome: 'ship',
     size: { w: 480, h: 520 },
     min: { w: 340, h: 360 },
     resizable: true,

@@ -9,6 +9,7 @@ import { Pixel } from '../data/pixel';
 import { PixelIcon } from '../components/ui/pixel-icons/PixelIcon';
 import { CASTS_PER_TRIP, CATCHABLE, RARITY, TICKET_PRICE, isInsomniacHour, rollDecorDrop, rollFish, seasonalNow, ticketPrice, timeOfDay, waitMs, type TimeOfDay } from './ship';
 import { BOBBER_AT, Bobber, FLIGHT, FishingLine, ROD_TIPS, Rod, Scene, Ship, Splash, type RodPose } from './scenes';
+import './shipChrome.css';
 
 interface Trip {
   time: TimeOfDay;

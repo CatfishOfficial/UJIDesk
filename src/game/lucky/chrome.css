@@ -62,8 +62,8 @@
 .chrome-casino.is-focused .win-title {
   font-family: var(--font-px);
   font-weight: 400;
-  font-size: 13px;
-  letter-spacing: 0.14em;
+  font-size: 11px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #f6cf4a;
   text-shadow:

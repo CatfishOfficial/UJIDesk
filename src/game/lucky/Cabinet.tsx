@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Pixel, pixelRects } from '../../data/pixel';
 import { PixelIcon } from '../../components/ui/pixel-icons/PixelIcon';
 import type { HiLoCall, WheelColor } from '../casino';
@@ -436,6 +436,83 @@ function LobbyPanel({ wallet, hint }: { wallet: Wallet; hint: string }) {
 
 const FLOOR_ORDER: Game[] = ['slots', 'roulette', 'cards'];
 
+/**
+ * The floor's picture. It's thousands of pixels, far too many to repaint as
+ * vector shapes on every frame of the zoom, so the still parts are painted
+ * once into canvases (one for the room, one per game so it can lift when you
+ * point at it). Only the blinking bulbs and the hover glow stay as SVG.
+ */
+function PixelLayer({ rows, className }: { rows: string[]; className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const theme = useThemeName();
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const ctx = el?.getContext('2d');
+    if (!el || !ctx) return;
+    const cs = getComputedStyle(el);
+    const colour = (c: string) => (c.startsWith('var(') ? cs.getPropertyValue(c.slice(4, -1).split(',')[0].trim()).trim() : c);
+    const pal = Object.fromEntries(Object.entries(FLOOR_PAL).map(([k, v]) => [k, colour(v)]));
+    ctx.clearRect(0, 0, FLOOR_W, FLOOR_H);
+    rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        const c = row[x];
+        if (c === '.' || !pal[c]) continue;
+        let run = 1;
+        while (x + run < row.length && row[x + run] === c) run++;
+        ctx.fillStyle = pal[c];
+        ctx.fillRect(x, y, run, 1);
+        x += run - 1;
+      }
+    });
+  }, [rows, theme]);
+  return <canvas ref={ref} className={`pc-floor-px ${className ?? ''}`} width={FLOOR_W} height={FLOOR_H} aria-hidden="true" />;
+}
+
+/** The page's theme, so canvases can repaint when it flips. */
+function useThemeName() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme);
+  useEffect(() => {
+    const mo = new MutationObserver(() => setTheme(document.documentElement.dataset.theme));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => mo.disconnect();
+  }, []);
+  return theme;
+}
+
+let bulbRects: { a: JSX.Element[]; b: JSX.Element[]; glow: Record<Game, JSX.Element[]> } | null = null;
+const getBulbRects = () =>
+  (bulbRects ??= {
+    a: pixelRects(FLOOR_BULBS_A, FLOOR_PAL, 0, 0, 'a'),
+    b: pixelRects(FLOOR_BULBS_B, FLOOR_PAL, 0, 0, 'c'),
+    glow: Object.fromEntries(FLOOR_ORDER.map((id) => [id, pixelRects(FLOOR_OBJECTS[id].outline, FLOOR_PAL, 0, 0, `${id}o`)])) as Record<Game, JSX.Element[]>,
+  });
+
+const FloorArt = memo(function FloorArt({ lit }: { lit: Game | null }) {
+  const r = getBulbRects();
+  const svg = (children: ReactNode, className = '') => (
+    <svg className={`pc-floor-px ${className}`} viewBox={`0 0 ${FLOOR_W} ${FLOOR_H}`} shapeRendering="crispEdges" aria-hidden="true">
+      {children}
+    </svg>
+  );
+  return (
+    <div className="pc-floor-art">
+      <PixelLayer rows={FLOOR_BASE} />
+      {svg(
+        <>
+          <g className="pc-bulbs-a">{r.a}</g>
+          <g className="pc-bulbs-b">{r.b}</g>
+        </>,
+      )}
+      {FLOOR_ORDER.map((id) => (
+        <div key={id} className={`pc-floor-obj ${lit === id ? 'is-hot' : ''}`}>
+          {svg(r.glow[id], 'pc-floor-glow')}
+          <PixelLayer rows={FLOOR_OBJECTS[id].rows} />
+        </div>
+      ))}
+    </div>
+  );
+});
+
 function FloorLobby({ wallet, onPick, from }: { wallet: Wallet; onPick: (g: Game) => void; from: Game | null }) {
   const [hot, setHot] = useState<Game | null>(null);
   const [going, setGoing] = useState<Game | null>(null);
@@ -460,17 +537,7 @@ function FloorLobby({ wallet, onPick, from }: { wallet: Wallet; onPick: (g: Game
           style={f ? { transformOrigin: `${pct(f.x, FLOOR_W)} ${pct(f.y, FLOOR_H)}` } : undefined}
           onTransitionEnd={(e) => e.target === e.currentTarget && e.propertyName === 'transform' && going && onPick(going)}
         >
-          <svg className="pc-floor-art" viewBox={`0 0 ${FLOOR_W} ${FLOOR_H}`} shapeRendering="crispEdges" aria-hidden="true">
-            {pixelRects(FLOOR_BASE, FLOOR_PAL, 0, 0, 'b')}
-            <g className="pc-bulbs-a">{pixelRects(FLOOR_BULBS_A, FLOOR_PAL, 0, 0, 'a')}</g>
-            <g className="pc-bulbs-b">{pixelRects(FLOOR_BULBS_B, FLOOR_PAL, 0, 0, 'c')}</g>
-            {FLOOR_ORDER.map((id) => (
-              <g key={id} className={`pc-floor-obj ${hot === id || going === id ? 'is-hot' : ''}`}>
-                <g className="pc-floor-glow">{pixelRects(FLOOR_OBJECTS[id].outline, FLOOR_PAL, 0, 0, `${id}o`)}</g>
-                {pixelRects(FLOOR_OBJECTS[id].rows, FLOOR_PAL, 0, 0, id)}
-              </g>
-            ))}
-          </svg>
+          <FloorArt lit={hot ?? going} />
           {FLOOR_ORDER.map((id) => {
             const o = FLOOR_OBJECTS[id];
             return (
