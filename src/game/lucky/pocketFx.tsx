@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Pixel } from '../../../src/data/pixel';
-import { reducedMotion } from '../../../src/state/motion';
-import { CHIPS } from '../engine/chips';
-import type { Wallet } from '../engine/wallet';
+import { Pixel } from '../../data/pixel';
+import { reducedMotion } from '../../state/motion';
+import { CHIPS } from './chips';
+import type { Wallet } from './wallet';
 import { CHIP_SIDE } from './pocketSprites';
 
 /**

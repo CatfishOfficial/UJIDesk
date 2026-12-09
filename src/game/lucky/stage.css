@@ -1,5 +1,3 @@
-:root { --ease: cubic-bezier(0.2, 0.8, 0.2, 1); }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .slot-machine {
   position: relative;
   flex: none;
@@ -225,7 +223,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hl-stack-chip {
+  :root:not([data-motion='full']) .hl-stack-chip {
     animation: none;
   }
+}
+:root[data-motion='reduced'] .hl-stack-chip {
+  animation: none;
 }

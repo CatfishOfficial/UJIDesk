@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ROULETTE_PAYS, WHEEL, roulettePayout, spinWheel, type WheelColor } from '../../../src/game/casino';
-import { Grid, HEX } from '../../../src/game/casinoPixels';
-import { Pixel } from '../../../src/data/pixel';
-import { reducedMotion } from '../../../src/state/motion';
+import { ROULETTE_PAYS, WHEEL, roulettePayout, spinWheel, type WheelColor } from '../casino';
+import { Grid, HEX } from '../casinoPixels';
+import { Pixel } from '../../data/pixel';
+import { reducedMotion } from '../../state/motion';
 import type { Wallet } from './wallet';
 
 /* The pixel wheel from LuckyRiver.tsx, unchanged: 72×72 canvas, scaled up crisp. */

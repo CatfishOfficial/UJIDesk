@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { SLOT_ODDS, SLOT_SYMBOLS, slotPayout, spinSlots, type SlotSymbol } from '../../../src/game/casino';
-import { SYMBOL_ART, SYMBOL_NAME, SlotIcon } from '../../../src/game/slotArt';
+import { SLOT_ODDS, SLOT_SYMBOLS, slotPayout, spinSlots, type SlotSymbol } from '../casino';
+import { SYMBOL_ART, SYMBOL_NAME, SlotIcon } from '../slotArt';
 import {
   CELL,
   LEVER_HIT,
@@ -25,8 +25,8 @@ import {
   type Lights,
   type MachineFrame,
   type ReelPlan,
-} from '../../../src/game/slotMachine';
-import { reducedMotion } from '../../../src/state/motion';
+} from '../slotMachine';
+import { reducedMotion } from '../../state/motion';
 import type { Wallet } from './wallet';
 
 /* The slot machine from LuckyRiver.tsx, lifted out of its window: same canvas,

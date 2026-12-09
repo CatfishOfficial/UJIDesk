@@ -1,11 +1,11 @@
-import { Pixel } from '../../../src/data/pixel';
-import { PixelIcon } from '../../../src/components/ui/pixel-icons/PixelIcon';
+import { Pixel } from '../../src/data/pixel';
+import { PixelIcon } from '../../src/components/ui/pixel-icons/PixelIcon';
 
 /**
  * The casino's own titlebar: black lacquer with a gold rim, the name in
  * marquee letters, and the window buttons set into it as little gold-rimmed
- * keys. In the app this means a chrome: 'bare' window (like the fishbowl)
- * whose bar is the drag handle.
+ * keys. In the app the window's own bar (chrome: 'casino') is painted to match;
+ * this one is for the showcase page.
  */
 
 const GLYPH: Record<'min' | 'max' | 'close', string[]> = {

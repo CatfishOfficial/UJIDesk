@@ -6,11 +6,11 @@ import '@fontsource/silkscreen';
 import '@fontsource/stix-two-text/400.css';
 import '@fontsource/stix-two-text/400-italic.css';
 import '@fontsource/stix-two-text/600.css';
-import './engine/stage.css';
 import './shell.css';
-import { useWallet } from './engine/wallet';
+import { useWallet } from './wallet';
 import { PixelIcon } from '../../src/components/ui/pixel-icons/PixelIcon';
-import { PocketCabinet } from './concepts/Pocket';
+import { PocketCabinet } from '../../src/game/lucky/Cabinet';
+import { CasinoTitlebar } from './titlebar';
 
 const NOTES = {
   name: 'Pocket Cabinet',
@@ -94,7 +94,7 @@ function App() {
       <div className="sc-main">
         <main className="sc-desk">
           <div className="sc-frame" style={{ width: size.w, height: size.h }}>
-            <PocketCabinet wallet={wallet} />
+            <PocketCabinet wallet={wallet} titlebar={<CasinoTitlebar />} />
             <span className="sc-grip" onPointerDown={onResize} onPointerMove={onMove} onPointerUp={() => (drag.current = null)} title="Drag to resize" />
           </div>
         </main>

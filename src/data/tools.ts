@@ -18,8 +18,9 @@ export interface ToolMeta {
   /**
    * 'bare' marks an *item*: a frameless, interactable object on the desk (the
    * fishbowl, the clock), drawn as itself with its own right-click menu.
+   * 'casino' is a normal window painted in the casino's colours, bar and all.
    */
-  chrome?: 'default' | 'sticky' | 'clear' | 'bare';
+  chrome?: 'default' | 'sticky' | 'clear' | 'bare' | 'casino';
   /** Locked width/height ratio for bare objects. */
   aspect?: number;
   initialData: () => Record<string, unknown>;
@@ -218,12 +219,14 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     type: 'casino',
     title: 'Lucky River Casino',
     description: 'Roulette, slots and high card, low card, played with tokens. Pretend tokens only: no cash value.',
-    tip: 'The house is a duck. The duck is fair.',
+    tip: 'Click a table on the casino floor to sit down.',
+    // Its own colours edge to edge, titlebar included.
+    chrome: 'casino',
     size: { w: 440, h: 600 },
     min: { w: 340, h: 440 },
     resizable: true,
     singleton: true,
-    initialData: () => ({ phase: 'lobby', bet: 10 }),
+    initialData: () => ({ phase: 'lobby', pile: [10] }),
     // A spin or a hand in play has its bet on the table.
     hasContent: (d) => !!d.busy,
     // Bets and payouts are real tokens: no undoing a spin.

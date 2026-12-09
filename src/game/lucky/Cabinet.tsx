@@ -1,14 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { Pixel, pixelRects } from '../../../src/data/pixel';
-import { PixelIcon } from '../../../src/components/ui/pixel-icons/PixelIcon';
-import type { HiLoCall, WheelColor } from '../../../src/game/casino';
-import { reducedMotion } from '../../../src/state/motion';
-import { useFitScale, useRolling, type Wallet } from '../engine/wallet';
-import { useRoulette, WHEEL_PX } from '../engine/roulette';
-import { useSlots, SLOT_FOOT } from '../engine/slots';
-import { useHiLo, TABLE_FOOT } from '../engine/hilo';
-import { CHIPS, NOTICE, type ChipKind, type Game } from '../engine/chips';
-import { CasinoTitlebar } from '../engine/ui';
+import { Pixel, pixelRects } from '../../data/pixel';
+import { PixelIcon } from '../../components/ui/pixel-icons/PixelIcon';
+import type { HiLoCall, WheelColor } from '../casino';
+import { reducedMotion } from '../../state/motion';
+import { useFitScale, useRolling, type Wallet } from './wallet';
+import { useRoulette, WHEEL_PX } from './roulette';
+import { useSlots, SLOT_FOOT } from './slots';
+import { useHiLo, TABLE_FOOT } from './hilo';
+import { CHIPS, NOTICE, type ChipKind, type Game } from './chips';
 import { FLOOR_BASE, FLOOR_BULBS_A, FLOOR_BULBS_B, FLOOR_H, FLOOR_OBJECTS, FLOOR_PAL, FLOOR_W } from './lobbyFloor';
 import { BET_RING, CHIP_H, CHIP_SIDE, CHIP_STEP, CHIP_W, RING_H, RING_PAL, RING_SEAT, RING_W } from './pocketSprites';
 import { AWAY_GAP, AWAY_MS, pointOn, useFx, type Fx } from './pocketFx';
@@ -47,12 +46,25 @@ const roomProps = (ui: GameUI, ref: React.RefObject<HTMLDivElement>) => ({
   onAnimationEnd: (e: React.AnimationEvent) => e.target === e.currentTarget && ui.leaving && ui.left(),
 });
 
-export function PocketCabinet({ wallet }: { wallet: Wallet }) {
-  const [game, setGame] = useState<Game | null>(null);
+export interface CabinetState {
+  game: Game | null;
+  /** Chips on your pile, bottom first. */
+  pile: number[];
+  /** A spin or a hand is in play: its bet is already on the table. */
+  busy: boolean;
+}
+
+/**
+ * The whole casino. `titlebar` sits above it (the showcase draws its own; in
+ * the app the window's bar is styled to match). `saved` is where to start, and
+ * `onChange` hears where you are, so the window can remember it.
+ */
+export function PocketCabinet({ wallet, titlebar, saved, onChange }: { wallet: Wallet; titlebar?: ReactNode; saved?: Partial<CabinetState>; onChange?: (s: CabinetState) => void }) {
+  const [game, setGame] = useState<Game | null>(saved?.game ?? null);
   // The table you just left, so the lobby can come back out from it.
   const [from, setFrom] = useState<Game | null>(null);
   // Your pile of chips, bottom first. The bet is what's in it; it stays on the felt between games.
-  const [pile, setPile] = useState<number[]>([10]);
+  const [pile, setPile] = useState<number[]>(() => (Array.isArray(saved?.pile) ? saved.pile.filter((v) => KIND[v]) : [10]));
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
   // Can't bet more than you have: chips come off the top until it fits.
@@ -62,6 +74,9 @@ export function PocketCabinet({ wallet }: { wallet: Wallet }) {
     while (next.length && sum(next) > wallet.tokens) next.pop();
     setPile(next);
   }, [wallet.tokens, pile, busy]);
+  const tell = useRef(onChange);
+  tell.current = onChange;
+  useEffect(() => tell.current?.({ game, pile, busy }), [game, pile, busy]);
   const ui: GameUI = {
     wallet,
     pile,
@@ -91,7 +106,7 @@ export function PocketCabinet({ wallet }: { wallet: Wallet }) {
   }
   return (
     <div className="pc">
-      <CasinoTitlebar />
+      {titlebar}
       {game === null && <FloorLobby wallet={wallet} onPick={setGame} from={from} />}
       {game === 'roulette' && <Roulette {...ui} />}
       {game === 'slots' && <Slots {...ui} />}
@@ -401,7 +416,7 @@ function LobbyPanel({ wallet, hint }: { wallet: Wallet; hint: string }) {
       <p className="pc-line">
         {wallet.tokens < 1 ? (
           <>
-            You’re out of tokens. <u title="Opens Practice in the real app">Earn more</u> to play.
+            You’re out of tokens. <EarnMore wallet={wallet} /> to play.
           </>
         ) : (
           <>
@@ -578,11 +593,21 @@ function LeaveAsk({ text, onStay, onLeave }: { text: string; onStay: () => void;
 const idle = (ui: GameUI, ask: string): { text: string; tone: Tone } =>
   ui.wallet.tokens < 1 ? { text: 'OUT OF TOKENS · PRACTICE EARNS MORE', tone: 'lose' } : ui.bet < 1 ? { text: 'CLICK YOUR CHIPS TO BET', tone: 'idle' } : { text: ask, tone: 'idle' };
 
-function Broke() {
+/** Opens Practice, where tokens are earned. */
+function EarnMore({ wallet }: { wallet: Wallet }) {
+  if (!wallet.earnMore) return <u>Earn more</u>;
   return (
-    <span className="pc-broke" title="Opens Practice in the real app">
+    <button type="button" className="pc-earn" onClick={wallet.earnMore}>
+      Earn more
+    </button>
+  );
+}
+
+function Broke({ wallet }: { wallet: Wallet }) {
+  return (
+    <span className="pc-broke">
       Out of tokens
-      <u>Earn more</u>
+      <EarnMore wallet={wallet} />
     </span>
   );
 }
@@ -653,7 +678,7 @@ function Roulette(ui: GameUI) {
             </button>
           ))}
         </div>
-        <Felt ui={ui} locked={g.busy} chip={c.chip} action={ui.wallet.tokens < 1 ? <Broke /> : <Key label="Spin" kind="gold" onClick={g.spin} disabled={!canSpin} held={g.busy} small={c.small} />} />
+        <Felt ui={ui} locked={g.busy} chip={c.chip} action={ui.wallet.tokens < 1 ? <Broke wallet={ui.wallet} /> : <Key label="Spin" kind="gold" onClick={g.spin} disabled={!canSpin} held={g.busy} small={c.small} />} />
       </Room>
     </div>
   );
@@ -686,7 +711,7 @@ function Slots(ui: GameUI) {
           ui={ui}
           locked={g.busy}
           chip={c.chip}
-          action={ui.wallet.tokens < 1 ? <Broke /> : <Key label="Pull" kind="red" onClick={g.pull} disabled={!g.canPull || ui.bet < 1} held={g.busy} small={c.small} />}
+          action={ui.wallet.tokens < 1 ? <Broke wallet={ui.wallet} /> : <Key label="Pull" kind="red" onClick={g.pull} disabled={!g.canPull || ui.bet < 1} held={g.busy} small={c.small} />}
         />
       </Room>
     </div>
@@ -765,7 +790,7 @@ function Cards(ui: GameUI) {
             chip={c.chip}
             action={
               ui.wallet.tokens < 1 ? (
-                <Broke />
+                <Broke wallet={ui.wallet} />
               ) : (
                 <Key
                   label={g.phase === 'over' ? 'Again' : 'Deal'}

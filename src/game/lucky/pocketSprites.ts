@@ -1,4 +1,4 @@
-import { Grid } from '../../../src/game/casinoPixels';
+import { Grid } from '../casinoPixels';
 
 /**
  * Sprites for Pocket Cabinet's felt: a chip seen side-on, so a pile of them

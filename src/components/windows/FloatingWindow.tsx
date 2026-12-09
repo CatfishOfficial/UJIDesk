@@ -9,6 +9,16 @@ import { TOOL_ICONS } from '../ui/icons';
 import { DOCK_SPACE, viewport } from '../../state/placement';
 import { currentScale } from '../../state/scale';
 import { AttachedStickers } from '../StickerLayer';
+import { Pixel } from '../../data/pixel';
+
+/** The casino's window keys are pixel art, like the rest of it. */
+const GLYPH = {
+  min: ['.......', '.......', '.......', '.......', 'xxxxxxx', 'xxxxxxx', '.......'],
+  max: ['xxxxxxx', 'xxxxxxx', 'x.....x', 'x.....x', 'x.....x', 'x.....x', 'xxxxxxx'],
+  restore: ['..xxxxx', '..xxxxx', '..x...x', 'xxxxx.x', 'xxxxx.x', 'x...xxx', 'xxxxx..'],
+  close: ['xx...xx', '.xx.xx.', '..xxx..', '...x...', '..xxx..', '.xx.xx.', 'xx...xx'],
+};
+const GLYPH_PAL = { x: 'currentColor' };
 
 type Dir = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 const DIRS: Dir[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
@@ -143,6 +153,8 @@ export function FloatingWindow({ win, title, headerExtra, children, bodyClassNam
       : { left: win.x, top: win.y, width: win.w, height: win.h, zIndex: win.z };
 
   const chrome = meta.chrome ?? 'default';
+  const pixelKeys = chrome === 'casino';
+  const key = (k: keyof typeof GLYPH, icon: ReactNode) => (pixelKeys ? <Pixel rows={GLYPH[k]} palette={GLYPH_PAL} size={9} /> : icon);
   const classes = [
     'win',
     `win-${win.type}`,
@@ -203,7 +215,7 @@ export function FloatingWindow({ win, title, headerExtra, children, bodyClassNam
         </div>
         <div className="win-controls">
           <button type="button" className="win-btn" onClick={() => minimize(win.id)} aria-label={`Minimize ${name}`} title="Minimize">
-            <Minus size={14} />
+            {key('min', <Minus size={14} />)}
           </button>
           {meta.resizable && !compact && (
             <button
@@ -213,11 +225,11 @@ export function FloatingWindow({ win, title, headerExtra, children, bodyClassNam
               aria-label={win.maximized ? `Restore ${name} size` : `Maximize ${name}`}
               title={win.maximized ? 'Restore size' : 'Maximize'}
             >
-              {win.maximized ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+              {win.maximized ? key('restore', <Minimize2 size={13} />) : key('max', <Maximize2 size={13} />)}
             </button>
           )}
           <button type="button" className="win-btn win-btn-close" onClick={() => closeWindow(win.id)} aria-label={`Close ${name}`} title="Close">
-            <X size={14} />
+            {key('close', <X size={14} />)}
           </button>
         </div>
       </div>

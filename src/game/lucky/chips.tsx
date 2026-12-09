@@ -1,7 +1,7 @@
-import { Grid, HEX } from '../../../src/game/casinoPixels';
-import { Pixel, type Palette } from '../../../src/data/pixel';
-import { SlotIcon } from '../../../src/game/slotArt';
-import { cardFace } from '../../../src/game/cardTable';
+import { Grid, HEX } from '../casinoPixels';
+import { Pixel, type Palette } from '../../data/pixel';
+import { SlotIcon } from '../slotArt';
+import { cardFace } from '../cardTable';
 import { MiniWheel } from './roulette';
 
 /**

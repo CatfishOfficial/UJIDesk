@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { HILO_ROUNDS, RANK_NAME, callHiLo, hiLoPayout, startHiLo, type Card, type HiLoCall, type HiLoState } from '../../../src/game/casino';
+import { HILO_ROUNDS, RANK_NAME, callHiLo, hiLoPayout, startHiLo, type Card, type HiLoCall, type HiLoState } from '../casino';
 import {
   BANNER_Y,
   BET_CHIP,
@@ -27,9 +27,9 @@ import {
   type BannerTone,
   type ChipAt,
   type Spot,
-} from '../../../src/game/cardTable';
-import { Pixel } from '../../../src/data/pixel';
-import { reducedMotion } from '../../../src/state/motion';
+} from '../cardTable';
+import { Pixel } from '../../data/pixel';
+import { reducedMotion } from '../../state/motion';
 import type { Wallet } from './wallet';
 import { CHIPS } from './chips';
 

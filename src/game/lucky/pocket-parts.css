@@ -399,9 +399,23 @@
   text-transform: uppercase;
   color: var(--pink);
 }
-.pc-broke u {
+.pc-broke u,
+.pc-earn {
   color: var(--gold);
   text-underline-offset: 3px;
+}
+/* Earn more: a link that opens Practice */
+.pc-earn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-transform: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.pc-earn:hover {
+  color: var(--bulb);
 }
 
 @container (max-width: 400px) {
@@ -757,7 +771,8 @@
   flex-wrap: wrap;
   gap: 0 4px;
 }
-.pc-lobby-panel .pc-line u {
+.pc-lobby-panel .pc-line u,
+.pc-lobby-panel .pc-line .pc-earn {
   color: var(--gold);
   text-underline-offset: 3px;
 }
@@ -822,7 +837,8 @@
       #7a2b35 32.95%
     );
 }
-:root[data-theme='light'] .pc-lobby-panel .pc-line u {
+:root[data-theme='light'] .pc-lobby-panel .pc-line u,
+:root[data-theme='light'] .pc-earn {
   color: #8e1414;
 }
 :root[data-theme='light'] .pc-spots .pc-spot:not(.is-on) {

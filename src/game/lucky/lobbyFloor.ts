@@ -1,6 +1,6 @@
-import { Grid } from '../../../src/game/casinoPixels';
-import type { Palette } from '../../../src/data/pixel';
-import type { Game } from '../engine/chips';
+import { Grid } from '../casinoPixels';
+import type { Palette } from '../../data/pixel';
+import type { Game } from './chips';
 
 /**
  * Lobby draft A, the casino floor: 160×176, seen from a little above. The
