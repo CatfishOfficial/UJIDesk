@@ -516,24 +516,47 @@ const FloorArt = memo(function FloorArt({ lit }: { lit: Game | null }) {
 function FloorLobby({ wallet, onPick, from }: { wallet: Wallet; onPick: (g: Game) => void; from: Game | null }) {
   const [hot, setHot] = useState<Game | null>(null);
   const [going, setGoing] = useState<Game | null>(null);
+  // The zoom out from the table you left. Dropped once it's played: a finished
+  // animation still holding the floor's transform stops the next zoom in from
+  // animating at all (it would jump straight to the end).
+  const [backing, setBacking] = useState(!!from);
+  const floorRef = useRef<HTMLDivElement>(null);
   const go = (g: Game) => {
     if (going) return;
     if (reducedMotion()) return onPick(g);
+    // Picked while still zooming out: hold the floor where it is, so the zoom in starts from there.
+    const el = floorRef.current;
+    if (el && backing) {
+      const cs = getComputedStyle(el);
+      const [transform, opacity] = [cs.transform, cs.opacity];
+      el.getAnimations().forEach((a) => a.cancel());
+      Object.assign(el.style, { transition: 'none', transform, opacity });
+      setBacking(false);
+    }
     setGoing(g);
   };
+  // Let go of the held spot once the zoom-in class is on, so it animates on from there.
+  useLayoutEffect(() => {
+    const el = floorRef.current;
+    if (!going || !el || !el.style.transform) return;
+    void el.offsetWidth;
+    Object.assign(el.style, { transition: '', transform: '', opacity: '' });
+  }, [going]);
   // In case the zoom's transitionend never comes (a background tab, say), sit down anyway.
   useEffect(() => {
     if (!going) return;
     const t = window.setTimeout(() => onPick(going), 700);
     return () => window.clearTimeout(t);
   }, [going]); // eslint-disable-line react-hooks/exhaustive-deps
-  const zoom = going ?? from;
+  const zoom = going ?? (backing ? from : null);
   const f = zoom ? FLOOR_OBJECTS[zoom].focus : null;
   return (
     <>
       <div className="pc-floor-wrap">
         <div
-          className={`pc-floor ${going ? 'is-going' : from ? 'is-back' : ''}`}
+          ref={floorRef}
+          className={`pc-floor ${going ? 'is-going' : backing ? 'is-back' : ''}`}
+          onAnimationEnd={(e) => e.target === e.currentTarget && setBacking(false)}
           style={f ? { transformOrigin: `${pct(f.x, FLOOR_W)} ${pct(f.y, FLOOR_H)}` } : undefined}
           onTransitionEnd={(e) => e.target === e.currentTarget && e.propertyName === 'transform' && going && onPick(going)}
         >

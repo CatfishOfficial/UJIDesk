@@ -685,7 +685,7 @@
   opacity: 0;
 }
 .pc-floor-wrap:has(.pc-floor.is-back)::before {
-  animation: pc-floor-wrap-back 440ms ease-out both;
+  animation: pc-floor-wrap-back 440ms ease-out backwards;
 }
 @keyframes pc-floor-wrap-back {
   from {
@@ -709,7 +709,7 @@
 }
 /* Standing up: it zooms back out from where you were */
 .pc-floor.is-back {
-  animation: pc-floor-back 440ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: pc-floor-back 440ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 }
 @keyframes pc-floor-back {
   from {

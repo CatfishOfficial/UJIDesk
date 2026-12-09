@@ -1,365 +1,103 @@
-/* ── Trip on da Ship's window: harbour colours edge to edge ──
-   Dark mode is the harbour at night: deep navy with a rope-and-timber rail.
-   Light mode is the boardwalk by day: warm sand with navy lettering. The app's
+/* ── Trip on da Ship's window: soft sky and sea blues, edge to edge ──
+   Light mode is a bright day by the water; dark mode is the same sea at
+   night. Everything stays soft and rounded like the rest of UJI. The app's
    colour tokens are re-pointed inside the window, so the shop, the trip and
    the catch log all pick the palette up without restyling each one. */
 
 .win.chrome-ship {
-  --sh-bg: #121733;
-  --sh-bar: #1b2042;
-  --sh-rail-1: #d4b47d;
-  --sh-rail-2: #b0784a;
-  --sh-rail-3: #0b0f24;
-  --sh-title: #ead2a2;
-  --sh-title-shadow: #0b0f24;
-  --sh-tray: #0b0f24;
-  --sh-key: linear-gradient(#2c3462, #1e244a);
-  --sh-key-hover: linear-gradient(#363f74, #262d5a);
-  --sh-key-ink: #d4b47d;
-  --sh-key-edge: #0b0f24;
+  --sh-bg: #eaf5fd;
+  --sh-bar-1: #e3f2fd;
+  --sh-bar-2: #cfe8fa;
+  --sh-edge: #b9daf2;
+  --sh-title: #24568f;
+  --sh-icon-btn: #5a86b5;
+  --sh-icon-hover: rgba(63, 143, 208, 0.14);
   background: var(--sh-bg);
-  border-color: var(--sh-rail-3);
+  border-color: var(--sh-edge);
 }
 .win.chrome-ship.is-focused {
-  border-color: var(--sh-rail-3);
-}
-/* A timber hairline round the whole window */
-.win.chrome-ship::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow:
-    inset 0 0 0 1px rgba(212, 180, 125, 0.45),
-    inset 0 0 0 2px rgba(11, 15, 36, 0.5);
+  border-color: #a6cdec;
 }
 
-/* The colours everything inside reaches for */
 .chrome-ship .win-body {
-  --surface: #1a2046;
-  --surface-2: #161b3c;
-  --surface-3: #242b56;
-  --line: #2a3263;
-  --line-strong: #3b4580;
-  --ink: #f1e6cc;
-  --ink-2: #cbc2aa;
-  --ink-3: #9a96b0;
-  --ink-4: #6d6a88;
-  --accent: #a3a8f0;
-  --accent-ink: #c3c6ff;
-  --accent-soft: #262c5c;
-  --water-tint: #1d2a5a;
-  --pill-bg: rgba(11, 15, 36, 0.82);
-  --ticket-day: #3d3420;
-  --ticket-day-2: #4a3d1f;
-  --ticket-day-edge: #8a7230;
-  --ticket-night: #262b58;
-  --ticket-night-2: #2f356a;
-  --ticket-night-edge: #6066b8;
+  --surface: #ffffff;
+  --surface-2: #f4faff;
+  --surface-3: #e2f0fb;
+  --line: #d3e7f6;
+  --line-strong: #b5d4ec;
+  --ink: #1f3350;
+  --ink-2: #48607f;
+  --ink-3: #7690ae;
+  --ink-4: #a7bad0;
+  --accent: #3f8fd0;
+  --accent-ink: #2a6fb0;
+  --accent-soft: #e1f0fb;
+  --water-tint: #dff0fb;
   background: var(--sh-bg);
   color: var(--ink);
-  overflow: hidden;
 }
 
-/* ── Titlebar: a timber sign over the dock ── */
+/* ── Titlebar: a strip of sky ── */
 .chrome-ship .win-titlebar {
-  position: relative;
-  z-index: 2;
-  gap: 9px;
-  padding: 0 8px 0 12px;
-  border-bottom: 0;
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.06), transparent 55%),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 22px),
-    var(--sh-bar);
-  /* The rail under it: rope, timber, shadow */
-  box-shadow:
-    inset 0 -1px 0 var(--sh-rail-1),
-    inset 0 -3px 0 var(--sh-rail-2),
-    inset 0 -4px 0 var(--sh-rail-3),
-    0 2px 6px rgba(0, 0, 0, 0.35);
-}
-.chrome-ship .win-handle {
-  gap: 9px;
+  border-bottom-color: var(--sh-edge);
+  background: linear-gradient(var(--sh-bar-1), var(--sh-bar-2));
 }
 .chrome-ship .win-title,
 .chrome-ship.is-focused .win-title {
-  font-family: var(--font-px);
-  font-weight: 400;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--sh-title);
-  text-shadow: 0 2px 0 var(--sh-title-shadow);
-}
-.chrome-ship .win-controls {
-  gap: 6px;
-  padding: 3px;
-  margin-bottom: 3px;
-  background: var(--sh-tray);
-  box-shadow:
-    inset 0 2px 0 rgba(0, 0, 0, 0.45),
-    inset 0 -1px 0 rgba(212, 180, 125, 0.2);
+  font-weight: 650;
 }
 .chrome-ship .win-btn {
-  width: 24px;
-  height: 20px;
-  border-radius: 0;
-  color: var(--sh-key-ink);
-  background: var(--sh-key);
-  box-shadow:
-    inset 1px 1px 0 rgba(255, 255, 255, 0.12),
-    inset -1px -1px 0 rgba(0, 0, 0, 0.35),
-    0 0 0 1px var(--sh-key-edge),
-    0 2px 0 0 var(--sh-key-edge);
-  transition:
-    color 120ms,
-    background 120ms,
-    transform 60ms;
+  color: var(--sh-icon-btn);
 }
 .chrome-ship .win-btn:hover {
-  color: #fff6d8;
-  background: var(--sh-key-hover);
+  background: var(--sh-icon-hover);
+  color: var(--sh-title);
 }
 .chrome-ship .win-btn-close:hover {
-  color: #fff6e6;
-  background: linear-gradient(#d1483a, #8f2a22);
-}
-.chrome-ship .win-btn:active {
-  transform: translateY(2px);
-  box-shadow:
-    inset 1px 1px 0 rgba(0, 0, 0, 0.35),
-    0 0 0 1px var(--sh-key-edge);
-}
-.chrome-ship .win-btn:focus-visible {
-  outline: 2px solid var(--sh-rail-1);
-  outline-offset: 1px;
+  background: var(--coral-soft);
+  color: var(--coral);
 }
 
-/* ── The scene's labels: little painted signs instead of soft pills ── */
-.chrome-ship .ship-pill {
-  height: 24px;
-  padding: 0 8px 0 5px;
-  border-radius: 0;
-  backdrop-filter: none;
-  font-family: var(--font-px);
-  font-weight: 400;
-  font-size: 11px;
-  color: #ead2a2;
-  background: rgba(11, 15, 36, 0.85);
-  box-shadow:
-    0 0 0 2px #7d4a1c,
-    0 0 0 3px #0b0f24,
-    0 3px 0 1px rgba(0, 0, 0, 0.3);
+/* ── A row of little waves where the picture meets the panel ── */
+.chrome-ship .ship-scene::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 7px;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 100%, var(--sh-bg) 5.5px, transparent 6px) 0 0 / 14px 7px repeat-x;
 }
-.chrome-ship .ship-hud {
-  top: 10px;
-  left: 10px;
-  right: 10px;
-}
-
-/* ── The panel under the picture: the dock, with the rail along its top ── */
 .chrome-ship .ship-panel {
   border-top: 0;
-  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 28px), var(--sh-bg);
-  box-shadow:
-    inset 0 1px 0 var(--sh-rail-3),
-    inset 0 3px 0 var(--sh-rail-2),
-    inset 0 4px 0 var(--sh-rail-1),
-    inset 0 5px 0 var(--sh-rail-3);
-  padding-top: 16px;
+  background: var(--sh-bg);
 }
 .chrome-ship .ship-log {
   background: var(--sh-bg);
 }
 
-/* Tickets: squarer stock, and the notches cut through to the dock, not white */
-.chrome-ship .ticket-card {
-  border-radius: 4px;
+/* The labels on the picture: soft pills with blue lettering */
+.chrome-ship .ship-pill {
+  color: var(--sh-title);
+  box-shadow:
+    0 1px 2px rgba(31, 51, 80, 0.12),
+    inset 0 0 0 1px rgba(63, 143, 208, 0.18);
 }
+
+/* Tickets: the notches cut through to the panel, whatever its colour */
 .chrome-ship .ticket-card::before,
 .chrome-ship .ticket-card::after {
   background: var(--sh-bg);
 }
-
-/* Buttons: chunky rectangles that press in, like keys set into the dock */
-.chrome-ship .btn-game {
-  border-radius: 3px;
-  font-family: var(--font-px);
-  font-weight: 400;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  box-shadow:
-    inset 1px 1px 0 rgba(255, 255, 255, 0.35),
-    inset -1px -1px 0 rgba(0, 0, 0, 0.18),
-    0 0 0 1px var(--base),
-    0 3px 0 1px var(--base);
-}
-.chrome-ship .btn-game:hover {
-  transform: translateY(-1px);
-  box-shadow:
-    inset 1px 1px 0 rgba(255, 255, 255, 0.35),
-    inset -1px -1px 0 rgba(0, 0, 0, 0.18),
-    0 0 0 1px var(--base),
-    0 4px 0 1px var(--base);
-}
-.chrome-ship .btn-game:active {
-  transform: translateY(3px);
-  box-shadow:
-    inset 1px 1px 0 rgba(0, 0, 0, 0.2),
-    0 0 0 1px var(--base);
-}
-.chrome-ship .btn-game:disabled {
-  transform: none;
-  box-shadow:
-    0 0 0 1px var(--base),
-    0 3px 0 1px var(--base);
-}
-.chrome-ship .btn-game.is-quiet {
-  border: 0;
-}
-
-/* Catch log and Back: a small timber plaque */
-.chrome-ship .ship-foot .btn {
-  height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 2px;
-  font-family: var(--font-px);
-  font-weight: 400;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #3a2410;
-  background: linear-gradient(#e6c992, #c9a266);
-  box-shadow:
-    inset 1px 1px 0 rgba(255, 246, 216, 0.6),
-    inset -1px -1px 0 rgba(90, 50, 20, 0.35),
-    0 0 0 1px #5a3414,
-    0 2px 0 1px #5a3414;
-}
-.chrome-ship .ship-foot .btn:hover {
-  background: linear-gradient(#f0d6a4, #d4ae72);
-}
-.chrome-ship .ship-foot .btn:active {
-  transform: translateY(2px);
-  box-shadow:
-    inset 1px 1px 0 rgba(90, 50, 20, 0.35),
-    0 0 0 1px #5a3414;
-}
-
-.chrome-ship .log-item {
-  border-radius: 4px;
-}
-.chrome-ship .log-h {
-  font-family: var(--font-px);
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  color: var(--sh-title);
-}
-.chrome-ship .catch-art {
-  border-radius: 4px;
-}
-
-/* ── Light mode: the boardwalk by day ── */
-:root[data-theme='light'] .win.chrome-ship {
-  --sh-bg: #f6ead0;
-  --sh-bar: #efdcb4;
-  --sh-rail-1: #f6dfae;
-  --sh-rail-2: #b0784a;
-  --sh-rail-3: #7d4a1c;
-  --sh-title: #1f3d8a;
-  --sh-title-shadow: #fff6e0;
-  --sh-tray: #dcc28f;
-  --sh-key: linear-gradient(#fffaf0, #efe0c2);
-  --sh-key-hover: linear-gradient(#fff, #f6ead2);
-  --sh-key-ink: #7d4a1c;
-  --sh-key-edge: #a77a46;
-  border-color: #b08a52;
-}
-:root[data-theme='light'] .win.chrome-ship::before {
-  box-shadow:
-    inset 0 0 0 1px rgba(176, 120, 74, 0.55),
-    inset 0 0 0 2px rgba(255, 250, 240, 0.6);
-}
-:root[data-theme='light'] .chrome-ship .win-body {
-  --surface: #fffaf0;
-  --surface-2: #f1e3c4;
-  --surface-3: #e8d6b0;
-  --line: #e2cd9f;
-  --line-strong: #c9ad78;
-  --ink: #2e2416;
-  --ink-2: #5a4a33;
-  --ink-3: #8c7655;
-  --ink-4: #b5a07c;
-  --accent: #2f5fb8;
-  --accent-ink: #1f3d8a;
-  --accent-soft: #e2e9f8;
-  --water-tint: #dcecf8;
-  --pill-bg: rgba(11, 15, 36, 0.82);
-  --ticket-day: #fff6d6;
-  --ticket-day-2: #ffe8a3;
-  --ticket-day-edge: #c9a24a;
-  --ticket-night: #e9ebff;
-  --ticket-night-2: #d6d9fa;
-  --ticket-night-edge: #8d93d6;
-}
-:root[data-theme='light'] .chrome-ship .win-titlebar {
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.5), transparent 60%),
-    repeating-linear-gradient(90deg, rgba(125, 74, 28, 0.06) 0 1px, transparent 1px 22px),
-    var(--sh-bar);
-  box-shadow:
-    inset 0 -1px 0 var(--sh-rail-1),
-    inset 0 -3px 0 var(--sh-rail-2),
-    inset 0 -4px 0 var(--sh-rail-3),
-    0 2px 6px rgba(125, 74, 28, 0.18);
-}
-:root[data-theme='light'] .chrome-ship .win-controls {
-  box-shadow:
-    inset 0 2px 0 rgba(125, 74, 28, 0.25),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.6);
-}
-:root[data-theme='light'] .chrome-ship .win-btn {
-  box-shadow:
-    inset 1px 1px 0 #fff,
-    inset -1px -1px 0 rgba(125, 74, 28, 0.18),
-    0 0 0 1px var(--sh-key-edge),
-    0 2px 0 0 var(--sh-key-edge);
-}
-:root[data-theme='light'] .chrome-ship .win-btn:hover {
-  color: #1f3d8a;
-}
-:root[data-theme='light'] .chrome-ship .win-btn-close:hover {
-  color: #fff6e6;
-}
-:root[data-theme='light'] .chrome-ship .win-btn:focus-visible {
-  outline-color: #1f3d8a;
-}
-:root[data-theme='light'] .chrome-ship .ship-panel {
-  background: repeating-linear-gradient(90deg, rgba(125, 74, 28, 0.05) 0 1px, transparent 1px 28px), var(--sh-bg);
-  box-shadow:
-    inset 0 1px 0 var(--sh-rail-3),
-    inset 0 3px 0 var(--sh-rail-2),
-    inset 0 4px 0 var(--sh-rail-1),
-    inset 0 5px 0 rgba(125, 74, 28, 0.35);
-}
-:root[data-theme='light'] .chrome-ship .log-h {
-  color: #1f3d8a;
-}
-
-/* Two tickets side by side never push past the panel: they share the width, and the stub gives a little */
+/* Two tickets side by side never push past the panel: they share the width */
 .chrome-ship .tickets {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .chrome-ship .ticket-stub {
   padding: 0 10px;
-}
-.chrome-ship .ticket-name {
-  font-size: 12px;
 }
 @container (max-width: 420px) {
   .chrome-ship .tickets {
@@ -367,13 +105,51 @@
   }
 }
 
-/* The plain game button (night Buy, Cast, Sail home): deep harbour blue, so white lettering reads */
+/* The plain game button (night Buy, Cast, Sail home): sea blue */
 .chrome-ship .btn-game:not(.is-sun):not(.is-coral):not(.is-quiet):not(:disabled) {
-  --face: #3f4fb8;
-  --base: #1f2770;
+  --face: #4b9be0;
+  --base: #2f77ba;
   --text: #fff;
 }
-:root[data-theme='light'] .chrome-ship .btn-game:not(.is-sun):not(.is-coral):not(.is-quiet):not(:disabled) {
-  --face: #2f5fb8;
-  --base: #1f3d8a;
+
+.chrome-ship .log-item {
+  border-color: var(--line);
+}
+
+/* ── Dark mode: the same sea at night ── */
+:root[data-theme='dark'] .win.chrome-ship {
+  --sh-bg: #161c3c;
+  --sh-bar-1: #252d5c;
+  --sh-bar-2: #1e254f;
+  --sh-edge: #2d376e;
+  --sh-title: #cfe0ff;
+  --sh-icon-btn: #8fa6d8;
+  --sh-icon-hover: rgba(143, 166, 216, 0.16);
+}
+:root[data-theme='dark'] .win.chrome-ship.is-focused {
+  border-color: #3a4687;
+}
+:root[data-theme='dark'] .chrome-ship .win-body {
+  --surface: #1f2650;
+  --surface-2: #1a2046;
+  --surface-3: #283062;
+  --line: #2c3568;
+  --line-strong: #3d4885;
+  --ink: #e9eeff;
+  --ink-2: #b7c2e3;
+  --ink-3: #8592bb;
+  --ink-4: #5d6892;
+  --accent: #8cc0f2;
+  --accent-ink: #a9d0f7;
+  --accent-soft: #233061;
+  --water-tint: #1d2a5c;
+}
+:root[data-theme='dark'] .chrome-ship .ship-pill {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    inset 0 0 0 1px rgba(143, 192, 242, 0.2);
+}
+:root[data-theme='dark'] .chrome-ship .btn-game:not(.is-sun):not(.is-coral):not(.is-quiet):not(:disabled) {
+  --face: #3f84cc;
+  --base: #23558f;
 }

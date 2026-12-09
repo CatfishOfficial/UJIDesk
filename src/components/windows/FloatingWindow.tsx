@@ -11,7 +11,7 @@ import { currentScale } from '../../state/scale';
 import { AttachedStickers } from '../StickerLayer';
 import { Pixel } from '../../data/pixel';
 
-/** The casino's and da Ship's window keys are pixel art, like the rest of them. */
+/** The casino's window keys are pixel art, like the rest of it. */
 const GLYPH = {
   min: ['.......', '.......', '.......', '.......', 'xxxxxxx', 'xxxxxxx', '.......'],
   max: ['xxxxxxx', 'xxxxxxx', 'x.....x', 'x.....x', 'x.....x', 'x.....x', 'xxxxxxx'],
@@ -153,7 +153,7 @@ export function FloatingWindow({ win, title, headerExtra, children, bodyClassNam
       : { left: win.x, top: win.y, width: win.w, height: win.h, zIndex: win.z };
 
   const chrome = meta.chrome ?? 'default';
-  const pixelKeys = chrome === 'casino' || chrome === 'ship';
+  const pixelKeys = chrome === 'casino';
   const key = (k: keyof typeof GLYPH, icon: ReactNode) => (pixelKeys ? <Pixel rows={GLYPH[k]} palette={GLYPH_PAL} size={9} /> : icon);
   const classes = [
     'win',

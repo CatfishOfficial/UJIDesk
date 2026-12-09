@@ -1439,47 +1439,6 @@ body.is-placing * {
   background: var(--surface-3);
   color: var(--ink);
 }
-/* The move notice: the tip's look, bigger, and it waits for "Got it". */
-.move-notice {
-  pointer-events: auto;
-  width: min(520px, calc(100vw - 32px));
-  padding: 14px 16px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow-2);
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--ink-2);
-  animation: rise-in var(--dur) var(--ease);
-  transition: opacity var(--dur) var(--ease);
-}
-.move-notice.is-leaving {
-  opacity: 0;
-}
-.move-notice h2 {
-  margin: 0 0 6px;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.move-notice p {
-  margin: 0 0 8px;
-}
-.move-notice strong {
-  font-weight: 650;
-  color: var(--ink);
-}
-.move-notice a {
-  font-weight: 650;
-  color: var(--accent-ink);
-}
-.move-notice-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 4px;
-}
 .toast {
   pointer-events: auto;
   display: flex;
