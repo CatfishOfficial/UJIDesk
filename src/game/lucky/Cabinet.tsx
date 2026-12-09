@@ -11,6 +11,7 @@ import { CHIPS, NOTICE, type ChipKind, type Game } from './chips';
 import { FLOOR_BASE, FLOOR_BULBS_A, FLOOR_BULBS_B, FLOOR_H, FLOOR_OBJECTS, FLOOR_PAL, FLOOR_W } from './lobbyFloor';
 import { BET_RING, CHIP_H, CHIP_SIDE, CHIP_STEP, CHIP_W, RING_H, RING_PAL, RING_SEAT, RING_W } from './pocketSprites';
 import { AWAY_GAP, AWAY_MS, pointOn, useFx, type Fx } from './pocketFx';
+import './stage.css';
 import './pocket.css';
 import './pocket-parts.css';
 
