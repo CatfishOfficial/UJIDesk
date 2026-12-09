@@ -1,4 +1,5 @@
 import type { AssistMode, PlacedSticker, Progress, RecentProblem, Settings, Stroke, Win } from './types';
+import { graceStillSpent } from '../game/casino';
 
 /**
  * The pure half of account sync: three-way merges between what this device
@@ -56,8 +57,11 @@ export function mergeProgress(base: Progress, local: Progress, cloud: Progress):
     day: counter(base.tickets?.day, local.tickets?.day, cloud.tickets?.day),
     night: counter(base.tickets?.night, local.tickets?.night, cloud.tickets?.night),
   };
+  const tokens = counter(base.tokens, local.tokens, cloud.tokens);
   return {
-    tokens: counter(base.tokens, local.tokens, cloud.tokens),
+    tokens,
+    // Grace spent on either side stays spent, until the merged tokens are back up to 10.
+    ...(graceStillSpent(tokens, !!(local.graceSpent || cloud.graceSpent)) && { graceSpent: true }),
     tokensEarned: counter(base.tokensEarned, local.tokensEarned, cloud.tokensEarned),
     solved: counter(base.solved, local.solved, cloud.solved),
     setsFinished: counter(base.setsFinished, local.setsFinished, cloud.setsFinished),

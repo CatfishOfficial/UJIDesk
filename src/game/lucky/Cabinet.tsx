@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Pixel, pixelRects } from '../../data/pixel';
 import { PixelIcon } from '../../components/ui/pixel-icons/PixelIcon';
-import type { HiLoCall, WheelColor } from '../casino';
+import { GRACE_TO, graceTopUp, type HiLoCall, type WheelColor } from '../casino';
 import { reducedMotion } from '../../state/motion';
 import { useFitScale, useRolling, type Wallet } from './wallet';
 import { useRoulette, WHEEL_PX } from './roulette';
@@ -75,6 +75,23 @@ export function PocketCabinet({ wallet, titlebar, saved, onChange }: { wallet: W
     while (next.length && sum(next) > wallet.tokens) next.pop();
     setPile(next);
   }, [wallet.tokens, pile, busy]);
+  // Gambler's grace: down to 1–4 tokens once the play has settled, the house tops you up to 5.
+  // A short wait first, so you see how the last play went before the sign comes up.
+  const [graced, setGraced] = useState<{ had: number; now: number } | null>(null);
+  const graceFn = useRef(wallet.grace);
+  graceFn.current = wallet.grace;
+  const owed = !busy && !leaving && !graced && !!wallet.grace && graceTopUp(wallet.tokens, false) > 0;
+  useEffect(() => {
+    if (!owed) return;
+    const t = window.setTimeout(() => {
+      const add = graceFn.current?.() ?? 0;
+      if (!add) return;
+      setGraced({ had: GRACE_TO - add, now: GRACE_TO });
+      // Your one more play, ready on the felt: the smallest chip is a 5.
+      setPile((p) => (sum(p) ? p : [GRACE_TO]));
+    }, 1100);
+    return () => window.clearTimeout(t);
+  }, [owed]);
   const tell = useRef(onChange);
   tell.current = onChange;
   useEffect(() => tell.current?.({ game, pile, busy }), [game, pile, busy]);
@@ -112,6 +129,36 @@ export function PocketCabinet({ wallet, titlebar, saved, onChange }: { wallet: W
       {game === 'roulette' && <Roulette {...ui} />}
       {game === 'slots' && <Slots {...ui} />}
       {game === 'cards' && <Cards {...ui} />}
+      {graced && <GraceSign had={graced.had} now={graced.now} onClose={() => setGraced(null)} />}
+    </div>
+  );
+}
+
+/** "Gambler's grace": the house tops you back up for one more play. */
+function GraceSign({ had, now, onClose }: { had: number; now: number; onClose: () => void }) {
+  const ok = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ok.current?.querySelector('button')?.focus();
+    const esc = (e: KeyboardEvent) => (e.key === 'Escape' || e.key === 'Enter') && onClose();
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
+  return (
+    <div className="pc-ask-veil" onClick={onClose}>
+      <div className="pc-ask is-grace" role="alertdialog" aria-modal="true" aria-labelledby="pc-grace-title" aria-describedby="pc-grace-text" onClick={(e) => e.stopPropagation()}>
+        <span className="pc-grace-coin" aria-hidden="true">
+          <PixelIcon name="token" size={32} />
+        </span>
+        <p className="pc-ask-title" id="pc-grace-title">
+          Gambler’s grace
+        </p>
+        <p className="pc-ask-text" id="pc-grace-text">
+          The house takes pity. Your {had} {had === 1 ? 'token is' : 'tokens are'} rounded up to <b>{now}</b>, for one more play.
+        </p>
+        <div className="pc-ask-keys" ref={ok}>
+          <Key label="One more play" kind="gold" onClick={onClose} disabled={false} small />
+        </div>
+      </div>
     </div>
   );
 }

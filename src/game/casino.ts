@@ -12,6 +12,19 @@ const pickOf = <T,>(rng: Rng, xs: readonly T[]): T => xs[Math.min(xs.length - 1,
 /** What a bet returns in all: a multiple of the bet, in whole tokens. */
 const times = (bet: number, k: number) => Math.floor(bet * k);
 
+// ─── Gambler's grace ───────────────────────────────────────────────
+
+/** Down to a few tokens but not out: the house tops you up to this, for one more play. */
+export const GRACE_TO = 5;
+/** Once given, grace waits until you're back up to this many tokens. */
+export const GRACE_REARM = 10;
+
+/** How many tokens gambler's grace adds right now: 0 unless you have 1 to 4 and it isn't spent. */
+export const graceTopUp = (tokens: number, spent: boolean) => (!spent && tokens >= 1 && tokens < GRACE_TO ? GRACE_TO - tokens : 0);
+
+/** Is grace still spent once you have this many tokens? Getting back up to GRACE_REARM earns it again. */
+export const graceStillSpent = (tokens: number, spent: boolean) => spent && tokens < GRACE_REARM;
+
 // ─── Roulette ──────────────────────────────────────────────────────
 
 export type WheelColor = 'red' | 'black' | 'green';

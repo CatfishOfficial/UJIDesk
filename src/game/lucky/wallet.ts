@@ -7,6 +7,8 @@ export interface Wallet {
   payOut: (n: number) => void;
   /** Somewhere to earn more tokens, if there is one. */
   earnMore?: () => void;
+  /** Gambler's grace: tops 1–4 tokens up to 5 if it isn't spent (game/casino.ts). Returns how many it added. */
+  grace?: () => number;
 }
 
 /** The biggest scale (quarter steps) at which a w0×h0 drawing fits the element's content box. */

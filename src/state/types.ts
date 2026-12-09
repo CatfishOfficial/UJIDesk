@@ -109,6 +109,8 @@ export interface Progress {
    */
   lucky: { day: number; night: number };
   trips: number;
+  /** Lucky River's gambler's grace has been given and you haven't been back up to 10 tokens since. */
+  graceSpent?: boolean;
 }
 
 export type ScreenEdge = 'left' | 'right' | 'top' | 'bottom';

@@ -24,8 +24,9 @@ export function LuckyRiver({ winId }: { winId: string }) {
   const tokens = useWorkspace((s) => s.progress.tokens);
   const placeBet = useWorkspace((s) => s.placeBet);
   const payOut = useWorkspace((s) => s.payOut);
+  const grace = useWorkspace((s) => s.gamblersGrace);
   const openWindow = useWorkspace((s) => s.openWindow);
-  const wallet: Wallet = { tokens, placeBet, payOut, earnMore: () => openWindow('challenge') };
+  const wallet: Wallet = { tokens, placeBet, payOut, grace, earnMore: () => openWindow('challenge') };
   // Read once: after that the cabinet keeps its own state and reports back.
   const saved: Partial<CabinetState> = { game: d.phase && d.phase !== 'lobby' ? d.phase : null, pile: d.pile };
   const remember = (s: CabinetState) => {

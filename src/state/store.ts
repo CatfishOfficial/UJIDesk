@@ -11,6 +11,7 @@ import { useUI } from './ui';
 import { STICKER_BY_KIND, milestoneStickers } from '../data/stickers';
 import { FISH_BY_ID } from '../data/fish';
 import { TICKET_PRICE } from '../game/ship';
+import { graceStillSpent, graceTopUp } from '../game/casino';
 import { clearHistory, isReplaying, record, undoEntry } from './history';
 
 /**
@@ -66,6 +67,8 @@ export interface WorkspaceState {
   placeBet: (n: number) => boolean;
   /** Lucky River: pays winnings back. Not "earned": the casino never counts toward the token sticker. */
   payOut: (n: number) => void;
+  /** Lucky River: tops 1–4 tokens up to 5, once until you're back to 10 (game/casino.ts). Returns how many it added. */
+  gamblersGrace: () => number;
   /** Spends tokens if there are enough; returns whether it worked. */
   buyTicket: (kind: 'day' | 'night', price: number) => boolean;
   /** Uses a ticket: 'lucky' if it was one bought at the other-time-of-day price (those go first), false if there isn't one. */
@@ -559,7 +562,10 @@ export const useWorkspace = create<WorkspaceState>()(
         })),
 
       addTokens: (n) =>
-        set((s) => ({ progress: { ...s.progress, tokens: s.progress.tokens + n, tokensEarned: s.progress.tokensEarned + Math.max(0, n) } })),
+        set((s) => {
+          const tokens = s.progress.tokens + n;
+          return { progress: { ...s.progress, tokens, tokensEarned: s.progress.tokensEarned + Math.max(0, n), graceSpent: graceStillSpent(tokens, !!s.progress.graceSpent) } };
+        }),
 
       placeBet: (n) => {
         const p = get().progress;
@@ -570,7 +576,17 @@ export const useWorkspace = create<WorkspaceState>()(
 
       payOut: (n) => {
         if (!Number.isInteger(n) || n <= 0) return;
-        set((s) => ({ progress: { ...s.progress, tokens: s.progress.tokens + n } }));
+        set((s) => {
+          const tokens = s.progress.tokens + n;
+          return { progress: { ...s.progress, tokens, graceSpent: graceStillSpent(tokens, !!s.progress.graceSpent) } };
+        });
+      },
+
+      gamblersGrace: () => {
+        const p = get().progress;
+        const add = graceTopUp(p.tokens, !!p.graceSpent);
+        if (add) set({ progress: { ...p, tokens: p.tokens + add, graceSpent: true } });
+        return add;
       },
 
       buyTicket: (kind, price) => {

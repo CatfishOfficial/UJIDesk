@@ -508,6 +508,36 @@
   line-height: 1.4;
   color: #e6d2b0;
 }
+/* Gambler's grace: a gold coin drops in above the sign */
+.pc-ask.is-grace {
+  box-shadow:
+    0 0 0 2px var(--pc-line),
+    inset 0 0 0 2px var(--gold),
+    inset 0 0 0 4px var(--pc-line),
+    0 6px 0 2px var(--pc-line),
+    0 0 24px rgba(246, 207, 74, 0.35);
+}
+.pc-ask.is-grace b {
+  color: var(--gold);
+}
+.pc-grace-coin {
+  display: grid;
+  image-rendering: pixelated;
+  animation: pc-grace-coin 700ms var(--ease) both;
+}
+@keyframes pc-grace-coin {
+  0% {
+    transform: translateY(-18px) scale(0.6);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(2px) scale(1.15);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(-3px) scale(1);
+  }
+}
 .pc-ask-keys {
   display: flex;
   gap: 14px;

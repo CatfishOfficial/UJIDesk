@@ -6,6 +6,7 @@ import {
   WHEEL,
   callHiLo,
   compareCards,
+  graceTopUp,
   hiLoPayout,
   roulettePayout,
   shuffledDeck,
@@ -17,6 +18,7 @@ import {
   type HiLoState,
 } from './casino';
 import { useWorkspace } from '../state/store';
+import { mergeProgress } from '../state/syncMerge';
 
 const N = 20_000;
 
@@ -181,5 +183,55 @@ describe('the casino’s tokens', () => {
     const p = useWorkspace.getState().progress;
     expect(p.tokens).toBe(300);
     expect(p.tokensEarned).toBe(100);
+  });
+});
+
+describe('gambler’s grace', () => {
+  const at = (tokens: number, graceSpent = false) => {
+    const p = useWorkspace.getState().progress;
+    useWorkspace.setState({ progress: { ...p, tokens, graceSpent } });
+  };
+  const tokens = () => useWorkspace.getState().progress.tokens;
+
+  it('rounds 1 to 4 tokens up to 5, and nothing else', () => {
+    expect(graceTopUp(0, false)).toBe(0);
+    expect([1, 2, 3, 4].map((n) => graceTopUp(n, false))).toEqual([4, 3, 2, 1]);
+    expect(graceTopUp(5, false)).toBe(0);
+    expect(graceTopUp(3, true)).toBe(0);
+  });
+
+  it('is given once, then waits until you are back up to 10', () => {
+    const ws = useWorkspace.getState();
+    at(3);
+    expect(ws.gamblersGrace()).toBe(2);
+    expect(tokens()).toBe(5);
+    // Lose a little, still under 10: no second grace.
+    ws.placeBet(1);
+    expect(ws.gamblersGrace()).toBe(0);
+    expect(tokens()).toBe(4);
+    // Win back up to 10 and it's there again.
+    ws.payOut(6);
+    expect(useWorkspace.getState().progress.graceSpent).toBe(false);
+    ws.placeBet(8);
+    expect(ws.gamblersGrace()).toBe(3);
+    expect(tokens()).toBe(5);
+  });
+
+  it('comes back when practice earns you to 10, and never when you are out', () => {
+    const ws = useWorkspace.getState();
+    at(0, true);
+    expect(ws.gamblersGrace()).toBe(0);
+    ws.addTokens(10);
+    expect(useWorkspace.getState().progress.graceSpent).toBe(false);
+    at(0);
+    expect(ws.gamblersGrace()).toBe(0);
+    expect(tokens()).toBe(0);
+  });
+
+  it('stays spent through a sync while the merged tokens are under 10', () => {
+    const p = useWorkspace.getState().progress;
+    const base = { ...p, tokens: 20 };
+    expect(mergeProgress(base, { ...p, tokens: 5, graceSpent: true }, base).graceSpent).toBe(true);
+    expect(mergeProgress(base, { ...p, tokens: 5, graceSpent: true }, { ...p, tokens: 40 }).graceSpent).toBeUndefined();
   });
 });
