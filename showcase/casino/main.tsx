@@ -26,7 +26,8 @@ const NOTES = {
 };
 
 const SIZES = [
-  { id: 'default', label: '440 × 600', w: 440, h: 600, hint: 'The default size' },
+  { id: 'default', label: '340 × 520', w: 340, h: 520, hint: 'The default size' },
+  { id: 'roomy', label: '440 × 600', w: 440, h: 600 },
   { id: 'short', label: '440 × 500', w: 440, h: 500 },
   { id: 'small', label: '340 × 440', w: 340, h: 440, hint: 'The smallest it can be' },
   { id: 'tall', label: '460 × 760', w: 460, h: 760 },
@@ -51,7 +52,7 @@ const writePref = (k: string, v: unknown) => {
 
 function App() {
   const wallet = useWallet();
-  const [size, setSize] = useState(() => readPref('size', { w: 440, h: 600 }));
+  const [size, setSize] = useState(() => readPref('size', { w: 340, h: 520 }));
   // Follows the computer's theme until you pick one.
   const [dark, setDark] = useState(() => readPref('dark', window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false));
   const drag = useRef<{ x: number; y: number; w: number; h: number } | null>(null);

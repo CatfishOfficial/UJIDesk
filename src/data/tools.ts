@@ -222,7 +222,7 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     tip: 'Click a table on the casino floor to sit down.',
     // Its own colours edge to edge, titlebar included.
     chrome: 'casino',
-    size: { w: 440, h: 600 },
+    size: { w: 340, h: 520 },
     min: { w: 340, h: 440 },
     resizable: true,
     singleton: true,
