@@ -1,4 +1,5 @@
 import type { Palette } from '../data/pixel';
+import { SLOT_LUCK } from './casino';
 import { C, Px, goldAbove, oak, textWidth, type RGB } from './casinoPixels';
 
 /**
@@ -262,6 +263,31 @@ export interface MachineFrame {
   lever: number;
   coins: Coin[];
   screen: { text: string; color: ScreenColor };
+  /** Luck lamps lit on the shelf (0 to LUCK_LAMPS). */
+  luck?: number;
+}
+
+/* ── Luck lamps ────────────────────────────────── */
+
+/** Lamps set into the gold shelf under the reels, one for each miss in a row. */
+export const LUCK_LAMPS = SLOT_LUCK.lamps;
+export const LAMP_X = Array.from({ length: LUCK_LAMPS }, (_, i) => 41 + (i - (LUCK_LAMPS - 1) / 2) * 7);
+const LAMP_Y = 68;
+
+function drawLuck(p: Px, lit: number, t: number, still: boolean) {
+  // All lit: the next pull wins, so the whole row chases.
+  const full = lit >= LUCK_LAMPS;
+  LAMP_X.forEach((cx, i) => {
+    const x = cx - 1;
+    p.rect(x - 1, LAMP_Y - 1, x + 3, LAMP_Y + 2, C.line);
+    const on = i < lit && (!full || still || (i + Math.floor(t / 160)) % 3 !== 0);
+    if (!on) {
+      p.rect(x, LAMP_Y, x + 2, LAMP_Y + 1, C.redDeep);
+      return;
+    }
+    p.rect(x, LAMP_Y, x + 2, LAMP_Y + 1, full ? C.green : C.bulb);
+    p.set(x + 1, LAMP_Y, C.shine);
+  });
 }
 
 /** Paints a frame over a copy of the cabinet. */
@@ -269,6 +295,7 @@ export function drawMachine(d: Uint8ClampedArray, cabinet: Uint8ClampedArray, f:
   d.set(cabinet);
   const p = new Px(d, SM_W, SM_H);
   drawBulbs(p, f.lights, f.t, f.still);
+  drawLuck(p, f.luck ?? 0, f.t, f.still);
   p.text(f.screen.text, 41 - Math.round(textWidth(f.screen.text) / 2), 77, SCREEN_RGB[f.screen.color]);
   for (const c of f.coins) if (c.delay <= 0) p.sprite(COIN.rows, COIN.palette, Math.round(c.x), Math.round(c.y));
   // The tray's front lip, over the coins that landed in it.

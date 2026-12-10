@@ -9,7 +9,12 @@ import {
   graceTopUp,
   hiLoPayout,
   roulettePayout,
+  NO_LUCK,
+  SLOT_LUCK,
   SLOT_ODDS,
+  luckAfter,
+  luckAt,
+  pairChance,
   shuffledDeck,
   slotPayout,
   spinSlots,
@@ -17,6 +22,7 @@ import {
   startHiLo,
   type Card,
   type HiLoState,
+  type SlotLuck,
 } from './casino';
 import { useWorkspace } from '../state/store';
 import { mergeProgress } from '../state/syncMerge';
@@ -33,10 +39,10 @@ describe('roulette', () => {
     for (let i = 1; i < WHEEL.length - 1; i++) expect(WHEEL[i]).not.toBe(WHEEL[i + 1]);
   });
 
-  it('pays back what comes back in all: 2× a colour, 5× green', () => {
+  it('pays back what comes back in all: 2× a colour, 10× green', () => {
     expect(roulettePayout(50, 'red', 'red')).toBe(100);
     expect(roulettePayout(50, 'black', 'black')).toBe(100);
-    expect(roulettePayout(50, 'green', 'green')).toBe(250);
+    expect(roulettePayout(50, 'green', 'green')).toBe(500);
     expect(roulettePayout(50, 'red', 'black')).toBe(0);
     expect(roulettePayout(50, 'green', 'red')).toBe(0);
     // Small bets double too.
@@ -54,19 +60,71 @@ describe('roulette', () => {
 });
 
 describe('slots', () => {
-  it('lands 79.5% miss, 18% pair, 2.5% jackpot', () => {
+  it('after a win: 86.7% miss, 10.8% pair, 2.5% jackpot', () => {
     const r = rng(11);
     const n = { miss: 0, half: 0, jackpot: 0 };
     for (let i = 0; i < N; i++) n[spinSlots(r).outcome]++;
-    expect(Math.abs(n.miss / N - 0.795)).toBeLessThan(0.012);
-    expect(Math.abs(n.half / N - 0.18)).toBeLessThan(0.012);
+    expect(Math.abs(n.miss / N - 0.867)).toBeLessThan(0.012);
+    expect(Math.abs(n.half / N - 0.108)).toBeLessThan(0.012);
     expect(Math.abs(n.jackpot / N - 0.025)).toBeLessThan(0.006);
+    expect(Object.values(SLOT_ODDS).reduce((a, o) => a + o.chance, 0)).toBeCloseTo(1, 9);
   });
 
-  it('pays back a little under what goes in, like the roulette wheel', () => {
-    const odds = Object.values(SLOT_ODDS);
-    expect(odds.reduce((a, o) => a + o.chance, 0)).toBeCloseTo(1, 9);
-    expect(odds.reduce((a, o) => a + o.chance * o.pays, 0)).toBeCloseTo(0.97, 9);
+  it('each miss in a row warms a pair up by 2%; nine lamps lit is a sure win', () => {
+    expect(pairChance(0)).toBeCloseTo(0.108, 9);
+    expect(pairChance(4)).toBeCloseTo(0.188, 9);
+    expect(pairChance(8)).toBeCloseTo(0.268, 9);
+    const r = rng(5);
+    for (let i = 0; i < 2000; i++) expect(spinSlots(r, SLOT_LUCK.lamps).outcome).not.toBe('miss');
+  });
+
+  /** Plays `pulls` pulls, betting whatever `betFor` says; returns tokens back per token bet, and the longest drought. */
+  const play = (pulls: number, seed: number, betFor: (luck: SlotLuck, i: number) => number) => {
+    const r = rng(seed);
+    let luck = NO_LUCK;
+    let spent = 0;
+    let back = 0;
+    let run = 0;
+    let worst = 0;
+    for (let i = 0; i < pulls; i++) {
+      const bet = betFor(luck, i);
+      const playing = luckAt(luck, bet);
+      const { outcome } = spinSlots(r, playing.misses);
+      spent += bet;
+      back += bet * SLOT_ODDS[outcome].pays;
+      luck = luckAfter(playing, bet, outcome);
+      run = outcome === 'miss' ? run + 1 : 0;
+      worst = Math.max(worst, run);
+    }
+    return { payback: back / spent, worst };
+  };
+
+  it('pays back about 97% of what goes in, like the roulette wheel, and never misses ten in a row', () => {
+    const { payback, worst } = play(200_000, 21, () => 10);
+    expect(Math.abs(payback - 0.97)).toBeLessThan(0.015);
+    expect(worst).toBeLessThanOrEqual(SLOT_LUCK.lamps);
+  });
+
+  it("small bets while the lamps warm up, then one big bet, doesn't beat the house", () => {
+    // Bet 1 until eight lamps are lit, then 50 on the warmest pulls.
+    const sneaky = play(200_000, 22, (luck) => (luck.misses >= 8 ? 50 : 1));
+    expect(sneaky.payback).toBeLessThan(0.98);
+  });
+
+  it('raising your bet puts the lamps out; lowering it keeps them lit', () => {
+    let luck = NO_LUCK;
+    luck = luckAfter(luck, 10, 'miss');
+    luck = luckAfter(luck, 10, 'miss');
+    expect(luckAt(luck, 5).misses).toBe(2);
+    expect(luckAt(luck, 10).misses).toBe(2);
+    expect(luckAt(luck, 11).misses).toBe(0);
+    // Lowering the bet lowers the bar: back up to 10 and they go out.
+    luck = luckAfter(luck, 5, 'miss');
+    expect(luck).toEqual({ misses: 3, bet: 5 });
+    expect(luckAt(luck, 10).misses).toBe(0);
+    expect(luckAfter(luck, 5, 'half')).toEqual(NO_LUCK);
+    // A miss at a raised bet starts a fresh streak at that bet.
+    expect(luckAfter(luck, 20, 'miss')).toEqual({ misses: 1, bet: 20 });
   });
 
   it('always shows what happened: three of a kind, a pair, or three different', () => {

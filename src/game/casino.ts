@@ -32,8 +32,8 @@ export type WheelColor = 'red' | 'black' | 'green';
 /** 25 pockets: green at the top, then red and black taking turns all the way round. */
 export const WHEEL: WheelColor[] = ['green', ...Array.from({ length: 24 }, (_, i): WheelColor => (i % 2 === 0 ? 'red' : 'black'))];
 
-/** What each colour returns in all: a right red or black is 2× the bet, green 5×. */
-export const ROULETTE_PAYS: Record<WheelColor, number> = { red: 2, black: 2, green: 5 };
+/** What each colour returns in all: a right red or black is 2× the bet, green 10×. */
+export const ROULETTE_PAYS: Record<WheelColor, number> = { red: 2, black: 2, green: 10 };
 
 /** A fair spin: any pocket, equally likely. */
 export const spinWheel = (rng: Rng = Math.random) => Math.min(WHEEL.length - 1, Math.floor(rng() * WHEEL.length));
@@ -46,21 +46,58 @@ export const SLOT_SYMBOLS = ['fish', 'shell', 'star', 'token', 'bubble', 'lily',
 export type SlotSymbol = (typeof SLOT_SYMBOLS)[number];
 export type SlotOutcome = 'miss' | 'half' | 'jackpot';
 
-/** How often each happens, and what it returns in all. */
+/**
+ * What each outcome returns in all, and how often it happens on the first
+ * pull after a win. The jackpot's chance never changes; a pair's warms up
+ * with every miss (see SLOT_LUCK).
+ */
 export const SLOT_ODDS: Record<SlotOutcome, { chance: number; pays: number }> = {
-  miss: { chance: 0.795, pays: 0 },
-  half: { chance: 0.18, pays: 4 },
+  miss: { chance: 0.867, pays: 0 },
+  half: { chance: 0.108, pays: 4 },
   jackpot: { chance: 0.025, pays: 10 },
 };
 
 /**
- * One pull. The outcome is rolled first, with the odds above, then the reels
- * are picked to show it: three of a kind for the jackpot, a pair for a half
- * win, three different for a miss.
+ * Luck lights: no long droughts. Each miss in a row lights a lamp and adds
+ * 2% to the chance of a pair. With every lamp lit, the next pull is a sure
+ * win. The pair chance after a win starts low enough (SLOT_ODDS) that the
+ * machine still pays back about 97% of what goes in, like the roulette wheel.
  */
-export function spinSlots(rng: Rng = Math.random): { outcome: SlotOutcome; reels: [SlotSymbol, SlotSymbol, SlotSymbol] } {
+export const SLOT_LUCK = { step: 0.02, lamps: 9 };
+
+/** The chance of a pair after this many misses in a row. */
+export const pairChance = (misses: number) =>
+  misses >= SLOT_LUCK.lamps ? 1 - SLOT_ODDS.jackpot.chance : SLOT_ODDS.half.chance + SLOT_LUCK.step * Math.max(0, misses);
+
+/** Misses in a row, and the smallest bet since they began. */
+export interface SlotLuck {
+  misses: number;
+  bet: number;
+}
+export const NO_LUCK: SlotLuck = { misses: 0, bet: Infinity };
+
+/**
+ * The luck a pull at `bet` plays with. Raising your bet above any bet since
+ * the streak began puts the lamps out, so a long run of small bets can't
+ * warm the machine up for one big one. Lowering it keeps them lit.
+ */
+export const luckAt = (luck: SlotLuck, bet: number): SlotLuck => (bet > luck.bet ? NO_LUCK : luck);
+
+/** The luck after a pull: one more lamp for a miss, all of them out for a win. */
+export const luckAfter = (luck: SlotLuck, bet: number, outcome: SlotOutcome): SlotLuck => {
+  if (outcome !== 'miss') return NO_LUCK;
+  const now = luckAt(luck, bet);
+  return { misses: Math.min(SLOT_LUCK.lamps, now.misses + 1), bet: Math.min(now.bet, bet) };
+};
+
+/**
+ * One pull, after `misses` misses in a row. The outcome is rolled first,
+ * then the reels are picked to show it: three of a kind for the jackpot, a
+ * pair for a half win, three different for a miss.
+ */
+export function spinSlots(rng: Rng = Math.random, misses = 0): { outcome: SlotOutcome; reels: [SlotSymbol, SlotSymbol, SlotSymbol] } {
   const roll = rng();
-  const outcome: SlotOutcome = roll < SLOT_ODDS.jackpot.chance ? 'jackpot' : roll < SLOT_ODDS.jackpot.chance + SLOT_ODDS.half.chance ? 'half' : 'miss';
+  const outcome: SlotOutcome = roll < SLOT_ODDS.jackpot.chance ? 'jackpot' : roll < SLOT_ODDS.jackpot.chance + pairChance(misses) ? 'half' : 'miss';
   const a = pickOf(rng, SLOT_SYMBOLS);
   if (outcome === 'jackpot') return { outcome, reels: [a, a, a] };
   const b = pickOf(rng, SLOT_SYMBOLS.filter((s) => s !== a));

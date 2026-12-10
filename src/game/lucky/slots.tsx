@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { SLOT_ODDS, SLOT_SYMBOLS, slotPayout, spinSlots, type SlotSymbol } from '../casino';
+import { NO_LUCK, SLOT_LUCK, SLOT_ODDS, SLOT_SYMBOLS, luckAfter, luckAt, slotPayout, spinSlots, type SlotLuck, type SlotSymbol } from '../casino';
 import { SYMBOL_ART, SYMBOL_NAME, SlotIcon } from '../slotArt';
 import {
   CELL,
@@ -114,6 +114,12 @@ export function useSlots(wallet: Wallet, bet: number, scale: number) {
   const [hits, setHits] = useState([false, false, false]);
   const [jolt, setJolt] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Luck lights live only while you're at the machine: walk away and they go out.
+  const [luck, setLuck] = useState<SlotLuck>(NO_LUCK);
+  const playing = luckAt(luck, bet);
+  const lit = playing.misses;
+  const litRef = useRef(lit);
+  litRef.current = lit;
   const live = useRef<Live>({ lights: 'idle', lightsUntil: 0, screen: { kind: 'bet' }, pullAt: -1, hover: false, hoverAmt: 0, coins: [], still: false, spin: null });
 
   useEffect(() => {
@@ -153,6 +159,7 @@ export function useSlots(wallet: Wallet, bet: number, scale: number) {
         lever: Math.max(pulled, L.hoverAmt),
         coins: L.coins,
         screen: screenText(L.screen, now, betRef.current, L.still),
+        luck: litRef.current,
       });
       ctx.putImageData(img, 0, 0);
       raf = requestAnimationFrame(frame);
@@ -170,7 +177,7 @@ export function useSlots(wallet: Wallet, bet: number, scale: number) {
     setJolt(false);
     const L = live.current;
     const quick = reducedMotion();
-    const spun = spinSlots();
+    const spun = spinSlots(Math.random, playing.misses);
     const t0 = performance.now();
     L.coins = [];
     L.pullAt = t0;
@@ -196,6 +203,7 @@ export function useSlots(wallet: Wallet, bet: number, scale: number) {
       tease,
       onDone: () => {
         setStrips(landed.map(restStrip));
+        setLuck(luckAfter(playing, bet, spun.outcome));
         const won = slotPayout(bet, spun.outcome);
         if (won) wallet.payOut(won);
         const jackpot = spun.outcome === 'jackpot';
@@ -252,7 +260,7 @@ export function useSlots(wallet: Wallet, bet: number, scale: number) {
         title={canPull ? 'Pull the lever' : undefined}
       />
       <span className="sr-only" aria-live="polite">
-        {busy ? 'The reels are spinning.' : `The reels show ${showing.map((r) => SYMBOL_NAME[r]).join(', ')}.`}
+        {busy ? 'The reels are spinning.' : `The reels show ${showing.map((r) => SYMBOL_NAME[r]).join(', ')}. Luck lights: ${lit} of ${SLOT_LUCK.lamps}.`}
       </span>
     </div>
   );
@@ -263,6 +271,8 @@ export function useSlots(wallet: Wallet, bet: number, scale: number) {
     canPull,
     busy,
     result,
+    /** Luck lamps lit, and whether a raised bet just put some out. */
+    luck: { lit, cleared: luck.misses > 0 && lit === 0 },
     pays: [
       { label: 'A pair', times: SLOT_ODDS.half.pays },
       { label: 'Three alike', times: SLOT_ODDS.jackpot.pays },
