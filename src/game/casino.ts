@@ -124,66 +124,22 @@ export const DUCK_COLORS = ['yellow', 'pink', 'blue', 'green', 'white'] as const
 export type DuckColor = (typeof DUCK_COLORS)[number];
 
 /**
- * The five places in the betting, favourite to long shot: how often that duck
- * wins, and what it returns in all. The favourite is the safe bet: it wins
- * most races and pays back 96%. The rest are long shots for fun, capped at 10x
- * like the slots jackpot and roulette's green, so they pay back far less.
+ * What a duck returns for where it finishes, in tenths of the bet: 1st 3x,
+ * 2nd 1.2x, 3rd 0.6x, 4th and 5th nothing. Every duck has the same 1-in-5
+ * chance at every place, so that pays back (3 + 1.2 + 0.6) / 5 = 96%.
  */
-export const DUCK_ODDS = [
-  { chance: 0.8, pays: 1.2 },
-  { chance: 0.08, pays: 4 },
-  { chance: 0.06, pays: 6 },
-  { chance: 0.04, pays: 8 },
-  { chance: 0.02, pays: 10 },
-] as const;
+export const DUCK_PAYS_TENTHS = [30, 12, 6] as const;
 
-/** A duck that has won this many races in a row is tired for the next one. */
-export const DUCK_TIRED_AFTER = 3;
+/** What 1st, 2nd and 3rd pay, as multiples of the bet. */
+export const DUCK_PAYS = DUCK_PAYS_TENTHS.map((t) => t / 10);
 
-/** A duck in its lane, with the odds it's racing at. */
-export interface DuckEntry {
-  color: DuckColor;
-  chance: number;
-  pays: number;
+/** Which lane wins: any duck, one in five. The race is then drawn to show it. */
+export function runDuckRace(rng: Rng = Math.random): number {
+  return Math.min(DUCK_COLORS.length - 1, Math.floor(rng() * DUCK_COLORS.length));
 }
 
-/** A fresh race: the odds shuffled across the five ducks, lanes in colour order. */
-export function duckLineup(rng: Rng = Math.random): DuckEntry[] {
-  const odds = [...DUCK_ODDS];
-  for (let i = odds.length - 1; i > 0; i--) {
-    const j = Math.min(i, Math.floor(rng() * (i + 1)));
-    [odds[i], odds[j]] = [odds[j], odds[i]];
-  }
-  return DUCK_COLORS.map((color, i) => ({ color, chance: odds[i].chance, pays: odds[i].pays }));
-}
-
-/**
- * The next race's lineup from the last one's finish (lanes, first home to
- * last): the winner is the new favourite, the last duck home the long shot.
- * Each duck's chance always matches the payout it's shown with.
- *
- * `streak` is how many races in a row the winner has now won: from the third,
- * it's tired and goes off second or third in the betting instead, at that
- * place's odds, so it can still win, just less often.
- */
-export function lineupFromFinish(order: number[], streak = 1, rng: Rng = Math.random): DuckEntry[] {
-  const next = [...order];
-  if (streak >= DUCK_TIRED_AFTER) next.splice(1 + Math.min(1, Math.floor(rng() * 2)), 0, next.shift()!);
-  const place = DUCK_COLORS.map((_, lane) => next.indexOf(lane));
-  return DUCK_COLORS.map((color, lane) => ({ color, ...DUCK_ODDS[place[lane]] }));
-}
-
-/** Which lane wins, by each duck's chance. The race is then drawn to show it. */
-export function runDuckRace(lineup: DuckEntry[], rng: Rng = Math.random): number {
-  let roll = rng();
-  for (let i = 0; i < lineup.length; i++) {
-    roll -= lineup[i].chance;
-    if (roll < 0) return i;
-  }
-  return lineup.length - 1;
-}
-
-export const duckPayout = (bet: number, pays: number) => times(bet, pays);
+/** What a bet returns for a duck that finished in `place` (0 = 1st), in whole tokens, rounded down. */
+export const duckPayout = (bet: number, place: number) => Math.floor((bet * (DUCK_PAYS_TENTHS[place] ?? 0)) / 10);
 
 // ─── High card, low card ───────────────────────────────────────────
 

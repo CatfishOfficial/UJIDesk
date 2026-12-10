@@ -21,7 +21,7 @@ const NOTES = {
     'Bet by clicking chips onto your pile; click the pile to take them back',
     'Your bet flies into the game, and winnings fly back to your token counter',
     'Leave mid-game: an unplayed bet comes back, otherwise it asks first',
-    'New: Duck Derby, back right. Odds follow the last race (1.2× favourite to 10× long shot); a duck that wins three in a row is tired and drifts out',
+    'New: Duck Derby, back right. Pick one of five ducks: 1st pays 3×, 2nd 1.2×, 3rd 0.6×',
     'Its own titlebar and colours edge to edge, with a lighter palette in light mode',
   ],
 };

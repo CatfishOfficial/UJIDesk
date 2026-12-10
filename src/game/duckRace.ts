@@ -57,7 +57,8 @@ const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 /** The race for a given winner. The same seed always gives the same race. */
 export function raceScript(winner: number, seed: number): RaceScript {
   const r = rng(seed);
-  // Finishing times: the winner, then a close second, then the rest strung out behind.
+  // Finishing times: the winner, then a close second, then the rest strung out
+  // behind. The others are shuffled evenly, so 2nd and 3rd (which pay) are fair too.
   const others = Array.from({ length: LANES }, (_, i) => i).filter((i) => i !== winner);
   for (let i = others.length - 1; i > 0; i--) {
     const j = Math.min(i, Math.floor(r() * (i + 1)));
@@ -153,6 +154,14 @@ export const DUCK_PALETTES: Record<DuckColor, Palette> = {
 };
 const PAD = { rows: ['.gggg.', 'ggg.gg', '.GGGG.'], palette: { g: '#5cb84a', G: '#2f7f25' } };
 
+/** The rosettes for 1st, 2nd and 3rd: a little disc with two ribbon tails. */
+const ROSETTE = ['.eeeee.', 'efffffe', 'efffffe', 'efffffe', 'efffffe', 'efffffe', '.eeeee.', '..e.e..'];
+const ROSETTE_PALETTES: Palette[] = [
+  { e: '#b8862f', f: '#f6cf4a' }, // gold
+  { e: '#8a93a3', f: '#dfe4ec' }, // silver
+  { e: '#8a4f1f', f: '#d9904a' }, // bronze
+];
+
 const W = {
   deep: [24, 78, 138] as RGB,
   water: [36, 104, 170] as RGB,
@@ -217,6 +226,7 @@ export function drawRace(d: Uint8ClampedArray, base: Uint8ClampedArray, f: RaceF
   const s = f.script;
   const t = f.t ?? 0;
   const running = !!s && t < s.end;
+  const order = s ? finishOrder(s) : null;
   // Ripples drifting downstream.
   if (!f.still)
     for (let i = 0; i < LANES; i++)
@@ -251,6 +261,13 @@ export function drawRace(d: Uint8ClampedArray, base: Uint8ClampedArray, f: RaceF
       p.set(cx - 1, y - 4, C.gold);
       p.set(cx + 2, y - 4, C.gold);
       if (!f.still && Math.floor(f.now / 200) % 2) p.set(cx, y - 5, C.shine);
+    }
+    // The top three, home: a gold, silver or bronze rosette just past the duck.
+    const place = order ? order.indexOf(i) : -1;
+    if (s && place >= 0 && place <= 2 && isHome(s, i, t)) {
+      const rx = x + DUCK_W + 2;
+      p.sprite(ROSETTE, ROSETTE_PALETTES[place], rx, mid - 4);
+      p.text(String(place + 1), rx + 2, mid - 3, C.black);
     }
   }
 }

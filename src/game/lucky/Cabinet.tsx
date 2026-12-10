@@ -1,11 +1,11 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Pixel, pixelRects } from '../../data/pixel';
 import { PixelIcon } from '../../components/ui/pixel-icons/PixelIcon';
-import { GRACE_TO, ROULETTE_PAYS, duckPayout, graceTopUp, slotPayout, type HiLoCall, type WheelColor } from '../casino';
+import { DUCK_COLORS, GRACE_TO, ROULETTE_PAYS, duckPayout, graceTopUp, slotPayout, type HiLoCall, type WheelColor } from '../casino';
 import { reducedMotion } from '../../state/motion';
 import { tinyNumber } from '../slotMachine';
 import { DUCK_PALETTES, DUCK_ROWS, RIVER_H, RIVER_W } from '../duckRace';
-import { useDuckRace } from './ducks';
+import { useDuckRace, type DuckResult } from './ducks';
 import { useFitScale, useRolling, type Wallet } from './wallet';
 import { useRoulette, WHEEL_PX } from './roulette';
 import { useSlots, SLOT_FOOT } from './slots';
@@ -861,7 +861,15 @@ function Roulette(ui: GameUI) {
 
 /* ── Duck derby ────────────────────────────────── */
 
-const payText = (k: number) => `×${k}`;
+const PLACE = ['1ST', '2ND', '3RD', '4TH', '5TH'];
+
+/** The ticker after a race: where your duck came, and what it paid. */
+function duckNews({ winner, place, won }: DuckResult): { text: string; tone: Tone } {
+  const winnerName = DUCK_COLORS[winner].toUpperCase();
+  if (place === 0) return { text: `${winnerName} WINS! +${won}`, tone: 'win' };
+  if (place > 2) return { text: `${winnerName} WINS · YOURS CAME ${PLACE[place]}`, tone: 'lose' };
+  return won > 0 ? { text: `YOUR DUCK CAME ${PLACE[place]}! +${won}`, tone: 'win' } : { text: `YOUR DUCK CAME ${PLACE[place]} · NO TOKENS`, tone: 'lose' };
+}
 
 function Ducks(ui: GameUI) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -872,15 +880,11 @@ function Ducks(ui: GameUI) {
   const g = useDuckRace(fx.wrap(ui.wallet), ui.bet, s);
   useEffect(() => ui.onBusy(g.busy), [g.busy]); // eslint-disable-line react-hooks/exhaustive-deps
   const staked = useStake(g.busy, ui.bet);
-  const mine = g.lineup[g.pick];
-  const color = (lane: number, from = g.lineup) => from[lane].color.toUpperCase();
   const ticker = g.busy
     ? { text: 'AND THEY’RE OFF!', tone: 'live' as Tone }
     : g.result
-      ? g.result.won
-        ? { text: `${color(g.result.winner, g.result.lineup)} WINS! +${g.result.won}`, tone: 'win' as Tone }
-        : { text: `${color(g.result.winner, g.result.lineup)} WINS · NOT YOURS`, tone: 'lose' as Tone }
-      : idle(ui, `${mine.color.toUpperCase()} PAYS ${duckPayout(ui.bet, mine.pays)} · PICK A DUCK, THEN RACE`);
+      ? duckNews(g.result)
+      : idle(ui, `PICK A DUCK · 1ST PAYS ${duckPayout(ui.bet, 0)} · 2ND ${duckPayout(ui.bet, 1)} · 3RD ${duckPayout(ui.bet, 2)}`);
   return (
     <div {...roomProps(ui, c.ref)}>
       <Room
@@ -893,19 +897,18 @@ function Ducks(ui: GameUI) {
         risk={g.busy ? `The ducks are still racing. If you leave now, you lose your ${staked.current} token bet.` : null}
       >
         <div className="pc-spots is-ducks" role="radiogroup" aria-label="Your duck">
-          {g.lineup.map((d, lane) => (
+          {DUCK_COLORS.map((duck, lane) => (
             <button
-              key={d.color}
+              key={duck}
               type="button"
               role="radio"
               aria-checked={g.pick === lane}
-              aria-label={`${d.color} duck, pays ${d.pays} times your bet`}
+              aria-label={`${duck} duck`}
               className={`pc-spot is-duck ${g.pick === lane ? 'is-on' : ''}`}
               onClick={() => g.setPick(lane)}
               disabled={g.busy}
             >
-              <Pixel rows={DUCK_ROWS} palette={DUCK_PALETTES[d.color]} size={c.small ? 16 : 20} />
-              <small>{payText(d.pays)}</small>
+              <Pixel rows={DUCK_ROWS} palette={DUCK_PALETTES[duck]} size={c.small ? 16 : 20} />
               {g.pick === lane && ui.bet > 0 && (
                 <span className="pc-spot-chips" aria-hidden="true">
                   {ui.pile.slice(-3).map((v, i) => (

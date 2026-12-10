@@ -426,7 +426,7 @@
   left: 0;
 }
 
-/* Duck race: five ducks to back, each with its payout under it */
+/* Duck derby: five ducks to back, just the duck on each */
 .pc-spots.is-ducks {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
@@ -434,14 +434,9 @@
 .pc-spot.is-duck {
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 5px 2px 4px;
+  padding: 8px 2px;
   background: #2e272b;
   color: var(--gold);
-}
-.pc-spot.is-duck small {
-  font-size: 10px;
-  opacity: 1;
 }
 .pc-spot.is-duck .pc-spot-chips {
   right: -4px;
