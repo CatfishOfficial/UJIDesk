@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BULBS, CELL, REEL_WIND, SM_H, SM_W, WIN_H, leverAt, paintCabinet, reelPlan, reelPos, shortNumber, spawnCoins, stepCoins, stripY } from './slotMachine';
+import { BULBS, CELL, REEL_WIND, SM_H, SM_W, WIN_H, leverAt, paintCabinet, reelPlan, reelPos, shortNumber, spawnCoins, stepCoins, stripY, tinyNumber } from './slotMachine';
 
 describe('the slot machine’s reels', () => {
   it('start still and stop exactly on a whole symbol', () => {
@@ -79,6 +79,26 @@ describe('the rest of the machine', () => {
     expect(shortNumber(250_400)).toBe('250K');
     expect(shortNumber(1_000_000)).toBe('1M');
     expect(shortNumber(1_550_000)).toBe('1.5M');
+  });
+
+  it("keeps the felt's bet box to five characters, never rounding up", () => {
+    const cases: [number, string][] = [
+      [0, '0'],
+      [1500, '1500'],
+      [9999, '9999'],
+      [10_000, '10K'],
+      [12_300, '12.3K'],
+      [99_999, '99.9K'],
+      [250_400, '250K'],
+      [999_999, '999K'],
+      [1_990_800, '1.9M'],
+      [9_999_999, '9.9M'],
+      [25_000_000, '25M'],
+    ];
+    for (const [n, want] of cases) {
+      expect(tinyNumber(n)).toBe(want);
+      expect(tinyNumber(n).length).toBeLessThanOrEqual(5);
+    }
   });
 
   it('paints the whole cabinet inside the canvas', () => {

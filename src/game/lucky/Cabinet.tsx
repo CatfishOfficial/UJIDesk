@@ -3,6 +3,7 @@ import { Pixel, pixelRects } from '../../data/pixel';
 import { PixelIcon } from '../../components/ui/pixel-icons/PixelIcon';
 import { GRACE_TO, ROULETTE_PAYS, graceTopUp, slotPayout, type HiLoCall, type WheelColor } from '../casino';
 import { reducedMotion } from '../../state/motion';
+import { tinyNumber } from '../slotMachine';
 import { useFitScale, useRolling, type Wallet } from './wallet';
 import { useRoulette, WHEEL_PX } from './roulette';
 import { useSlots, SLOT_FOOT } from './slots';
@@ -396,9 +397,9 @@ function Felt({ ui, locked, action, chip }: { ui: GameUI; locked: boolean; actio
             </span>
           ))}
         </span>
-        <span className="pc-pile-total">
+        <span className="pc-pile-total" data-len={tinyNumber(bet).length}>
           <PixelIcon name="token" size={14} />
-          {bet}
+          {tinyNumber(bet)}
         </span>
       </button>
 

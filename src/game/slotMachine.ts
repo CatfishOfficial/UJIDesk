@@ -30,6 +30,16 @@ export const LEVER_HIT = { x: 79, y: 10, w: 15, h: 74 };
 
 /** Big numbers, short enough for the little screen: 99999, 250K, 1.5M. */
 export const shortNumber = (n: number) => (n < 100_000 ? String(n) : n < 1_000_000 ? `${Math.floor(n / 1000)}K` : `${Math.floor(n / 100_000) / 10}M`);
+/** Even shorter, for the felt's little bet box: at most five characters (1500, 12.5K, 250K, 1.9M). Never rounds up. */
+export const tinyNumber = (n: number) => {
+  // Tenths by whole-number division, so floating point can't nudge 12300 down to 12.2K.
+  const cut = (unit: number) => String(Math.floor(n / (unit / 10)) / 10);
+  if (n < 10_000) return String(n);
+  if (n < 100_000) return `${cut(1000)}K`;
+  if (n < 1_000_000) return `${Math.floor(n / 1000)}K`;
+  if (n < 10_000_000) return `${cut(1_000_000)}M`;
+  return `${Math.floor(n / 1_000_000)}M`;
+};
 
 /* ── The cabinet (drawn once) ──────────────────── */
 
