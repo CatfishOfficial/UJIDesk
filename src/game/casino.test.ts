@@ -70,12 +70,12 @@ describe('slots', () => {
     expect(Object.values(SLOT_ODDS).reduce((a, o) => a + o.chance, 0)).toBeCloseTo(1, 9);
   });
 
-  it('each miss in a row warms a pair up by 2%; nine lamps lit is a sure win', () => {
+  it('each miss in a row warms a pair up by 2%; after nine misses a win is sure', () => {
     expect(pairChance(0)).toBeCloseTo(0.108, 9);
     expect(pairChance(4)).toBeCloseTo(0.188, 9);
     expect(pairChance(8)).toBeCloseTo(0.268, 9);
     const r = rng(5);
-    for (let i = 0; i < 2000; i++) expect(spinSlots(r, SLOT_LUCK.lamps).outcome).not.toBe('miss');
+    for (let i = 0; i < 2000; i++) expect(spinSlots(r, SLOT_LUCK.sureAfter).outcome).not.toBe('miss');
   });
 
   /** Plays `pulls` pulls, betting whatever `betFor` says; returns tokens back per token bet, and the longest drought. */
@@ -102,23 +102,23 @@ describe('slots', () => {
   it('pays back about 97% of what goes in, like the roulette wheel, and never misses ten in a row', () => {
     const { payback, worst } = play(200_000, 21, () => 10);
     expect(Math.abs(payback - 0.97)).toBeLessThan(0.015);
-    expect(worst).toBeLessThanOrEqual(SLOT_LUCK.lamps);
+    expect(worst).toBeLessThanOrEqual(SLOT_LUCK.sureAfter);
   });
 
-  it("small bets while the lamps warm up, then one big bet, doesn't beat the house", () => {
-    // Bet 1 until eight lamps are lit, then 50 on the warmest pulls.
+  it("small bets while it warms up, then one big bet, doesn't beat the house", () => {
+    // Bet 1 through eight misses, then 50 on the warmest pulls.
     const sneaky = play(200_000, 22, (luck) => (luck.misses >= 8 ? 50 : 1));
     expect(sneaky.payback).toBeLessThan(0.98);
   });
 
-  it('raising your bet puts the lamps out; lowering it keeps them lit', () => {
+  it('raising your bet starts it cold again; lowering it keeps the warmth', () => {
     let luck = NO_LUCK;
     luck = luckAfter(luck, 10, 'miss');
     luck = luckAfter(luck, 10, 'miss');
     expect(luckAt(luck, 5).misses).toBe(2);
     expect(luckAt(luck, 10).misses).toBe(2);
     expect(luckAt(luck, 11).misses).toBe(0);
-    // Lowering the bet lowers the bar: back up to 10 and they go out.
+    // Lowering the bet lowers the bar: back up to 10 and it's cold again.
     luck = luckAfter(luck, 5, 'miss');
     expect(luck).toEqual({ misses: 3, bet: 5 });
     expect(luckAt(luck, 10).misses).toBe(0);

@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Pixel, pixelRects } from '../../data/pixel';
 import { PixelIcon } from '../../components/ui/pixel-icons/PixelIcon';
-import { GRACE_TO, ROULETTE_PAYS, SLOT_LUCK, graceTopUp, slotPayout, type HiLoCall, type WheelColor } from '../casino';
+import { GRACE_TO, ROULETTE_PAYS, graceTopUp, slotPayout, type HiLoCall, type WheelColor } from '../casino';
 import { reducedMotion } from '../../state/motion';
 import { useFitScale, useRolling, type Wallet } from './wallet';
 import { useRoulette, WHEEL_PX } from './roulette';
@@ -833,18 +833,15 @@ function Slots(ui: GameUI) {
   const g = useSlots(fx.wrap(ui.wallet), ui.bet, s);
   const staked = useStake(g.busy, ui.bet);
   useEffect(() => ui.onBusy(g.busy), [g.busy]); // eslint-disable-line react-hooks/exhaustive-deps
-  const full = g.luck.lit >= SLOT_LUCK.lamps;
   const ticker = g.busy
     ? { text: 'GOOD LUCK…', tone: 'live' as Tone }
-    : g.luck.cleared
-      ? idle(ui, 'BIGGER BET · LUCK LIGHTS RESET')
-      : g.result
-        ? g.result.outcome === 'jackpot'
-          ? { text: `JACKPOT! +${g.result.won}`, tone: 'win' as Tone }
-          : g.result.outcome === 'half'
-            ? { text: `A PAIR! +${g.result.won}`, tone: 'win' as Tone }
-            : { text: full ? 'ALL LIGHTS LIT · NEXT PULL WINS!' : `NO MATCH · LUCK LIGHTS ${g.luck.lit}/${SLOT_LUCK.lamps}`, tone: (full ? 'live' : 'lose') as Tone }
-        : idle(ui, full ? 'ALL LIGHTS LIT · NEXT PULL WINS!' : `PAIR PAYS ${slotPayout(ui.bet, 'half')} · THREE PAY ${slotPayout(ui.bet, 'jackpot')}`);
+    : g.result
+      ? g.result.outcome === 'jackpot'
+        ? { text: `JACKPOT! +${g.result.won}`, tone: 'win' as Tone }
+        : g.result.outcome === 'half'
+          ? { text: `A PAIR! +${g.result.won}`, tone: 'win' as Tone }
+          : { text: 'NO MATCH · MAYBE NEXT PULL', tone: 'lose' as Tone }
+      : idle(ui, `PAIR PAYS ${slotPayout(ui.bet, 'half')} · THREE PAY ${slotPayout(ui.bet, 'jackpot')}`);
   return (
     <div {...roomProps(ui, c.ref)}>
       <Room ui={ui} fx={fx} stageRef={stageRef} stage={g.machine} ticker={ticker} risk={g.busy ? `The reels are still spinning. If you leave now, you lose your ${staked.current} token bet.` : null}>

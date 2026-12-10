@@ -58,16 +58,17 @@ export const SLOT_ODDS: Record<SlotOutcome, { chance: number; pays: number }> = 
 };
 
 /**
- * Luck lights: no long droughts. Each miss in a row lights a lamp and adds
- * 2% to the chance of a pair. With every lamp lit, the next pull is a sure
- * win. The pair chance after a win starts low enough (SLOT_ODDS) that the
- * machine still pays back about 97% of what goes in, like the roulette wheel.
+ * No long droughts, quietly. Each miss in a row adds 2% to the chance of a
+ * pair, and after nine misses the next pull is a sure win. Nothing on the
+ * machine shows it, so there's no "it's due" moment to pile tokens in on.
+ * The pair chance after a win starts low enough (SLOT_ODDS) that the machine
+ * still pays back about 97% of what goes in, like the roulette wheel.
  */
-export const SLOT_LUCK = { step: 0.02, lamps: 9 };
+export const SLOT_LUCK = { step: 0.02, sureAfter: 9 };
 
 /** The chance of a pair after this many misses in a row. */
 export const pairChance = (misses: number) =>
-  misses >= SLOT_LUCK.lamps ? 1 - SLOT_ODDS.jackpot.chance : SLOT_ODDS.half.chance + SLOT_LUCK.step * Math.max(0, misses);
+  misses >= SLOT_LUCK.sureAfter ? 1 - SLOT_ODDS.jackpot.chance : SLOT_ODDS.half.chance + SLOT_LUCK.step * Math.max(0, misses);
 
 /** Misses in a row, and the smallest bet since they began. */
 export interface SlotLuck {
@@ -78,16 +79,16 @@ export const NO_LUCK: SlotLuck = { misses: 0, bet: Infinity };
 
 /**
  * The luck a pull at `bet` plays with. Raising your bet above any bet since
- * the streak began puts the lamps out, so a long run of small bets can't
- * warm the machine up for one big one. Lowering it keeps them lit.
+ * the streak began starts it cold again, so someone counting misses can't
+ * warm the machine up with small bets for one big one. Lowering it is fine.
  */
 export const luckAt = (luck: SlotLuck, bet: number): SlotLuck => (bet > luck.bet ? NO_LUCK : luck);
 
-/** The luck after a pull: one more lamp for a miss, all of them out for a win. */
+/** The luck after a pull: one warmer for a miss, back to cold for a win. */
 export const luckAfter = (luck: SlotLuck, bet: number, outcome: SlotOutcome): SlotLuck => {
   if (outcome !== 'miss') return NO_LUCK;
   const now = luckAt(luck, bet);
-  return { misses: Math.min(SLOT_LUCK.lamps, now.misses + 1), bet: Math.min(now.bet, bet) };
+  return { misses: Math.min(SLOT_LUCK.sureAfter, now.misses + 1), bet: Math.min(now.bet, bet) };
 };
 
 /**
