@@ -1,12 +1,13 @@
 import { Grid } from '../casinoPixels';
 import type { Palette } from '../../data/pixel';
 import type { Game } from './chips';
+import { DUCK_ROWS } from '../duckRace';
 
 /**
  * Lobby draft A, the casino floor: 160×176, seen from a little above. The
- * three games make a triangle: the slot bank in front of the back wall, under
- * the Lucky River marquee, the roulette table front left, the half-moon card
- * table front right. Each game is its own layer, with a matching gold
+ * four games stand in a two-by-two grid under the Lucky River marquee: the
+ * slot bank and the duck race booth at the back, the roulette table and the
+ * half-moon card table in front. Each game is its own layer, with a matching gold
  * outline that lights up when you point at it.
  */
 
@@ -53,6 +54,8 @@ export const FLOOR_PAL: Palette = {
   // Plant
   t: '#3f8f4e',
   T: '#24572f',
+  // The gold duck's beak
+  j: '#f39a3c',
   // Hover outline
   O: '#ffe9a0',
 };
@@ -163,7 +166,7 @@ function base(): string[] {
   }
 
   // Shadows under the furniture.
-  fill(51, 81, 108, 83, 'X');
+  fill(14, 81, 71, 83, 'X');
   for (let y = 144; y <= 151; y++) for (let x = 6; x <= 79; x++) if (ell(x, y, 42, 144, 36, 7)) g.set(x, y, 'X');
   for (let y = 115; y <= 152; y++) for (let x = 80; x <= 159; x++) if (ell(x, y, 121, 115, 38, 34)) g.set(x, y, 'X');
   return g.rows();
@@ -191,7 +194,7 @@ function slots(): string[] {
     ['y', 'y', 'y'],
     ['e', 'z', 'z'],
   ];
-  [53, 71, 89].forEach((x0, n) => {
+  [16, 34, 52].forEach((x0, n) => {
     // Out on the carpet, a few steps in front of the wall.
     const y0 = 42;
     // Lit top box.
@@ -220,6 +223,62 @@ function slots(): string[] {
     fill(x0 + 16, y0 + 21, x0 + 17, y0 + 22, 'U');
     fill(x0 + 16, y0 + 10, x0 + 17, y0 + 12, 'e');
   });
+  return g.rows();
+}
+
+/* ── Duck race: the race's own little duck, four times the size, in gold ── */
+
+/** Gold, lit gently from the top left: a little shine, mostly gold, a little shade. Lightest to darkest. */
+const GOLD_BANDS: [number, string][] = [
+  [0.16, 'l'],
+  [0.72, 'y'],
+  [0.9, 'g'],
+  [1.01, 'Y'],
+];
+
+function ducks(): string[] {
+  const g = new Grid(FLOOR_W, FLOOR_H);
+  const k = 4;
+  const w = DUCK_ROWS[0].length * k;
+  const h = (DUCK_ROWS.length - 1) * k;
+  const x0 = 118 - w / 2;
+  const y0 = 81 - h;
+  const at = (x: number, y: number) => DUCK_ROWS[Math.floor(y / k)]?.[Math.floor(x / k)] ?? '.';
+  const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && at(x, y) !== '.';
+
+  // Its shadow on the carpet.
+  for (let y = 79; y <= 84; y++) for (let x = x0 - 2; x <= x0 + w + 2; x++) if (ell(x, y, 118, 82, w / 2 + 1, 2.2)) g.set(x, y, 'X');
+
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const ch = at(x, y);
+      if (ch === '.') continue;
+      let c: string;
+      if (ch === 'k') c = 'o';
+      else if (ch === 'o') c = 'j';
+      else if (!solid(x + 1, y) || !solid(x, y + 1)) c = 'G';
+      else {
+        // How far along the light runs, top left (0) to bottom right (1).
+        const t = (x / w) * 0.45 + (y / h) * 0.75 - (ch === 'Y' ? -0.1 : 0);
+        c = GOLD_BANDS.find(([edge]) => t < edge)?.[1] ?? 'G';
+      }
+      g.set(x0 + x, y0 + y, c);
+    }
+  // A glint in the eye, and a few sparkles in the air.
+  const eye = DUCK_ROWS.findIndex((r) => r.includes('k'));
+  const ex = DUCK_ROWS[eye].indexOf('k');
+  g.set(x0 + ex * k + k - 1, y0 + eye * k, 'L');
+  for (const [sx, sy] of [
+    [x0 - 4, y0 + 6],
+    [x0 + w + 2, y0 + 2],
+    [x0 + 8, y0 - 3],
+  ]) {
+    g.set(sx, sy, 'L');
+    g.set(sx - 1, sy, 'b');
+    g.set(sx + 1, sy, 'b');
+    g.set(sx, sy - 1, 'b');
+    g.set(sx, sy + 1, 'b');
+  }
   return g.rows();
 }
 
@@ -360,7 +419,8 @@ export const FLOOR_BULBS_B = bulbs(1);
 const make = (rows: string[], box: Box, label: { x: number; y: number }, focus: { x: number; y: number }): FloorObject => ({ rows, outline: outline(rows), box, label, focus });
 
 export const FLOOR_OBJECTS: Record<Game, FloorObject> = {
-  slots: make(slots(), { x0: 51, y0: 40, x1: 109, y1: 84 }, { x: 80, y: 86 }, { x: 80, y: 61 }),
+  slots: make(slots(), { x0: 14, y0: 40, x1: 72, y1: 84 }, { x: 43, y: 89 }, { x: 43, y: 61 }),
   roulette: make(roulette(), { x0: 3, y0: 110, x1: 77, y1: 158 }, { x: 40, y: 160 }, { x: 40, y: 128 }),
   cards: make(cards(), { x0: 81, y0: 110, x1: 159, y1: 158 }, { x: 120, y: 160 }, { x: 120, y: 126 }),
+  ducks: make(ducks(), { x0: 98, y0: 46, x1: 138, y1: 85 }, { x: 118, y: 89 }, { x: 118, y: 66 }),
 };

@@ -21,6 +21,7 @@ const NOTES = {
     'Bet by clicking chips onto your pile; click the pile to take them back',
     'Your bet flies into the game, and winnings fly back to your token counter',
     'Leave mid-game: an unplayed bet comes back, otherwise it asks first',
+    'New: Duck Race, back left by the palm. Five ducks with shuffled odds (1.2× favourite to 48× long shot), all paying back 96%',
     'Its own titlebar and colours edge to edge, with a lighter palette in light mode',
   ],
 };

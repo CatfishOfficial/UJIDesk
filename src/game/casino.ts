@@ -117,6 +117,64 @@ export function spinSlots(rng: Rng = Math.random, misses = 0): { outcome: SlotOu
 
 export const slotPayout = (bet: number, outcome: SlotOutcome) => times(bet, SLOT_ODDS[outcome].pays);
 
+// ─── Duck race ─────────────────────────────────────────────────────
+
+/** Five rubber ducks, one to a lane, top to bottom. */
+export const DUCK_COLORS = ['yellow', 'pink', 'blue', 'green', 'white'] as const;
+export type DuckColor = (typeof DUCK_COLORS)[number];
+
+/**
+ * The five places in the betting, favourite to long shot: how often that duck
+ * wins, and what it returns in all. Every one pays back 96% on average, so
+ * no duck is the smart pick: it's how much risk you like.
+ */
+export const DUCK_ODDS = [
+  { chance: 0.8, pays: 1.2 },
+  { chance: 0.08, pays: 12 },
+  { chance: 0.06, pays: 16 },
+  { chance: 0.04, pays: 24 },
+  { chance: 0.02, pays: 48 },
+] as const;
+
+/** A duck in its lane, with the odds it's racing at. */
+export interface DuckEntry {
+  color: DuckColor;
+  chance: number;
+  pays: number;
+}
+
+/** A fresh race: the odds shuffled across the five ducks, lanes in colour order. */
+export function duckLineup(rng: Rng = Math.random): DuckEntry[] {
+  const odds = [...DUCK_ODDS];
+  for (let i = odds.length - 1; i > 0; i--) {
+    const j = Math.min(i, Math.floor(rng() * (i + 1)));
+    [odds[i], odds[j]] = [odds[j], odds[i]];
+  }
+  return DUCK_COLORS.map((color, i) => ({ color, chance: odds[i].chance, pays: odds[i].pays }));
+}
+
+/**
+ * The next race's lineup from the last one's finish (lanes, first home to
+ * last): the winner is the new favourite, the last duck home the long shot.
+ * Each duck's chance still matches its payout, so every duck pays back 96%.
+ */
+export function lineupFromFinish(order: number[]): DuckEntry[] {
+  const place = DUCK_COLORS.map((_, lane) => order.indexOf(lane));
+  return DUCK_COLORS.map((color, lane) => ({ color, ...DUCK_ODDS[place[lane]] }));
+}
+
+/** Which lane wins, by each duck's chance. The race is then drawn to show it. */
+export function runDuckRace(lineup: DuckEntry[], rng: Rng = Math.random): number {
+  let roll = rng();
+  for (let i = 0; i < lineup.length; i++) {
+    roll -= lineup[i].chance;
+    if (roll < 0) return i;
+  }
+  return lineup.length - 1;
+}
+
+export const duckPayout = (bet: number, pays: number) => times(bet, pays);
+
 // ─── High card, low card ───────────────────────────────────────────
 
 export type Suit = 'hearts' | 'diamonds' | 'clubs' | 'spades';

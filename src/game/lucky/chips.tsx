@@ -60,16 +60,18 @@ export function Chip({ kind, size, label }: { kind: ChipKind; size: number; labe
   );
 }
 
-export type Game = 'roulette' | 'slots' | 'cards';
+export type Game = 'roulette' | 'slots' | 'cards' | 'ducks';
 export const GAMES: { id: Game; name: string; short: string; blurb: string }[] = [
   { id: 'roulette', name: 'Roulette', short: 'Wheel', blurb: 'Red, black or green. A gold ball decides.' },
   { id: 'slots', name: 'Slots', short: 'Slots', blurb: 'Three reels, eight friends. Pull and hope.' },
   { id: 'cards', name: 'High card, low card', short: 'Cards', blurb: 'Higher, lower or the same as yours? Three in a row.' },
+  { id: 'ducks', name: 'Duck race', short: 'Ducks', blurb: 'Five ducks, one river. Pick a winner.' },
 ];
 
 export function GameArt({ id, size }: { id: Game; size: number }) {
   if (id === 'roulette') return <MiniWheel size={size} />;
   if (id === 'slots') return <SlotIcon id="clover" size={size} decorative />;
+  if (id === 'ducks') return <SlotIcon id="duck" size={size} decorative />;
   const art = cardFace({ rank: 1, suit: 'hearts' });
   return <Pixel rows={art.rows} palette={art.palette} size={size * 0.8} />;
 }

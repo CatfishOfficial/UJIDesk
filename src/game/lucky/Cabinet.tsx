@@ -1,9 +1,11 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Pixel, pixelRects } from '../../data/pixel';
 import { PixelIcon } from '../../components/ui/pixel-icons/PixelIcon';
-import { GRACE_TO, ROULETTE_PAYS, graceTopUp, slotPayout, type HiLoCall, type WheelColor } from '../casino';
+import { GRACE_TO, ROULETTE_PAYS, duckPayout, graceTopUp, slotPayout, type HiLoCall, type WheelColor } from '../casino';
 import { reducedMotion } from '../../state/motion';
 import { tinyNumber } from '../slotMachine';
+import { DUCK_PALETTES, DUCK_ROWS, RIVER_H, RIVER_W } from '../duckRace';
+import { useDuckRace } from './ducks';
 import { useFitScale, useRolling, type Wallet } from './wallet';
 import { useRoulette, WHEEL_PX } from './roulette';
 import { useSlots, SLOT_FOOT } from './slots';
@@ -130,6 +132,7 @@ export function PocketCabinet({ wallet, titlebar, saved, onChange }: { wallet: W
       {game === 'roulette' && <Roulette {...ui} />}
       {game === 'slots' && <Slots {...ui} />}
       {game === 'cards' && <Cards {...ui} />}
+      {game === 'ducks' && <Ducks {...ui} />}
       {graced && <GraceSign had={graced.had} now={graced.now} onClose={() => setGraced(null)} />}
     </div>
   );
@@ -483,11 +486,12 @@ function useCompact() {
 
 /* ── Lobby ─────────────────────────────────────── */
 
-const NAME: Record<Game, string> = { slots: 'Slots', roulette: 'Roulette', cards: 'High / low' };
+const NAME: Record<Game, string> = { slots: 'Slots', roulette: 'Roulette', cards: 'High / low', ducks: 'Duck race' };
 const BLURB: Record<Game, string> = {
   roulette: 'Red, black or green. A gold ball decides.',
   slots: 'Three reels, eight friends. Pull and hope.',
   cards: 'Higher or lower? Three in a row.',
+  ducks: 'Five ducks, one river. Pick a winner.',
 };
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 
@@ -514,7 +518,7 @@ function LobbyPanel({ wallet, hint }: { wallet: Wallet; hint: string }) {
 
 /* ── The lobby: the casino floor. Click a game to sit down at it ── */
 
-const FLOOR_ORDER: Game[] = ['slots', 'roulette', 'cards'];
+const FLOOR_ORDER: Game[] = ['slots', 'ducks', 'roulette', 'cards'];
 
 /**
  * The floor's picture. It's thousands of pixels, far too many to repaint as
@@ -850,6 +854,71 @@ function Roulette(ui: GameUI) {
           ))}
         </div>
         <Felt ui={ui} locked={g.busy} chip={c.chip} action={ui.wallet.tokens < 1 ? <Broke wallet={ui.wallet} /> : <Key label="Spin" kind="gold" onClick={g.spin} disabled={!canSpin} held={g.busy} small={c.small} />} />
+      </Room>
+    </div>
+  );
+}
+
+/* ── Duck race ─────────────────────────────────── */
+
+const payText = (k: number) => `×${k}`;
+
+function Ducks(ui: GameUI) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const c = useCompact();
+  const s = useFitScale(stageRef, RIVER_W, RIVER_H, { max: 4, min: 1, step: 0.5 });
+  // Your bet floats off to the finish line, and winnings come back from it.
+  const fx = useFx(c.ref, () => pointOn(stageRef.current?.querySelector('.duck-river'), 0.86, 0.5), c.chip);
+  const g = useDuckRace(fx.wrap(ui.wallet), ui.bet, s);
+  useEffect(() => ui.onBusy(g.busy), [g.busy]); // eslint-disable-line react-hooks/exhaustive-deps
+  const staked = useStake(g.busy, ui.bet);
+  const mine = g.lineup[g.pick];
+  const color = (lane: number, from = g.lineup) => from[lane].color.toUpperCase();
+  const ticker = g.busy
+    ? { text: 'AND THEY’RE OFF!', tone: 'live' as Tone }
+    : g.result
+      ? g.result.won
+        ? { text: `${color(g.result.winner, g.result.lineup)} WINS! +${g.result.won}`, tone: 'win' as Tone }
+        : { text: `${color(g.result.winner, g.result.lineup)} WINS · NOT YOURS`, tone: 'lose' as Tone }
+      : idle(ui, `${mine.color.toUpperCase()} PAYS ${duckPayout(ui.bet, mine.pays)} · PICK A DUCK, THEN RACE`);
+  return (
+    <div {...roomProps(ui, c.ref)}>
+      <Room
+        ui={ui}
+        fx={fx}
+        stageRef={stageRef}
+        stage={<div className={`duck-stage ${g.result?.won ? 'is-win' : ''}`}>{g.river}</div>}
+        onStage={g.canRace ? g.race : undefined}
+        ticker={ticker}
+        risk={g.busy ? `The ducks are still racing. If you leave now, you lose your ${staked.current} token bet.` : null}
+      >
+        <div className="pc-spots is-ducks" role="radiogroup" aria-label="Your duck">
+          {g.lineup.map((d, lane) => (
+            <button
+              key={d.color}
+              type="button"
+              role="radio"
+              aria-checked={g.pick === lane}
+              aria-label={`${d.color} duck, pays ${d.pays} times your bet`}
+              className={`pc-spot is-duck ${g.pick === lane ? 'is-on' : ''}`}
+              onClick={() => g.setPick(lane)}
+              disabled={g.busy}
+            >
+              <Pixel rows={DUCK_ROWS} palette={DUCK_PALETTES[d.color]} size={c.small ? 16 : 20} />
+              <small>{payText(d.pays)}</small>
+              {g.pick === lane && ui.bet > 0 && (
+                <span className="pc-spot-chips" aria-hidden="true">
+                  {ui.pile.slice(-3).map((v, i) => (
+                    <span key={i} style={{ bottom: i * 3 }}>
+                      <SideChip value={v} size={20} />
+                    </span>
+                  ))}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        <Felt ui={ui} locked={g.busy} chip={c.chip} action={ui.wallet.tokens < 1 ? <Broke wallet={ui.wallet} /> : <Key label="Race" kind="gold" onClick={g.race} disabled={!g.canRace} held={g.busy} small={c.small} />} />
       </Room>
     </div>
   );
