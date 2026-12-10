@@ -125,16 +125,16 @@ export type DuckColor = (typeof DUCK_COLORS)[number];
 
 /**
  * The five places in the betting, favourite to long shot: how often that duck
- * wins, and what it returns in all. Every one pays back 96% on average, so
- * no duck is the smart pick: it's how much risk you like. Tops out at 10x,
- * like the slots jackpot and roulette's green.
+ * wins, and what it returns in all. The favourite is the safe bet: it wins
+ * most races and pays back 96%. The rest are long shots for fun, capped at 10x
+ * like the slots jackpot and roulette's green, so they pay back far less.
  */
 export const DUCK_ODDS = [
-  { chance: 0.384, pays: 2.5 },
-  { chance: 0.24, pays: 4 },
-  { chance: 0.16, pays: 6 },
-  { chance: 0.12, pays: 8 },
-  { chance: 0.096, pays: 10 },
+  { chance: 0.8, pays: 1.2 },
+  { chance: 0.08, pays: 4 },
+  { chance: 0.06, pays: 6 },
+  { chance: 0.04, pays: 8 },
+  { chance: 0.02, pays: 10 },
 ] as const;
 
 /** A duck that has won this many races in a row is tired for the next one. */
@@ -160,7 +160,7 @@ export function duckLineup(rng: Rng = Math.random): DuckEntry[] {
 /**
  * The next race's lineup from the last one's finish (lanes, first home to
  * last): the winner is the new favourite, the last duck home the long shot.
- * Each duck's chance still matches its payout, so every duck pays back 96%.
+ * Each duck's chance always matches the payout it's shown with.
  *
  * `streak` is how many races in a row the winner has now won: from the third,
  * it's tired and goes off second or third in the betting instead, at that

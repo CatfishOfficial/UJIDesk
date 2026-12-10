@@ -13,9 +13,9 @@ describe('the odds follow the last race', () => {
     const next = lineupFromFinish(order);
     expect(next.map((d) => d.color)).toEqual([...DUCK_COLORS]);
     order.forEach((lane, place) => expect(next[lane].pays).toBe(DUCK_ODDS[place].pays));
-    expect(next[3]).toMatchObject({ color: 'green', pays: 2.5, chance: 0.384 });
+    expect(next[3]).toMatchObject({ color: 'green', pays: 1.2, chance: 0.8 });
     // Two wins in a row is still fine: the favourite again.
-    expect(lineupFromFinish(order, 2)[3].pays).toBe(2.5);
+    expect(lineupFromFinish(order, 2)[3].pays).toBe(1.2);
   });
 
   it('a duck on three wins in a row is tired: second or third in the betting', () => {
@@ -25,12 +25,12 @@ describe('the odds follow the last race', () => {
     for (let i = 0; i < 200; i++) {
       for (const wins of [3, 4, 7]) {
         const next = lineupFromFinish(order, wins, r);
-        // Every place still used once, chances still matching payouts.
+        // Every place still used once, at that place's odds.
         expect(next.map((d) => d.pays).sort((a, b) => a - b)).toEqual(DUCK_ODDS.map((o) => o.pays));
         expect(next[3].pays === 4 || next[3].pays === 6).toBe(true);
-        expect(next[3].chance * next[3].pays).toBeCloseTo(0.96, 9);
+        expect(next[3]).toMatchObject(DUCK_ODDS[next[3].pays === 4 ? 1 : 2]);
         // The runner-up takes the favourite's place; the back of the field stays put.
-        expect(next[0].pays).toBe(2.5);
+        expect(next[0].pays).toBe(1.2);
         expect(next[2].pays).toBe(10);
         seen.add(next[3].pays);
       }
@@ -43,9 +43,11 @@ describe('the odds follow the last race', () => {
 });
 
 describe('duck race odds', () => {
-  it('the five places add up to one race, and each pays back 96%', () => {
+  it('the five places add up to one race; the favourite pays back 96%, the long shots less', () => {
     expect(DUCK_ODDS.reduce((a, o) => a + o.chance, 0)).toBeCloseTo(1, 9);
-    for (const o of DUCK_ODDS) expect(o.chance * o.pays).toBeCloseTo(0.96, 9);
+    expect(DUCK_ODDS[0].chance * DUCK_ODDS[0].pays).toBeCloseTo(0.96, 9);
+    // No duck is a money machine.
+    for (const o of DUCK_ODDS) expect(o.chance * o.pays).toBeLessThanOrEqual(0.96 + 1e-9);
   });
 
   it('shuffles the odds across the ducks, using every place once', () => {
@@ -62,7 +64,7 @@ describe('duck race odds', () => {
     for (const c of DUCK_COLORS) expect(Math.abs(favourite[c] / N - 0.2)).toBeLessThan(0.02);
   });
 
-  it('pays back about 96% whichever duck you back', () => {
+  it('pays back what its odds say, whichever duck you back', () => {
     const r = rng(9);
     const N = 200_000;
     for (let place = 0; place < DUCK_ODDS.length; place++) {
@@ -72,14 +74,15 @@ describe('duck race odds', () => {
         const mine = line.findIndex((d) => d.pays === DUCK_ODDS[place].pays);
         if (runDuckRace(line, r) === mine) back += line[mine].pays;
       }
-      expect(Math.abs(back / N - 0.96), `place ${place}`).toBeLessThan(place < 3 ? 0.03 : 0.06);
+      const { chance, pays } = DUCK_ODDS[place];
+      expect(Math.abs(back / N - chance * pays), `place ${place}`).toBeLessThan(0.03);
     }
   });
 
   it('pays in whole tokens, rounded down', () => {
-    expect(duckPayout(50, 2.5)).toBe(125);
-    expect(duckPayout(5, 2.5)).toBe(12);
-    expect(duckPayout(1, 2.5)).toBe(2);
+    expect(duckPayout(50, 1.2)).toBe(60);
+    expect(duckPayout(5, 1.2)).toBe(6);
+    expect(duckPayout(1, 1.2)).toBe(1);
     expect(duckPayout(10, 10)).toBe(100);
   });
 
