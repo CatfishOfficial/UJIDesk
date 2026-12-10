@@ -159,14 +159,16 @@
 .pc-pile:not(.is-empty):not(:disabled):hover .pc-pile-ring {
   filter: brightness(1.4);
 }
+/* Always the same size box: a long total shrinks its type to fit (FitNumber) */
 .pc-pile-total {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-width: 52px;
+  width: 60px;
   justify-content: center;
   height: 24px;
-  padding: 0 9px 0 6px;
+  padding: 0 7px 0 6px;
   font-family: var(--font-px);
   font-size: 16px;
   color: var(--gold);
@@ -177,16 +179,15 @@
     0 0 0 2px var(--rim-shade),
     0 0 0 4px var(--pc-line);
 }
-/* Longer totals (1500, 12.5K) step the type down so the box stays narrow */
-.pc-pile-total[data-len='4'] {
-  font-size: 12px;
-  gap: 4px;
-  padding: 0 7px 0 5px;
+.pc-pile-num {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
 }
-.pc-pile-total[data-len='5'] {
-  font-size: 11px;
-  gap: 3px;
-  padding: 0 6px 0 4px;
+.pc-pile-num > span {
+  display: inline-block;
 }
 .pc-pile.is-empty .pc-pile-total {
   color: #8c7f83;

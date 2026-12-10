@@ -205,6 +205,38 @@ function Bulbs({ live }: { live: boolean }) {
   );
 }
 
+/** A number that shrinks its type, whole pixels at a time, to fit the box it's in. */
+function FitNumber({ text, max = 16, min = 7 }: { text: string; max?: number; min?: number }) {
+  const outer = useRef<HTMLSpanElement>(null);
+  const inner = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const box = outer.current;
+    const el = inner.current;
+    if (!box || !el) return;
+    const fit = () => {
+      el.style.fontSize = `${max}px`;
+      const natural = el.offsetWidth;
+      const room = box.clientWidth;
+      el.style.fontSize = `${natural > room && natural > 0 ? Math.max(min, Math.floor((max * room) / natural)) : max}px`;
+    };
+    fit();
+    // The pixel font may arrive after the first measure, and the box can change size.
+    let live = true;
+    document.fonts?.ready.then(() => live && fit());
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+    ro?.observe(box);
+    return () => {
+      live = false;
+      ro?.disconnect();
+    };
+  }, [text, max, min]);
+  return (
+    <span className="pc-pile-num" ref={outer}>
+      <span ref={inner}>{text}</span>
+    </span>
+  );
+}
+
 function SideChip({ value, size }: { value: number; size: number }) {
   return <Pixel rows={CHIP_SIDE} palette={KIND[value].palette} size={size} />;
 }
@@ -397,9 +429,9 @@ function Felt({ ui, locked, action, chip }: { ui: GameUI; locked: boolean; actio
             </span>
           ))}
         </span>
-        <span className="pc-pile-total" data-len={tinyNumber(bet).length}>
+        <span className="pc-pile-total">
           <PixelIcon name="token" size={14} />
-          {tinyNumber(bet)}
+          <FitNumber text={tinyNumber(bet)} />
         </span>
       </button>
 
