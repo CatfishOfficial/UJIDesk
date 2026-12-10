@@ -486,7 +486,7 @@ function useCompact() {
 
 /* ── Lobby ─────────────────────────────────────── */
 
-const NAME: Record<Game, string> = { slots: 'Slots', roulette: 'Roulette', cards: 'High / low', ducks: 'Duck race' };
+const NAME: Record<Game, string> = { slots: 'Slots', roulette: 'Roulette', cards: 'High / low', ducks: 'Duck derby' };
 const BLURB: Record<Game, string> = {
   roulette: 'Red, black or green. A gold ball decides.',
   slots: 'Three reels, eight friends. Pull and hope.',
@@ -859,7 +859,7 @@ function Roulette(ui: GameUI) {
   );
 }
 
-/* ── Duck race ─────────────────────────────────── */
+/* ── Duck derby ────────────────────────────────── */
 
 const payText = (k: number) => `×${k}`;
 

@@ -4,7 +4,7 @@ import { RIVER_H, RIVER_W, drawRace, finishOrder, paintRiver, raceScript, type R
 import { reducedMotion } from '../../state/motion';
 import type { Wallet } from './wallet';
 
-/* Duck Race: five ducks, one river. The hook hands back the river (a canvas
+/* Duck Derby: five ducks, one river. The hook hands back the river (a canvas
    that redraws itself every frame), the lineup with its odds, and race(). */
 
 export interface DuckResult {
@@ -32,7 +32,9 @@ export function useDuckRace(wallet: Wallet, bet: number, scale: number) {
   const [pick, setPick] = useState(0);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<DuckResult | null>(null);
-  const live = useRef<Live>({ script: null, t0: 0, pick: 0, colors: lineup.map((d) => d.color), onDone: null });
+  // Who won the last race, and how many in a row: a long run tires a duck out.
+  const streak = useRef({ lane: -1, wins: 0 });
+  const live =useRef<Live>({ script: null, t0: 0, pick: 0, colors: lineup.map((d) => d.color), onDone: null });
   live.current.pick = pick;
 
   useEffect(() => {
@@ -74,8 +76,11 @@ export function useDuckRace(wallet: Wallet, bet: number, scale: number) {
       const won = chosen === winner ? duckPayout(bet, field[chosen].pays) : 0;
       if (won) wallet.payOut(won);
       setResult({ winner, pick: chosen, won, lineup: field });
-      // The next race's odds follow this one's finish: the winner is the new favourite.
-      setLineup(lineupFromFinish(finishOrder(script)));
+      // The next race's odds follow this one's finish: the winner is the new
+      // favourite, unless that's three in a row and it's tired.
+      const s = streak.current;
+      streak.current = { lane: winner, wins: s.lane === winner ? s.wins + 1 : 1 };
+      setLineup(lineupFromFinish(finishOrder(script), streak.current.wins));
       setBusy(false);
     };
   };

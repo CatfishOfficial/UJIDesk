@@ -6,7 +6,7 @@ import { DUCK_ROWS } from '../duckRace';
 /**
  * Lobby draft A, the casino floor: 160×176, seen from a little above. The
  * four games stand in a two-by-two grid under the Lucky River marquee: the
- * slot bank and the duck race booth at the back, the roulette table and the
+ * slot bank and the Duck Derby's gold duck at the back, the roulette table and the
  * half-moon card table in front. Each game is its own layer, with a matching gold
  * outline that lights up when you point at it.
  */
@@ -226,7 +226,7 @@ function slots(): string[] {
   return g.rows();
 }
 
-/* ── Duck race: the race's own little duck, four times the size, in gold ── */
+/* ── Duck derby: the race's own little duck, four times the size, in gold ── */
 
 /** Gold, lit gently from the top left: a little shine, mostly gold, a little shade. Lightest to darkest. */
 const GOLD_BANDS: [number, string][] = [

@@ -4,7 +4,7 @@ import type { DuckColor } from './casino';
 import { C, Px, type RGB } from './casinoPixels';
 
 /**
- * Duck Race's river, drawn as pixel art on a 128×88 canvas and scaled up
+ * Duck Derby's river, drawn as pixel art on a 128×88 canvas and scaled up
  * crisp, like the slot machine. Five lanes of water between a grassy bank and
  * an oak dock, a start rope on the left and a chequered finish on the right.
  *

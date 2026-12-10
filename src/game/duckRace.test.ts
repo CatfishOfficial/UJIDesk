@@ -13,7 +13,32 @@ describe('the odds follow the last race', () => {
     const next = lineupFromFinish(order);
     expect(next.map((d) => d.color)).toEqual([...DUCK_COLORS]);
     order.forEach((lane, place) => expect(next[lane].pays).toBe(DUCK_ODDS[place].pays));
-    expect(next[3]).toMatchObject({ color: 'green', pays: 1.2, chance: 0.8 });
+    expect(next[3]).toMatchObject({ color: 'green', pays: 2.5, chance: 0.384 });
+    // Two wins in a row is still fine: the favourite again.
+    expect(lineupFromFinish(order, 2)[3].pays).toBe(2.5);
+  });
+
+  it('a duck on three wins in a row is tired: second or third in the betting', () => {
+    const order = [3, 0, 4, 1, 2];
+    const seen = new Set<number>();
+    const r = rng(12);
+    for (let i = 0; i < 200; i++) {
+      for (const wins of [3, 4, 7]) {
+        const next = lineupFromFinish(order, wins, r);
+        // Every place still used once, chances still matching payouts.
+        expect(next.map((d) => d.pays).sort((a, b) => a - b)).toEqual(DUCK_ODDS.map((o) => o.pays));
+        expect(next[3].pays === 4 || next[3].pays === 6).toBe(true);
+        expect(next[3].chance * next[3].pays).toBeCloseTo(0.96, 9);
+        // The runner-up takes the favourite's place; the back of the field stays put.
+        expect(next[0].pays).toBe(2.5);
+        expect(next[2].pays).toBe(10);
+        seen.add(next[3].pays);
+      }
+    }
+    expect([...seen].sort()).toEqual([4, 6]);
+    // Either way down is a fair coin, even with an rng at its very top.
+    expect(lineupFromFinish(order, 3, () => 0)[3].pays).toBe(4);
+    expect(lineupFromFinish(order, 3, () => 0.9999999)[3].pays).toBe(6);
   });
 });
 
@@ -31,7 +56,7 @@ describe('duck race odds', () => {
       const line = duckLineup(r);
       expect(line.map((d) => d.color)).toEqual([...DUCK_COLORS]);
       expect([...line.map((d) => d.pays)].sort((a, b) => a - b)).toEqual(DUCK_ODDS.map((o) => o.pays));
-      favourite[line.find((d) => d.pays === 1.2)!.color]++;
+      favourite[line.find((d) => d.pays === DUCK_ODDS[0].pays)!.color]++;
     }
     // Any colour can be the favourite, about equally often.
     for (const c of DUCK_COLORS) expect(Math.abs(favourite[c] / N - 0.2)).toBeLessThan(0.02);
@@ -52,10 +77,14 @@ describe('duck race odds', () => {
   });
 
   it('pays in whole tokens, rounded down', () => {
-    expect(duckPayout(50, 1.2)).toBe(60);
-    expect(duckPayout(5, 1.2)).toBe(6);
-    expect(duckPayout(1, 1.2)).toBe(1);
-    expect(duckPayout(10, 48)).toBe(480);
+    expect(duckPayout(50, 2.5)).toBe(125);
+    expect(duckPayout(5, 2.5)).toBe(12);
+    expect(duckPayout(1, 2.5)).toBe(2);
+    expect(duckPayout(10, 10)).toBe(100);
+  });
+
+  it('never pays more than 10x, like the other games', () => {
+    for (const o of DUCK_ODDS) expect(o.pays).toBeLessThanOrEqual(10);
   });
 });
 

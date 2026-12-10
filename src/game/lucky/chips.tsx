@@ -65,7 +65,7 @@ export const GAMES: { id: Game; name: string; short: string; blurb: string }[] =
   { id: 'roulette', name: 'Roulette', short: 'Wheel', blurb: 'Red, black or green. A gold ball decides.' },
   { id: 'slots', name: 'Slots', short: 'Slots', blurb: 'Three reels, eight friends. Pull and hope.' },
   { id: 'cards', name: 'High card, low card', short: 'Cards', blurb: 'Higher, lower or the same as yours? Three in a row.' },
-  { id: 'ducks', name: 'Duck race', short: 'Ducks', blurb: 'Five ducks, one river. Pick a winner.' },
+  { id: 'ducks', name: 'Duck derby', short: 'Ducks', blurb: 'Five ducks, one river. Pick a winner.' },
 ];
 
 export function GameArt({ id, size }: { id: Game; size: number }) {
