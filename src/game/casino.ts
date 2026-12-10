@@ -70,7 +70,7 @@ export const SLOT_LUCK = { step: 0.02, sureAfter: 9 };
 export const pairChance = (misses: number) =>
   misses >= SLOT_LUCK.sureAfter ? 1 - SLOT_ODDS.jackpot.chance : SLOT_ODDS.half.chance + SLOT_LUCK.step * Math.max(0, misses);
 
-/** Misses in a row, and the smallest bet since they began. */
+/** Misses in a row, and the bet they were earned at (the smallest since they began). */
 export interface SlotLuck {
   misses: number;
   bet: number;
@@ -78,11 +78,13 @@ export interface SlotLuck {
 export const NO_LUCK: SlotLuck = { misses: 0, bet: Infinity };
 
 /**
- * The luck a pull at `bet` plays with. Raising your bet above any bet since
- * the streak began starts it cold again, so someone counting misses can't
- * warm the machine up with small bets for one big one. Lowering it is fine.
+ * The luck a pull at `bet` plays with. Raising your bet shrinks the streak in
+ * proportion: 10 → 12 keeps 9 misses as 7, 10 → 20 halves them, 1 → 50 wipes
+ * them. Misses × bet never grows, so someone counting misses can't warm the
+ * machine up with small bets for one big one. Lowering your bet is free.
  */
-export const luckAt = (luck: SlotLuck, bet: number): SlotLuck => (bet > luck.bet ? NO_LUCK : luck);
+export const luckAt = (luck: SlotLuck, bet: number): SlotLuck =>
+  bet > luck.bet ? { misses: Math.floor((luck.misses * luck.bet) / bet), bet } : luck;
 
 /** The luck after a pull: one warmer for a miss, back to cold for a win. */
 export const luckAfter = (luck: SlotLuck, bet: number, outcome: SlotOutcome): SlotLuck => {

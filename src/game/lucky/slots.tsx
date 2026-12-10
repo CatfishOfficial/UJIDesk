@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NO_LUCK, SLOT_ODDS, SLOT_SYMBOLS, luckAfter, luckAt, slotPayout, spinSlots, type SlotLuck, type SlotSymbol } from '../casino';
+import { NO_LUCK, SLOT_LUCK, SLOT_ODDS, SLOT_SYMBOLS, luckAfter, luckAt, pairChance, slotPayout, spinSlots, type SlotLuck, type SlotSymbol } from '../casino';
 import { SYMBOL_ART, SYMBOL_NAME, SlotIcon } from '../slotArt';
 import {
   CELL,
@@ -53,6 +53,16 @@ export interface SlotResult {
   outcome: SlotOutcome;
   won: number;
   reels: SlotSymbol[];
+}
+
+/** Dev builds only: what the local test overlay reads (window.__ujiSlots). */
+interface DevSlots {
+  state: { misses: number; at: number; playing: number; bet: number; pair: number; jackpot: number; sureAfter: number } | null;
+  pulls: { bet: number; outcome: SlotOutcome; won: number; warmth: number }[];
+}
+function devSlots(): DevSlots {
+  const w = window as unknown as { __ujiSlots?: DevSlots };
+  return (w.__ujiSlots ??= { state: null, pulls: [] });
 }
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
@@ -117,6 +127,17 @@ export function useSlots(wallet: Wallet, bet: number, scale: number) {
   // The machine's hidden warm-up (see SLOT_LUCK). It lasts only while you're at the machine.
   const [luck, setLuck] = useState<SlotLuck>(NO_LUCK);
   const playing = luckAt(luck, bet);
+  // Dev builds only: hand the hidden odds to the local test overlay.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    devSlots().state = { misses: luck.misses, at: luck.bet, playing: playing.misses, bet, pair: pairChance(playing.misses), jackpot: SLOT_ODDS.jackpot.chance, sureAfter: SLOT_LUCK.sureAfter };
+  }, [luck, bet]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(
+    () => () => {
+      if (import.meta.env.DEV) devSlots().state = null;
+    },
+    [],
+  );
   const live = useRef<Live>({ lights: 'idle', lightsUntil: 0, screen: { kind: 'bet' }, pullAt: -1, hover: false, hoverAmt: 0, coins: [], still: false, spin: null });
 
   useEffect(() => {
@@ -201,6 +222,7 @@ export function useSlots(wallet: Wallet, bet: number, scale: number) {
         setStrips(landed.map(restStrip));
         setLuck(luckAfter(playing, bet, spun.outcome));
         const won = slotPayout(bet, spun.outcome);
+        if (import.meta.env.DEV) devSlots().pulls.push({ bet, outcome: spun.outcome, won, warmth: playing.misses });
         if (won) wallet.payOut(won);
         const jackpot = spun.outcome === 'jackpot';
         const now = performance.now();

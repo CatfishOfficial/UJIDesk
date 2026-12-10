@@ -105,26 +105,32 @@ describe('slots', () => {
     expect(worst).toBeLessThanOrEqual(SLOT_LUCK.sureAfter);
   });
 
-  it("small bets while it warms up, then one big bet, doesn't beat the house", () => {
-    // Bet 1 through eight misses, then 50 on the warmest pulls.
-    const sneaky = play(200_000, 22, (luck) => (luck.misses >= 8 ? 50 : 1));
-    expect(sneaky.payback).toBeLessThan(0.98);
+  it("small bets while it warms up, then bigger bets, don't beat the house", () => {
+    const attacks: [string, (luck: SlotLuck) => number][] = [
+      ['1 through eight misses, then 50', (luck) => (luck.misses >= 8 ? 50 : 1)],
+      ['1 through six misses, then 2', (luck) => (luck.misses >= 6 ? 2 : 1)],
+      ['1 through nine misses, then 2', (luck) => (luck.misses >= 9 ? 2 : 1)],
+      ['up by 1 every miss', (luck) => Math.min(20, luck.misses + 1)],
+      ['double every miss', (luck) => 2 ** Math.min(6, luck.misses)],
+    ];
+    attacks.forEach(([name, betFor], i) => expect(play(200_000, 30 + i, betFor).payback, name).toBeLessThan(0.99));
   });
 
-  it('raising your bet starts it cold again; lowering it keeps the warmth', () => {
+  it('raising your bet shrinks the streak in proportion; lowering it keeps it', () => {
     let luck = NO_LUCK;
-    luck = luckAfter(luck, 10, 'miss');
-    luck = luckAfter(luck, 10, 'miss');
-    expect(luckAt(luck, 5).misses).toBe(2);
-    expect(luckAt(luck, 10).misses).toBe(2);
-    expect(luckAt(luck, 11).misses).toBe(0);
-    // Lowering the bet lowers the bar: back up to 10 and it's cold again.
-    luck = luckAfter(luck, 5, 'miss');
+    for (let i = 0; i < 9; i++) luck = luckAfter(luck, 10, 'miss');
+    expect(luck).toEqual({ misses: 9, bet: 10 });
+    expect(luckAt(luck, 5).misses).toBe(9);
+    expect(luckAt(luck, 12)).toEqual({ misses: 7, bet: 12 });
+    expect(luckAt(luck, 20)).toEqual({ misses: 4, bet: 20 });
+    expect(luckAt(luck, 1000).misses).toBe(0);
+    // After a raise, carrying on at the new bet doesn't shrink it again.
+    expect(luckAfter(luck, 20, 'miss')).toEqual({ misses: 5, bet: 20 });
+    // Lowering the bet lowers the bar: back up to 10 halves it.
+    luck = luckAfter({ misses: 2, bet: 10 }, 5, 'miss');
     expect(luck).toEqual({ misses: 3, bet: 5 });
-    expect(luckAt(luck, 10).misses).toBe(0);
+    expect(luckAt(luck, 10).misses).toBe(1);
     expect(luckAfter(luck, 5, 'half')).toEqual(NO_LUCK);
-    // A miss at a raised bet starts a fresh streak at that bet.
-    expect(luckAfter(luck, 20, 'miss')).toEqual({ misses: 1, bet: 20 });
   });
 
   it('always shows what happened: three of a kind, a pair, or three different', () => {
