@@ -9,6 +9,7 @@ import {
   graceTopUp,
   hiLoPayout,
   roulettePayout,
+  SLOT_ODDS,
   shuffledDeck,
   slotPayout,
   spinSlots,
@@ -53,13 +54,19 @@ describe('roulette', () => {
 });
 
 describe('slots', () => {
-  it('lands 70% miss, 25% half, 5% jackpot', () => {
+  it('lands 79.5% miss, 18% pair, 2.5% jackpot', () => {
     const r = rng(11);
     const n = { miss: 0, half: 0, jackpot: 0 };
     for (let i = 0; i < N; i++) n[spinSlots(r).outcome]++;
-    expect(n.miss / N).toBeCloseTo(0.7, 1);
-    expect(n.half / N).toBeCloseTo(0.25, 1);
-    expect(n.jackpot / N).toBeCloseTo(0.05, 1);
+    expect(Math.abs(n.miss / N - 0.795)).toBeLessThan(0.012);
+    expect(Math.abs(n.half / N - 0.18)).toBeLessThan(0.012);
+    expect(Math.abs(n.jackpot / N - 0.025)).toBeLessThan(0.006);
+  });
+
+  it('pays back a little under what goes in, like the roulette wheel', () => {
+    const odds = Object.values(SLOT_ODDS);
+    expect(odds.reduce((a, o) => a + o.chance, 0)).toBeCloseTo(1, 9);
+    expect(odds.reduce((a, o) => a + o.chance * o.pays, 0)).toBeCloseTo(0.97, 9);
   });
 
   it('always shows what happened: three of a kind, a pair, or three different', () => {
