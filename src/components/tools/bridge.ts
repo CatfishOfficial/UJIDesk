@@ -28,6 +28,8 @@ export interface GraphEquation {
   /** The folder row this one sits in. */
   folder?: string;
   collapsed?: boolean;
+  /** A UJI line someone pressed Enter on: it draws the letters (math/graph/ujiEgg.ts). */
+  egg?: boolean;
 }
 
 /**

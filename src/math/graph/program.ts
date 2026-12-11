@@ -3,6 +3,7 @@ import { calledFunctions, findFunctionNames, freeVars, GraphSyntaxError, parseEx
 import { CONSTANTS, compile, compileList, GraphError, inverseValue, limitValue, listLen, newScope, pointParts, rootCtx, type Env, type Fn, type Scope } from './compile';
 import { fitLeastSquares, rSquared } from './regression';
 import { matchModel, type RegModelId } from './regModels';
+import { UJI_LINES, isUjiEgg, ujiSquish } from './ujiEgg';
 
 /**
  * The whole expression list at once: which lines define things (sliders,
@@ -21,6 +22,8 @@ export interface LineSpec {
   table?: TableSpec;
   /** Parameter range for parametric and polar curves. */
   domain?: { min?: string; max?: string };
+  /** A UJI line someone pressed Enter on: it draws the letters (ujiEgg.ts). */
+  egg?: boolean;
 }
 
 export type Side = 'above' | 'below';
@@ -138,6 +141,13 @@ export function substitute(n: Node, name: string, by: Node): Node {
 
 const flip = (r: Rel): Rel => (r === '<' ? '>' : r === '>' ? '<' : r === '<=' ? '>=' : r === '>=' ? '<=' : r);
 
+/** UJI, drawn: the letters' line segments, squashed a little top to bottom. Worked out once. */
+let ujiDrawn: Plot[] | null = null;
+const ujiPlots = (): Plot[] =>
+  (ujiDrawn ??= runProgram(UJI_LINES.map((text, i) => ({ id: `uji${i}`, text })))
+    .flatMap((r) => r.plots)
+    .map((p): Plot => (p.type === 'fx' ? { type: 'fx', f: (x: number) => ujiSquish(p.f(x)) } : p)));
+
 export function runProgram(lines: LineSpec[], opts: { deg?: boolean } = {}): LineResult[] {
   const results: LineResult[] = lines.map(() => ({ status: 'empty', plots: [] }));
   const kindOf = (l: LineSpec) => l.kind ?? 'expr';
@@ -163,6 +173,11 @@ export function runProgram(lines: LineSpec[], opts: { deg?: boolean } = {}): Lin
     // Easter egg: asking the grapher for its better-known cousin.
     if (DESMOS.test(l.text.replace(/\s+/g, ''))) {
       fail(i, new GraphError('nuh uh'));
+      return null;
+    }
+    // Easter egg: UJI sits quietly until Enter, then draws the letters.
+    if (isUjiEgg(l.text)) {
+      if (l.egg) results[i] = { status: 'ok', plots: ujiPlots() };
       return null;
     }
     try {

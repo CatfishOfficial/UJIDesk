@@ -579,10 +579,9 @@ export const useWorkspace = create<WorkspaceState>()(
 
       payOut: (n) => {
         if (!Number.isInteger(n) || n <= 0) return;
-        set((s) => {
-          const tokens = s.progress.tokens + n;
-          return { progress: { ...s.progress, tokens, graceSpent: graceStillSpent(tokens, !!s.progress.graceSpent) } };
-        });
+        // Any casino win, however small, earns gambler's grace back: a third-place
+        // duck that leaves you on 3 still gets topped up to 5.
+        set((s) => ({ progress: { ...s.progress, tokens: s.progress.tokens + n, graceSpent: false } }));
       },
 
       gamblersGrace: () => {

@@ -28,6 +28,7 @@ import { GRAPH_COLORS, type GraphEquation } from "./bridge";
 import { GraphCanvas, zoomView, type CanvasApi } from "./graph/GraphCanvas";
 import { ExpressionRow, sliderRange, sliderText } from "./graph/ExpressionRow";
 import { CurveCard } from "./graph/CurveCard";
+import { UJI_BOX, isUjiEgg } from "../../math/graph/ujiEgg";
 import { Keypad } from "./graph/mathfield/Keypad";
 import type { FieldApi } from "./graph/mathfield/MathField";
 import { bounds, niceStep, sy, type Layer, type View } from "./graph/render";
@@ -104,6 +105,7 @@ export function GraphTool({ winId }: { winId: string }) {
         kind: e.kind,
         table: e.table,
         domain: e.domain,
+        egg: e.egg,
       })),
     [eqs],
   );
@@ -174,6 +176,13 @@ export function GraphTool({ winId }: { winId: string }) {
       mergeKey,
     );
   const focusRow = (id: string) => (pendingFocus.current = id);
+
+  // Easter egg: Enter on a line that's just UJI makes that line draw the
+  // letters, with the view framed on them. Editing the line puts it back.
+  const hatchUji = (id: string) => {
+    patchEq(id, { egg: true });
+    setRanges(UJI_BOX.xmin, UJI_BOX.xmax, UJI_BOX.ymin, UJI_BOX.ymax, 0.08);
+  };
   useEffect(() => {
     if (!pendingFocus.current) return;
     const f = fields.current.get(pendingFocus.current);
@@ -751,13 +760,19 @@ export function GraphTool({ winId }: { winId: string }) {
                     inFolder={!!e.folder}
                     hiddenByFolder={hiddenByFolder(e)}
                     playing={playing.has(e.id)}
-                    canExplain={!!r?.plots.length && !r.slider}
+                    canExplain={!!r?.plots.length && !r.slider && !e.egg}
                     fieldRef={(api) =>
                       api
                         ? fields.current.set(e.id, api)
                         : fields.current.delete(e.id)
                     }
-                    onText={(text) => patchEq(e.id, { text }, `text-${e.id}`)}
+                    onText={(text) =>
+                      patchEq(
+                        e.id,
+                        e.egg ? { text, egg: undefined } : { text },
+                        `text-${e.id}`,
+                      )
+                    }
                     onPatch={(patch, key) => patchEq(e.id, patch, key)}
                     onRemove={() => remove(e.id)}
                     onDuplicate={() =>
@@ -767,7 +782,11 @@ export function GraphTool({ winId }: { winId: string }) {
                     }
                     onEnter={() => {
                       const at = eqs.indexOf(e);
-                      if (at === eqs.length - 1)
+                      if (isUjiEgg(e.text) && !e.egg) {
+                        hatchUji(e.id);
+                        if (at === eqs.length - 1)
+                          fields.current.get(ghostId.current)?.focus();
+                      } else if (at === eqs.length - 1)
                         fields.current.get(ghostId.current)?.focus();
                       else {
                         const row = newEq({ folder: e.folder });

@@ -16,7 +16,7 @@ const times = (bet: number, k: number) => Math.floor(bet * k);
 
 /** Down to a few tokens but not out: the house tops you up to this, for one more play. */
 export const GRACE_TO = 5;
-/** Once given, grace waits until you're back up to this many tokens. */
+/** Once given, grace waits until a play pays out something, or you're back up to this many tokens. */
 export const GRACE_REARM = 10;
 
 /** How many tokens gambler's grace adds right now: 0 unless you have 1 to 4 and it isn't spent. */

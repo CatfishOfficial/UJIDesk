@@ -271,6 +271,21 @@ describe('gambler’s grace', () => {
     expect(graceTopUp(3, true)).toBe(0);
   });
 
+  it('comes back after any win, even one that leaves you under 5', () => {
+    const ws = useWorkspace.getState();
+    // Grace already used: five tokens, all on a duck that comes third and pays 3.
+    at(5, true);
+    ws.placeBet(5);
+    ws.payOut(3);
+    expect(useWorkspace.getState().progress.graceSpent).toBe(false);
+    expect(ws.gamblersGrace()).toBe(2);
+    expect(tokens()).toBe(5);
+    // A plain loss straight after doesn't bring it back.
+    ws.placeBet(2);
+    expect(ws.gamblersGrace()).toBe(0);
+    expect(tokens()).toBe(3);
+  });
+
   it('is given once, then waits until you are back up to 10', () => {
     const ws = useWorkspace.getState();
     at(3);
