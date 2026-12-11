@@ -157,6 +157,19 @@ export const RANK_NAME = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10',
 
 /** How many calls in a row win the game. */
 export const HILO_ROUNDS = 3;
+/** What three right calls return in all, before any "same" bonus. */
+export const HILO_PAYS = 3;
+
+/**
+ * The house's edge, quietly. This share of the time your card is the harder
+ * of two off the top (the one nearer 7, where higher and lower are closest to
+ * even), and the other goes to the bottom of the deck. Every card is still a
+ * real card from the deck: just a 7 a bit more often, an ace or king a bit
+ * less. With ties as pushes it brings a 3x win down to paying back about 97%,
+ * like the roulette wheel. Nothing on the table shows it.
+ */
+export const HILO_TOUGH = 0.93;
+const toughness = (c: Card) => Math.abs(c.rank - 7);
 
 export function shuffledDeck(rng: Rng = Math.random): Card[] {
   const deck = SUITS.flatMap((suit) => Array.from({ length: 13 }, (_, i) => ({ rank: i + 1, suit })));
@@ -182,18 +195,20 @@ export interface HiLoState {
   payout: number;
 }
 
-/** Two more cards off the deck, with a fresh shuffle when it runs low. */
+/** Your card and the dealer's off the deck (see HILO_TOUGH), with a fresh shuffle when it runs low. */
 function deal(deck: Card[], rng: Rng): { player: Card; dealer: Card; deck: Card[] } {
   const d = deck.length < 2 ? shuffledDeck(rng) : deck;
-  return { player: d[0], dealer: d[1], deck: d.slice(2) };
+  if (d.length < 3 || rng() >= HILO_TOUGH) return { player: d[0], dealer: d[1], deck: d.slice(2) };
+  const [yours, back] = toughness(d[1]) < toughness(d[0]) ? [d[1], d[0]] : [d[0], d[1]];
+  return { player: yours, dealer: d[2], deck: [...d.slice(3), back] };
 }
 
 export function startHiLo(bet: number, rng: Rng = Math.random): HiLoState {
   return { bet, wins: 0, sames: 0, ...deal(shuffledDeck(rng), rng), status: 'playing', payout: 0 };
 }
 
-/** What a game that's won pays in all: 2× the bet, plus 2× for each "same" called right. */
-export const hiLoPayout = (bet: number, sames: number) => times(bet, 2 + 2 * sames);
+/** What a game that's won pays in all: 3× the bet, plus 2× for each "same" called right. */
+export const hiLoPayout = (bet: number, sames: number) => times(bet, HILO_PAYS + 2 * sames);
 
 /** The truth about the dealer's hidden card against yours: higher, lower or the same? */
 export const compareCards = (player: Card, dealer: Card): HiLoCall => (dealer.rank > player.rank ? 'higher' : dealer.rank < player.rank ? 'lower' : 'same');

@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { rng } from '../math/challenge';
 import {
+  HILO_PAYS,
   HILO_ROUNDS,
+  HILO_TOUGH,
   SLOT_SYMBOLS,
   WHEEL,
   callHiLo,
@@ -152,6 +154,8 @@ describe('slots', () => {
 
 describe('high card, low card', () => {
   const card = (rank: number): Card => ({ rank, suit: 'hearts' });
+  /** Never deals the harder card, so the cards come off the deck in order. */
+  const fair = () => 0.999;
   /** A game with these cards up next, each pair as [yours, the dealer's]. */
   const rigged = (bet: number, rounds: [number, number][]): HiLoState => {
     const [[p, d], ...rest] = rounds;
@@ -170,25 +174,25 @@ describe('high card, low card', () => {
     expect(compareCards(card(7), card(7))).toBe('same');
   });
 
-  it('three right calls pay double', () => {
+  it('three right calls pay triple', () => {
     let s = rigged(50, [
       [9, 4],
       [2, 10],
       [13, 1],
     ]);
     for (const call of ['lower', 'higher', 'lower'] as const) {
-      const r = callHiLo(s, call);
+      const r = callHiLo(s, call, fair);
       expect(r.result).toBe('right');
       s = r.next;
     }
     expect(s.status).toBe('won');
     expect(s.wins).toBe(HILO_ROUNDS);
-    expect(s.payout).toBe(100);
+    expect(s.payout).toBe(150);
   });
 
   it('one wrong call ends it, bet lost', () => {
     const s = rigged(50, [[9, 4]]);
-    const r = callHiLo(s, 'higher');
+    const r = callHiLo(s, 'higher', fair);
     expect(r.result).toBe('wrong');
     expect(r.next.status).toBe('lost');
     expect(r.next.payout).toBe(0);
@@ -201,7 +205,7 @@ describe('high card, low card', () => {
       [7, 7],
       [9, 4],
     ]);
-    const r = callHiLo(s, 'higher');
+    const r = callHiLo(s, 'higher', fair);
     expect(r.result).toBe('push');
     expect(r.next.wins).toBe(0);
     expect(r.next.status).toBe('playing');
@@ -214,11 +218,11 @@ describe('high card, low card', () => {
       [9, 4],
       [3, 8],
     ]);
-    for (const call of ['same', 'lower', 'higher'] as const) s = callHiLo(s, call).next;
+    for (const call of ['same', 'lower', 'higher'] as const) s = callHiLo(s, call, fair).next;
     expect(s.status).toBe('won');
     expect(s.sames).toBe(1);
-    expect(s.payout).toBe(200);
-    expect(hiLoPayout(50, 2)).toBe(300);
+    expect(s.payout).toBe(250);
+    expect(hiLoPayout(50, 2)).toBe(350);
     // A wrong "same" loses like any other wrong call.
     expect(callHiLo(rigged(50, [[9, 4]]), 'same').next.status).toBe('lost');
   });
@@ -228,6 +232,37 @@ describe('high card, low card', () => {
     const r = callHiLo(s, 'lower', rng(2));
     expect(r.next.status).toBe('playing');
     expect(r.next.deck.length).toBe(50);
+  });
+
+  it('sometimes deals you the harder of two cards, the other to the bottom', () => {
+    const s = rigged(10, [
+      [9, 4],
+      [13, 7],
+      [5, 2],
+    ]);
+    // Rolled under HILO_TOUGH: the 7 is harder to call than the king, so it's yours.
+    const r = callHiLo(s, 'lower', () => 0);
+    expect(r.next.player.rank).toBe(7);
+    expect(r.next.dealer.rank).toBe(5);
+    expect(r.next.deck.map((c) => c.rank)).toEqual([2, 13]);
+  });
+
+  it('pays back a bit under what goes in, with sensible calls', () => {
+    const r = rng(9);
+    const games = 50_000;
+    let back = 0;
+    for (let i = 0; i < games; i++) {
+      let s = startHiLo(1, r);
+      while (s.status === 'playing') {
+        const rank = s.player.rank;
+        s = callHiLo(s, rank < 7 ? 'higher' : rank > 7 ? 'lower' : r() < 0.5 ? 'higher' : 'lower', r).next;
+      }
+      back += s.status === 'won' ? HILO_PAYS : 0;
+    }
+    // About 97%, like roulette. Without HILO_TOUGH a 3x win would pay back about 136%.
+    expect(HILO_TOUGH).toBeGreaterThan(0);
+    expect(back / games).toBeGreaterThan(0.94);
+    expect(back / games).toBeLessThan(1);
   });
 });
 

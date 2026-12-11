@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { HILO_ROUNDS, RANK_NAME, callHiLo, hiLoPayout, startHiLo, type Card, type HiLoCall, type HiLoState } from '../casino';
+import { HILO_PAYS, HILO_ROUNDS, RANK_NAME, callHiLo, hiLoPayout, startHiLo, type Card, type HiLoCall, type HiLoState } from '../casino';
 import {
   BANNER_Y,
   BET_CHIP,
@@ -313,7 +313,7 @@ export function useHiLo(wallet: Wallet, bet: number, s: number, flown?: HiLoChip
     note,
     finish,
     pays: [
-      { label: 'Three right', times: 2 },
+      { label: 'Three right', times: HILO_PAYS },
       { label: 'Each right Same', times: 2 },
     ],
   };
