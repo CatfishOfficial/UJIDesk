@@ -62,7 +62,7 @@ export interface NoteRow {
 
 const KEY = 'uji.sync';
 const EMPTY_BOARD: Board = { windows: {}, zTop: 10, strokes: [], stickers: [], mode: 'cheat', deskId: null, recent: [], recentlyClosed: [] };
-const EMPTY_FLAGS: Flags = { seenWelcome: false, nextTip: 0, introSeen: [], guideSeen: [] };
+const EMPTY_FLAGS: Flags = { seenWelcome: false, nextTip: 0, introSeen: [], guideSeen: [], lastSeenUpdate: null };
 /** Quiet time before a change is saved, and the longest a busy session waits. */
 const DEBOUNCE_MS = 2000;
 const MAX_WAIT_MS = 15000;
@@ -92,7 +92,7 @@ function currentPayload(): Payload {
     progress: s.progress,
     settings: s.settings,
     board: { windows: s.windows, zTop: s.zTop, strokes: s.strokes, stickers: s.stickers, mode: s.mode, deskId: s.deskId, recent: s.recent, recentlyClosed: s.recentlyClosed },
-    flags: { seenWelcome: s.seenWelcome, nextTip: s.nextTip, introSeen: s.introSeen, guideSeen: s.guideSeen },
+    flags: { seenWelcome: s.seenWelcome, nextTip: s.nextTip, introSeen: s.introSeen, guideSeen: s.guideSeen, lastSeenUpdate: s.lastSeenUpdate },
   };
 }
 

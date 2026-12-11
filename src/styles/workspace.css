@@ -1452,6 +1452,60 @@ body.is-placing * {
   background: var(--surface-3);
   color: var(--ink);
 }
+
+/* The What's new card: the first visit after an update gets it in place of a tip. */
+.whats-new {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(380px, calc(100vw - 32px));
+  padding: 10px 10px 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  font-size: 13px;
+  color: var(--ink-2);
+  animation: rise-in var(--dur) var(--ease);
+  transition: opacity var(--dur) var(--ease);
+}
+.whats-new.is-leaving {
+  opacity: 0;
+}
+.whats-new-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.whats-new-kicker {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--accent-ink);
+}
+.whats-new-title {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.whats-new-items {
+  margin: 0;
+  padding-left: 18px;
+}
+.whats-new-items li {
+  margin: 2px 0;
+}
+.whats-new-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+.whats-new-foot .muted {
+  margin-right: auto;
+}
 .toast {
   pointer-events: auto;
   display: flex;
@@ -2346,6 +2400,26 @@ button.arcade-card.is-ready:hover {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--ink);
+}
+
+/* The Home row into What's new, under the feedback card. */
+.bag-updates {
+  margin: -4px 0 12px;
+}
+.bag-updates-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bag-updates-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent);
 }
 .feedback-beta {
   display: inline-block;

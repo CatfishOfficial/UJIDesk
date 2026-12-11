@@ -3936,6 +3936,43 @@ p.problem-error {
   margin: 3px 0;
 }
 
+/* The backpack's What's new page (UpdatesView). */
+.update {
+  margin: 0 0 14px;
+}
+.update-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.update-date {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--ink-3);
+}
+.update-title {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.update-new {
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+.updates-older > summary {
+  margin-bottom: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
 /* ─── Trip on da Ship ──────────────────────────────────
    Pixel art lives inside the scene; everything around it uses the app's
    own soft UI so the game feels like part of UJI, not bolted on. */

@@ -39,12 +39,26 @@ describe('a brand-new account takes everything already on the device', () => {
   it('settings and flags', () => {
     const mine = { ...settings, theme: 'dark' as const, uiScale: 1.25 };
     expect(mergeSettings(settings, mine, settings)).toEqual(mine);
-    expect(mergeFlags({ seenWelcome: true, nextTip: 5, introSeen: ['quadratic'], guideSeen: [] }, { seenWelcome: false, nextTip: 0, introSeen: [], guideSeen: [] })).toEqual({
+    expect(
+      mergeFlags(
+        { seenWelcome: true, nextTip: 5, introSeen: ['quadratic'], guideSeen: [], lastSeenUpdate: '2026-12-10' },
+        { seenWelcome: false, nextTip: 0, introSeen: [], guideSeen: [], lastSeenUpdate: null },
+      ),
+    ).toEqual({
       seenWelcome: true,
       nextTip: 5,
       introSeen: ['quadratic'],
       guideSeen: [],
+      lastSeenUpdate: '2026-12-10',
     });
+  });
+
+  it('the update log counts as seen up to the later of the two', () => {
+    const flags = (lastSeenUpdate: string | null) => ({ seenWelcome: true, nextTip: 0, introSeen: [], guideSeen: [], lastSeenUpdate });
+    expect(mergeFlags(flags('2026-12-08'), flags('2026-12-10')).lastSeenUpdate).toBe('2026-12-10');
+    expect(mergeFlags(flags('2026-12-10'), flags('2026-12-08')).lastSeenUpdate).toBe('2026-12-10');
+    expect(mergeFlags(flags(null), flags('2026-12-08')).lastSeenUpdate).toBe('2026-12-08');
+    expect(mergeFlags(flags(null), flags(null)).lastSeenUpdate).toBeNull();
   });
 
   it('the board on screen', () => {

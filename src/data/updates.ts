@@ -1,0 +1,208 @@
+/**
+ * The update log: what changed in UJI, newest first. The backpack's What's new
+ * page lists all of it, and the first visit after a new entry shows a small card
+ * along the bottom of the screen (WhatsNewCard).
+ *
+ * Adding to it: every change a student would notice gets a line. Changes on the
+ * same day join that day's entry. Write for students, the way the tips are
+ * written. Secrets are hinted at, never explained ("something new is hiding in
+ * the grapher", not how to find it). Leave out behind-the-scenes work.
+ */
+export interface Update {
+  /** The date, or the date with -b, -c… if a day ever needs a second entry. */
+  id: string;
+  /** YYYY-MM-DD. An entry covering a few days carries the last one. */
+  date: string;
+  title: string;
+  /** One to six short, plain sentences. */
+  items: string[];
+}
+
+export const UPDATES: Update[] = [
+  {
+    id: '2026-12-11',
+    date: '2026-12-11',
+    title: 'What’s new',
+    items: [
+      'This page! Every update to UJI is listed here, newest first. Find it on the backpack’s first page.',
+      'Lucky River Casino: gambler’s grace comes back after any win, not just once.',
+      'High card, low card now pays 3x for three right calls.',
+      'Something new is hiding in the grapher.',
+    ],
+  },
+  {
+    id: '2026-12-10',
+    date: '2026-12-10',
+    title: 'Duck Derby',
+    items: [
+      'New at Lucky River Casino: Duck Derby. Pick one of five ducks. 1st pays 3x, 2nd 1.2x and 3rd 0.6x.',
+      'The casino lobby is now a two-by-two grid of games.',
+      'Slots pay a pair about 18% of the time and three alike about 2.5%, and quietly warm up after a long dry spell.',
+      'Roulette’s green pays 10x.',
+      'Big bets no longer push the play button off the table, and long totals shrink to fit.',
+      'Chips flying through the air don’t get stuck on screen anymore.',
+    ],
+  },
+  {
+    id: '2026-12-09',
+    date: '2026-12-09',
+    title: 'Master Fish & unlimited practice',
+    items: [
+      'Practice has an Unlimited length that keeps going until you end the set.',
+      'Sticky notes know how to party.',
+      'Australian Fish: a night legendary that swims upside down. Try clicking it.',
+      'Master Fish: a secret legendary with a cap, a tassel and a gold medal. Master every practice topic to find it.',
+      'Gambler’s grace: down to 1 to 4 tokens, you’re rounded up to 5 for one more play.',
+      'Roulette pays 2x for red or black.',
+    ],
+  },
+  {
+    id: '2026-12-08',
+    date: '2026-12-08',
+    title: 'Lucky River Casino opens',
+    items: [
+      'Lucky River Casino: spend your tokens on slots, cards and roulette, all in red, black and pixel art. It’s in the backpack’s top bar.',
+      'Trip on da Ship has new harbour colours.',
+    ],
+  },
+  {
+    id: '2026-12-07',
+    date: '2026-12-07',
+    title: 'Centroids & Thrift Fish',
+    items: [
+      'New tool: Centroids. Find where a triangle’s medians cross, on a grid or along a median.',
+      'Thrift Fish wears several outfits at once and changes them every two minutes. Click it for a new look.',
+      'Big Fish looks like its icon in the bowl, and the wackiest fish are now labelled Mythical.',
+    ],
+  },
+  {
+    id: '2026-12-06',
+    date: '2026-12-06',
+    title: 'A whole lot of fish',
+    items: [
+      'Dozens of new fish to catch on da Ship, many with their own tricks in the bowl.',
+      'Wacky fish like Black Hole Fish, 4D Fish, Fractal Fish and a School Bus.',
+      'Secret fish you find in other ways, and seasonal fish that only bite at certain times of year.',
+      'Fish are sorted by rarity wherever they’re listed.',
+      'Tickets bought at the other time of day’s price have better odds.',
+    ],
+  },
+  {
+    id: '2026-12-05',
+    date: '2026-12-05',
+    title: 'Lewis dots',
+    items: [
+      'The periodic table shows each element’s Lewis dot structure.',
+      'Notes are backed up to your account, and UJI says so when they aren’t.',
+      'Something is hiding in the backpack. Don’t be gentle with it.',
+    ],
+  },
+  {
+    id: '2026-12-04',
+    date: '2026-12-04',
+    title: 'Bonding & molecules',
+    items: [
+      'New Bonding window: ionic and covalent bonds, Lewis diagrams, polarity and a 3D molecule you can spin.',
+      'The periodic table has compounds and a Bond button, and the Atom model shows valence electrons and charge.',
+      'New tools: Solve for x and Triangle angles. Pythagorean problems can now take more than one step.',
+      'The calculator gives exact answers with roots and π.',
+      'Line solvers draw a live graph, and you type values straight onto the figure in the shape solvers.',
+      'A Small text size in Settings, and every AI answer comes back within 30 seconds.',
+    ],
+  },
+  {
+    id: '2026-12-03',
+    date: '2026-12-03',
+    title: 'The Terminal',
+    items: [
+      'The Terminal: a command line on your desk that can open tools, solve problems and change settings.',
+      'Run Python in the Terminal, or in the scratchpad’s new Code mode.',
+      'Ask the AI anything with ai, and save any window as data with export.',
+      'Glitter, fire and fireworks, if you know where to look.',
+      'UJI moved to desk.uji.website on December 7.',
+    ],
+  },
+  {
+    id: '2026-12-02',
+    date: '2026-12-02',
+    title: 'The new grapher',
+    items: [
+      'The graph paper is now a full grapher, and it replaces the graphing calculator.',
+      'Fit a curve to a table: nine kinds of regression, with R² and residuals.',
+      'Limits, inverse functions, shaded areas, and holes in rational curves.',
+      'Ctrl+Z and Ctrl+Y undo and redo across the whole app.',
+      'Beta feedback has its own window at the top of the backpack.',
+    ],
+  },
+  {
+    id: '2026-12-01',
+    date: '2026-12-01',
+    title: 'Smarter photo reader',
+    items: [
+      'New tools: Triangle midsegments, and Isosceles & equilateral triangles.',
+      'The photo reader reads the numbers on a figure, shows what it’s reading as it goes, and can read more carefully if it got it wrong.',
+      'When the reader is sure of every number, the tool opens straight away.',
+      'Install UJI as an app, and open it without the internet.',
+      'Beta testers can send feedback and read what everyone else said.',
+    ],
+  },
+  {
+    id: '2026-10-22',
+    date: '2026-10-22',
+    title: 'Chemistry',
+    items: [
+      'New tool: Electron configuration, linked from the periodic table.',
+      'Pick several elements at once with Shift+click or a typed list, then colour the table by block or a trend.',
+      'Windows always open fully on screen.',
+    ],
+  },
+  {
+    id: '2026-10-16',
+    date: '2026-10-16',
+    title: 'Accounts',
+    items: [
+      'Sign in to keep your tokens, fish, settings and desks on every device.',
+      'Save scratchpad pages as notes, with a Notes tab to find them again.',
+      'A tip along the bottom of the screen each time UJI opens.',
+    ],
+  },
+  {
+    id: '2026-10-15',
+    date: '2026-10-15',
+    title: 'UJI opens',
+    items: [
+      'A math whiteboard with a backpack full of tools, lessons and Challenge practice.',
+      'Earn tokens and stickers, and spend tokens on tickets for Trip on da Ship.',
+      'Snap a photo of a problem and UJI opens the right tool.',
+      'Windows snap into place, and Tidy up arranges them all.',
+      'Text size in Settings makes everything bigger.',
+    ],
+  },
+];
+
+export const LATEST_UPDATE = UPDATES[0].id;
+
+/** The updates newer than the last one seen, newest first. Nothing seen yet means just the newest. */
+export function unseenUpdates(lastSeen: string | null | undefined): Update[] {
+  if (!lastSeen) return UPDATES.slice(0, 1);
+  return UPDATES.filter((u) => u.id > lastSeen);
+}
+
+/**
+ * What UJI shows along the bottom of the screen as it opens: nothing on the very
+ * first visit (the backpack opens instead), the What's new card after an update,
+ * and otherwise the next tip. One at a time, so they never stack.
+ */
+export function launchNotice(s: { seenWelcome: boolean; lastSeenUpdate?: string | null }): 'none' | 'whatsNew' | 'tip' {
+  if (!s.seenWelcome) return 'none';
+  return unseenUpdates(s.lastSeenUpdate).length ? 'whatsNew' : 'tip';
+}
+
+const MONTHS =['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "Dec 10", with the year only when it isn't this year. */
+export function updateDate(date: string, now = new Date()): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const short = `${MONTHS[m - 1]} ${d}`;
+  return y === now.getFullYear() ? short : `${short}, ${y}`;
+}

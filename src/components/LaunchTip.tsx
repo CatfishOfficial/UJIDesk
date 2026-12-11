@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { useWorkspace } from '../state/store';
 import { tipText } from '../data/tips';
+import { launchNotice } from '../data/updates';
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
 /** Once per page load, even when StrictMode runs effects twice in development. */
@@ -16,7 +17,8 @@ export function LaunchTip() {
   // Read before App's first-visit effect marks the welcome as seen.
   const [index] = useState(() => {
     const ws = useWorkspace.getState();
-    return ws.seenWelcome ? ws.nextTip : null;
+    // After an update the What's new card takes this visit's spot instead.
+    return launchNotice(ws) === 'tip' ? ws.nextTip : null;
   });
   const enabled = useWorkspace((s) => s.settings.tips !== false);
   const [phase, setPhase] = useState<'waiting' | 'shown' | 'leaving' | 'gone'>('waiting');

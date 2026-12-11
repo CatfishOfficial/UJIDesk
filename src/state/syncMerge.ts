@@ -27,6 +27,8 @@ export interface Flags {
   nextTip: number;
   introSeen: string[];
   guideSeen: string[];
+  /** The newest update-log entry seen. Ids start with the date, so later sorts later. */
+  lastSeenUpdate: string | null;
 }
 
 /**
@@ -93,9 +95,12 @@ export function mergeSettings(base: Settings, local: Settings, cloud: Settings):
   return out as unknown as Settings;
 }
 
+const laterId = (a: string | null | undefined, b: string | null | undefined): string | null => (!a ? (b ?? null) : !b || a > b ? a : b);
+
 /** Seen once anywhere means seen; tips keep moving forward. */
 export function mergeFlags(local: Flags, cloud: Flags): Flags {
   return {
+    lastSeenUpdate: laterId(local.lastSeenUpdate, cloud.lastSeenUpdate),
     seenWelcome: local.seenWelcome || cloud.seenWelcome,
     nextTip: Math.max(local.nextTip ?? 0, cloud.nextTip ?? 0),
     introSeen: union(cloud.introSeen, local.introSeen),

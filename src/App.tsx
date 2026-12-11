@@ -83,6 +83,8 @@ export default function App() {
     if (!ws.seenWelcome) {
       useUI.getState().setBackpack(true, 'home');
       ws.setSeenWelcome();
+      // Everything is new on a first visit: no "what's new" card until the next update.
+      ws.markUpdatesSeen();
     }
     ws.clampAll();
     startAccount();

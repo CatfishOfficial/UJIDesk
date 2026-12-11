@@ -23,7 +23,7 @@ const windowRefs = (env: CommandContext['env'], all = false) => {
 
 const toolNames = (env: CommandContext['env']) => [...new Set(env.openables().map((o) => o.names[0]))];
 
-const BAG_VIEWS: BagView[] = ['home', 'catalog', 'desks', 'notes', 'arcade', 'stuff', 'settings', 'stickers'];
+const BAG_VIEWS: BagView[] = ['home', 'catalog', 'desks', 'notes', 'arcade', 'stuff', 'settings', 'stickers', 'updates'];
 
 /** Gated the way the bag gates them: solvers pause during practice. */
 function practiceBlocks(ctx: CommandContext, type: Parameters<CommandContext['env']['isSolver']>[0]): boolean {

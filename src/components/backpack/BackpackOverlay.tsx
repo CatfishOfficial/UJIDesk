@@ -10,6 +10,7 @@ import type { EdgePosition } from '../../state/types';
 import { ArcadeView, CatalogView, HomeView, SettingsView, StickersView, StuffView } from './views';
 import { DesksView } from './DesksView';
 import { NotesView } from './NotesView';
+import { UpdatesView } from './UpdatesView';
 import { createSlamDetector } from '../../state/slam';
 import { reducedMotion } from '../../state/motion';
 
@@ -199,7 +200,7 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
               <button
                 key={b.id}
                 type="button"
-                className={`bag-tab ${view === b.id || (b.id === 'home' && view === 'stickers') ? 'is-active' : ''}`}
+                className={`bag-tab ${view === b.id || (b.id === 'home' && (view === 'stickers' || view === 'updates')) ? 'is-active' : ''}`}
                 onClick={() => pick(b.id)}
                 title={b.label}
                 aria-label={b.label}
@@ -242,6 +243,7 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
           {view === 'stuff' && <StuffView />}
           {view === 'settings' && <SettingsView />}
           {view === 'stickers' && <StickersView compact={compact} />}
+          {view === 'updates' && <UpdatesView />}
         </div>
 
         {importing && (

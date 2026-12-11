@@ -10,6 +10,7 @@ import { BUTTON, DEFAULT_POS, buttonXY } from '../components/backpack/geometry';
 import { useUI } from './ui';
 import { STICKER_BY_KIND, milestoneStickers } from '../data/stickers';
 import { FISH_BY_ID } from '../data/fish';
+import { LATEST_UPDATE } from '../data/updates';
 import { TICKET_PRICE } from '../game/ship';
 import { graceStillSpent, graceTopUp } from '../game/casino';
 import { ALL_TOPICS, masteredAll, type ChallengeTopic } from '../math/challenge';
@@ -37,6 +38,9 @@ export interface WorkspaceState {
   /** Which launch tip shows next, so each visit gets a different one. */
   nextTip: number;
   advanceTip: () => void;
+  /** The newest entry in the update log (data/updates.ts) this student has seen. */
+  lastSeenUpdate: string | null;
+  markUpdatesSeen: () => void;
   /** Tools whose lesson intro has been seen: after the first lesson it starts folded up. */
   introSeen: string[];
   markIntroSeen: (tool: string) => void;
@@ -340,6 +344,8 @@ export const useWorkspace = create<WorkspaceState>()(
       setSeenWelcome: () => set({ seenWelcome: true }),
       nextTip: 0,
       advanceTip: () => set((s) => ({ nextTip: s.nextTip + 1 })),
+      lastSeenUpdate: null,
+      markUpdatesSeen: () => set({ lastSeenUpdate: LATEST_UPDATE }),
       introSeen: [],
       markIntroSeen: (tool) => set((s) => (s.introSeen.includes(tool) ? s : { introSeen: [...s.introSeen, tool] })),
       guideSeen: [],

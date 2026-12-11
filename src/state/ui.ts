@@ -13,7 +13,7 @@ export interface Toast {
 
 export type DrawTool = StrokeTool | 'eraser';
 
-export type BagView = 'home' | 'catalog' | 'desks' | 'notes' | 'arcade' | 'stuff' | 'settings' | 'stickers';
+export type BagView = 'home' | 'catalog' | 'desks' | 'notes' | 'arcade' | 'stuff' | 'settings' | 'stickers' | 'updates';
 
 interface UIState {
   backpackOpen: boolean;

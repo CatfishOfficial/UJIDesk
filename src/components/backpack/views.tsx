@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ChevronRight, Clock, Contrast, Droplets, LayoutGrid, MessageSquareText, Undo2 } from 'lucide-react';
+import { ChevronRight, Clock, Contrast, Droplets, LayoutGrid, MessageSquareText, Sparkles, Undo2 } from 'lucide-react';
 import { SOLVER_TYPES, useWorkspace, usePracticeLock } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { MATH_CATALOG, BACKPACK_ITEMS, type BackpackItem } from '../../data/catalog';
@@ -7,6 +7,7 @@ import { STICKERS } from '../../data/stickers';
 import { FISH_BY_ID, FishSprite, bitesWhen, byRarity, visibleFish } from '../../data/fish';
 import { DECOR } from '../../data/decor';
 import { ARCADE } from '../../data/arcade';
+import { LATEST_UPDATE, UPDATES, updateDate } from '../../data/updates';
 import { TOOLS } from '../../data/tools';
 import { RARITY } from '../../game/ship';
 import { InventoryGrid, type InventoryItem } from '../ui/InventoryGrid';
@@ -38,6 +39,7 @@ export function HomeView({ compact, nudged, onImport }: { compact: boolean; nudg
   const focusedId = useUI((s) => s.focusedId);
   const setBackpack = useUI((s) => s.setBackpack);
   const setDrawMode = useUI((s) => s.setDrawMode);
+  const updatesUnseen = useWorkspace((s) => s.lastSeenUpdate !== LATEST_UPDATE);
 
   const practicing = usePracticeLock();
   const all = Object.values(windows).sort((a, b) => b.z - a.z);
@@ -84,6 +86,15 @@ export function HomeView({ compact, nudged, onImport }: { compact: boolean; nudg
           <span className="muted small">UJI is in beta</span>
           <span className="bag-feedback-label">Send feedback or read what others said</span>
         </span>
+        <ChevronRight size={15} />
+      </button>
+      <button type="button" className="bag-resume bag-updates" onClick={() => setBackpack(true, 'updates')}>
+        <Sparkles size={16} />
+        <span className="bag-resume-text">
+          <span className="muted small">What’s new · {updateDate(UPDATES[0].date)}</span>
+          <span className="bag-updates-label">{UPDATES[0].title}</span>
+        </span>
+        {updatesUnseen && <span className="bag-updates-dot" aria-label="New" />}
         <ChevronRight size={15} />
       </button>
       {!problemOpen && (
@@ -454,6 +465,9 @@ export function SettingsView() {
         <li>Photos are read by an AI reader that only transcribes. When it's sure of every number the tool opens with what it read, ready to fix; when it isn't, you check it first.</li>
         <li>More fish are on the way.</li>
       </ul>
+      <button type="button" className="btn btn-sm" onClick={() => useUI.getState().setBackpack(true, 'updates')}>
+        <Sparkles size={14} /> See what’s new
+      </button>
     </div>
   );
 }
