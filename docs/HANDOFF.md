@@ -6,6 +6,10 @@ Read the README's **Terminal**, **Python** and **Scratchpad Code mode** rows (un
 
 ---
 
+## 2026-12-21
+
+- **Retired OpenAI models replaced:** OpenAI shut down `gpt-5`, `gpt-5-mini` and `gpt-5-nano` on 2026-12-11. The photo reader now defaults to `gpt-6.1-terra` (quick at low effort, careful at medium) and the Terminal's `ai` uses `gpt-6-luna` at effort `none`. The gpt-6 models don't take `minimal`, so an old `RECOGNIZE_EFFORT=minimal` now counts as `none`. On Vercel, any `RECOGNIZE_MODEL*` value that still names a gpt-5 model has to be changed or cleared.
+
 ## 2026-12-06
 
 - **Big Fish back to chunky pixels:** the bowl-resolution drawing looked too detailed next to every other fish. It's a 20×15 sprite again, scaled 4× so its pixels line up with the bowl, still pressed into the glass (pale where it touches, squashed lips, crumpled tail, fin flat against the surface). Its breath is a second pixel frame now, not a CSS scale. Checked in headless Chrome; still for the owner to look at on a real screen.
@@ -130,7 +134,7 @@ The owner left an agent working through the night: six pieces of beta feedback, 
 | Python | `src/python/runtime.ts` (one shared worker, one job at a time, stop = terminate), `worker.ts` (Pyodide, `input()` via JSPI, the REPL), `protocol.ts`, `padOutput.ts` |
 | Pyodide hosting | `vite.config.ts` (`pyodideAssets()` copies files to `/pyodide/<ver>/`), `src/pwa/sw.js` (its own `uji-py-<ver>` cache), `vercel.json` (immutable headers) |
 | Scratchpad Code mode | `src/components/tools/code/PadCode.tsx`, `CodeEditor.tsx` (CodeMirror, lazy chunk), notes carry `code` (`src/state/notes.ts`, `sync.ts`) |
-| AI | `api/ask.ts` (moderation, then gpt-5-nano, NDJSON stream), `api/_lib.ts` (rate limits, shared with `api/recognize.ts`), `src/terminal/ask.ts` (client) |
+| AI | `api/ask.ts` (moderation, then gpt-6-luna, NDJSON stream), `api/_lib.ts` (rate limits, shared with `api/recognize.ts`), `src/terminal/ask.ts` (client) |
 
 **Adding a command:** add it to a `commands/*.ts` list (or a new file registered in `session.ts`). If it needs the app, add a method to `DeskEnv` in `env.ts`, bind it in `session.ts`, and add a recording default in `fakeEnv.ts`. Rules that every command follows:
 
@@ -258,7 +262,7 @@ Each needs to:
 - One Python program at a time across the whole app. A second one gets "Python is busy in the Scratchpad/Terminal".
 - Output over 400,000 characters per run is cut off (`OUTPUT_CAP` in `runtime.ts`).
 - `ai`:
-  - always uses `gpt-5-nano` at minimal reasoning, with a 900-token reply cap;
+  - always uses `gpt-6-luna` with no reasoning (effort `none`), with a 900-token reply cap;
   - is limited to 15 per 10 minutes and 100 a day per IP, but only once Redis is connected (otherwise the limits fail open);
   - is paused during practice.
 - `purge all` only clears the terminal's own data. `purge desks` is separate on purpose.

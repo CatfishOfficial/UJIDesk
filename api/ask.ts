@@ -6,7 +6,7 @@ import { ASK_MAX_CHARS, ASK_MODEL, type AskLine } from '../src/data/ai.js';
 
 /**
  * The Terminal's `ai` command: one question in, a short plain-text answer
- * streamed back. Always the cheapest model (ASK_MODEL, gpt-5-nano) at minimal
+ * streamed back. Always the cheapest model (ASK_MODEL, gpt-6-luna) with no
  * reasoning, with a capped reply. Every question goes through OpenAI's
  * (free) moderation check first, since students type whatever they like.
  * Nothing is kept on OpenAI's side (store: false), and nothing is logged here.
@@ -89,7 +89,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const stream = openai().responses.stream({
     model: ASK_MODEL,
     store: false,
-    reasoning: { effort: 'minimal' },
+    // gpt-6 models take 'none', not 'minimal'.
+    reasoning: { effort: 'none' },
     max_output_tokens: MAX_TOKENS,
     instructions: INSTRUCTIONS,
     input: question,

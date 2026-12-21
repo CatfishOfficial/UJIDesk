@@ -598,9 +598,10 @@ the same function.
   the client. A wrong tool is dropped, and so is any number it worked out or
   made up.
 - **Models:**
-  - Every photo goes to a quick reader first: `gpt-5-mini` at low effort.
+  - Every photo goes to a quick reader first: `gpt-6.1-terra` at low effort.
+    (It took over from `gpt-5-mini`, which OpenAI shut down on 2026-12-11.)
   - **Not right? Read it more carefully** re-reads the same photo with
-    `gpt-5-mini` at medium effort, with a tighter limit.
+    `gpt-6.1-terra` at medium effort, with a tighter limit.
 - **Answers within 30 seconds.** Each read has a deadline (about 27 s quick,
   28 s careful), with no SDK retries and a 30 s watchdog in the browser. A
   read that's cut off hands back what it had read so far, and its tool and
@@ -1645,8 +1646,9 @@ server in `api/ask.ts`) asks a small model.
 
 - **Moderation first.** Every question goes through OpenAI's free moderation
   check. If moderation itself fails, the request is refused with a 503.
-- **The model:** always `gpt-5-nano` at minimal reasoning, with a 900-token
-  answer cap and plain text, streamed back as NDJSON.
+- **The model:** always `gpt-6-luna` with no reasoning (effort `none`), with
+  a 900-token answer cap and plain text, streamed back as NDJSON. It took over
+  from `gpt-5-nano`, which OpenAI shut down on 2026-12-11.
 - **Nothing is kept:** `store: false`, and nothing is logged.
 - **A 30 s deadline** on the server keeps what was said so far, marked as
   cut short; the browser has a 32 s backstop.

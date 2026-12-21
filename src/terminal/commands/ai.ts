@@ -1,7 +1,7 @@
 import { Cancelled, type Command } from '../types';
 import { ASK_MAX_CHARS, ASK_MODEL } from '../../data/ai';
 
-/** ai <question>: asks a small GPT (always gpt-5-nano) and streams its answer. */
+/** ai <question>: asks a small GPT (always ASK_MODEL) and streams its answer. */
 export const aiCommands: Command[] = [
   {
     name: 'ai',

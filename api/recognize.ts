@@ -37,9 +37,15 @@ const carefulLimit = limiter(6, '10 m', 'recognize-careful');
  * the same photo to a stronger one with more room to think. Both models can be
  * swapped with environment variables, no code change.
  */
-type Effort = 'minimal' | 'low' | 'medium' | 'high';
-const EFFORTS: readonly Effort[] = ['minimal', 'low', 'medium', 'high'];
-const effortFrom = (v: string | undefined, fallback: Effort): Effort => (EFFORTS.includes(v as Effort) ? (v as Effort) : fallback);
+type Effort = 'none' | 'low' | 'medium' | 'high';
+const EFFORTS: readonly Effort[] = ['none', 'low', 'medium', 'high'];
+// gpt-6 models call no thinking 'none'; an old RECOGNIZE_EFFORT of 'minimal' still means that.
+const effortFrom = (v: string | undefined, fallback: Effort): Effort => {
+  const e = v === 'minimal' ? 'none' : v;
+  return EFFORTS.includes(e as Effort) ? (e as Effort) : fallback;
+};
+/** The reader's default model. gpt-6.1-terra took over from gpt-5-mini, which OpenAI shut down on 2026-12-11. */
+const DEFAULT_MODEL = 'gpt-6.1-terra';
 
 /**
  * Every read answers within 30 seconds. `timeout` is the SDK's: how long to
@@ -49,9 +55,9 @@ const effortFrom = (v: string | undefined, fallback: Effort): Effort => (EFFORTS
  */
 const TIERS: Record<RecognitionTier, { model: string; effort: Effort; maxTokens: number; timeout: number; deadline: number; ask: string }> = {
   quick: {
-    // gpt-5-mini, not nano: nano kept misplacing lettered points on figures (which side W is on).
-    model: process.env.RECOGNIZE_MODEL || 'gpt-5-mini',
-    // Low, not minimal: with no thinking at all it saw the right angle and still
+    // Not the nano-sized model: gpt-5-nano kept misplacing lettered points on figures (which side W is on).
+    model: process.env.RECOGNIZE_MODEL || DEFAULT_MODEL,
+    // Low, not none: with no thinking at all gpt-5-mini saw the right angle and still
     // filed the side across from it as a leg. Getting it right beats being quick,
     // and the smaller prompt and reply leave room in the 30 seconds for this.
     // Reasoning counts against max_output_tokens.
@@ -62,7 +68,7 @@ const TIERS: Record<RecognitionTier, { model: string; effort: Effort; maxTokens:
     ask: 'Read the problem in this photo.',
   },
   careful: {
-    model: process.env.RECOGNIZE_MODEL_CAREFUL || 'gpt-5-mini',
+    model: process.env.RECOGNIZE_MODEL_CAREFUL || DEFAULT_MODEL,
     // Medium: a real second look. If it runs out of time, the quick reading stays on screen.
     effort: effortFrom(process.env.RECOGNIZE_EFFORT_CAREFUL, 'medium'),
     maxTokens: 10000,
