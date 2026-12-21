@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { zodTextFormat } from 'openai/helpers/zod';
-import { EMPTY_READING, ReadingSchema, cleanValue, describe as say, factText, lettersOf, toReading, type Fact, type Reading } from './reading';
+import { ReadingSchema } from './schema';
+import { EMPTY_READING, cleanValue, describe as say, factText, lettersOf, toReading, type Fact, type Reading } from './reading';
 import { buildFigure, checkFigure, rightTriangles } from './figure';
 
 const F = (kind: Fact['kind'], name: string, value = '', of = ''): Fact => ({ kind, name, of, value });

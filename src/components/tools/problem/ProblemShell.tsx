@@ -7,13 +7,15 @@ import { MathView } from '../../ui/MathView';
 import { HandArrow } from '../../ui/HandDrawn';
 import { StepsList } from './StepsList';
 import { LessonPanel } from './LessonPanel';
-import { RecognitionDialog, type RecognitionKind } from './RecognitionDialog';
+import { RecognitionDialog, type RecognitionKind, type RecognitionResult } from './RecognitionDialog';
+import { PhotoChip, PhotoView } from './PhotoChip';
 import { copyText, openHelper, sendToGraph } from '../bridge';
 import { freshLesson, type Inputs, type LessonState, type ProblemData, type SolvedView } from './types';
 import type { WindowType } from '../../../state/types';
 import { PRACTICE_TOPIC, similarProblem } from '../../../math/similar';
 import { detectProblem, type ProblemType } from '../../../math/detect';
 import { KhanLinks } from './KhanLinks';
+import { dropPhoto, keepPhoto, useImportedPhoto } from '../../../state/importPhoto';
 
 export interface InputRenderArgs {
   inputs: Inputs;
@@ -50,6 +52,8 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
   const [error, setError] = useState<{ text: string; field?: string } | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [importing, setImporting] = useState<{ image: string | null } | null>(null);
+  const photo = useImportedPhoto(winId);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const firstRef = useRef<HTMLInputElement>(null);
   const locked = usePracticeLock();
   const lessonRef = useRef<HTMLDivElement>(null);
@@ -89,6 +93,12 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
     pushRecent({ windowId: winId, type, label: view.label, input: target, ts: Date.now() });
   };
 
+  /** A different problem now: the photo of the last one would only mislead. */
+  const forgetPhoto = () => {
+    dropPhoto(winId);
+    setPhotoOpen(false);
+  };
+
   /** Clears for the next problem (keeping the tool's settings), but keeps the last answer visible until a new one replaces it. */
   const nextProblem = () => {
     const kept = Object.fromEntries(keepOnNew.filter((k) => k in emptyInputs).map((k) => [k, inputs[k] ?? emptyInputs[k]]));
@@ -98,6 +108,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
       lesson: null,
       previous: solvedView?.ok ? { label: solvedView.label, answerPlain: solvedView.answerPlain } : data.previous,
     });
+    forgetPhoto();
     setError(null);
     requestAnimationFrame(() => firstRef.current?.focus());
   };
@@ -107,7 +118,10 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
   /** Another problem of the same kind, solved straight away so the lesson starts over on it. */
   const trySimilar = () => {
     const next = similarProblem(type as ProblemType, data.solved ?? inputs);
-    if (next) submit(next);
+    if (next) {
+      forgetPhoto();
+      submit(next);
+    }
     requestAnimationFrame(() => lessonRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   };
   const practiceTopic = PRACTICE_TOPIC[type as ProblemType];
@@ -169,6 +183,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
           {mode === 'cheat' ? 'Cheat' : 'Lesson'}
           <span className="sr-only">mode. Switch to {mode === 'cheat' ? 'Lesson' : 'Cheat'}.</span>
         </button>
+        {photo && <PhotoChip photo={photo} open={photoOpen} onToggle={() => setPhotoOpen(!photoOpen)} />}
         <span style={{ flex: 1 }} />
         <button type="button" className="btn btn-quiet btn-sm glisten" onClick={() => setImporting({ image: null })} title="Photo, upload, or paste a screenshot">
           <Camera size={14} /> Import
@@ -180,6 +195,8 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
         )}
       </div>
 
+      {photo && photoOpen && <PhotoView photo={photo} onHide={() => setPhotoOpen(false)} onForget={forgetPhoto} />}
+
       {showHistory && (
         <ul className="history">
           {data.history.map((h) => (
@@ -188,6 +205,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
                 type="button"
                 className="history-item"
                 onClick={() => {
+                  forgetPhoto();
                   submit(h.inputs);
                   setShowHistory(false);
                 }}
@@ -231,6 +249,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
               onClick={() => {
                 // An example is for seeing how it's done, so it always walks through the lesson.
                 if (mode !== 'lesson') setMode('lesson');
+                forgetPhoto();
                 submit(examples[Math.floor(Math.random() * examples.length)]);
               }}
             >
@@ -353,20 +372,25 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
           kind={recognition}
           initialImage={importing.image}
           onClose={() => setImporting(null)}
-          onUse={(result) => {
+          onUse={(result: RecognitionResult) => {
             // A structured guess (or a tool picked by hand) for a *different* tool opens that
             // tool instead of force-fitting it into this one; for this tool, its fields are more
             // reliable than re-parsing the text through fromRecognized.
             const parsed = result.structured ? null : fromRecognized(result.text);
             // Not this tool's kind of problem: if the shared router knows whose it is, that one opens beside it.
             const other = result.structured ?? (parsed ? null : detectProblem(result.text));
+            let into = winId;
             if (parsed || other?.type === type) {
               const next = parsed ?? { ...emptyInputs, ...other!.inputs };
               setInputs(next);
               submit(next);
             } else if (other) {
-              useWorkspace.getState().openWindow(other.type, { near: winId, data: { inputs: other.inputs, autoSolve: true } });
+              into = useWorkspace.getState().openWindow(other.type, { near: winId, data: { inputs: other.inputs, autoSolve: true } });
             } else return false;
+            // The photo goes with the problem, to whichever tool took it; typed text leaves none behind.
+            if (result.photo) keepPhoto(into, result.photo);
+            else dropPhoto(into);
+            if (into === winId) setPhotoOpen(false);
             setImporting(null);
             return true;
           }}

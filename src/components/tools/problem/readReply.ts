@@ -1,10 +1,10 @@
 /**
  * Reads the photo reader's reply. A read streams as one JSON object per line:
- * the reading so far ({ type: 'partial', text }) as the model writes it, a line
- * on what it's thinking ({ type: 'thinking', text }) while it reasons, then
- * the result ({ type: 'done', … }) or a failure ({ type: 'error', error }).
- * Anything turned away before reading starts (rate limit, bad image), or a
- * server from before streaming, answers with one plain JSON body instead.
+ * the problem's words so far ({ type: 'partial', text }) as the model writes
+ * them, then the result ({ type: 'done', reading, … }) or a failure
+ * ({ type: 'error', error }). Any other line, such as an older server's
+ * { type: 'thinking' }, is skipped. Anything turned away before reading starts
+ * (rate limit, bad image) answers with one plain JSON body instead.
  */
 export interface ReaderReply {
   ok: boolean;
@@ -13,7 +13,7 @@ export interface ReaderReply {
 
 const CUT_SHORT = 'The reader stopped partway. Try again, or type it in below.';
 
-export async function readReply(res: Response, onPartial: (text: string) => void, onThinking?: (line: string) => void): Promise<ReaderReply> {
+export async function readReply(res: Response, onPartial: (text: string) => void): Promise<ReaderReply> {
   const type = res.headers.get('content-type') ?? '';
   if (!type.includes('ndjson') || !res.body) {
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
@@ -32,7 +32,6 @@ export async function readReply(res: Response, onPartial: (text: string) => void
       return;
     }
     if (msg.type === 'partial' && typeof msg.text === 'string') onPartial(msg.text);
-    else if (msg.type === 'thinking' && typeof msg.text === 'string') onThinking?.(msg.text);
     else if (msg.type === 'done' || msg.type === 'error') final = msg;
   };
   for (;;) {

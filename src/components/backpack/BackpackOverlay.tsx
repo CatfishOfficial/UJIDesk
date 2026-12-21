@@ -5,6 +5,7 @@ import { useUI, type BagView } from '../../state/ui';
 import { PixelIcon, type PixelIconName } from '../ui/pixel-icons/PixelIcon';
 import { RecognitionDialog } from '../tools/problem/RecognitionDialog';
 import { detectProblem } from '../../math/detect';
+import { dropPhoto, keepPhoto } from '../../state/importPhoto';
 import { BUTTON, DEFAULT_POS, buttonXY } from './geometry';
 import type { EdgePosition } from '../../state/types';
 import { ArcadeView, CatalogView, HomeView, SettingsView, StickersView, StuffView } from './views';
@@ -255,7 +256,10 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
               // Nothing recognizes it: the dialog stays open and asks which tool it's for.
               if (!target) return false;
               setImporting(false);
-              openWindow(target.type, { data: { inputs: target.inputs, autoSolve: true } });
+              const id = openWindow(target.type, { data: { inputs: target.inputs, autoSolve: true } });
+              // The photo goes with the problem; typed text leaves none behind.
+              if (result.photo) keepPhoto(id, result.photo);
+              else dropPhoto(id);
               setBackpack(false);
               return true;
             }}

@@ -6488,12 +6488,162 @@ p.problem-error {
   stroke-linejoin: round;
 }
 
-/* Import: what the reader is thinking about, one line, while it thinks */
-.recog-thinking {
-  margin: -2px 0 6px 20px;
-  font-size: 13px;
-  font-style: italic;
-  color: var(--ink-3);
+/* Import: the photo, with a way to cut it down to one problem */
+.recog-photo {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.recog-photo .recog-image {
+  margin-bottom: 0;
+}
+.recog-crop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.recog-crop p {
+  margin: 0;
+}
+.recog-crop-area {
+  position: relative;
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.recog-crop-area img {
+  display: block;
+  max-width: 100%;
+  max-height: 340px;
+  pointer-events: none;
+}
+.recog-crop-box {
+  position: absolute;
+  border: 2px solid var(--accent);
+  border-radius: 3px;
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.38);
+  pointer-events: none;
+}
+
+/* Import: a worksheet, and which of its problems UJI read */
+.recog-which {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+.recog-which p {
+  margin: 0;
+}
+.recog-which .recog-row {
+  flex-wrap: wrap;
+}
+
+/* Import: the reading, the figure's facts, and what didn't add up */
+.recog-reading-line.recog-words {
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.recog-facts {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+}
+.recog-doubts {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--coral);
+}
+.recog-doubts li {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+.recog-doubts svg {
+  flex: none;
+  margin-top: 2px;
+}
+.recog-skip {
+  align-self: flex-start;
+}
+
+/* Import: the text box, grown to fit a figure's reading */
+.field.recog-text {
+  height: auto;
+  min-height: 36px;
+  padding: 7px 10px;
+  line-height: 1.35;
+  resize: none;
+  overflow: hidden;
+}
+
+/* A tool's problem came from a photo: the chip in its top bar, and the photo itself */
+.photo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  max-width: 50%;
+  padding: 0 10px 0 3px;
+  margin-left: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+}
+.photo-chip:hover,
+.photo-chip.is-on {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+.photo-chip img {
+  width: 26px;
+  height: 18px;
+  object-fit: cover;
+  border-radius: 999px;
+  flex: none;
+}
+.photo-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.photo-view {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.photo-view img {
+  max-width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  align-self: flex-start;
+  border-radius: 6px;
+  background: var(--surface);
+}
+.photo-view p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.photo-view .recog-row {
+  margin-top: 0;
 }
 
 /* Isosceles & equilateral triangles: tick marks, the letters row and the "which two" picker */

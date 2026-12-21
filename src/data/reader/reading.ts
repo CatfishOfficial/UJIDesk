@@ -1,4 +1,3 @@
-import { z } from 'zod/v4';
 import type { WindowType } from '../../state/types';
 // .js on purpose: api/recognize.ts runs this file as a plain ES module (see tools.ts).
 import { MODEL_TOOL_TYPES, UNIT_OPTIONS } from './tools.js';
@@ -54,33 +53,6 @@ export interface Reading {
   unsure: { snippet: string; note: string }[];
   notMath: boolean;
 }
-
-const FactSchema = z.object({
-  kind: z.enum(FACT_KINDS),
-  name: z.string(),
-  of: z.string(),
-  value: z.string(),
-});
-
-/**
- * The reply's shape, for structured outputs. Every property is required and
- * nothing is a union, so it fits strict mode; empty strings and lists stand in
- * for "not there".
- */
-export const ReadingSchema = z.object({
-  problem: z.string(),
-  facts: z.array(FactSchema),
-  find: z.object({ what: z.enum(FIND_WHATS), name: z.string() }),
-  invented: z.string(),
-  unit: z.enum(UNIT_OPTIONS),
-  others: z.number(),
-  marked: z.boolean(),
-  tool: z.enum(['', ...MODEL_TOOL_TYPES] as [string, ...string[]]),
-  fields: z.array(z.object({ name: z.string(), value: z.string() })),
-  setup: z.string(),
-  unsure: z.array(z.object({ snippet: z.string(), note: z.string() })),
-  notMath: z.boolean(),
-});
 
 export const EMPTY_READING: Reading = {
   problem: '',

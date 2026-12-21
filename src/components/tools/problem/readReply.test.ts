@@ -31,14 +31,12 @@ describe('reading the photo reader’s reply', () => {
     expect(reply.data).toMatchObject({ type: 'done', text: 'Find the measure of ∠RWU. m∠T = 98°.', tier: 'quick' });
   });
 
-  it('passes along what the model is thinking', async () => {
-    const thoughts: string[] = [];
-    const body = lines({ type: 'thinking', text: 'Reading the labels' }, { type: 'thinking', text: 'Placing the midpoints' }, { type: 'done', text: 'x' });
-    const reply = await readReply(streamed(body, [9, 40]), () => {}, (t) => thoughts.push(t));
-    expect(thoughts).toEqual(['Reading the labels', 'Placing the midpoints']);
-    expect(reply.ok).toBe(true);
-    // Without a listener, thinking lines are simply skipped.
-    expect((await readReply(streamed(body, []), () => {})).ok).toBe(true);
+  it('skips lines it doesn’t know, like an older server’s thinking lines', async () => {
+    const seen: string[] = [];
+    const body = lines({ type: 'thinking', text: 'Reading the labels' }, { type: 'partial', text: 'Find x' }, { type: 'done', text: 'Find x.' });
+    const reply = await readReply(streamed(body, [9, 40]), (t) => seen.push(t));
+    expect(seen).toEqual(['Find x']);
+    expect(reply).toEqual({ ok: true, data: { type: 'done', text: 'Find x.' } });
   });
 
   it('a failure partway through comes back as an error', async () => {

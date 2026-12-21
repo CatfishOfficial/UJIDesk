@@ -8,7 +8,7 @@ import { PixelIcon } from '../ui/pixel-icons/PixelIcon';
 import { PixelFire } from '../ui/PixelFire';
 import { TOOL_ICONS } from '../ui/icons';
 import { TOOLS } from '../../data/tools';
-import { UI_EXAMPLES } from '../../data/recognitionSchema';
+import { UI_EXAMPLES } from '../../data/reader/tools';
 import { graphInstead } from '../../math/graph/quickGraph';
 import { sendToGraph } from '../tools/bridge';
 import { useWorkspace } from '../../state/store';

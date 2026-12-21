@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { zodTextFormat } from 'openai/helpers/zod';
 import { askText, instructions, toolGuide } from './prompt';
-import { FACT_KINDS, ReadingSchema } from './reading';
+import { FACT_KINDS } from './reading';
+import { ReadingSchema } from './schema';
 import { MODEL_TOOLS, RECOGNIZABLE_TOOLS } from './tools';
 import { partialProblem } from './stream';
 

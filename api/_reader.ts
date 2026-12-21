@@ -1,7 +1,8 @@
 import type OpenAI from 'openai';
 import { zodTextFormat } from 'openai/helpers/zod';
 // .js endings: Vercel runs these files as plain ES modules, where Node won't guess extensions.
-import { EMPTY_READING, ReadingSchema, toReading, type Reading } from '../src/data/reader/reading.js';
+import { EMPTY_READING, toReading, type Reading } from '../src/data/reader/reading.js';
+import { ReadingSchema } from '../src/data/reader/schema.js';
 import { askText, instructions } from '../src/data/reader/prompt.js';
 import { partialProblem } from '../src/data/reader/stream.js';
 import type { RecognitionKind } from '../src/data/reader/tools.js';
