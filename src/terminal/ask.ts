@@ -1,4 +1,5 @@
 import type { AskLine } from '../data/ai';
+import { authHeaders } from '../state/supabase';
 
 export type AskResult = { ok: true; cut: boolean } | { ok: false; error: string };
 
@@ -38,7 +39,7 @@ export async function askAI(prompt: string, opts: { signal: AbortSignal; onText:
   try {
     let res: Response;
     try {
-      res = await f('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }), signal: ctrl.signal });
+      res = await f('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await authHeaders()) }, body: JSON.stringify({ prompt }), signal: ctrl.signal });
     } catch (err) {
       if (opts.signal.aborted) throw err;
       if (timedOut) return late();

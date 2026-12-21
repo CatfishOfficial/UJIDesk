@@ -11,6 +11,7 @@ import { describe, factText, findText } from '../../../data/reader/reading';
 import type { Route } from '../../../data/reader/route';
 import { asksWhichOne, better, doubtsFor, guessOf, needsSecondLook, opensStraightAway, resultFrom, resultFromWords, type ReadResult, type ReadTier, type ToolGuess } from '../../../data/reader/client';
 import type { ImportedPhoto } from '../../../state/importPhoto';
+import { authHeaders } from '../../../state/supabase';
 import { readReply } from './readReply';
 import { encodeImage, normalizeBox, type Box } from './image';
 
@@ -282,7 +283,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
     try {
       const res = await fetch('/api/recognize', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({ image, kind, tier, doubts }),
         signal: c.signal,
       });

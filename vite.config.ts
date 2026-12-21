@@ -98,6 +98,6 @@ export default defineConfig(({ mode }) => {
       __SUPABASE_PUBLISHABLE_KEY__: JSON.stringify(env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || ''),
       __PYODIDE_VERSION__: JSON.stringify(PYODIDE_VERSION),
     },
-    test: { environment: 'node', include: ['src/**/*.test.ts'] },
+    test: { environment: 'node', include: ['src/**/*.test.ts', 'api/**/*.test.ts'] },
   };
 }) as never;

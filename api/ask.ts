@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import OpenAI from 'openai';
 // .js endings: Vercel runs these files as plain ES modules (see api/recognize.ts).
-import { clientIp, limiter, originAllowed, underLimit } from './_lib.js';
+import { SIGN_IN_HINT, caller, limiter, originAllowed, overLimit, type Limits } from './_lib.js';
 import { ASK_MAX_CHARS, ASK_MODEL, type AskLine } from '../src/data/ai.js';
 
 /**
@@ -18,9 +18,21 @@ const openai = () => (client ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY
 /** The whole answer, start to finish; then it ends there, keeping what was said. */
 const DEADLINE = 30_000;
 
-// Per-IP: a burst of questions, then a wait (api/_lib.ts; fails open until Redis is connected).
-const ratelimit = limiter(15, '10 m', 'ask');
-const daily = limiter(100, '24 h', 'ask-day');
+// A burst of questions, then a wait: per student when signed in, per network when not
+// (api/_lib.ts; they fail open until Redis is connected).
+const BURST = "That's a lot of questions at once. Give it a few minutes.";
+const DAY = "That's today's questions used up. Try again tomorrow.";
+const LIMITS: Limits = {
+  student: [
+    { limiter: limiter(15, '10 m', 'ask-student'), message: BURST },
+    { limiter: limiter(100, '24 h', 'ask-student-day'), message: DAY },
+  ],
+  network: [{ limiter: limiter(200, '10 m', 'ask-network'), message: 'Lots of questions are being asked on this network right now. Give it a few minutes.' }],
+  guest: [
+    { limiter: limiter(15, '10 m', 'ask'), message: `${BURST}${SIGN_IN_HINT}` },
+    { limiter: limiter(100, '24 h', 'ask-day'), message: `${DAY}${SIGN_IN_HINT}` },
+  ],
+};
 
 const MAX_TOKENS = 900;
 
@@ -45,13 +57,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(500).json({ error: "The AI isn't set up on this server yet (missing API key)." });
     return;
   }
-  const ip = clientIp(req);
-  if (!(await underLimit(ratelimit, ip))) {
-    res.status(429).json({ error: "That's a lot of questions at once. Give it a few minutes." });
-    return;
-  }
-  if (!(await underLimit(daily, ip))) {
-    res.status(429).json({ error: "That's today's questions used up. Try again tomorrow." });
+  const over = await overLimit(await caller(req), LIMITS);
+  if (over) {
+    res.status(429).json({ error: over });
     return;
   }
 

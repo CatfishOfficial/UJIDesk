@@ -17,3 +17,19 @@ const key = __SUPABASE_PUBLISHABLE_KEY__ || undefined;
 export const arrivedVia = typeof location === 'undefined' ? null : new URLSearchParams(location.hash.slice(1)).get('type');
 
 export const supabase: SupabaseClient | null = url && key ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
+
+/**
+ * The signed-in student's token, for the photo reader and the Terminal's AI:
+ * with it, the server counts their limits per student rather than per network
+ * (a whole class can share one school address). Nothing when signed out.
+ */
+export async function authHeaders(): Promise<Record<string, string>> {
+  if (!supabase) return {};
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}

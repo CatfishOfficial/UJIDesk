@@ -3,7 +3,7 @@ import OpenAI from 'openai';
 // The .js endings are load-bearing: Vercel compiles each file on its own and runs
 // it as an ES module, where Node won't guess extensions (TypeScript and Vite both
 // map .js back to the .ts source).
-import { clientIp, limiter, originAllowed, underLimit } from './_lib.js';
+import { SIGN_IN_HINT, caller, limiter, originAllowed, overLimit, type Limits } from './_lib.js';
 import { readPhoto, readTier } from './_reader.js';
 import { describe } from '../src/data/reader/reading.js';
 import { isOwnExample, locateUncertain } from '../src/data/reader/check.js';
@@ -22,10 +22,22 @@ import type { RecognitionKind } from '../src/data/reader/tools.js';
 let client: OpenAI | null = null;
 // No retries: a second try can't fit in the 30 seconds.
 const openai = () => (client ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 0 }));
-// Per-IP limits (see api/_lib.ts; they fail open until Redis is connected).
-const ratelimit = limiter(20, '10 m', 'recognize');
+// Limits per student when signed in, per network when not (api/_lib.ts; they fail open until
+// Redis is connected). A photo can take two reads: the quick one, and a careful second look.
+const LIMITS: Limits = {
+  student: [
+    { limiter: limiter(30, '10 m', 'recognize-student'), message: "That's a lot of photos at once. Give it a few minutes and try again." },
+    { limiter: limiter(200, '24 h', 'recognize-student-day'), message: "That's today's photos used up. Type the problem in instead, or try again tomorrow." },
+  ],
+  network: [{ limiter: limiter(300, '10 m', 'recognize-network'), message: 'Lots of photos are being read on this network right now. Give it a minute and try again.' }],
+  guest: [{ limiter: limiter(20, '10 m', 'recognize'), message: `That's a lot of photos at once. Give it a minute and try again.${SIGN_IN_HINT}` }],
+};
 // Careful reads cost several times more, so they get a tighter limit of their own on top.
-const carefulLimit = limiter(6, '10 m', 'recognize-careful');
+const CAREFUL_LIMITS: Limits = {
+  student: [{ limiter: limiter(10, '10 m', 'recognize-careful-student'), message: "That's a lot of careful reads at once. Give it a few minutes, or fix the reading by hand." }],
+  network: [],
+  guest: [{ limiter: limiter(6, '10 m', 'recognize-careful'), message: `That's a lot of careful reads at once. Give it a few minutes, or fix the reading by hand.${SIGN_IN_HINT}` }],
+};
 
 // Send each line as soon as it's written, instead of holding the reply until the end.
 export const config = { supportsResponseStreaming: true };
@@ -43,16 +55,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(500).json({ error: "The server isn't set up to read photos yet (missing API key)." });
     return;
   }
-  const ip = clientIp(req);
-  if (!(await underLimit(ratelimit, ip))) {
-    res.status(429).json({ error: "That's a lot of photos at once. Give it a minute and try again." });
+  const who = await caller(req);
+  const over = await overLimit(who, LIMITS);
+  if (over) {
+    res.status(429).json({ error: over });
     return;
   }
 
   const { image, kind, tier: rawTier, doubts } = (req.body ?? {}) as { image?: unknown; kind?: RecognitionKind; tier?: unknown; doubts?: unknown };
   const tier = readTier(rawTier);
-  if (tier === 'careful' && !(await underLimit(carefulLimit, ip))) {
-    res.status(429).json({ error: "That's a lot of careful reads at once. Give it a few minutes, or fix the reading by hand.", tier });
+  const carefulOver = tier === 'careful' ? await overLimit(who, CAREFUL_LIMITS) : null;
+  if (carefulOver) {
+    res.status(429).json({ error: carefulOver, tier });
     return;
   }
   if (typeof image !== 'string' || !image.startsWith('data:image/')) {
