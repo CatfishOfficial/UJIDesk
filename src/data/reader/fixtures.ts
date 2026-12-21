@@ -95,7 +95,14 @@ function trig(r: Rand, s: Spec): Reading {
   const facts = [F('shape', triName(r, P + Q + R), 'triangle'), F('right', Q)];
   if (s.angle) facts.push(F('angle', angleName(r, P, Q, R), s.angle));
   for (const k of ['opp', 'adj', 'hyp']) if (s[k]) facts.push(F('side', segName(r, ...at[k]), s[k]));
-  const find: Reading['find'] = s.want === 'A' ? { what: 'angle', name: angleName(r, P, Q, R) } : askSide(r, facts, ...at[s.want]);
+  let find: Reading['find'];
+  if (s.want !== 'A') find = askSide(r, facts, ...at[s.want]);
+  else if (r() < 0.5) find = { what: 'angle', name: angleName(r, P, Q, R) };
+  else {
+    // The angle labelled x on the figure, and "Find x".
+    facts.push(F('angle', angleName(r, P, Q, R), 'x'));
+    find = { what: 'value', name: 'x' };
+  }
   return reading(r, facts, find, find.what === 'value' ? 'Solve for x.' : find.what === 'angle' ? `Find m∠${find.name}.` : `Find ${find.name}.`);
 }
 

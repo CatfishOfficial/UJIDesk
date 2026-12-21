@@ -46,6 +46,8 @@ interface Ctx {
   asked: string;
   /** The segment the problem asks for: named, or labelled with the unknown. */
   unknown: Seg | null;
+  /** The corner whose angle the problem asks for: named, or labelled with the unknown. */
+  askedAngle: string;
 }
 
 const num = (v: string) => (isNumber(v) ? v : '');
@@ -60,7 +62,9 @@ function context(r: Reading, fig: Figure): Ctx {
     const labelled = [...fig.values.entries()].filter(([, v]) => isUnknown(v) && (!asked || v === asked));
     if (labelled.length === 1) unknown = labelled[0][0];
   }
-  return { r, fig, asked, unknown };
+  const labelledAngle = what === 'value' && asked ? fig.angles.find((a) => a.value === asked) : undefined;
+  const askedAngle = what === 'angle' ? (asked.length === 3 ? asked[1] : asked) : (labelledAngle?.at ?? '');
+  return { r, fig, asked, unknown, askedAngle };
 }
 
 const corner = (name: string) => (name.length === 3 ? name[1] : name);
@@ -226,7 +230,7 @@ function trapezoidRoute({ r, fig, unknown }: Ctx): Guess | null {
 }
 
 function rightRoute(c: Ctx): Guess | null {
-  const { r, fig, asked, unknown } = c;
+  const { r, fig, unknown, askedAngle } = c;
   const trap = trapezoidRoute(c);
   if (trap) return trap;
   const rts = rightTriangles(fig);
@@ -247,8 +251,8 @@ function rightRoute(c: Ctx): Guess | null {
   };
   const inOrder = (xs: Seg[]) => [...xs].sort((a, b) => order(a) - order(b));
 
-  // An acute angle given or asked: trig, named from that corner.
-  const askedCorner = r.find.what === 'angle' ? corner(asked) : '';
+  // An acute angle given or asked (named, or labelled x): trig, named from that corner.
+  const askedCorner = askedAngle;
   for (const t of rts) {
     const [p, q, rr] = t;
     const at = [p, rr].find((x) => x === askedCorner) ?? [p, rr].find((x) => isNumber(angleAt(fig, x, q, x === p ? rr : p)));
