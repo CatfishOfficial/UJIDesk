@@ -20,6 +20,15 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-23',
+    date: '2026-12-23',
+    title: 'UJI’s own font',
+    items: [
+      'UJI has its own font now. Every menu, button and window is written in it.',
+      'Something hidden in the Terminal got a cleaner look.',
+    ],
+  },
+  {
     id: '2026-12-11',
     date: '2026-12-11',
     title: 'What’s new',
