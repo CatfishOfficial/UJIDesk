@@ -1,0 +1,30 @@
+/* UJI's own typefaces. The UI uses UJI Display Regular (400 only); heavier
+   weights are synthesized by the browser. Display Bold is registered under its
+   own name for big headline text via --font-display; it is only downloaded
+   when something uses it. Both fonts cover ASCII plus some punctuation, so
+   other characters fall back to Inter. */
+@font-face {
+  font-family: 'UJI Display';
+  src: url('./fonts/UJIDisplay-Regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'UJI Display Bold';
+  src: url('./fonts/UJIDisplay-Bold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* Keep fractional advances in small labels. Form controls may reset this. */
+body, button, input, textarea, select {
+  text-rendering: geometricPrecision;
+  font-kerning: normal;
+}
+pre, code, kbd, samp, .cm-editor {
+  text-rendering: auto;
+  font-kerning: auto;
+}
