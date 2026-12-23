@@ -1,21 +1,12 @@
-/* UJI's own typefaces. The UI uses UJI Display Regular (400 only); heavier
-   weights are synthesized by the browser. Display Bold is registered under its
-   own name for big headline text via --font-display; it is only downloaded
-   when something uses it. Both fonts cover ASCII plus some punctuation, so
-   other characters fall back to Inter. */
+/* UJI's own typeface, UJI Display: one variable font covering every weight
+   from 400 to 700 (650 included). It covers Latin with accents, common
+   punctuation, arrows and some math symbols; anything else falls back to Inter.
+   --font-display is the same family, meant for big headline text at 700. */
 @font-face {
   font-family: 'UJI Display';
-  src: url('./fonts/UJIDisplay-Regular.woff2') format('woff2');
+  src: url('./fonts/UJIDisplay-Variable.woff2') format('woff2');
   font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'UJI Display Bold';
-  src: url('./fonts/UJIDisplay-Bold.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 700;
+  font-weight: 400 700;
   font-display: swap;
 }
 
