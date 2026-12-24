@@ -2,7 +2,6 @@
    Dreamdrunk:  the main interface font (--font-ui) and big headlines (--font-display).
    Starf*cked:  the serif, for math and typed problems (--font-math).
    Officebent:  fine text: small hints, captions and section labels (--font-fine).
-   UJI Display: kept as a choice in Settings → Font.
    None of them has Greek or the rarer math signs, so π, θ, ∠ and the like come
    from the fallbacks in tokens.css (STIX Two Text for math, Inter elsewhere).
    Settings → Font swaps --font-ui through the data-font attribute on <html>. */
@@ -79,26 +78,12 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: 'UJI Display';
-  src: url('./fonts/UJIDisplay-Variable.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-}
-
 /* Settings → Font. Dreamdrunk, the default, needs no attribute. */
 :root[data-font='officebent'] {
   --font-ui: 'UJI Officebent', var(--font-ui-fallback);
 }
 :root[data-font='starfcked'] {
   --font-ui: 'UJI Starf*cked', var(--font-ui-fallback);
-}
-:root[data-font='display'] {
-  --font-ui: 'UJI Display', var(--font-ui-fallback);
-}
-:root[data-font='classic'] {
-  --font-ui: var(--font-ui-fallback);
 }
 
 /* Keep fractional advances in small labels. Form controls may reset this. */

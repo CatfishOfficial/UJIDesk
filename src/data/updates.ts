@@ -26,7 +26,7 @@ export const UPDATES: Update[] = [
     title: 'UJI’s own fonts',
     items: [
       'UJI has its own fonts now: Dreamdrunk for menus and buttons, a serif for math, and a finer one for small print.',
-      'Pick a different main font in Settings → Font, or go back to the classic look.',
+      'Pick a different main font in Settings → Font.',
       'Something hidden in the Terminal got a cleaner look.',
     ],
   },

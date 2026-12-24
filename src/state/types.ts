@@ -124,7 +124,7 @@ export interface EdgePosition {
 }
 
 export type ThemeChoice = 'light' | 'dark' | 'dynamic';
-export type UiFont = 'dreamdrunk' | 'officebent' | 'starfcked' | 'display' | 'classic';
+export type UiFont = 'dreamdrunk' | 'officebent' | 'starfcked';
 
 export interface Settings {
   /** Dynamic follows the clock: dark from 7pm to 6am, like da Ship's night. */

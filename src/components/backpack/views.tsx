@@ -23,7 +23,7 @@ import { QuickProblem } from './QuickProblem';
 import { DEFAULT_ARRANGE, type ArrangeSettings } from '../../state/snap';
 import { localPoint, windowAt } from '../StickerLayer';
 import { undoEntry } from '../../state/history';
-import { DEFAULT_UI_FONT, UI_FONTS } from '../../state/uiFont';
+import { DEFAULT_UI_FONT, UI_FONTS, uiFontOf } from '../../state/uiFont';
 
 const PROBLEM_TYPES = new Set<string>([...SOLVER_TYPES, 'challenge']);
 const pausedDuringPractice = (id: string) => (SOLVER_TYPES as string[]).includes(id);
@@ -562,7 +562,7 @@ function TextSizePresets() {
 
 /** Settings → Font: the main interface font, each choice shown in itself. */
 function FontPicker() {
-  const font = useWorkspace((s) => s.settings.font) ?? DEFAULT_UI_FONT;
+  const font = uiFontOf(useWorkspace((s) => s.settings.font));
   const setSettings = useWorkspace((s) => s.setSettings);
   return (
     <div className="setting-row font-row">

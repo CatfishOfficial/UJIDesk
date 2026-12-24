@@ -42,7 +42,7 @@ describe('config covers the desk’s settings too', () => {
     expect(await eng.run('config font Officebent')).toBe(0);
     expect(desk.settings().font).toBe('officebent');
     expect(await eng.run('config font comic-sans')).toBe(1);
-    expect(out()).toContain('font is dreamdrunk, officebent, starfcked, display or classic.');
+    expect(out()).toContain('font is dreamdrunk, officebent or starfcked.');
   });
 
   it('the terminal’s own keys still work as before', async () => {

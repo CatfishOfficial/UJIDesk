@@ -1,5 +1,5 @@
 import type { Settings } from '../state/types';
-import { DEFAULT_UI_FONT, UI_FONTS, isUiFont } from '../state/uiFont';
+import { UI_FONTS, isUiFont, uiFontOf } from '../state/uiFont';
 
 /**
  * The desk's own settings (the ones in Settings), as the terminal sees them:
@@ -66,8 +66,8 @@ export const APP_SETTINGS: Record<string, AppSetting> = {
   },
   font: {
     values: UI_FONTS.map((f) => f.id),
-    help: 'The main font: UJI’s own, or one of the others',
-    get: (s) => s.font ?? DEFAULT_UI_FONT,
+    help: 'The main font for menus, buttons and windows',
+    get: (s) => uiFontOf(s.font),
     set: (v) => {
       const id = v.toLowerCase();
       return isUiFont(id) ? { font: id } : `font is ${UI_FONTS.map((f) => f.id).join(', ').replace(/, (?=[^,]*$)/, ' or ')}.`;
