@@ -35,6 +35,16 @@ describe('config covers the desk’s settings too', () => {
     expect(desk.calls.some((c) => c[0] === 'setSettings')).toBe(false);
   });
 
+  it('picks the main font, and reads it back', async () => {
+    const { eng, desk, out } = rig();
+    await eng.run('config font');
+    expect(out()).toMatch(/font = dreamdrunk/);
+    expect(await eng.run('config font Officebent')).toBe(0);
+    expect(desk.settings().font).toBe('officebent');
+    expect(await eng.run('config font comic-sans')).toBe(1);
+    expect(out()).toContain('font is dreamdrunk, officebent, starfcked, display or classic.');
+  });
+
   it('the terminal’s own keys still work as before', async () => {
     const { eng } = rig();
     expect(await eng.run('config color amber')).toBe(0);

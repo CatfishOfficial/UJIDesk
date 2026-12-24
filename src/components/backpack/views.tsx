@@ -23,6 +23,7 @@ import { QuickProblem } from './QuickProblem';
 import { DEFAULT_ARRANGE, type ArrangeSettings } from '../../state/snap';
 import { localPoint, windowAt } from '../StickerLayer';
 import { undoEntry } from '../../state/history';
+import { DEFAULT_UI_FONT, UI_FONTS } from '../../state/uiFont';
 
 const PROBLEM_TYPES = new Set<string>([...SOLVER_TYPES, 'challenge']);
 const pausedDuringPractice = (id: string) => (SOLVER_TYPES as string[]).includes(id);
@@ -419,6 +420,7 @@ export function SettingsView() {
         </div>
       </div>
       {settings.theme === 'dynamic' && <p className="muted small">Light by day, dark from 7pm to 6am, on your own clock.</p>}
+      <FontPicker />
       <label className="setting">
         <input type="checkbox" checked={settings.grid} onChange={(e) => setSettings({ grid: e.target.checked })} />
         <span>Dot grid on the whiteboard</span>
@@ -554,6 +556,33 @@ function TextSizePresets() {
       </div>
       {/* An exact size from the Terminal (scale 110%, sudoconfig scale 87.5): shown, so no preset looks wrongly unpicked. */}
       {!active && <span className="muted small">{Math.round(scale * 1000) / 10}%</span>}
+    </div>
+  );
+}
+
+/** Settings → Font: the main interface font, each choice shown in itself. */
+function FontPicker() {
+  const font = useWorkspace((s) => s.settings.font) ?? DEFAULT_UI_FONT;
+  const setSettings = useWorkspace((s) => s.setSettings);
+  return (
+    <div className="setting-row font-row">
+      <span>Font</span>
+      <div className="seg font-seg" role="radiogroup" aria-label="Font">
+        {UI_FONTS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="radio"
+            aria-checked={font === f.id}
+            aria-pressed={font === f.id}
+            onClick={() => setSettings({ font: f.id })}
+            style={{ fontFamily: `${f.family}, var(--font-ui-fallback)` }}
+            title={f.id === DEFAULT_UI_FONT ? 'UJI’s own font' : undefined}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

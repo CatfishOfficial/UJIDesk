@@ -124,6 +124,7 @@ export interface EdgePosition {
 }
 
 export type ThemeChoice = 'light' | 'dark' | 'dynamic';
+export type UiFont = 'dreamdrunk' | 'officebent' | 'starfcked' | 'display' | 'classic';
 
 export interface Settings {
   /** Dynamic follows the clock: dark from 7pm to 6am, like da Ship's night. */
@@ -136,6 +137,8 @@ export interface Settings {
   arrange: ArrangeSettings;
   /** Overall UI scale (1 = 100%), set by Settings → Text size. */
   uiScale: number;
+  /** Settings → Font: the main interface font (see state/uiFont.ts). Unset means Dreamdrunk. */
+  font?: UiFont;
   /** A tip along the bottom of the screen when UJI opens (see LaunchTip). On unless turned off. */
   tips: boolean;
   /** The backpack easter egg's colour filters over the whole page (see App). Off unless found and turned on. */

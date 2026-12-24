@@ -1,13 +1,104 @@
-/* UJI's own typeface, UJI Display: one variable font covering every weight
-   from 400 to 700 (650 included). It covers Latin with accents, common
-   punctuation, arrows and some math symbols; anything else falls back to Inter.
-   --font-display is the same family, meant for big headline text at 700. */
+/* UJI's own typefaces.
+   Dreamdrunk:  the main interface font (--font-ui) and big headlines (--font-display).
+   Starf*cked:  the serif, for math and typed problems (--font-math).
+   Officebent:  fine text: small hints, captions and section labels (--font-fine).
+   UJI Display: kept as a choice in Settings → Font.
+   None of them has Greek or the rarer math signs, so π, θ, ∠ and the like come
+   from the fallbacks in tokens.css (STIX Two Text for math, Inter elsewhere).
+   Settings → Font swaps --font-ui through the data-font attribute on <html>. */
+@font-face {
+  font-family: 'UJI Dreamdrunk';
+  src: url('./fonts/UJIDreamdrunk-Variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'UJI Dreamdrunk';
+  src: url('./fonts/UJIDreamdrunk-VariableItalic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'UJI Officebent';
+  src: url('./fonts/UJIOfficebent-Variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'UJI Officebent';
+  src: url('./fonts/UJIOfficebent-VariableItalic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'UJI Starf*cked';
+  src: url('./fonts/UJIStarfcked-Light.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'UJI Starf*cked';
+  src: url('./fonts/UJIStarfcked-LightItalic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'UJI Starf*cked';
+  src: url('./fonts/UJIStarfcked-Book.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'UJI Starf*cked';
+  src: url('./fonts/UJIStarfcked-BookItalic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'UJI Starf*cked';
+  src: url('./fonts/UJIStarfcked-Bold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'UJI Starf*cked';
+  src: url('./fonts/UJIStarfcked-BoldItalic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'UJI Display';
   src: url('./fonts/UJIDisplay-Variable.woff2') format('woff2');
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
+}
+
+/* Settings → Font. Dreamdrunk, the default, needs no attribute. */
+:root[data-font='officebent'] {
+  --font-ui: 'UJI Officebent', var(--font-ui-fallback);
+}
+:root[data-font='starfcked'] {
+  --font-ui: 'UJI Starf*cked', var(--font-ui-fallback);
+}
+:root[data-font='display'] {
+  --font-ui: 'UJI Display', var(--font-ui-fallback);
+}
+:root[data-font='classic'] {
+  --font-ui: var(--font-ui-fallback);
 }
 
 /* Keep fractional advances in small labels. Form controls may reset this. */
