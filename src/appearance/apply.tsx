@@ -36,13 +36,34 @@ export function useColors() {
   const a = useAppearance();
   const mode = useMode();
   const vars = previewVars(a.palette, mode);
-  return { mode, accent: a.accent || vars['--accent'], board: vars['--board'], line: vars['--ink-4'], pop: vars['--pop'] };
+  const accent = a.accent || vars['--accent'];
+  // Grain at night: the palette's own colours, sunk into its board so it glows behind the windows instead of shouting.
+  const grain = [accent, vars['--pop'], vars['--tint-3'], vars['--tint-1'], vars['--tint-4']].map((c, i) => mixHex(c, vars['--board'], i < 2 ? 0.55 : 0.9));
+  return { mode, palette: a.palette, accent, board: vars['--board'], line: vars['--ink-4'], pop: vars['--pop'], grain };
 }
 
 const hexRgb = (hex: string): [number, number, number] => {
   const n = parseInt(hex.slice(1), 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
+
+/** Relative luminance (WCAG) of a #rrggbb colour. */
+export const luminance = (hex: string) => {
+  const [r, g, b] = hexRgb(hex).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** Text on an accent-coloured button: white on a deep accent, a dark shade of it on a bright one. */
+export const onAccent = (accent: string) => (luminance(accent) > 0.28 ? `color-mix(in srgb, ${accent} 18%, #0c0a12)` : '#ffffff');
+
+/** a mixed into b, as #rrggbb (for colours handed to canvases, which can't read CSS). */
+const mixHex = (a: string, b: string, t: number) => {
+  const [x, y] = [hexRgb(a), hexRgb(b)];
+  return '#' + x.map((c, i) => Math.round((c * t + y[i] * (1 - t)) * 255).toString(16).padStart(2, '0')).join('');
+};
+
+/** Radial Echo's colours at night, per palette (by day the board wash does the work). */
+const ECHO_DARK: Record<string, 'amethyst' | 'guava' | 'cobalt' | 'aurora' | 'ember'> = { uji: 'amethyst', sorbet: 'guava', arcade: 'cobalt', field: 'aurora', bubble: 'amethyst', ember: 'ember' };
 
 /** Writes the picks onto <html>: data attributes for appearance.css, and the palette's colours. */
 export function useApplyAppearance() {
@@ -61,6 +82,7 @@ export function useApplyAppearance() {
       vars['--accent-hover'] = `color-mix(in srgb, ${accent} 84%, ${mode === 'dark' ? 'white' : 'black'})`;
       vars['--accent-soft'] = `color-mix(in srgb, ${accent} ${mode === 'dark' ? 24 : 14}%, var(--surface))`;
       vars['--accent-ink'] = `color-mix(in srgb, ${accent} 74%, var(--ink))`;
+      vars['--on-accent'] = onAccent(accent);
     }
     if (a.corners != null) {
       vars['--radius'] = `${a.corners}px`;
@@ -83,7 +105,7 @@ export function AppearanceBackdrop() {
     <div className={`cz-bg cz-bg-${a.background}`} aria-hidden="true">
       <Suspense fallback={null}>
         {a.background === 'echo' && (
-          <RadialEcho colorPreset={dark ? 'amethyst' : 'sorbet'} compositionPreset="lowerArcs" speed={0.02} grain={0.18} height="100%" style={{ position: 'absolute', inset: 0 }} />
+          <RadialEcho colorPreset={dark ? ECHO_DARK[c.palette] : 'sorbet'} compositionPreset="lowerArcs" speed={0.02} grain={0.18} height="100%" style={{ position: 'absolute', inset: 0 }} />
         )}
         {a.background === 'pixels' && (
           <Dither
@@ -121,7 +143,7 @@ export function AppearanceBackdrop() {
         )}
         {a.background === 'gradient' && (
           <Grainient
-            colors={dark ? ['#2b1d5c', '#5a2a6e', '#173f5f', '#4a2a2a', '#1f3b4d'] : ['#a796ff', '#ffa3cf', '#7fe0cc', '#ffe08a', '#7ea6ff']}
+            colors={dark ? c.grain : ['#a796ff', '#ffa3cf', '#7fe0cc', '#ffe08a', '#7ea6ff']}
             speed={0.18}
             softness={0.8}
             grainAmount={0.07}

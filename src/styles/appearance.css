@@ -22,13 +22,41 @@
   --pop: #ff7aa8;
   /* Shadows: the ink colour by day, a near-black tinted by the board at night (never light). */
   --shade: var(--ink);
+  /* Text on accent-coloured buttons (useApplyAppearance picks white or dark for the accent in use). */
+  --on-accent: #fff;
+  /* A top-edge highlight and a glassy rim: bright by day, only a glint at night. */
+  --hi: rgba(255, 255, 255, 0.6);
+  --rim: color-mix(in srgb, var(--surface) 70%, white);
+  --rim-glint: rgba(255, 255, 255, 0.95);
 }
 :root[data-theme='dark'] {
+  --hi: rgba(255, 255, 255, 0.06);
+  --rim: color-mix(in srgb, var(--surface) 86%, white);
+  --rim-glint: rgba(255, 255, 255, 0.32);
   --shade: color-mix(in srgb, var(--board) 35%, black);
   --tint-1: #2a2c4a;
   --tint-2: #3a3322;
   --tint-3: #3b2521;
   --tint-4: #1d3127;
+}
+
+/* Accent-coloured buttons and keys take the accent's own label colour. */
+.btn-primary,
+.calc-key.key-eq,
+.calc-guide-keys li.is-next {
+  color: var(--on-accent);
+}
+
+/* The photo-button sheen: at night it glows in the accent instead of flashing white. */
+:root[data-theme='dark'] .glisten::after {
+  background: linear-gradient(
+    105deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 16%, transparent) 30%,
+    color-mix(in srgb, var(--accent) 45%, rgb(255 255 255 / 0.3)) 50%,
+    color-mix(in srgb, var(--accent) 16%, transparent) 70%,
+    transparent
+  );
 }
 
 /* ─── Backgrounds ─── */
@@ -228,9 +256,9 @@
 /* Paper: warm and soft; frosted glass only on the bag and the window in use, with a soap-film rim. */
 :root[data-finish='paper'] {
   --radius: 16px;
-  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 10px 30px color-mix(in srgb, var(--shade) 10%, transparent);
-  --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 18px 44px color-mix(in srgb, var(--shade) 16%, transparent);
-  --shadow-3: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 26px 60px color-mix(in srgb, var(--shade) 22%, transparent);
+  --shadow-1: 0 1px 0 var(--hi) inset, 0 10px 30px color-mix(in srgb, var(--shade) 10%, transparent);
+  --shadow-2: 0 1px 0 var(--hi) inset, 0 18px 44px color-mix(in srgb, var(--shade) 16%, transparent);
+  --shadow-3: 0 1px 0 var(--hi) inset, 0 26px 60px color-mix(in srgb, var(--shade) 22%, transparent);
 }
 :root[data-finish='paper'] .win.chrome-default {
   background: color-mix(in srgb, var(--surface) 92%, transparent);
@@ -296,7 +324,7 @@
   inset: 0;
   border-radius: inherit;
   padding: 1.5px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), var(--tint-1) 30%, var(--tint-3) 55%, var(--tint-2) 80%, rgba(255, 255, 255, 0.95));
+  background: linear-gradient(135deg, var(--rim-glint), var(--tint-1) 30%, var(--tint-3) 55%, var(--tint-2) 80%, var(--rim-glint));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -327,7 +355,7 @@
   --shadow-3: 0 28px 60px -24px color-mix(in srgb, var(--shade) 50%, transparent);
 }
 :root[data-finish='pebble'] :is(.win.chrome-default, .cz-spec) {
-  border-color: color-mix(in srgb, var(--surface) 70%, white);
+  border-color: var(--rim);
   box-shadow: var(--shadow-2), 0 0 0 1px color-mix(in srgb, var(--shade) 6%, transparent);
   transition: translate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
 }
@@ -401,9 +429,9 @@
 }
 :is(:root[data-buttons='jelly'] .btn-primary:not([data-feel]), .btn-primary[data-feel='jelly']) {
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, white), var(--accent));
-  color: #fff;
+  color: var(--on-accent);
   border-color: var(--ink);
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--shade) 35%, transparent);
+  text-shadow: none;
 }
 :is(:root[data-buttons='jelly'] .calc-key:not([data-feel]), .calc-key[data-feel='jelly']) {
   border: 2px solid var(--ink);
@@ -418,7 +446,7 @@
 }
 :is(:root[data-buttons='jelly'] .calc-key.key-eq:not([data-feel]), .calc-key.key-eq[data-feel='jelly']) {
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, white), var(--accent));
-  color: #fff;
+  color: var(--on-accent);
 }
 :root[data-buttons='jelly'] .mode-switch {
   border: 2px solid var(--ink);
@@ -436,7 +464,7 @@
   border: 0;
   border-radius: 6px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   letter-spacing: 0.03em;
   box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 55%, black), 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
   translate: 0 -2px;
@@ -494,7 +522,7 @@
   border: 1.5px solid color-mix(in srgb, var(--accent) 70%, black);
   border-radius: 8px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22);
   letter-spacing: 0.02em;
   transition: rotate 0.12s, scale 0.12s, box-shadow 0.12s;
@@ -539,12 +567,11 @@
 :is(:root[data-buttons='soap'] .btn-primary:not([data-feel]), .btn-primary[data-feel='soap'], :root[data-buttons='soap'] .calc-key.key-eq:not([data-feel]), .calc-key.key-eq[data-feel='soap']) {
   border-color: transparent;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), transparent 55%), var(--accent);
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  color: var(--on-accent);
 }
 :root[data-buttons='soap'] .btn:not(.btn-primary):not(.btn-quiet):not([data-feel]) {
   background: color-mix(in srgb, var(--surface) 60%, transparent);
-  border-color: color-mix(in srgb, var(--surface) 40%, white);
+  border-color: var(--rim);
 }
 :is(:root[data-buttons='soap'] .calc-key:not([data-feel]), .calc-key[data-feel='soap']) {
   border-radius: 999px;
@@ -567,7 +594,7 @@
 :is(:root[data-buttons='pebble'] .btn-primary:not([data-feel]), .btn-primary[data-feel='pebble']) {
   border-color: transparent;
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, white), color-mix(in srgb, var(--accent) 92%, black));
-  color: #fff;
+  color: var(--on-accent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 18px -10px var(--accent);
 }
 :is(:root[data-buttons='pebble'] .calc-key:not([data-feel]), .calc-key[data-feel='pebble']) {
@@ -586,7 +613,7 @@
 :is(:root[data-buttons='pebble'] .calc-key.key-eq:not([data-feel]), .calc-key.key-eq[data-feel='pebble']) {
   border-color: transparent;
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, white), color-mix(in srgb, var(--accent) 92%, black));
-  color: #fff;
+  color: var(--on-accent);
 }
 :root[data-buttons='pebble'] .mode-thumb {
   transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -1248,7 +1275,7 @@
 }
 .cz-sound.is-on .cz-sound-icon {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* ─── Thumbnails: a tiny desk in any palette, background and finish ─── */
