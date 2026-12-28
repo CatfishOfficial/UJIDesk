@@ -55,34 +55,52 @@ export const DEFAULT_APPEARANCE: Appearance = {
 
 type Opt<T extends string> = { id: T; label: string; hint?: string };
 
-/** Colours for each palette. 'uji' has none of its own: it is tokens.css, light or dark. */
+/**
+ * Colours for each palette, in a light and a dark version: every palette follows
+ * Settings → Appearance (light, dark or by the clock). 'uji' writes nothing of its
+ * own (it is tokens.css); its preview colours are only for drawing thumbnails.
+ */
 export interface Palette extends Opt<PaletteId> {
-  /** Fixed light or dark; 'uji' follows Settings → Appearance. */
-  mode: 'light' | 'dark' | 'auto';
-  swatch: [string, string, string];
-  vars: Record<string, string>;
+  light: Record<string, string>;
+  dark: Record<string, string>;
 }
 
+/** UJI's own colours, for thumbnails and swatches (the page itself uses tokens.css). */
+export const UJI_PREVIEW: Record<'light' | 'dark', Record<string, string>> = {
+  light: { '--board': '#faf9f6', '--board-dot': '#dedad1', '--surface': '#ffffff', '--surface-2': '#f7f6f3', '--surface-3': '#efede8', '--line': '#e8e5de', '--line-strong': '#d5d1c7', '--ink': '#24232b', '--ink-3': '#8b8994', '--ink-4': '#b4b2bb', '--accent': '#6d74cf', '--tint-1': '#eeeffb', '--tint-2': '#fbf0b8', '--tint-3': '#f8dcd6', '--tint-4': '#d9efe2', '--pop': '#ff7aa8' },
+  dark: { '--board': '#16161b', '--board-dot': '#2b2b34', '--surface': '#1f1f26', '--surface-2': '#26262e', '--surface-3': '#30303a', '--line': '#34343e', '--line-strong': '#464652', '--ink': '#ecebf2', '--ink-3': '#8c8b98', '--ink-4': '#5f5e6b', '--accent': '#8a90ea', '--tint-1': '#2a2c4a', '--tint-2': '#3a3322', '--tint-3': '#3b2521', '--tint-4': '#1d3127', '--pop': '#ff7aa8' },
+};
+
 export const PALETTES: Palette[] = [
-  { id: 'uji', label: 'UJI', hint: 'Light, dark or by the clock', mode: 'auto', swatch: ['#faf9f6', '#6d74cf', '#24232b'], vars: {} },
+  { id: 'uji', label: 'UJI', hint: 'UJI’s own colours', light: {}, dark: {} },
   {
     id: 'sorbet',
     label: 'Sorbet',
-    mode: 'light',
-    swatch: ['#fff3ea', '#ff5a8a', '#7a3cf0'],
-    vars: {
+    light: {
       '--board': '#fff3ea', '--board-dot': 'rgba(80, 32, 170, 0.16)', '--surface': '#fffdf9', '--surface-2': '#fff6ef', '--surface-3': '#ffeadf',
       '--line': '#ead8e8', '--line-strong': '#d9bfd6', '--ink': '#2b1d4a', '--ink-2': '#4e3f6e', '--ink-3': '#7d6f97', '--ink-4': '#b3a8c6',
       '--accent': '#7a3cf0', '--coral': '#ff5a36', '--coral-soft': '#ffe6dd', '--green': '#1e9c6e', '--bag': '#fffaf4', '--graph-bg': '#fffdf9',
       '--tint-1': '#ffd9ec', '--tint-2': '#fff0b8', '--tint-3': '#dcd9ff', '--tint-4': '#c9f2dd', '--pop': '#ff5a8a',
     },
+    dark: {
+      '--board': '#1e1526', '--board-dot': 'rgba(255, 143, 177, 0.12)', '--surface': '#281c33', '--surface-2': '#30223d', '--surface-3': '#3b2b4a',
+      '--line': '#45345a', '--line-strong': '#5a4673', '--ink': '#fbeefa', '--ink-2': '#dcc9e6', '--ink-3': '#a893b8', '--ink-4': '#6f5d82',
+      '--accent': '#b28cff', '--coral': '#ff7a5c', '--coral-soft': '#3d2027', '--green': '#4fd1a0', '--green-soft': '#173328', '--bag': '#241a2e',
+      '--graph-bg': '#221829', '--graph-minor': '#2d2137', '--graph-major': '#3b2b4a', '--graph-axis': '#a893b8',
+      '--tint-1': '#4a2340', '--tint-2': '#4a3d1f', '--tint-3': '#2f2a5c', '--tint-4': '#1f4236', '--pop': '#ff6f9c',
+    },
   },
   {
     id: 'arcade',
-    label: 'Night arcade',
-    mode: 'dark',
-    swatch: ['#0d0b1f', '#8a90ea', '#4dffc3'],
-    vars: {
+    label: 'Arcade',
+    light: {
+      '--board': '#f1efff', '--board-dot': 'rgba(90, 80, 200, 0.14)', '--surface': '#ffffff', '--surface-2': '#f6f4ff', '--surface-3': '#ebe8ff',
+      '--line': '#dcd8f5', '--line-strong': '#c4bdf0', '--ink': '#1b1838', '--ink-2': '#3f3a6b', '--ink-3': '#6f6a99', '--ink-4': '#a7a2cc',
+      '--accent': '#5b61d6', '--green': '#0fae7f', '--green-soft': '#dff7ee', '--coral': '#e8457a', '--coral-soft': '#fde6ee', '--bag': '#fbfaff',
+      '--graph-bg': '#ffffff', '--graph-minor': '#eeecfb', '--graph-major': '#dcd8f5', '--graph-axis': '#6f6a99',
+      '--tint-1': '#e6e3ff', '--tint-2': '#dff4ff', '--tint-3': '#f6e3ff', '--tint-4': '#dcf7ee', '--pop': '#0fae7f',
+    },
+    dark: {
       '--board': '#0d0b1f', '--board-dot': 'rgba(138, 144, 234, 0.12)', '--surface': '#17142e', '--surface-2': '#1e1a3a', '--surface-3': '#282347',
       '--line': '#36305e', '--line-strong': '#4d4589', '--ink': '#eeeaff', '--ink-2': '#c3bde6', '--ink-3': '#8f88bb', '--ink-4': '#5e5888',
       '--accent': '#8a90ea', '--green': '#4dffc3', '--green-soft': '#10362d', '--coral': '#ff6b9a', '--coral-soft': '#3d1830', '--bag': '#15122b',
@@ -93,33 +111,46 @@ export const PALETTES: Palette[] = [
   {
     id: 'field',
     label: 'Field notes',
-    mode: 'light',
-    swatch: ['#f4efe3', '#5e8f7a', '#6d74cf'],
-    vars: {
+    light: {
       '--board': '#f4efe3', '--board-dot': 'rgba(120, 110, 86, 0.2)', '--surface': '#fffdf7', '--surface-2': '#faf6ec', '--surface-3': '#eee8da',
       '--line': 'rgba(120, 110, 86, 0.18)', '--line-strong': 'rgba(120, 110, 86, 0.32)', '--ink': '#2c3a33', '--ink-2': '#4f5d55', '--ink-3': '#7f8a82', '--ink-4': '#b0b6ad',
       '--accent': '#5e8f7a', '--bag': '#fcf9f1', '--graph-bg': '#fffefa',
       '--tint-1': '#e7eedc', '--tint-2': '#f3e6cc', '--tint-3': '#e3e0f1', '--tint-4': '#dcebe4', '--pop': '#e2a54c',
     },
+    dark: {
+      '--board': '#1a1e1b', '--board-dot': 'rgba(200, 190, 160, 0.1)', '--surface': '#232925', '--surface-2': '#2a312c', '--surface-3': '#343c36',
+      '--line': 'rgba(200, 190, 160, 0.14)', '--line-strong': 'rgba(200, 190, 160, 0.26)', '--ink': '#ece6d6', '--ink-2': '#c9c2b0', '--ink-3': '#958f80', '--ink-4': '#625e54',
+      '--accent': '#7fb89d', '--bag': '#202622', '--graph-bg': '#1f2421', '--graph-minor': '#29302b', '--graph-major': '#363e38', '--graph-axis': '#958f80',
+      '--tint-1': '#2c3a2f', '--tint-2': '#3b3424', '--tint-3': '#2f2e44', '--tint-4': '#24372f', '--pop': '#e2b25c',
+    },
   },
   {
     id: 'bubble',
     label: 'Bubble',
-    mode: 'light',
-    swatch: ['#efe9ff', '#6b5cff', '#9be7d8'],
-    vars: {
+    light: {
       '--board': '#efe9ff', '--board-dot': 'rgba(70, 60, 120, 0.14)', '--surface': '#ffffff', '--surface-2': '#f7f4ff', '--surface-3': '#eeeafd',
       '--line': 'rgba(70, 60, 120, 0.12)', '--line-strong': 'rgba(70, 60, 120, 0.2)', '--ink': '#241f3d', '--ink-2': '#4a4468', '--ink-3': '#7b7598', '--ink-4': '#aaa5c4',
       '--accent': '#6b5cff', '--bag': '#fbf9ff', '--graph-bg': '#ffffff', '--graph-minor': 'rgba(80, 70, 140, 0.08)', '--graph-major': 'rgba(80, 70, 140, 0.16)',
       '--tint-1': '#ece6ff', '--tint-2': '#ffe6f2', '--tint-3': '#dff7f1', '--tint-4': '#fff3d6', '--pop': '#ff8fc6',
     },
+    dark: {
+      '--board': '#17142a', '--board-dot': 'rgba(170, 160, 255, 0.12)', '--surface': '#221e3a', '--surface-2': '#2a2546', '--surface-3': '#342e55',
+      '--line': 'rgba(170, 160, 255, 0.16)', '--line-strong': 'rgba(170, 160, 255, 0.28)', '--ink': '#f1eeff', '--ink-2': '#cdc7ee', '--ink-3': '#9a93c4', '--ink-4': '#665f91',
+      '--accent': '#9b8cff', '--bag': '#1e1a34', '--graph-bg': '#1d1934', '--graph-minor': 'rgba(170, 160, 255, 0.08)', '--graph-major': 'rgba(170, 160, 255, 0.16)', '--graph-axis': '#9a93c4',
+      '--tint-1': '#2e2758', '--tint-2': '#4a2442', '--tint-3': '#1d3f42', '--tint-4': '#47401f', '--pop': '#ff8fc6',
+    },
   },
   {
     id: 'ember',
     label: 'Ember',
-    mode: 'dark',
-    swatch: ['#1b1412', '#ff8a4c', '#ffd27a'],
-    vars: {
+    light: {
+      '--board': '#fff6ef', '--board-dot': 'rgba(200, 100, 50, 0.15)', '--surface': '#ffffff', '--surface-2': '#fff8f3', '--surface-3': '#ffeee2',
+      '--line': '#f3e0d3', '--line-strong': '#e6c8b4', '--ink': '#3a2219', '--ink-2': '#6b4a3c', '--ink-3': '#9a7a6c', '--ink-4': '#c9b0a4',
+      '--accent': '#e8682c', '--green': '#4f9a45', '--green-soft': '#e5f3e0', '--coral': '#e0503f', '--coral-soft': '#fde5e0', '--bag': '#fffaf6',
+      '--graph-bg': '#ffffff', '--graph-minor': '#f7ebe2', '--graph-major': '#efd9ca', '--graph-axis': '#9a7a6c',
+      '--tint-1': '#ffe3d1', '--tint-2': '#fff0c2', '--tint-3': '#f3dff5', '--tint-4': '#e1f2dc', '--pop': '#f2b631',
+    },
+    dark: {
       '--board': '#1b1412', '--board-dot': 'rgba(255, 170, 120, 0.1)', '--surface': '#261c19', '--surface-2': '#2e2320', '--surface-3': '#3a2c28',
       '--line': '#3e302b', '--line-strong': '#57443d', '--ink': '#fbeee6', '--ink-2': '#dcc6ba', '--ink-3': '#a48e83', '--ink-4': '#6e5c54',
       '--accent': '#ff8a4c', '--green': '#9bd88a', '--green-soft': '#1f2e1b', '--coral': '#ff6f61', '--coral-soft': '#3d201c', '--bag': '#221916',
@@ -128,6 +159,9 @@ export const PALETTES: Palette[] = [
     },
   },
 ];
+
+/** The colours to draw a palette with (thumbnails, swatches, backgrounds) in light or dark. */
+export const previewVars = (id: PaletteId, mode: 'light' | 'dark') => (id === 'uji' ? UJI_PREVIEW[mode] : PALETTES.find((p) => p.id === id)![mode]);
 
 export const ACCENTS = ['#6d74cf', '#ff5a8a', '#7a3cf0', '#1592b5', '#1e9c6e', '#e2a54c', '#ff6b35', '#24232b'];
 
@@ -219,8 +253,8 @@ export const LOOKS: Look[] = [
   },
   {
     id: 'arcade',
-    label: 'Night Arcade',
-    blurb: 'Pixel waves and neon after hours',
+    label: 'Arcade',
+    blurb: 'Pixel waves, neon and a blinking cursor',
     font: 'officebent',
     picks: { palette: 'arcade', background: 'pixels', finish: 'arcade', buttons: 'arcade', titleFont: 'pixel', anim: 'normal', clickFx: 'none', titleFx: 'decode', glare: false, sound: 'arcade' },
   },
@@ -300,9 +334,3 @@ export function shuffled(current: Appearance, rand: () => number = Math.random):
     glare: rand() < 0.4,
   };
 }
-
-/** Light or dark for this palette, given the theme the rest of UJI resolved. */
-export const paletteMode = (palette: PaletteId, theme: 'light' | 'dark'): 'light' | 'dark' => {
-  const m = PALETTES.find((p) => p.id === palette)?.mode ?? 'auto';
-  return m === 'auto' ? theme : m;
-};

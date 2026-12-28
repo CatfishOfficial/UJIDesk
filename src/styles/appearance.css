@@ -982,6 +982,15 @@
 .cz-swatch i:first-child {
   flex: 1.6;
 }
+/* The palette's other version (dark under light, light under dark), as a thin strip. */
+.cz-swatch.cz-swatch-other {
+  height: 9px;
+  margin-top: -4px;
+  border-radius: 0 0 8px 8px;
+}
+.cz-palette .cz-swatch:first-child:not(:last-child) {
+  border-radius: 8px 8px 0 0;
+}
 
 .cz-row {
   display: flex;

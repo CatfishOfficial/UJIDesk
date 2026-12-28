@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appearanceOf, applyLook, DEFAULT_APPEARANCE, LOOKS, lookOf, paletteMode, PALETTES, shuffled } from './model';
+import { appearanceOf, applyLook, DEFAULT_APPEARANCE, LOOKS, lookOf, PALETTES, previewVars, shuffled } from './model';
 
 const look = (id: string) => LOOKS.find((l) => l.id === id)!;
 
@@ -66,16 +66,16 @@ describe('shuffled', () => {
   });
 });
 
-describe('paletteMode', () => {
-  it('UJI follows the theme; the others are fixed', () => {
-    expect(paletteMode('uji', 'dark')).toBe('dark');
-    expect(paletteMode('uji', 'light')).toBe('light');
-    expect(paletteMode('arcade', 'light')).toBe('dark');
-    expect(paletteMode('sorbet', 'dark')).toBe('light');
+describe('palettes', () => {
+  it('every palette has a light and a dark version with the colours a window needs', () => {
+    const keys = ['--board', '--surface', '--line', '--ink', '--accent', '--tint-1', '--pop'];
+    for (const p of PALETTES.filter((x) => x.id !== 'uji'))
+      for (const mode of ['light', 'dark'] as const) for (const k of keys) expect(p[mode], `${p.id} ${mode} ${k}`).toHaveProperty(k);
+    for (const mode of ['light', 'dark'] as const) for (const k of keys) expect(previewVars('uji', mode)).toHaveProperty(k);
   });
 
-  it('every fixed palette sets the colours a window needs', () => {
-    for (const p of PALETTES.filter((x) => x.id !== 'uji'))
-      for (const k of ['--board', '--surface', '--line', '--ink', '--accent', '--tint-1', '--pop']) expect(p.vars, `${p.id} ${k}`).toHaveProperty(k);
+  it('the dark version is darker than the light one', () => {
+    const lum = (hex: string) => parseInt(hex.slice(1, 3), 16) + parseInt(hex.slice(3, 5), 16) + parseInt(hex.slice(5, 7), 16);
+    for (const p of PALETTES) expect(lum(previewVars(p.id, 'dark')['--board']), p.id).toBeLessThan(lum(previewVars(p.id, 'light')['--board']));
   });
 });

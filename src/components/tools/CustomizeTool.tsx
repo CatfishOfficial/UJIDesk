@@ -4,7 +4,7 @@ import { useWorkspace } from '../../state/store';
 import { resolveTheme } from '../../state/theme';
 import { UI_FONTS, uiFontOf } from '../../state/uiFont';
 import type { ThemeChoice } from '../../state/types';
-import { setAppearance, useAppearance, useMode } from '../../appearance/apply';
+import { setAppearance, useAppearance } from '../../appearance/apply';
 import { previewPack } from '../../appearance/effects/sound';
 import {
   ACCENTS,
@@ -18,7 +18,7 @@ import {
   LOOKS,
   lookOf,
   PALETTES,
-  paletteMode,
+  previewVars,
   shuffled,
   SOUNDS,
   TITLE_FONTS,
@@ -41,15 +41,8 @@ const SECTIONS = [
   { id: 'sound', label: 'Sound', icon: Volume2 },
 ] as const;
 
-/** UJI's own colours, for drawing a thumbnail of the UJI palette whatever the desk shows now. */
-const UJI_VARS = {
-  light: { '--board': '#faf9f6', '--board-dot': '#dedad1', '--surface': '#ffffff', '--surface-2': '#f7f6f3', '--surface-3': '#efede8', '--line': '#e8e5de', '--line-strong': '#d5d1c7', '--ink': '#24232b', '--ink-3': '#8b8994', '--ink-4': '#b4b2bb', '--accent': '#6d74cf', '--tint-1': '#eeeffb', '--tint-2': '#fbf0b8', '--tint-3': '#f8dcd6', '--tint-4': '#d9efe2', '--pop': '#ff7aa8' },
-  dark: { '--board': '#16161b', '--board-dot': '#2b2b34', '--surface': '#1f1f26', '--surface-2': '#26262e', '--surface-3': '#30303a', '--line': '#34343e', '--line-strong': '#464652', '--ink': '#ecebf2', '--ink-3': '#8c8b98', '--ink-4': '#5f5e6b', '--accent': '#8a90ea', '--tint-1': '#2a2c4a', '--tint-2': '#3a3322', '--tint-3': '#3b2521', '--tint-4': '#1d3127', '--pop': '#ff7aa8' },
-};
-
-function paletteVars(id: PaletteId, theme: 'light' | 'dark', accent = ''): CSSProperties {
-  const p = PALETTES.find((x) => x.id === id)!;
-  const vars: Record<string, string> = id === 'uji' ? { ...UJI_VARS[theme] } : { ...p.vars };
+function paletteVars(id: PaletteId, mode: 'light' | 'dark', accent = ''): CSSProperties {
+  const vars: Record<string, string> = { ...previewVars(id, mode) };
   if (accent) vars['--accent'] = accent;
   return vars as CSSProperties;
 }
@@ -57,7 +50,7 @@ function paletteVars(id: PaletteId, theme: 'light' | 'dark', accent = ''): CSSPr
 /** A tiny desk in any combination of palette, background, finish and title font. */
 function Thumb({ palette, bg, finish, tfont, accent = '', theme, label }: { palette: PaletteId; bg: BackgroundId; finish: FinishId; tfont: TitleFontId; accent?: string; theme: 'light' | 'dark'; label?: string }) {
   return (
-    <span className="cz-thumb" data-bg={bg} data-finish={finish} style={paletteVars(palette, paletteMode(palette, theme), accent)} aria-hidden="true">
+    <span className="cz-thumb" data-bg={bg} data-finish={finish} style={paletteVars(palette, theme, accent)} aria-hidden="true">
       <span className="cz-thumb-win cz-thumb-win-a">
         <span className="cz-thumb-bar">
           <span className="cz-tf" data-tfont={tfont}>
@@ -160,7 +153,6 @@ function Specimen({ a, bump }: { a: Appearance; bump: number }) {
 
 export function CustomizeTool() {
   const a = useAppearance();
-  const mode = useMode();
   const themeChoice: ThemeChoice = useWorkspace((s) => s.settings.theme) ?? 'light';
   const theme = resolveTheme(themeChoice);
   const font = uiFontOf(useWorkspace((s) => s.settings.font));
@@ -200,17 +192,11 @@ export function CustomizeTool() {
     setActive(id);
   };
 
-  // Surprise me: flick through a few random desks, then land on one.
+  // Surprise me: one random desk. The die gives a spin.
   const surprise = () => {
-    if (rolling) return;
+    change((x) => shuffled(x));
     setRolling(true);
-    let n = 0;
-    const roll = () => {
-      change((x) => shuffled(x));
-      if (++n < 7) window.setTimeout(roll, 70 + n * 22);
-      else setRolling(false);
-    };
-    roll();
+    window.setTimeout(() => setRolling(false), 450);
   };
 
   return (
@@ -274,18 +260,22 @@ export function CustomizeTool() {
           <div className="cz-grid cz-grid-palettes">
             {PALETTES.map((p) => (
               <button key={p.id} type="button" className={`cz-card cz-palette ${a.palette === p.id ? 'is-on' : ''}`} aria-pressed={a.palette === p.id} onClick={() => change({ palette: p.id })} title={p.hint}>
-                <span className="cz-swatch" style={paletteVars(p.id, theme)}>
-                  {(p.id === 'uji' ? [UJI_VARS[theme]['--board'], UJI_VARS[theme]['--accent'], UJI_VARS[theme]['--ink']] : p.swatch).map((c, i) => (
-                    <i key={i} style={{ background: c }} />
-                  ))}
-                </span>
+                {/* Both versions: the one showing now on top, the other underneath. */}
+                {[theme, theme === 'light' ? 'dark' : 'light'].map((m) => {
+                  const v = previewVars(p.id, m as 'light' | 'dark');
+                  return (
+                    <span key={m} className={`cz-swatch ${m === theme ? '' : 'cz-swatch-other'}`}>
+                      {[v['--board'], v['--accent'], v['--pop']].map((c, i) => (
+                        <i key={i} style={{ background: c }} />
+                      ))}
+                    </span>
+                  );
+                })}
                 <span className="cz-card-label">{p.label}</span>
-                <span className="cz-card-hint">{p.mode === 'auto' ? 'Light or dark' : p.mode === 'dark' ? 'Always dark' : 'Always light'}</span>
               </button>
             ))}
           </div>
-          {a.palette === 'uji' ? (
-            <div className="cz-row">
+          <div className="cz-row">
               <span className="cz-row-label">Light or dark</span>
               <Chips<ThemeChoice>
                 label="Light or dark"
@@ -297,10 +287,7 @@ export function CustomizeTool() {
                 ]}
                 onPick={(id) => setSettings({ theme: id })}
               />
-            </div>
-          ) : (
-            <p className="muted small cz-note">This palette is always {mode}. Pick UJI to choose light, dark or by the clock.</p>
-          )}
+          </div>
           <div className="cz-row">
             <span className="cz-row-label">Accent</span>
             <div className="cz-accents" role="radiogroup" aria-label="Accent colour">

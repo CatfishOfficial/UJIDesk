@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { useWorkspace } from '../state/store';
 import { resolveTheme } from '../state/theme';
 import ClickSpark, { type ClickSparkHandle } from '../vendor/react-bits/ClickSpark/ClickSpark';
-import { appearanceOf, PALETTES, paletteMode, type Appearance } from './model';
+import { appearanceOf, PALETTES, previewVars, type Appearance } from './model';
 import { installSmoothScroll } from './effects/smoothScroll';
 import { installGlare } from './effects/glare';
 import { installTitleDecode } from './effects/scramble';
@@ -25,30 +25,18 @@ export function setAppearance(patch: Partial<Appearance> | ((a: Appearance) => A
   s.setSettings({ appearance: typeof patch === 'function' ? patch(now) : { ...now, ...patch } });
 }
 
-/** Light or dark as the desk shows it: the palette's own, or Settings → Appearance. */
+/** Light or dark as the desk shows it (Settings → Appearance); every palette has both. */
 export function useMode(): 'light' | 'dark' {
   const theme = useWorkspace((s) => s.settings.theme) ?? 'light';
-  const a = useAppearance();
-  return paletteMode(a.palette, resolveTheme(theme));
+  return resolveTheme(theme);
 }
-
-const UJI = {
-  light: { board: '#faf9f6', accent: '#6d74cf', ink4: '#b4b2bb' },
-  dark: { board: '#16161b', accent: '#8a90ea', ink4: '#5f5e6b' },
-};
 
 /** The colours the backgrounds and sparks are drawn in. */
 export function useColors() {
   const a = useAppearance();
   const mode = useMode();
-  const vars = PALETTES.find((p) => p.id === a.palette)?.vars ?? {};
-  return {
-    mode,
-    accent: a.accent || vars['--accent'] || UJI[mode].accent,
-    board: vars['--board'] || UJI[mode].board,
-    line: vars['--ink-4'] || UJI[mode].ink4,
-    pop: vars['--pop'] || '#ffb21e',
-  };
+  const vars = previewVars(a.palette, mode);
+  return { mode, accent: a.accent || vars['--accent'], board: vars['--board'], line: vars['--ink-4'], pop: vars['--pop'] };
 }
 
 const hexRgb = (hex: string): [number, number, number] => {
@@ -65,8 +53,8 @@ export function useApplyAppearance() {
     const root = document.documentElement;
     Object.assign(root.dataset, { palette: a.palette, bg: a.background, finish: a.finish, buttons: a.buttons, tfont: a.titleFont, anim: a.anim });
     const palette = PALETTES.find((p) => p.id === a.palette)!;
-    const vars: Record<string, string> = { ...palette.vars };
-    const accent = a.accent || palette.vars['--accent'];
+    const vars: Record<string, string> = { ...palette[mode] };
+    const accent = a.accent || palette[mode]['--accent'];
     if (accent) {
       // One colour in, the four accent tokens out.
       vars['--accent'] = accent;
