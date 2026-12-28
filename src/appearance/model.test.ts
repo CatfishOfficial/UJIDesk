@@ -47,7 +47,7 @@ describe('looks', () => {
   });
 
   it('clears a custom accent and corners', () => {
-    const a = applyLook({ ...DEFAULT_APPEARANCE, accent: '#123456', corners: 4 }, look('pond'));
+    const a = applyLook({ ...DEFAULT_APPEARANCE, accent: '#123456', corners: 4 }, look('bubble'));
     expect(a.accent).toBe('');
     expect(a.corners).toBeNull();
   });
@@ -58,10 +58,10 @@ describe('shuffled', () => {
     let seed = 1;
     const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
     for (let i = 0; i < 50; i++) {
-      const s = shuffled({ ...DEFAULT_APPEARANCE, smoothScroll: true, sound: 'water' }, rand);
+      const s = shuffled({ ...DEFAULT_APPEARANCE, smoothScroll: true, sound: 'paper' }, rand);
       expect(appearanceOf(s)).toEqual(s);
       expect(s.smoothScroll).toBe(true);
-      expect(s.sound).toBe('water');
+      expect(s.sound).toBe('paper');
     }
   });
 });

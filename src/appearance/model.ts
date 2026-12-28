@@ -6,16 +6,16 @@ import type { UiFont } from '../state/types';
  * a look is just a ready-made set of picks. The Light/Dark/Dynamic choice and the
  * main font stay where they were (settings.theme, settings.font).
  */
-export type PaletteId = 'uji' | 'sorbet' | 'arcade' | 'field' | 'bubble' | 'pond' | 'ember';
-export type BackgroundId = 'board' | 'confetti' | 'echo' | 'pixels' | 'contours' | 'gradient' | 'pond';
+export type PaletteId = 'uji' | 'sorbet' | 'arcade' | 'field' | 'bubble' | 'ember';
+export type BackgroundId = 'board' | 'confetti' | 'echo' | 'pixels' | 'contours' | 'gradient';
 export type FinishId = 'clean' | 'sticker' | 'arcade' | 'paper' | 'glass' | 'pebble';
 export type ButtonsId = 'classic' | 'jelly' | 'arcade' | 'stamp' | 'soap' | 'pebble';
 export type TitleFontId = 'ui' | 'dreamdrunk' | 'officebent' | 'starfcked' | 'pixel' | 'hand' | 'mono';
 export type AnimId = 'calm' | 'normal' | 'bouncy';
 export type ClickFxId = 'none' | 'sparks' | 'rings';
 export type TitleFxId = 'none' | 'decode';
-export type SoundId = 'off' | 'candy' | 'arcade' | 'paper' | 'bubble' | 'water';
-export type LookId = 'classic' | 'sorbet' | 'arcade' | 'field' | 'bubble' | 'pond';
+export type SoundId = 'off' | 'candy' | 'arcade' | 'paper' | 'bubble';
+export type LookId = 'classic' | 'sorbet' | 'arcade' | 'field' | 'bubble';
 
 export interface Appearance {
   palette: PaletteId;
@@ -115,18 +115,6 @@ export const PALETTES: Palette[] = [
     },
   },
   {
-    id: 'pond',
-    label: 'Pond',
-    mode: 'light',
-    swatch: ['#eef9fb', '#1592b5', '#a99cf2'],
-    vars: {
-      '--board': '#eef9fb', '--board-dot': 'rgba(20, 90, 120, 0.16)', '--surface': '#ffffff', '--surface-2': '#f3fafc', '--surface-3': '#e6f3f7',
-      '--line': 'rgba(20, 90, 120, 0.12)', '--line-strong': 'rgba(20, 90, 120, 0.22)', '--ink': '#12303d', '--ink-2': '#3d5c69', '--ink-3': '#6f8b96', '--ink-4': '#a6bcc4',
-      '--accent': '#1592b5', '--bag': '#fbfeff', '--graph-bg': '#ffffff', '--graph-minor': 'rgba(20, 90, 120, 0.07)', '--graph-major': 'rgba(20, 90, 120, 0.15)',
-      '--tint-1': '#e0f4f8', '--tint-2': '#eaf7e9', '--tint-3': '#ece9fb', '--tint-4': '#fdf3e2', '--pop': '#4fd1c5',
-    },
-  },
-  {
     id: 'ember',
     label: 'Ember',
     mode: 'dark',
@@ -150,7 +138,6 @@ export const BACKGROUNDS: Opt<BackgroundId>[] = [
   { id: 'pixels', label: 'Pixel waves', hint: 'Dithered waves that ripple under the cursor (React Bits Dither)' },
   { id: 'contours', label: 'Contours', hint: 'A drifting map (ReactDrops Topographic Flow)' },
   { id: 'gradient', label: 'Grain', hint: 'A slow grainy gradient (React Bits Grainient)' },
-  { id: 'pond', label: 'Pond', hint: 'Clicks and typing ripple the water (ReactDrops Fluid Ripples)' },
 ];
 
 export const FINISHES: Opt<FinishId>[] = [
@@ -204,7 +191,6 @@ export const SOUNDS: Opt<SoundId>[] = [
   { id: 'arcade', label: 'Arcade', hint: 'Coin, pixel, bit flip' },
   { id: 'paper', label: 'Paper', hint: 'Stamp, nib, pebble' },
   { id: 'bubble', label: 'Bubble', hint: 'Glint, bubble, dew' },
-  { id: 'water', label: 'Water', hint: 'Dip, ripple, pebble' },
 ];
 
 /** A look: a ready-made set of picks, plus the main font that suits it. */
@@ -251,13 +237,6 @@ export const LOOKS: Look[] = [
     blurb: 'Soft glass over a grainy glow',
     font: 'dreamdrunk',
     picks: { palette: 'bubble', background: 'gradient', finish: 'glass', buttons: 'soap', titleFont: 'dreamdrunk', anim: 'bouncy', clickFx: 'none', titleFx: 'none', glare: true, sound: 'bubble' },
-  },
-  {
-    id: 'pond',
-    label: 'Pond',
-    blurb: 'Every click and keystroke ripples',
-    font: 'dreamdrunk',
-    picks: { palette: 'pond', background: 'pond', finish: 'pebble', buttons: 'pebble', titleFont: 'dreamdrunk', anim: 'normal', clickFx: 'none', titleFx: 'none', glare: true, sound: 'water' },
   },
 ];
 

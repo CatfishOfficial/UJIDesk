@@ -79,9 +79,6 @@
     repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.22) 2px 3px),
     radial-gradient(ellipse at center, transparent 55%, rgba(4, 2, 14, 0.7) 100%);
 }
-.cz-bg-pond .fluid-ripples {
-  border-radius: 0 !important;
-}
 
 /* ─── Window title fonts (also the samples in Customize) ─── */
 :root[data-tfont='dreamdrunk'] .win-title,
@@ -1294,11 +1291,6 @@
     radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 55%),
     radial-gradient(circle at 80% 30%, color-mix(in srgb, var(--pop) 55%, transparent), transparent 55%),
     radial-gradient(circle at 50% 90%, color-mix(in srgb, var(--tint-4) 90%, transparent), transparent 60%);
-}
-.cz-thumb[data-bg='pond'] {
-  background-image:
-    radial-gradient(circle at 70% 60%, transparent 0 9px, color-mix(in srgb, var(--accent) 30%, transparent) 10px 11px, transparent 12px 17px, color-mix(in srgb, var(--accent) 22%, transparent) 18px 19px, transparent 20px),
-    linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, var(--board)), var(--board));
 }
 .cz-thumb-win {
   position: absolute;

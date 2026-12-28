@@ -13,7 +13,6 @@ const RadialEcho = lazy(() => import('../vendor/reactdrops/radial-echo').then((m
 const TopographicFlow = lazy(() => import('../vendor/reactdrops/topographic-flow').then((m) => ({ default: m.TopographicFlow })));
 const Dither = lazy(() => import('../vendor/react-bits/Dither/Dither'));
 const Grainient = lazy(() => import('../vendor/react-bits/Grainient/Grainient'));
-const PondWater = lazy(() => import('./effects/pond'));
 
 export function useAppearance(): Appearance {
   const raw = useWorkspace((s) => s.settings.appearance);
@@ -143,7 +142,6 @@ export function AppearanceBackdrop() {
             dpr={1}
           />
         )}
-        {a.background === 'pond' && <PondWater dark={dark} />}
       </Suspense>
       {a.background === 'pixels' && dark && <div className="cz-crt" />}
     </div>
