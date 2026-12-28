@@ -220,10 +220,10 @@ export function CustomizeTool() {
             type="button"
             className="btn btn-quiet cz-reset"
             onClick={() => {
-              change({ ...DEFAULT_APPEARANCE, smoothScroll: a.smoothScroll, sound: a.sound === 'off' ? 'off' : 'candy' });
+              change({ ...DEFAULT_APPEARANCE, sound: a.sound === 'off' ? 'off' : 'candy' });
               setSettings({ font: 'dreamdrunk' });
             }}
-            title="Everything back to how UJI comes (scrolling and sound stay as they are)"
+            title="Everything back to how UJI comes (sound stays as it is)"
           >
             <RotateCcw size={14} />
             Back to classic
@@ -405,7 +405,6 @@ export function CustomizeTool() {
           </div>
           <div className="cz-toggles">
             <Toggle on={a.glare} onChange={(v) => change({ glare: v })} label="Shine" hint="A streak of light across buttons as you point at them" />
-            <Toggle on={a.smoothScroll} onChange={(v) => change({ smoothScroll: v })} label="Smooth scrolling" hint="The mouse wheel glides and settles instead of jumping" />
           </div>
           <p className="muted small cz-note">Settings → Motion still wins: with reduced motion, nothing here moves.</p>
         </Section>

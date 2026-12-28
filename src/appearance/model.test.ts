@@ -39,9 +39,8 @@ describe('looks', () => {
     expect(lookOf({ ...a, accent: '#123456' })).toBeNull();
   });
 
-  it('leaves scrolling alone and only turns sound to the look’s pack when sound is on', () => {
-    const quiet = applyLook({ ...DEFAULT_APPEARANCE, smoothScroll: true }, look('arcade'));
-    expect(quiet.smoothScroll).toBe(true);
+  it('only turns sound to the look’s pack when sound is on', () => {
+    const quiet = applyLook(DEFAULT_APPEARANCE, look('arcade'));
     expect(quiet.sound).toBe('off');
     expect(applyLook({ ...DEFAULT_APPEARANCE, sound: 'candy' }, look('arcade')).sound).toBe('arcade');
   });
@@ -54,13 +53,12 @@ describe('looks', () => {
 });
 
 describe('shuffled', () => {
-  it('always gives a valid set and keeps scrolling and sound', () => {
+  it('always gives a valid set and keeps sound', () => {
     let seed = 1;
     const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
     for (let i = 0; i < 50; i++) {
-      const s = shuffled({ ...DEFAULT_APPEARANCE, smoothScroll: true, sound: 'paper' }, rand);
+      const s = shuffled({ ...DEFAULT_APPEARANCE, sound: 'paper' }, rand);
       expect(appearanceOf(s)).toEqual(s);
-      expect(s.smoothScroll).toBe(true);
       expect(s.sound).toBe('paper');
     }
   });

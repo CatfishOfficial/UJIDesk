@@ -164,7 +164,8 @@ export function AppearanceFx() {
   const c = useColors();
   const spark = useRef<ClickSparkHandle>(null);
   useSoundPack(a.sound);
-  useEffect(() => (a.smoothScroll ? installSmoothScroll() : undefined), [a.smoothScroll]);
+  // Smooth scrolling is always on (it still steps aside for reduced motion).
+  useEffect(() => installSmoothScroll(), []);
   useEffect(() => (a.glare ? installGlare('.btn, .calc-key', '#ffffff', c.mode === 'dark' ? 0.35 : 0.6) : undefined), [a.glare, c.mode]);
   useEffect(() => (a.titleFx === 'decode' ? installTitleDecode() : undefined), [a.titleFx]);
   useEffect(() => {

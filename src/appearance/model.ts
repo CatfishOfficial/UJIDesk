@@ -32,8 +32,6 @@ export interface Appearance {
   titleFx: TitleFxId;
   /** A light streak across buttons on hover. */
   glare: boolean;
-  /** Eased wheel scrolling with a little glide. */
-  smoothScroll: boolean;
   sound: SoundId;
 }
 
@@ -49,7 +47,6 @@ export const DEFAULT_APPEARANCE: Appearance = {
   clickFx: 'none',
   titleFx: 'none',
   glare: false,
-  smoothScroll: false,
   sound: 'off',
 };
 
@@ -235,7 +232,7 @@ export interface Look {
   label: string;
   blurb: string;
   font: UiFont;
-  picks: Omit<Appearance, 'smoothScroll' | 'sound' | 'accent' | 'corners'> & { sound: Exclude<SoundId, 'off'> };
+  picks: Omit<Appearance, 'sound' | 'accent' | 'corners'> & { sound: Exclude<SoundId, 'off'> };
 }
 
 export const LOOKS: Look[] = [
@@ -297,12 +294,11 @@ export function appearanceOf(v: unknown): Appearance {
     clickFx: pick(a.clickFx, CLICK_FX, d.clickFx),
     titleFx: pick(a.titleFx, TITLE_FX, d.titleFx),
     glare: typeof a.glare === 'boolean' ? a.glare : d.glare,
-    smoothScroll: typeof a.smoothScroll === 'boolean' ? a.smoothScroll : d.smoothScroll,
     sound: pick(a.sound, SOUNDS, d.sound),
   };
 }
 
-/** The picks a look makes. Scrolling stays as it was, and so does sound unless it's on (then it takes the look's pack). */
+/** The picks a look makes. Sound stays as it was unless it's on (then it takes the look's pack). */
 export function applyLook(current: Appearance, look: Look): Appearance {
   const { sound, ...picks } = look.picks;
   return { ...current, ...picks, accent: '', corners: null, sound: current.sound === 'off' ? 'off' : sound };
