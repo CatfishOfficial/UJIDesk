@@ -1323,10 +1323,9 @@ p.problem-error {
   gap: 5px;
   padding-right: 2px;
 }
-.gp-slider input[type='range'] {
+.gp-slider .slider {
   flex: 1;
   min-width: 60px;
-  accent-color: var(--accent);
 }
 .gp-slider-end {
   padding: 0 2px;
@@ -1543,9 +1542,8 @@ p.problem-error {
   align-items: center;
   gap: 6px;
 }
-.gp-menu-range input {
+.gp-menu-range .slider {
   min-width: 0;
-  accent-color: var(--accent);
 }
 .gp-menu-check {
   display: flex;

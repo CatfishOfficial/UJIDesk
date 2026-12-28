@@ -7,6 +7,7 @@ import type { ThemeChoice } from '../../state/types';
 import { setAppearance, useAppearance } from '../../appearance/apply';
 import { previewPack } from '../../appearance/effects/sound';
 import { SegThumb } from '../ui/controls/SegThumb';
+import { Slider } from '../ui/controls/Slider';
 import {
   ACCENTS,
   ANIMS,
@@ -308,7 +309,7 @@ export function CustomizeTool() {
             <span className="cz-row-label">Corners</span>
             <div className="cz-corners">
               <span className="cz-corner-demo" style={{ borderRadius: `${a.corners ?? 12}px` }} />
-              <input type="range" min={0} max={28} value={a.corners ?? 12} onChange={(e) => change({ corners: Number(e.target.value) })} aria-label="Corner roundness" />
+              <Slider min={0} max={28} value={a.corners ?? 12} format={(v) => `${v}px`} onChange={(v) => change({ corners: v })} aria-label="Corner roundness" />
               <button type="button" className={`cz-mini-chip ${a.corners == null ? 'is-on' : ''}`} onClick={() => change({ corners: null })} title="Each finish’s own corners">
                 Auto
               </button>

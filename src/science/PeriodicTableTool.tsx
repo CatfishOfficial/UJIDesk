@@ -12,6 +12,7 @@ import { knownName, molecularName, suggest } from './chem/compounds';
 import { sendToBonding } from './BondingTool';
 import { AtomLewis } from './bonding/LewisDiagram';
 import { valenceOf } from './bohr';
+import { Select } from '../components/ui/controls/Select';
 
 type Overlay = 'category' | 'block' | Trend;
 
@@ -354,25 +355,19 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
           />
         </label>
         {narrow ? (
-          <select className="field pt-mark-select" value={overlay} onChange={(e) => setOverlay(e.target.value as Overlay)} aria-label="Color the table by">
-            {OVERLAYS.map((o) => (
-              <option key={o.id} value={o.id}>
-                Color: {o.label}
-              </option>
-            ))}
-          </select>
+          <Select className="pt-mark-select" value={overlay} options={OVERLAYS} onChange={setOverlay} prefix="Color:" label="Color the table by" />
         ) : (
           <Seg value={overlay} options={OVERLAYS} onChange={setOverlay} label="Color the table by" className="seg-sm pt-overlay" />
         )}
         {narrow && !isTrend(overlay) && (
-          <select className="field pt-mark-select" value={marks.length === 1 ? marks[0] : ''} onChange={(e) => update({ highlight: e.target.value ? [e.target.value] : [], q: '' })} aria-label="Highlight">
-            <option value="">Highlight: none</option>
-            {legendItems.map(([k, , label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <Select
+            className="pt-mark-select"
+            value={marks.length === 1 ? marks[0] : ''}
+            options={[{ id: '', label: 'none' }, ...legendItems.map(([k, , label]) => ({ id: k, label }))]}
+            onChange={(v) => update({ highlight: v ? [v] : [], q: '' })}
+            prefix="Highlight:"
+            label="Highlight"
+          />
         )}
       </div>
       {/* A narrow window has these as a menu in the top bar instead, so it stays one row. */}

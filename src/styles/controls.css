@@ -261,3 +261,233 @@ input[type='checkbox']:not([role='switch']):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* ─── Sliders ───
+   The native range input, restyled. Inside a .slider (Slider.tsx) the track fills up to
+   the thumb, a bubble shows the value while dragging, and pulling past an end stretches it. */
+input[type='range'] {
+  --thumb: 16px;
+  --track-h: 6px;
+  appearance: none;
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: var(--track-h);
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--accent) 0 calc(var(--thumb) / 2 + var(--p, 0) * (100% - var(--thumb))), color-mix(in srgb, var(--ink) 14%, var(--surface-3)) 0);
+  box-shadow: inset 0 1px 1px color-mix(in srgb, var(--shade) 12%, transparent);
+}
+input[type='range']::-moz-range-track {
+  height: var(--track-h);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 14%, var(--surface-3));
+}
+input[type='range']::-moz-range-progress {
+  height: var(--track-h);
+  border-radius: 999px;
+  background: var(--accent);
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((var(--track-h) - var(--thumb)) / 2);
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--accent), 0 2px 6px color-mix(in srgb, var(--shade) 25%, transparent);
+  scale: calc(1 / var(--sx, 1)) 1;
+  transition: scale var(--c-pop-t) var(--c-pop), box-shadow 0.15s;
+}
+input[type='range']::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--accent), 0 2px 6px color-mix(in srgb, var(--shade) 25%, transparent);
+  transition: scale var(--c-pop-t) var(--c-pop);
+}
+input[type='range']:hover::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px var(--accent-soft), 0 2px 6px color-mix(in srgb, var(--shade) 25%, transparent);
+}
+input[type='range']:active::-webkit-slider-thumb {
+  scale: calc(1.28 / var(--sx, 1)) 1.28;
+}
+input[type='range']:active::-moz-range-thumb {
+  scale: 1.28;
+}
+input[type='range']:focus-visible {
+  outline: none;
+}
+input[type='range']:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+input[type='range']:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.slider {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  scale: var(--sx, 1) 1;
+  transition: scale var(--spring-wobble-t) var(--spring-wobble);
+}
+.slider.is-pulling {
+  transition: none;
+}
+.slider > input[type='range'] {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+.slider-bubble {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: calc(8px + var(--p) * (100% - 16px));
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--surface);
+  font: 600 11px/1.4 var(--font-mono);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  translate: -50% 4px;
+  scale: calc(0.6 / var(--sx, 1)) 0.6;
+  transform-origin: 50% 100%;
+  transition:
+    opacity 0.12s,
+    translate var(--c-pop-t) var(--c-pop),
+    scale var(--c-pop-t) var(--c-pop);
+  z-index: 2;
+}
+.slider-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  border: 4px solid transparent;
+  border-top-color: var(--ink);
+}
+.slider.is-dragging .slider-bubble,
+.slider:has(input:focus-visible) .slider-bubble {
+  opacity: 1;
+  translate: -50% 0;
+  scale: calc(1 / var(--sx, 1)) 1;
+}
+:root[data-quality='lite'] .slider {
+  transition-duration: 0.14s;
+  transition-timing-function: ease-out;
+}
+
+/* ─── Dropdowns (Select.tsx) ─── */
+.select-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  min-width: 0;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+.select-btn:hover:not(:disabled) {
+  border-color: var(--ink-4);
+}
+.select-btn:focus-visible,
+.select-btn.is-open {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.select-btn:active:not(:disabled) {
+  scale: 0.97;
+}
+.select-btn:disabled {
+  opacity: 0.5;
+}
+.select-prefix {
+  color: var(--ink-3);
+}
+.select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.select-chev {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-3);
+  transition: rotate var(--c-pop-t) var(--c-pop);
+}
+.select-btn.is-open .select-chev {
+  rotate: 180deg;
+}
+.select-pop {
+  position: fixed;
+  z-index: 95;
+  max-height: min(320px, calc(100vh / var(--ui-scale, 1) - 24px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  font-size: 13px;
+  outline: none;
+  isolation: isolate;
+}
+.select-glide {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  z-index: -1;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  transition:
+    top var(--c-lead-t) var(--c-lead),
+    height var(--c-lead-t) var(--c-lead);
+}
+.select-opt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px 0 6px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.12s;
+}
+.select-opt.is-active {
+  color: var(--accent-ink);
+}
+.select-opt[aria-selected='true'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.select-opt.is-active[aria-selected='true'] {
+  color: var(--accent-ink);
+}
+.select-check {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  color: var(--accent);
+}

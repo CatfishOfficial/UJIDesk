@@ -1518,7 +1518,41 @@ body.is-placing * {
   border: 1px solid var(--toast-edge);
   font-size: 13px;
   box-shadow: var(--shadow-2);
-  animation: rise-in var(--dur) var(--ease);
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+.toast:active {
+  cursor: grabbing;
+  z-index: 2;
+}
+.toast-slot {
+  pointer-events: auto;
+  position: relative;
+}
+.toast-slot:has(.toast:active) {
+  z-index: 2;
+}
+/* The time a message has left, burning down along its bottom edge (paused while pointed at). */
+.toast-fuse {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--toast-action) 70%, transparent);
+  transform-origin: left center;
+  animation: toast-fuse linear forwards;
+  pointer-events: none;
+}
+.toast-fuse.is-paused {
+  animation-play-state: paused;
+}
+@keyframes toast-fuse {
+  to {
+    transform: scaleX(0);
+  }
 }
 .toast-action {
   border: 0;

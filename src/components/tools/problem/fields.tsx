@@ -4,6 +4,7 @@ import type { FigEdit, PlotLine } from '../figures';
 import { readNumber } from '../../../math/surd';
 import { parseLinearEquation, toStandard } from '../../../math/linear';
 import { SegThumb } from '../../ui/controls/SegThumb';
+import { Select } from '../../ui/controls/Select';
 
 /**
  * Small input building blocks shared by the problem tools, so every tool
@@ -200,16 +201,10 @@ export function figEdit(
 /** A compact labelled select for the row above a figure ("Units", "Answer"). */
 export function BarSelect<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <label className="fig-bar-field">
+    <div className="fig-bar-field">
       <span className="field-label">{label}</span>
-      <select className="field" value={value} onChange={(e) => onChange(e.target.value as T)}>
-        {options.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
+      <Select value={value} options={options} onChange={onChange} label={label} />
+    </div>
   );
 }
 

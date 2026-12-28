@@ -9,6 +9,8 @@ export interface Toast {
   action?: { label: string; run: () => void };
   /** A newer toast with the same tag replaces this one (pressing Ctrl+Z ten times shows one toast). */
   tag?: string;
+  /** How long it stays, in ms. The toast runs its own timer (Toasts.tsx), so hovering can pause it. */
+  duration: number;
 }
 
 export type DrawTool = StrokeTool | 'eraser';
@@ -96,9 +98,8 @@ export const useUI = create<UIState>()((set, get) => ({
     const id = toastSeq++;
     set((s) => {
       const rest = tag ? s.toasts.filter((t) => t.tag !== tag) : s.toasts;
-      return { toasts: [...rest.slice(-2), { id, text, action, tag }] };
+      return { toasts: [...rest.slice(-2), { id, text, action, tag, duration: action ? 6000 : 3600 }] };
     });
-    window.setTimeout(() => get().dismissToast(id), action ? 6000 : 3600);
   },
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
   pulseWindow: (id) => {

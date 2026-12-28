@@ -1133,9 +1133,8 @@
   align-items: center;
   gap: 10px;
 }
-.cz-corners input[type='range'] {
+.cz-corners .slider {
   width: 150px;
-  accent-color: var(--accent);
 }
 .cz-corner-demo {
   width: 30px;

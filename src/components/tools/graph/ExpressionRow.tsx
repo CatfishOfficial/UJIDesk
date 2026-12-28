@@ -7,6 +7,8 @@ import { MathField, type FieldApi } from './mathfield/MathField';
 import { GRAPH_COLORS, type GraphEquation } from '../bridge';
 import { DEFAULT_STYLE, type LineStyle } from './types';
 import type { Dash } from './render';
+import { Slider } from '../../ui/controls/Slider';
+import { Select } from '../../ui/controls/Select';
 
 /** More colors than the defaults, still muted. */
 export const PALETTE = [...GRAPH_COLORS, '#24232b', '#c0546f', '#6f9a3a', '#d08a2c'];
@@ -222,14 +224,14 @@ function SliderControl({ eq, name, value, playing, onSlide, onPlay, onPatch }: {
           {formatNumber(min)}
         </button>
       )}
-      <input
-        type="range"
+      <Slider
+        className="gp-range"
         min={min}
         max={max}
         step={step || (max - min) / 1000}
         value={value}
         aria-label={`${name}, from ${min} to ${max}`}
-        onChange={(e) => onSlide(Number(e.target.value), false)}
+        onChange={(v) => onSlide(v, false)}
         onPointerUp={(e) => onSlide(Number((e.target as HTMLInputElement).value), true)}
         onKeyUp={(e) => onSlide(Number((e.target as HTMLInputElement).value), true)}
         onBlur={(e) => onSlide(Number(e.target.value), true)}
@@ -344,7 +346,8 @@ function FitMenu({ cols, onFit }: { cols: { name: string }[]; onFit: Props['onFi
   useEffect(() => {
     if (!open) return;
     const close = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+      // The y column list renders outside the menu (into .stage); picking from it isn't "outside".
+      if (!wrap.current?.contains(e.target as Node) && !(e.target as HTMLElement).closest?.('.select-pop')) setOpen(false);
     };
     window.addEventListener('pointerdown', close);
     return () => window.removeEventListener('pointerdown', close);
@@ -360,13 +363,7 @@ function FitMenu({ cols, onFit }: { cols: { name: string }[]; onFit: Props['onFi
           {ys.length > 1 && (
             <label className="gp-fit-y">
               y column
-              <select value={y} onChange={(e) => setYName(e.target.value)}>
-                {ys.map((n) => (
-                  <option key={n} value={n}>
-                    {prettyNames(n)}
-                  </option>
-                ))}
-              </select>
+              <Select value={y} options={ys.map((n) => ({ id: n, label: prettyNames(n) }))} onChange={setYName} label="y column" />
             </label>
           )}
           {REG_MODELS.map((m) => (
@@ -547,18 +544,18 @@ function StyleMenu({ eq, hasFill, hasPoints, hasCurve, onPatch, onDuplicate, onR
           </div>
           <label className="gp-menu-range">
             Thickness
-            <input type="range" min={1} max={7} step={0.5} value={s.width} onChange={(e) => set({ width: Number(e.target.value) })} />
+            <Slider min={1} max={7} step={0.5} value={s.width} format={(v) => `${v}px`} aria-label="Thickness" onChange={(v) => set({ width: v })} />
           </label>
           <label className="gp-menu-range">
             Opacity
-            <input type="range" min={0.1} max={1} step={0.05} value={s.opacity} onChange={(e) => set({ opacity: Number(e.target.value) })} />
+            <Slider min={0.1} max={1} step={0.05} value={s.opacity} format={(v) => `${Math.round(v * 100)}%`} aria-label="Opacity" onChange={(v) => set({ opacity: v })} />
           </label>
         </>
       )}
       {hasFill && (
         <label className="gp-menu-range">
           Shading
-          <input type="range" min={0} max={0.8} step={0.02} value={s.fill} onChange={(e) => set({ fill: Number(e.target.value) })} />
+          <Slider min={0} max={0.8} step={0.02} value={s.fill} format={(v) => `${Math.round(v * 100)}%`} aria-label="Shading" onChange={(v) => set({ fill: v })} />
         </label>
       )}
       {hasPoints && (
