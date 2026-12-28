@@ -491,3 +491,59 @@ input[type='range']:disabled {
   width: 16px;
   color: var(--accent);
 }
+
+/* ─── Tooltips (Tooltips.tsx) ─── */
+.tip {
+  position: fixed;
+  z-index: 120;
+  max-width: 260px;
+  padding: 5px 9px 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 94%, var(--accent));
+  color: var(--surface);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+  translate: -50% -100%;
+  transform-origin: 50% 100%;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--shade) 22%, transparent);
+  animation: tip-in var(--c-pop-t) var(--c-pop);
+}
+.tip.is-below {
+  translate: -50% 0;
+  transform-origin: 50% 0;
+}
+.tip.is-warm {
+  animation: tip-warm 0.12s ease-out;
+}
+.tip::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + var(--arrow, 0px));
+  top: 100%;
+  translate: -50% 0;
+  border: 5px solid transparent;
+  border-top-color: color-mix(in srgb, var(--ink) 94%, var(--accent));
+}
+.tip.is-below::after {
+  top: auto;
+  bottom: 100%;
+  border-top-color: transparent;
+  border-bottom-color: color-mix(in srgb, var(--ink) 94%, var(--accent));
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+@keyframes tip-warm {
+  from {
+    opacity: 0.4;
+  }
+}
+:root[data-quality='lite'] .tip {
+  animation: tip-warm 0.1s ease-out;
+}

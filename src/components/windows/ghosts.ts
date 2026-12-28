@@ -1,0 +1,115 @@
+import { useWorkspace } from '../../state/store';
+import { currentQuality } from '../../appearance/quality';
+import { reducedMotion } from '../../state/motion';
+import { TOOLS } from '../../data/tools';
+
+/**
+ * Window exits. React removes a closed window straight away, so there's nothing left to
+ * animate. Instead this watches the store: the moment a window is closed or minimized,
+ * its element is still on screen, so a copy of it (a "ghost") is laid exactly on top and
+ * animated out (a shrink for close, a fly into the backpack for minimize), then thrown
+ * away. Nothing about the real window or its drag code changes.
+ *
+ * Maximize and restore get the classic FLIP: measure before, measure after, and play the
+ * difference back as a transform.
+ *
+ * The games keep their own feel (no ghosts), and so do phones (one window at a time).
+ */
+const SKIP_CHROME = new Set(['casino', 'ship']);
+
+export function installWindowGhosts(): () => void {
+  return useWorkspace.subscribe((s, prev) => {
+    if (s.windows === prev.windows || reducedMotion()) return;
+    const ids = Object.keys(prev.windows);
+    // Switching desks or clearing the board: many at once. Just let them go.
+    const leaving = ids.filter((id) => !s.windows[id] || (s.windows[id].minimized && !prev.windows[id].minimized));
+    if (leaving.length > 3) return;
+    for (const id of leaving) {
+      const el = document.querySelector<HTMLElement>(`[data-window-id="${CSS.escape(id)}"]`);
+      if (!el || el.classList.contains('is-compact') || el.hidden) continue;
+      const chrome = TOOLS[prev.windows[id].type]?.chrome;
+      if (chrome && SKIP_CHROME.has(chrome)) continue;
+      ghost(el, s.windows[id] ? 'minimize' : 'close');
+    }
+    for (const id of ids) {
+      const a = prev.windows[id];
+      const b = s.windows[id];
+      if (b && a.maximized !== b.maximized && !a.minimized) flip(id);
+    }
+  });
+}
+
+function ghost(el: HTMLElement, how: 'close' | 'minimize') {
+  const q = currentQuality();
+  const copy = el.cloneNode(true) as HTMLElement;
+  copy.removeAttribute('data-window-id');
+  copy.removeAttribute('aria-label');
+  copy.setAttribute('aria-hidden', 'true');
+  copy.inert = true;
+  copy.classList.add('win-ghost');
+  copy.style.animation = 'none';
+  copy.style.pointerEvents = 'none';
+  // cloneNode leaves canvases blank; copy what they show (2D and readable WebGL).
+  const from = el.querySelectorAll('canvas');
+  copy.querySelectorAll('canvas').forEach((c, i) => {
+    try {
+      c.getContext('2d')?.drawImage(from[i], 0, 0);
+    } catch {
+      /* a tainted or lost canvas just stays blank for these few frames */
+    }
+  });
+  el.after(copy);
+
+  let frames: Keyframe[];
+  let opts: KeyframeAnimationOptions;
+  if (q === 'lite') {
+    frames = [{ opacity: 1 }, { opacity: 0 }];
+    opts = { duration: 120, easing: 'ease-out' };
+  } else if (how === 'minimize') {
+    // Toward the backpack button, shrinking as it goes.
+    const r = el.getBoundingClientRect();
+    const bag = document.querySelector('.bp-button')?.getBoundingClientRect();
+    const scale = r.width / (el.offsetWidth || r.width) || 1;
+    const dx = bag ? (bag.left + bag.width / 2 - (r.left + r.width / 2)) / scale : 0;
+    const dy = bag ? (bag.top + bag.height / 2 - (r.top + r.height / 2)) / scale : 60;
+    frames = [
+      { transform: 'none', opacity: 1, filter: 'none' },
+      { transform: `translate(${dx * 0.35}px, ${dy * 0.2}px) scale(0.62)`, opacity: 0.9, offset: 0.4 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.08)`, opacity: 0, filter: q === 'max' ? 'blur(4px)' : 'none' },
+    ];
+    opts = { duration: 380, easing: 'cubic-bezier(0.45, 0, 0.7, 0.2)' };
+  } else {
+    frames = [
+      { transform: 'none', opacity: 1, filter: 'none' },
+      { transform: 'translateY(10px) scale(0.93)', opacity: 0, filter: q === 'max' ? 'blur(6px)' : 'none' },
+    ];
+    opts = { duration: 190, easing: 'cubic-bezier(0.4, 0, 1, 1)' };
+  }
+  const anim = copy.animate(frames, { ...opts, fill: 'forwards' });
+  const done = () => copy.remove();
+  anim.onfinish = done;
+  anim.oncancel = done;
+  window.setTimeout(done, (opts.duration as number) + 200);
+}
+
+function flip(id: string) {
+  const el = document.querySelector<HTMLElement>(`[data-window-id="${CSS.escape(id)}"]`);
+  if (!el || el.classList.contains('is-compact') || currentQuality() === 'lite') return;
+  const first = el.getBoundingClientRect();
+  requestAnimationFrame(() => {
+    const last = el.getBoundingClientRect();
+    if (!last.width || !last.height) return;
+    const sx = first.width / last.width;
+    const sy = first.height / last.height;
+    const scale = last.width / (el.offsetWidth || last.width) || 1;
+    const dx = (first.left - last.left) / scale;
+    const dy = (first.top - last.top) / scale;
+    el.animate(
+      [
+        { transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+        { transformOrigin: '0 0', transform: 'none' },
+      ],
+      { duration: 280, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' },
+    );
+  });
+}

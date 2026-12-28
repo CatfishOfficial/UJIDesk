@@ -6,6 +6,7 @@ import { useApplyUIScale } from './state/uiScale';
 import { useApplyUIFont } from './state/uiFont';
 import { AppearanceBackdrop, AppearanceFx, useApplyAppearance } from './appearance/apply';
 import { MotionRoot } from './components/ui/motion';
+import { Tooltips } from './components/ui/Tooltips';
 import { WindowLayer } from './components/windows/WindowLayer';
 import { BackpackButton } from './components/backpack/BackpackButton';
 import { BackpackOverlay } from './components/backpack/BackpackOverlay';
@@ -181,6 +182,7 @@ export default function App() {
         <BackpackOverlay compact={compact} />
         <AuthDialog />
         <Toasts />
+        <Tooltips />
       </div>
       {/* Outside .stage: click sparks are drawn at the pointer, unscaled. */}
       <AppearanceFx />
