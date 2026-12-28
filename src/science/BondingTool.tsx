@@ -91,6 +91,14 @@ export function BondingTool({ winId }: { winId: string }) {
               </button>
             ))}
           </div>
+          <div className="landing-pad bond-pad" aria-hidden="true">
+            <span className="landing-pad-dots">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="hand">the molecule shows up here: dots, bonds, and a 3D model to spin</span>
+          </div>
         </div>
       ) : (
         <>

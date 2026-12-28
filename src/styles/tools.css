@@ -2436,18 +2436,30 @@ p.problem-error {
   color: var(--green);
 }
 .timer-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: center;
+  display: inline-flex;
+  align-self: center;
   align-items: center;
 }
+.timer-presets form {
+  display: flex;
+  margin-left: 2px;
+  padding-left: 4px;
+  border-left: 1px solid var(--line);
+}
 .timer-custom {
-  width: 58px;
+  width: 44px;
   height: 26px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
   font-size: 12px;
+  font-weight: 600;
   text-align: center;
-  border-radius: 999px;
+  border-radius: 6px;
+}
+.timer-custom:focus {
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 .timer-actions {
   display: flex;
@@ -6936,8 +6948,15 @@ p.problem-error {
 }
 .atom-pause {
   position: absolute;
-  right: 0;
-  bottom: 0;
+  right: 4px;
+  bottom: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  color: var(--ink-3);
+}
+.atom-pause[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
 }
 .atom-facts {
   flex: none;

@@ -4,6 +4,7 @@ import { useWindowData } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { lastId, undoEntry } from '../../state/history';
 import { SegThumb } from '../ui/controls/SegThumb';
+import { RollingNumber } from '../ui/controls/RollingNumber';
 
 interface TimerData extends Record<string, unknown> {
   mode: 'countdown' | 'stopwatch';
@@ -114,14 +115,15 @@ export function TimerTool({ winId }: { winId: string }) {
       </div>
       <div className={`timer-face ${d.rang ? 'is-done' : ''}`} style={{ '--p': progress } as React.CSSProperties}>
         <span className="timer-digits" role="timer" aria-live="off">
-          {fmt(shown)}
+          <RollingNumber value={fmt(shown)} />
         </span>
         {d.rang && <span className="hand timer-done">time's up. no rush.</span>}
       </div>
       {d.mode === 'countdown' && !running && (
-        <div className="timer-presets">
+        <div className="timer-presets seg" role="group" aria-label="Timer length">
+          <SegThumb pick={d.duration} />
           {PRESETS.map((m) => (
-            <button key={m} type="button" className="chip" aria-pressed={d.duration === m * 60} onClick={() => setDuration(m * 60)}>
+            <button key={m} type="button" aria-pressed={d.duration === m * 60} onClick={() => setDuration(m * 60)}>
               {m}m
             </button>
           ))}

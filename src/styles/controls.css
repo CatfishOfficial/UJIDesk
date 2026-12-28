@@ -797,3 +797,27 @@ input[type='range']:disabled {
 :root[data-motion='reduced'] :is(.result-card, .result-area .step, .tip, .hold-btn.is-done) {
   animation: none;
 }
+/* At night the picked pill is lifted (a touch lighter than its track), not sunk into it. */
+:root[data-theme='dark'] .seg-thumb {
+  background: color-mix(in srgb, var(--surface-3) 88%, white);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--shade) 50%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Calculator: before the first answer, the tape says what it's for. */
+.calc-tape:empty {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.calc-tape:empty::before {
+  content: 'answers stack up here. click one to use it again';
+  padding: 0 12px 10px;
+  font-family: var(--font-hand);
+  font-size: 15px;
+  color: var(--ink-4);
+  text-align: center;
+}
+.bond-pad {
+  min-height: 200px;
+  margin-top: 14px;
+}

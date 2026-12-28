@@ -94,7 +94,7 @@ export function AtomModelTool({ winId }: { winId: string }) {
       )}
       <div className="atom-stage">
         <AtomCanvas z={z} charge={facts.charge} paused={paused} />
-        <button type="button" className="btn btn-quiet btn-sm btn-icon atom-pause" onClick={() => setPaused(!paused)} aria-label={paused ? 'Start the electrons moving' : 'Hold the electrons still'} aria-pressed={paused}>
+        <button type="button" className="btn btn-quiet btn-sm btn-icon atom-pause" onClick={() => setPaused(!paused)} aria-label={paused ? 'Start the electrons moving' : 'Hold the electrons still'} title={paused ? 'Start the electrons moving' : 'Hold the electrons still'} aria-pressed={paused}>
           {paused ? <Play size={13} /> : <Pause size={13} />}
         </button>
       </div>
