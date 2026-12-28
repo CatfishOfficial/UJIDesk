@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { installWindowGhosts } from './ghosts';
+import { installBagGhost, installWindowGhosts } from './ghosts';
 import { useWorkspace } from '../../state/store';
 import type { Win } from '../../state/types';
 import { FloatingWindow } from './FloatingWindow';
@@ -124,6 +124,7 @@ export function WindowLayer({ compact }: { compact: boolean }) {
   const windows = useWorkspace((s) => s.windows);
   // Closing, minimizing and maximizing animate (ghosts.ts).
   useEffect(() => installWindowGhosts(), []);
+  useEffect(() => installBagGhost(), []);
   const list = Object.values(windows).sort((a, b) => a.id.localeCompare(b.id));
   // On small screens one window is in front at a time; the backpack lists them all.
   const front = compact ? Object.values(windows).filter((w) => !w.minimized && TOOLS[w.type].chrome !== 'bare').sort((a, b) => b.z - a.z)[0]?.id : undefined;

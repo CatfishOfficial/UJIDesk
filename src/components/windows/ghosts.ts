@@ -2,6 +2,7 @@ import { useWorkspace } from '../../state/store';
 import { currentQuality } from '../../appearance/quality';
 import { reducedMotion } from '../../state/motion';
 import { TOOLS } from '../../data/tools';
+import { useUI } from '../../state/ui';
 
 /**
  * Window exits. React removes a closed window straight away, so there's nothing left to
@@ -111,5 +112,35 @@ function flip(id: string) {
       ],
       { duration: 280, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' },
     );
+  });
+}
+
+/** The backpack closes back into its button instead of blinking out. */
+export function installBagGhost(): () => void {
+  return useUI.subscribe((s, prev) => {
+    if (!prev.backpackOpen || s.backpackOpen || reducedMotion()) return;
+    const el = document.querySelector<HTMLElement>('.backpack-panel');
+    if (!el) return;
+    const q = currentQuality();
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.setAttribute('aria-hidden', 'true');
+    copy.inert = true;
+    copy.classList.add('win-ghost');
+    copy.style.animation = 'none';
+    copy.style.pointerEvents = 'none';
+    el.after(copy);
+    const r = el.getBoundingClientRect();
+    const bag = document.querySelector('.bp-button')?.getBoundingClientRect();
+    const scale = r.width / (el.offsetWidth || r.width) || 1;
+    // Shrink toward the side of the panel nearest the button.
+    const ox = bag ? Math.min(Math.max(bag.left + bag.width / 2 - r.left, 0), r.width) / scale : 0;
+    const oy = bag ? Math.min(Math.max(bag.top + bag.height / 2 - r.top, 0), r.height) / scale : r.height / scale;
+    copy.style.transformOrigin = `${ox}px ${oy}px`;
+    const frames: Keyframe[] = q === 'lite' ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.86)' }];
+    const anim = copy.animate(frames, { duration: q === 'lite' ? 110 : 170, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+    const done = () => copy.remove();
+    anim.onfinish = done;
+    anim.oncancel = done;
+    window.setTimeout(done, 500);
   });
 }

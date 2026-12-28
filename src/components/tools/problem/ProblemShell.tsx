@@ -278,6 +278,18 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
 
       {solvedView && !solvedView.ok && <p className="problem-error hand">{solvedView.error}</p>}
 
+      {/* Before the first problem: a soft pad that says where the answer will land, so the space below isn't just empty. */}
+      {!data.solved && !data.previous && !error && (
+        <div className="landing-pad" aria-hidden="true">
+          <span className="landing-pad-dots">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="hand">{mode === 'cheat' ? 'your answer lands here, with every step' : 'the lesson walks through it here, one step at a time'}</span>
+        </div>
+      )}
+
       {solvedView?.ok && (
         <div className="result-area">
           {edited && (

@@ -26,6 +26,7 @@ import { undoEntry } from '../../state/history';
 import { DEFAULT_UI_FONT, UI_FONTS, uiFontOf } from '../../state/uiFont';
 import { SegThumb } from '../ui/controls/SegThumb';
 import { RollingNumber } from '../ui/controls/RollingNumber';
+import { QualityPicker } from '../ui/QualityPicker';
 
 const PROBLEM_TYPES = new Set<string>([...SOLVER_TYPES, 'challenge']);
 const pausedDuringPractice = (id: string) => (SOLVER_TYPES as string[]).includes(id);
@@ -441,6 +442,11 @@ export function SettingsView() {
 
       <div className="inv-group-name">Accessibility</div>
       <TextSizePresets />
+      <div className="setting-row">
+        <span>Effects</span>
+        <QualityPicker />
+      </div>
+      <p className="muted small">Lite for slower computers: still backgrounds, no blur. Saved on this computer only.</p>
       <p className="muted small">Windows and menus resize to match, so nothing ends up clipped.</p>
 
       <div className="inv-group-name">Workspace</div>

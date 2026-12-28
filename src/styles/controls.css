@@ -669,3 +669,131 @@ input[type='range']:disabled {
 .sticky-colors {
   gap: 8px;
 }
+
+.quality-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.setting-row .quality-pick .seg button {
+  height: 28px;
+}
+
+/* ─── Small touches everywhere ─── */
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+:is(input, textarea, [contenteditable='true']) {
+  caret-color: var(--accent);
+}
+/* Every ordinary button gives a little under the finger (the feels in appearance.css go further). */
+.btn:active:not(:disabled) {
+  scale: 0.97;
+}
+.btn {
+  transition:
+    background var(--dur-fast),
+    border-color var(--dur-fast),
+    color var(--dur-fast),
+    transform var(--dur-fast),
+    scale 0.12s var(--c-lead);
+}
+
+/* ─── Problem tools: before and after ─── */
+.landing-pad {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 110px;
+  max-height: 260px;
+  margin-top: 2px;
+  border: 1.5px dashed color-mix(in srgb, var(--line-strong) 80%, transparent);
+  border-radius: 14px;
+  background: repeating-linear-gradient(-45deg, transparent 0 9px, color-mix(in srgb, var(--surface-3) 55%, transparent) 9px 10px);
+  color: var(--ink-3);
+  font-size: 18px;
+  text-align: center;
+  padding: 16px;
+}
+.landing-pad-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+.landing-pad-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 45%, var(--line-strong));
+  animation: pad-bob 1.8s ease-in-out infinite;
+}
+.landing-pad-dots i:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.landing-pad-dots i:nth-child(3) {
+  animation-delay: 0.36s;
+}
+@keyframes pad-bob {
+  0%,
+  60%,
+  100% {
+    translate: 0 0;
+    opacity: 0.55;
+  }
+  30% {
+    translate: 0 -4px;
+    opacity: 1;
+  }
+}
+:root[data-quality='lite'] .landing-pad-dots i {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .landing-pad-dots i {
+    animation: none;
+  }
+}
+:root[data-motion='reduced'] .landing-pad-dots i {
+  animation: none;
+}
+
+/* The answer comes into focus, then each step after it (BlurText). */
+.result-card {
+  animation: answer-in 0.42s var(--c-follow) both;
+}
+.result-area .step {
+  animation: step-in 0.36s ease-out both;
+}
+.result-area .step:nth-child(1) { animation-delay: 0.08s; }
+.result-area .step:nth-child(2) { animation-delay: 0.13s; }
+.result-area .step:nth-child(3) { animation-delay: 0.18s; }
+.result-area .step:nth-child(4) { animation-delay: 0.23s; }
+.result-area .step:nth-child(5) { animation-delay: 0.28s; }
+.result-area .step:nth-child(n + 6) { animation-delay: 0.32s; }
+@keyframes answer-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    scale: 0.97;
+  }
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+:root[data-quality='lite'] :is(.result-card, .result-area .step) {
+  animation: rise-in 0.14s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) :is(.result-card, .result-area .step, .tip, .hold-btn.is-done) {
+    animation: none;
+  }
+}
+:root[data-motion='reduced'] :is(.result-card, .result-area .step, .tip, .hold-btn.is-done) {
+  animation: none;
+}

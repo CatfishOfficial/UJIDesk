@@ -8,6 +8,7 @@ import { setAppearance, useAppearance } from '../../appearance/apply';
 import { previewPack } from '../../appearance/effects/sound';
 import { SegThumb } from '../ui/controls/SegThumb';
 import { Slider } from '../ui/controls/Slider';
+import { QualityPicker } from '../ui/QualityPicker';
 import {
   ACCENTS,
   ANIMS,
@@ -406,10 +407,14 @@ export function CustomizeTool() {
             <span className="cz-row-label">Titles</span>
             <Chips label="Title effect" value={a.titleFx} options={TITLE_FX} onPick={(id) => change({ titleFx: id })} />
           </div>
+          <div className="cz-row">
+            <span className="cz-row-label">Effects</span>
+            <QualityPicker />
+          </div>
           <div className="cz-toggles">
             <Toggle on={a.glare} onChange={(v) => change({ glare: v })} label="Shine" hint="A streak of light across buttons as you point at them" />
           </div>
-          <p className="muted small cz-note">Settings → Motion still wins: with reduced motion, nothing here moves.</p>
+          <p className="muted small cz-note">Effects quality is saved on this computer only. Lite keeps backgrounds still and skips blur, for slower computers. Settings → Reduce motion still wins over everything here.</p>
         </Section>
 
         <Section id="sound" title="Sound" hint="Little sounds when you press buttons and keys. Click one to hear it.">
