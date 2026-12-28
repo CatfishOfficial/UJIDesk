@@ -25,6 +25,7 @@ import { localPoint, windowAt } from '../StickerLayer';
 import { undoEntry } from '../../state/history';
 import { DEFAULT_UI_FONT, UI_FONTS, uiFontOf } from '../../state/uiFont';
 import { SegThumb } from '../ui/controls/SegThumb';
+import { RollingNumber } from '../ui/controls/RollingNumber';
 
 const PROBLEM_TYPES = new Set<string>([...SOLVER_TYPES, 'challenge']);
 const pausedDuringPractice = (id: string) => (SOLVER_TYPES as string[]).includes(id);
@@ -308,7 +309,7 @@ export function StuffView() {
       <div className="stuff-stats">
         <div>
           <span className="stuff-num">
-            <PixelIcon name="token" size={16} /> {progress.tokens}
+            <PixelIcon name="token" size={16} /> <RollingNumber value={progress.tokens} />
           </span>
           <span className="muted small">tokens</span>
         </div>

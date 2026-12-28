@@ -14,6 +14,7 @@ import { NotesView } from './NotesView';
 import { UpdatesView } from './UpdatesView';
 import { createSlamDetector } from '../../state/slam';
 import { reducedMotion } from '../../state/motion';
+import { RollingNumber } from '../ui/controls/RollingNumber';
 
 /** Opens toward the middle of the screen from wherever the button sits. */
 function panelStyle(pos: EdgePosition, panelH: number, uiScale: number): CSSProperties {
@@ -221,7 +222,7 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
           </div>
         </header>
         <div className="bag-tokens" title="Tokens: earned in Challenge practice, spent on tickets for da Ship">
-          <PixelIcon name="token" size={16} /> {tokens}
+          <PixelIcon name="token" size={16} /> <RollingNumber value={tokens} />
         </div>
 
         <div

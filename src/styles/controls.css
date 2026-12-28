@@ -547,3 +547,125 @@ input[type='range']:disabled {
 :root[data-quality='lite'] .tip {
   animation: tip-warm 0.1s ease-out;
 }
+
+/* ─── Hold to confirm (ArmedButton.tsx) ─── */
+.hold-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--coral) 22%, transparent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  /* Snaps back quickly when let go. */
+  transition: transform 0.28s var(--c-follow);
+}
+.hold-btn.btn-danger .hold-fill,
+.hold-btn.is-armed .hold-fill {
+  background: color-mix(in srgb, #fff 26%, transparent);
+}
+.hold-btn.is-holding .hold-fill {
+  transform: scaleX(1);
+  transition: transform var(--hold) linear;
+}
+.hold-btn.is-holding {
+  scale: 0.98;
+}
+.hold-btn.is-done {
+  background: var(--green-soft, color-mix(in srgb, var(--green) 18%, var(--surface)));
+  border-color: color-mix(in srgb, var(--green) 50%, transparent);
+  color: var(--ink);
+  animation: hold-done var(--c-pop-t) var(--c-pop);
+}
+.hold-label {
+  display: inline-grid;
+}
+.hold-label > span {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.hold-label > .is-hidden {
+  visibility: hidden;
+}
+@keyframes hold-done {
+  from {
+    scale: 0.92;
+  }
+}
+
+/* ─── Rolling numbers (RollingNumber.tsx) ─── */
+.roll {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+}
+.roll-digits {
+  display: inline-flex;
+}
+.roll-col {
+  display: inline-block;
+  height: 1.2em;
+  line-height: 1.2em;
+  overflow: hidden;
+  /* Fade the digits that are passing through at the top and bottom edge. */
+  mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+}
+.roll-strip {
+  display: block;
+  width: 1ch;
+  text-align: center;
+  word-spacing: 100vw;
+  transition: translate var(--c-follow-t) var(--c-follow);
+}
+.roll-col:nth-last-child(2) .roll-strip {
+  transition-delay: 30ms;
+}
+.roll-col:nth-last-child(3) .roll-strip {
+  transition-delay: 60ms;
+}
+
+/* ─── Colour swatches (JellyRadio) ───
+   The picked one swells on a spring and nudges its neighbours aside; hovering puffs one up. */
+:is(.sticky-color, .ink-swatch, .gp-color, .cz-accent:not(.cz-accent-auto)) {
+  transform: none;
+  transition:
+    scale var(--c-pop-t) var(--c-pop),
+    translate var(--c-pop-t) var(--c-pop),
+    box-shadow 0.15s;
+}
+:is(.sticky-color, .ink-swatch, .gp-color, .cz-accent:not(.cz-accent-auto)):hover {
+  transform: none;
+  scale: 1.14;
+}
+:is(.sticky-color, .ink-swatch, .gp-color, .cz-accent):active {
+  scale: 0.88;
+}
+:is(.sticky-color, .ink-swatch, .gp-color, .cz-accent):is([aria-checked='true'], .is-on) {
+  transform: none;
+  scale: 1.2;
+}
+:is(.sticky-color, .ink-swatch, .gp-color, .cz-accent):has(+ :is([aria-checked='true'], .is-on)) {
+  translate: -2px 0;
+}
+:is([aria-checked='true'], .is-on) + :is(.sticky-color, .ink-swatch, .gp-color, .cz-accent) {
+  translate: 2px 0;
+}
+/* On the note's own paper: a white gap and a soft ring, instead of a heavy dark outline. */
+.sticky-color[aria-checked='true'] {
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.9),
+    0 0 0 3.5px rgba(60, 50, 20, 0.32);
+}
+.sticky-color {
+  width: 15px;
+  height: 15px;
+}
+.sticky-colors {
+  gap: 8px;
+}
