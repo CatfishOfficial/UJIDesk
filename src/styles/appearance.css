@@ -20,8 +20,11 @@
   --tint-3: #f8dcd6;
   --tint-4: #d9efe2;
   --pop: #ff7aa8;
+  /* Shadows: the ink colour by day, a near-black tinted by the board at night (never light). */
+  --shade: var(--ink);
 }
 :root[data-theme='dark'] {
+  --shade: color-mix(in srgb, var(--board) 35%, black);
   --tint-1: #2a2c4a;
   --tint-2: #3a3322;
   --tint-3: #3b2521;
@@ -124,9 +127,9 @@
 :root[data-finish='sticker'] {
   --radius: 18px;
   --radius-sm: 12px;
-  --shadow-1: 4px 4px 0 var(--ink);
-  --shadow-2: 6px 6px 0 var(--ink);
-  --shadow-3: 9px 9px 0 var(--ink);
+  --shadow-1: 4px 4px 0 var(--shade);
+  --shadow-2: 6px 6px 0 var(--shade);
+  --shadow-3: 9px 9px 0 var(--shade);
 }
 :root[data-finish='sticker'] :is(.win.chrome-default, .cz-spec) {
   border: 2.5px solid var(--ink);
@@ -154,19 +157,19 @@
 }
 :root[data-finish='sticker'] .backpack-panel {
   border: 2.5px solid var(--ink);
-  box-shadow: 8px 8px 0 var(--ink);
+  box-shadow: 8px 8px 0 var(--shade);
 }
 :root[data-finish='sticker'] :is(.quick-tool, .inv-item) {
   border: 2px solid var(--ink) !important;
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--shade);
   transition: translate 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s;
 }
 :root[data-finish='sticker'] :is(.quick-tool, .inv-item):hover {
   translate: -2px -2px;
-  box-shadow: 5px 5px 0 var(--ink);
+  box-shadow: 5px 5px 0 var(--shade);
 }
 :root[data-finish='sticker'] .bp-button {
-  filter: drop-shadow(3px 3px 0 var(--ink));
+  filter: drop-shadow(3px 3px 0 var(--shade));
 }
 :root[data-finish='sticker'] .chrome-sticky {
   border: 2.5px solid var(--ink);
@@ -225,9 +228,9 @@
 /* Paper: warm and soft; frosted glass only on the bag and the window in use, with a soap-film rim. */
 :root[data-finish='paper'] {
   --radius: 16px;
-  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 10px 30px color-mix(in srgb, var(--ink) 10%, transparent);
-  --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 18px 44px color-mix(in srgb, var(--ink) 16%, transparent);
-  --shadow-3: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 26px 60px color-mix(in srgb, var(--ink) 22%, transparent);
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 10px 30px color-mix(in srgb, var(--shade) 10%, transparent);
+  --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 18px 44px color-mix(in srgb, var(--shade) 16%, transparent);
+  --shadow-3: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 26px 60px color-mix(in srgb, var(--shade) 22%, transparent);
 }
 :root[data-finish='paper'] .win.chrome-default {
   background: color-mix(in srgb, var(--surface) 92%, transparent);
@@ -277,9 +280,9 @@
 :root[data-finish='glass'] {
   --radius: 22px;
   --radius-sm: 12px;
-  --shadow-1: 0 12px 30px -18px color-mix(in srgb, var(--ink) 40%, transparent);
-  --shadow-2: 0 22px 48px -22px color-mix(in srgb, var(--ink) 50%, transparent);
-  --shadow-3: 0 30px 60px -24px color-mix(in srgb, var(--ink) 55%, transparent);
+  --shadow-1: 0 12px 30px -18px color-mix(in srgb, var(--shade) 40%, transparent);
+  --shadow-2: 0 22px 48px -22px color-mix(in srgb, var(--shade) 50%, transparent);
+  --shadow-3: 0 30px 60px -24px color-mix(in srgb, var(--shade) 55%, transparent);
 }
 :root[data-finish='glass'] :is(.win.chrome-default, .cz-spec) {
   border-color: transparent;
@@ -319,22 +322,22 @@
 :root[data-finish='pebble'] {
   --radius: 20px;
   --radius-sm: 12px;
-  --shadow-1: 0 2px 6px -2px color-mix(in srgb, var(--ink) 18%, transparent);
-  --shadow-2: 0 16px 36px -18px color-mix(in srgb, var(--ink) 42%, transparent);
-  --shadow-3: 0 28px 60px -24px color-mix(in srgb, var(--ink) 50%, transparent);
+  --shadow-1: 0 2px 6px -2px color-mix(in srgb, var(--shade) 18%, transparent);
+  --shadow-2: 0 16px 36px -18px color-mix(in srgb, var(--shade) 42%, transparent);
+  --shadow-3: 0 28px 60px -24px color-mix(in srgb, var(--shade) 50%, transparent);
 }
 :root[data-finish='pebble'] :is(.win.chrome-default, .cz-spec) {
   border-color: color-mix(in srgb, var(--surface) 70%, white);
-  box-shadow: var(--shadow-2), 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent);
+  box-shadow: var(--shadow-2), 0 0 0 1px color-mix(in srgb, var(--shade) 6%, transparent);
   transition: translate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
 }
 :root[data-finish='pebble'] .win.chrome-default.is-focused {
   translate: 0 -2px;
-  box-shadow: 0 30px 60px -26px color-mix(in srgb, var(--ink) 55%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: 0 30px 60px -26px color-mix(in srgb, var(--shade) 55%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 :root[data-finish='pebble'] .win.chrome-default.is-moving {
   translate: 0 -6px;
-  box-shadow: 0 44px 70px -30px color-mix(in srgb, var(--ink) 60%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: 0 44px 70px -30px color-mix(in srgb, var(--shade) 60%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
   transition: none;
 }
 :root[data-finish='pebble'] :is(.win.chrome-default, .cz-spec) .win-titlebar {
@@ -364,7 +367,7 @@
 :is(:root[data-buttons='jelly'] .btn:not([data-feel]), .btn[data-feel='jelly']) {
   border: 2px solid var(--ink);
   border-radius: 999px;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: 2px 2px 0 var(--shade);
   font-weight: 700;
   transition: translate 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s, background 0.15s;
 }
@@ -374,11 +377,11 @@
 }
 :is(:root[data-buttons='jelly'] .btn:not(.btn-quiet):not([data-feel]), .btn[data-feel='jelly']):hover {
   translate: -1px -1px;
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--shade);
 }
 :is(:root[data-buttons='jelly'] :is(.btn:not(.btn-quiet), .calc-key):not([data-feel]), [data-feel='jelly']:is(.btn, .calc-key)):active {
   translate: 2px 2px;
-  box-shadow: 0 0 0 var(--ink);
+  box-shadow: 0 0 0 var(--shade);
   animation: cz-squish 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
   transform: none;
 }
@@ -400,12 +403,12 @@
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, white), var(--accent));
   color: #fff;
   border-color: var(--ink);
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 35%, transparent);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--shade) 35%, transparent);
 }
 :is(:root[data-buttons='jelly'] .calc-key:not([data-feel]), .calc-key[data-feel='jelly']) {
   border: 2px solid var(--ink);
   border-radius: 14px;
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--shade);
   font-weight: 700;
   transition: translate 0.12s, box-shadow 0.12s;
 }
@@ -424,7 +427,7 @@
 :root[data-buttons='jelly'] .mode-thumb {
   border-radius: 999px;
   background: var(--tint-2);
-  box-shadow: inset 0 0 0 2px var(--ink);
+  box-shadow: inset 0 0 0 2px var(--shade);
   transition: transform 0.42s cubic-bezier(0.34, 1.7, 0.5, 1);
 }
 
@@ -450,7 +453,7 @@
 }
 :root[data-buttons='arcade'] .btn:not(.btn-primary):not(.btn-quiet):not([data-feel]) {
   border-color: var(--line-strong);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 30%, transparent);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--shade) 30%, transparent);
   translate: 0 -1px;
   transition: translate 60ms, box-shadow 60ms, border-color 0.15s;
 }
@@ -465,7 +468,7 @@
 :is(:root[data-buttons='arcade'] .calc-key:not([data-feel]), .calc-key[data-feel='arcade']) {
   border: 1px solid var(--line-strong);
   border-radius: 6px;
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--ink) 35%, transparent);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--shade) 35%, transparent);
   translate: 0 -2px;
   transition: translate 50ms, box-shadow 50ms, background 0.2s;
 }
@@ -974,7 +977,7 @@
   height: 34px;
   border-radius: 8px;
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--shade) 10%, transparent);
 }
 .cz-swatch i {
   flex: 1;
@@ -1028,7 +1031,7 @@
   transform: scale(1.15);
 }
 .cz-accent.is-on {
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--shade);
   transform: scale(1.08);
 }
 .cz-accent-auto {
@@ -1257,7 +1260,7 @@
   border-radius: 8px;
   overflow: hidden;
   background-color: var(--board);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--shade) 10%, transparent);
   isolation: isolate;
 }
 .cz-thumb[data-bg='board'] {
@@ -1310,7 +1313,7 @@
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: 5px;
-  box-shadow: 0 3px 8px -4px color-mix(in srgb, var(--ink) 40%, transparent);
+  box-shadow: 0 3px 8px -4px color-mix(in srgb, var(--shade) 40%, transparent);
   overflow: hidden;
 }
 .cz-thumb-win-a {
@@ -1380,7 +1383,7 @@
 .cz-thumb[data-finish='sticker'] .cz-thumb-win {
   border: 1.5px solid var(--ink);
   border-radius: 7px;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: 2px 2px 0 var(--shade);
 }
 .cz-thumb[data-finish='sticker'] .cz-thumb-bar {
   background: var(--tint-1);
@@ -1413,7 +1416,7 @@
   border-radius: 9px;
   border: 1px solid color-mix(in srgb, white 80%, transparent);
   background: color-mix(in srgb, var(--surface) 55%, transparent);
-  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--ink) 50%, transparent);
+  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--shade) 50%, transparent);
 }
 .cz-thumb[data-finish='glass'] .cz-thumb-win-a {
   backdrop-filter: blur(3px);
@@ -1421,7 +1424,7 @@
 .cz-thumb[data-finish='pebble'] .cz-thumb-win {
   border-radius: 9px;
   border-color: color-mix(in srgb, var(--surface) 70%, white);
-  box-shadow: 0 8px 14px -8px color-mix(in srgb, var(--ink) 55%, transparent);
+  box-shadow: 0 8px 14px -8px color-mix(in srgb, var(--shade) 55%, transparent);
 }
 .cz-thumb[data-finish='pebble'] .cz-thumb-win-a {
   translate: 0 -2px;
