@@ -1,0 +1,1432 @@
+/* ═══════════════════════════════════════════════════════════════
+   Customize (see src/appearance/). Each pick is a data attribute on
+   <html>, set by useApplyAppearance:
+     data-palette  colours (written as inline custom properties)
+     data-bg       the background behind the board
+     data-finish   what windows are made of
+     data-buttons  how buttons and calculator keys feel
+     data-tfont    window title font
+     data-anim     how windows arrive
+   Finishes style normal windows only (.chrome-default) and the specimen
+   in the Customize window (.cz-spec); the casino, da Ship and sticky
+   notes keep their own paint. Button feels also style any button that
+   carries its own data-feel (the samples in Customize).
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  /* Soft title-strip tints and a second bright colour, per palette. */
+  --tint-1: #eeeffb;
+  --tint-2: #fbf0b8;
+  --tint-3: #f8dcd6;
+  --tint-4: #d9efe2;
+  --pop: #ff7aa8;
+}
+:root[data-theme='dark'] {
+  --tint-1: #2a2c4a;
+  --tint-2: #3a3322;
+  --tint-3: #3b2521;
+  --tint-4: #1d3127;
+}
+
+/* ─── Backgrounds ─── */
+.cz-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.cz-bg > * {
+  position: absolute !important;
+  inset: 0;
+  width: 100%;
+  height: 100% !important;
+}
+:root:not([data-bg='board']) .has-grid .board {
+  background-image: none;
+}
+.cz-bg-confetti {
+  background-image:
+    radial-gradient(circle, var(--pop) 0 3px, transparent 3.5px),
+    radial-gradient(circle, var(--accent) 0 2.5px, transparent 3px),
+    radial-gradient(circle, color-mix(in srgb, var(--ink) 30%, transparent) 0 2px, transparent 2.5px);
+  background-size: 260px 220px, 340px 300px, 190px 170px;
+  background-position: 30px 40px, 140px 180px, 90px 110px;
+  opacity: 0.55;
+  animation: cz-drift 40s linear infinite;
+}
+@keyframes cz-drift {
+  to {
+    background-position: 30px 260px, 140px 480px, 90px 280px;
+  }
+}
+/* A wash of the board colour turns the radial echo into a soft backdrop in any palette. */
+.cz-bg-echo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--board) 50%, transparent);
+}
+.cz-bg-pixels .dither-container {
+  opacity: 0.55;
+}
+:root[data-theme='light'] .cz-bg-pixels .dither-container {
+  opacity: 0.35;
+}
+.cz-crt {
+  z-index: 1;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.22) 2px 3px),
+    radial-gradient(ellipse at center, transparent 55%, rgba(4, 2, 14, 0.7) 100%);
+}
+.cz-bg-pond .fluid-ripples {
+  border-radius: 0 !important;
+}
+
+/* ─── Window title fonts (also the samples in Customize) ─── */
+:root[data-tfont='dreamdrunk'] .win-title,
+.cz-tf[data-tfont='dreamdrunk'] {
+  font-family: 'UJI Dreamdrunk', var(--font-ui-fallback);
+  font-weight: 700;
+}
+:root[data-tfont='officebent'] .win-title,
+.cz-tf[data-tfont='officebent'] {
+  font-family: 'UJI Officebent', var(--font-ui-fallback);
+  font-weight: 600;
+}
+:root[data-tfont='starfcked'] .win-title,
+.cz-tf[data-tfont='starfcked'] {
+  font-family: var(--font-math);
+  font-weight: 400;
+  font-size: 15px;
+}
+:root[data-tfont='pixel'] .win-title,
+.cz-tf[data-tfont='pixel'] {
+  font-family: var(--font-px);
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:root[data-tfont='hand'] .win-title,
+.cz-tf[data-tfont='hand'] {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 19px;
+}
+:root[data-tfont='mono'] .win-title,
+.cz-tf[data-tfont='mono'] {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 12.5px;
+}
+
+/* ═══ Finishes ═══ */
+
+/* Sticker: thick ink outline, hard offset shadow, coloured title strips. */
+:root[data-finish='sticker'] {
+  --radius: 18px;
+  --radius-sm: 12px;
+  --shadow-1: 4px 4px 0 var(--ink);
+  --shadow-2: 6px 6px 0 var(--ink);
+  --shadow-3: 9px 9px 0 var(--ink);
+}
+:root[data-finish='sticker'] :is(.win.chrome-default, .cz-spec) {
+  border: 2.5px solid var(--ink);
+  transition: translate 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s;
+}
+:root[data-finish='sticker'] :is(.win.chrome-default, .cz-spec) .win-titlebar {
+  background: var(--tint-1);
+  border-bottom: 2.5px solid var(--ink);
+  border-radius: calc(var(--radius) - 3px) calc(var(--radius) - 3px) 0 0;
+}
+:root[data-finish='sticker'] .win.chrome-default:nth-child(4n + 2) .win-titlebar {
+  background: var(--tint-2);
+}
+:root[data-finish='sticker'] .win.chrome-default:nth-child(4n + 3) .win-titlebar {
+  background: var(--tint-3);
+}
+:root[data-finish='sticker'] .win.chrome-default:nth-child(4n + 4) .win-titlebar {
+  background: var(--tint-4);
+}
+:root[data-finish='sticker'] .win.chrome-default.is-focused {
+  translate: -2px -2px;
+}
+:root[data-finish='sticker'] .win-btn {
+  border-radius: 50%;
+}
+:root[data-finish='sticker'] .backpack-panel {
+  border: 2.5px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+:root[data-finish='sticker'] :is(.quick-tool, .inv-item) {
+  border: 2px solid var(--ink) !important;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: translate 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s;
+}
+:root[data-finish='sticker'] :is(.quick-tool, .inv-item):hover {
+  translate: -2px -2px;
+  box-shadow: 5px 5px 0 var(--ink);
+}
+:root[data-finish='sticker'] .bp-button {
+  filter: drop-shadow(3px 3px 0 var(--ink));
+}
+:root[data-finish='sticker'] .chrome-sticky {
+  border: 2.5px solid var(--ink);
+  rotate: 2deg;
+}
+:root[data-finish='sticker'] .chrome-sticky:nth-child(even) {
+  rotate: -2.5deg;
+}
+
+/* Cabinet: neon edges, scanline title bars, a blinking ▶ on the window in use. */
+:root[data-finish='arcade'] {
+  --radius: 6px;
+  --radius-sm: 4px;
+  --radius-xs: 3px;
+  --shadow-1: 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 24px color-mix(in srgb, var(--accent) 28%, transparent), 0 16px 40px rgba(0, 0, 0, 0.4);
+  --shadow-3: 0 0 0 1px color-mix(in srgb, var(--pop) 55%, transparent), 0 0 32px color-mix(in srgb, var(--pop) 22%, transparent), 0 22px 56px rgba(0, 0, 0, 0.45);
+}
+:root[data-finish='arcade'] :is(.win.chrome-default, .cz-spec) {
+  border: 1px solid var(--line-strong);
+}
+:root[data-finish='arcade'] :is(.win.chrome-default, .cz-spec) .win-titlebar {
+  background: repeating-linear-gradient(to bottom, var(--surface-3) 0 2px, var(--surface-2) 2px 4px);
+  border-bottom: 1px solid var(--line-strong);
+}
+:root[data-finish='arcade'] :is(.win.chrome-default, .cz-spec) .win-title {
+  color: var(--ink-3);
+}
+:root[data-finish='arcade'] :is(.win.chrome-default.is-focused, .cz-spec) .win-title {
+  color: var(--pop);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--pop) 60%, transparent);
+}
+:root[data-finish='arcade'] :is(.win.chrome-default.is-focused, .cz-spec) .win-titlebar::before {
+  content: '▶';
+  font-size: 9px;
+  color: var(--pop);
+  margin-right: 4px;
+  animation: cz-blink 1s steps(2) infinite;
+}
+@keyframes cz-blink {
+  50% {
+    opacity: 0;
+  }
+}
+:root[data-finish='arcade'] .backpack-panel {
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-2);
+}
+:root[data-finish='arcade'] :is(.quick-tool, .inv-item):hover {
+  box-shadow: 0 0 0 1px var(--pop), 0 0 16px color-mix(in srgb, var(--pop) 25%, transparent);
+}
+:root[data-finish='arcade'] .bp-button {
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 60%, transparent));
+}
+
+/* Paper: warm and soft; frosted glass only on the bag and the window in use, with a soap-film rim. */
+:root[data-finish='paper'] {
+  --radius: 16px;
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 10px 30px color-mix(in srgb, var(--ink) 10%, transparent);
+  --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 18px 44px color-mix(in srgb, var(--ink) 16%, transparent);
+  --shadow-3: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 26px 60px color-mix(in srgb, var(--ink) 22%, transparent);
+}
+:root[data-finish='paper'] .win.chrome-default {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+:root[data-finish='paper'] :is(.backpack-panel, .win.chrome-default.is-focused:not(.is-moving):not(.is-resizing)) {
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+}
+:root[data-finish='paper'] :is(.win.chrome-default, .cz-spec)::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from var(--film, 0deg), #8fd3b4, #f5c27a, #d9a6ef, #8fbff0, #8fd3b4);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.85;
+}
+:root[data-finish='paper'] :is(.win.chrome-default.is-focused, .cz-spec)::before {
+  animation: cz-film 14s linear infinite;
+}
+@property --film {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes cz-film {
+  to {
+    --film: 360deg;
+  }
+}
+:root[data-finish='paper'] :is(.win.chrome-default, .cz-spec) .win-titlebar {
+  border-bottom: 1px dashed var(--line-strong);
+}
+:root[data-finish='paper'] .chrome-sticky {
+  rotate: -1.5deg;
+}
+:root[data-finish='paper'] .chrome-sticky:nth-child(even) {
+  rotate: 1deg;
+}
+
+/* Glass: milky windows with a film rim; only the window in use (or the open bag) is live glass. */
+:root[data-finish='glass'] {
+  --radius: 22px;
+  --radius-sm: 12px;
+  --shadow-1: 0 12px 30px -18px color-mix(in srgb, var(--ink) 40%, transparent);
+  --shadow-2: 0 22px 48px -22px color-mix(in srgb, var(--ink) 50%, transparent);
+  --shadow-3: 0 30px 60px -24px color-mix(in srgb, var(--ink) 55%, transparent);
+}
+:root[data-finish='glass'] :is(.win.chrome-default, .cz-spec) {
+  border-color: transparent;
+  /* Milky enough that a window behind doesn't show through the words. */
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  isolation: isolate;
+}
+:root[data-finish='glass'] :is(.win.chrome-default, .cz-spec)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), var(--tint-1) 30%, var(--tint-3) 55%, var(--tint-2) 80%, rgba(255, 255, 255, 0.95));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+:root[data-finish='glass'] body:not(:has(.backpack-panel)) .win.chrome-default.is-focused:not(.is-moving):not(.is-resizing),
+:root[data-finish='glass'] .backpack-panel {
+  background: color-mix(in srgb, var(--surface) 46%, transparent);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+}
+:root[data-finish='glass'] .backpack-panel {
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+}
+:root[data-finish='glass'] :is(.win.chrome-default, .cz-spec) .win-titlebar {
+  border-bottom-color: color-mix(in srgb, var(--surface) 50%, transparent);
+}
+:root[data-finish='glass'] .chrome-sticky {
+  rotate: -1deg;
+}
+
+/* Pebble: soft round cards that float up off the board when in use. */
+:root[data-finish='pebble'] {
+  --radius: 20px;
+  --radius-sm: 12px;
+  --shadow-1: 0 2px 6px -2px color-mix(in srgb, var(--ink) 18%, transparent);
+  --shadow-2: 0 16px 36px -18px color-mix(in srgb, var(--ink) 42%, transparent);
+  --shadow-3: 0 28px 60px -24px color-mix(in srgb, var(--ink) 50%, transparent);
+}
+:root[data-finish='pebble'] :is(.win.chrome-default, .cz-spec) {
+  border-color: color-mix(in srgb, var(--surface) 70%, white);
+  box-shadow: var(--shadow-2), 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent);
+  transition: translate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+}
+:root[data-finish='pebble'] .win.chrome-default.is-focused {
+  translate: 0 -2px;
+  box-shadow: 0 30px 60px -26px color-mix(in srgb, var(--ink) 55%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+:root[data-finish='pebble'] .win.chrome-default.is-moving {
+  translate: 0 -6px;
+  box-shadow: 0 44px 70px -30px color-mix(in srgb, var(--ink) 60%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+  transition: none;
+}
+:root[data-finish='pebble'] :is(.win.chrome-default, .cz-spec) .win-titlebar {
+  border-bottom-color: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+:root[data-finish='pebble'] :is(.win.chrome-default.is-focused, .cz-spec) .win-title::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--accent) 50%, white) 45%, var(--accent));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+  vertical-align: 1px;
+}
+:root[data-finish='pebble'] .chrome-sticky {
+  rotate: -1.2deg;
+}
+:root[data-finish='pebble'] .chrome-sticky:nth-child(even) {
+  rotate: 1.4deg;
+}
+
+/* ═══ Button feels ═══
+   :root[data-buttons=x] styles every button without its own data-feel;
+   [data-feel=x] styles a sample. All transforms and shadows: no glass. */
+:is(:root[data-buttons='jelly'] .btn:not([data-feel]), .btn[data-feel='jelly']) {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--ink);
+  font-weight: 700;
+  transition: translate 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s, background 0.15s;
+}
+:is(:root[data-buttons='jelly'] .btn-quiet:not([data-feel])) {
+  border-color: transparent;
+  box-shadow: none;
+}
+:is(:root[data-buttons='jelly'] .btn:not(.btn-quiet):not([data-feel]), .btn[data-feel='jelly']):hover {
+  translate: -1px -1px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+:is(:root[data-buttons='jelly'] :is(.btn:not(.btn-quiet), .calc-key):not([data-feel]), [data-feel='jelly']:is(.btn, .calc-key)):active {
+  translate: 2px 2px;
+  box-shadow: 0 0 0 var(--ink);
+  animation: cz-squish 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform: none;
+}
+@keyframes cz-squish {
+  0% {
+    scale: 1 1;
+  }
+  30% {
+    scale: 1.08 0.86;
+  }
+  60% {
+    scale: 0.96 1.06;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+:is(:root[data-buttons='jelly'] .btn-primary:not([data-feel]), .btn-primary[data-feel='jelly']) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, white), var(--accent));
+  color: #fff;
+  border-color: var(--ink);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 35%, transparent);
+}
+:is(:root[data-buttons='jelly'] .calc-key:not([data-feel]), .calc-key[data-feel='jelly']) {
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--ink);
+  font-weight: 700;
+  transition: translate 0.12s, box-shadow 0.12s;
+}
+:is(:root[data-buttons='jelly'] .calc-key.key-op:not([data-feel]), .calc-key.key-op[data-feel='jelly']) {
+  background: var(--tint-2);
+  color: var(--ink);
+}
+:is(:root[data-buttons='jelly'] .calc-key.key-eq:not([data-feel]), .calc-key.key-eq[data-feel='jelly']) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, white), var(--accent));
+  color: #fff;
+}
+:root[data-buttons='jelly'] .mode-switch {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+:root[data-buttons='jelly'] .mode-thumb {
+  border-radius: 999px;
+  background: var(--tint-2);
+  box-shadow: inset 0 0 0 2px var(--ink);
+  transition: transform 0.42s cubic-bezier(0.34, 1.7, 0.5, 1);
+}
+
+/* Arcade: cabinet buttons with real travel and a neon rim. */
+:is(:root[data-buttons='arcade'] .btn-primary:not([data-feel]), .btn-primary[data-feel='arcade']) {
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  letter-spacing: 0.03em;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 55%, black), 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
+  translate: 0 -2px;
+  transition: translate 60ms, box-shadow 60ms, filter 0.15s;
+}
+:is(:root[data-buttons='arcade'] .btn-primary:not([data-feel]), .btn-primary[data-feel='arcade']):hover {
+  background: var(--accent);
+  filter: brightness(1.1);
+}
+:is(:root[data-buttons='arcade'] .btn-primary:not([data-feel]), .btn-primary[data-feel='arcade']):active {
+  translate: 0 2px;
+  box-shadow: 0 0 0 transparent, 0 0 28px color-mix(in srgb, var(--accent) 70%, transparent);
+  transform: none;
+}
+:root[data-buttons='arcade'] .btn:not(.btn-primary):not(.btn-quiet):not([data-feel]) {
+  border-color: var(--line-strong);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 30%, transparent);
+  translate: 0 -1px;
+  transition: translate 60ms, box-shadow 60ms, border-color 0.15s;
+}
+:root[data-buttons='arcade'] .btn:not(.btn-primary):not(.btn-quiet):not([data-feel]):hover {
+  border-color: var(--accent);
+}
+:root[data-buttons='arcade'] .btn:not(.btn-primary):not(.btn-quiet):not([data-feel]):active {
+  translate: 0 2px;
+  box-shadow: none;
+  transform: none;
+}
+:is(:root[data-buttons='arcade'] .calc-key:not([data-feel]), .calc-key[data-feel='arcade']) {
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--ink) 35%, transparent);
+  translate: 0 -2px;
+  transition: translate 50ms, box-shadow 50ms, background 0.2s;
+}
+:is(:root[data-buttons='arcade'] .calc-key:not([data-feel]), .calc-key[data-feel='arcade']):active {
+  translate: 0 2px;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 60%, transparent);
+  transform: none;
+}
+:is(:root[data-buttons='arcade'] .calc-key.key-eq:not([data-feel]), .calc-key.key-eq[data-feel='arcade']) {
+  background: var(--pop);
+  border-color: var(--pop);
+  color: #14121f;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--pop) 55%, black), 0 0 16px color-mix(in srgb, var(--pop) 35%, transparent);
+}
+:root[data-buttons='arcade'] .mode-thumb {
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--accent), 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: transform 0.18s steps(4);
+}
+
+/* Stamp: a press inks the button and it lands a little crooked. */
+:is(:root[data-buttons='stamp'] .btn-primary:not([data-feel]), .btn-primary[data-feel='stamp']) {
+  border: 1.5px solid color-mix(in srgb, var(--accent) 70%, black);
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22);
+  letter-spacing: 0.02em;
+  transition: rotate 0.12s, scale 0.12s, box-shadow 0.12s;
+}
+:is(:root[data-buttons='stamp'] :is(.btn-primary, .calc-key.key-eq):not([data-feel]), [data-feel='stamp']:is(.btn-primary, .calc-key.key-eq)):active {
+  rotate: -2deg;
+  scale: 0.95;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22), 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+  transform: none;
+}
+:root[data-buttons='stamp'] .btn:not(.btn-primary):not(.btn-quiet):not([data-feel]) {
+  border-style: dashed;
+  background: transparent;
+}
+:root[data-buttons='stamp'] .btn:not(.btn-primary):not(.btn-quiet):not([data-feel]):hover {
+  border-style: solid;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+:is(:root[data-buttons='stamp'] .calc-key:not(.key-op):not(.key-eq):not([data-feel]), .calc-key:not(.key-op):not(.key-eq)[data-feel='stamp']) {
+  background: var(--surface);
+  box-shadow: 0 1px 0 var(--line-strong);
+}
+:is(:root[data-buttons='stamp'] .calc-key:not(.key-eq):not([data-feel]), .calc-key:not(.key-eq)[data-feel='stamp']):active {
+  rotate: 1.5deg;
+  scale: 0.96;
+}
+:root[data-buttons='stamp'] .mode-thumb {
+  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+/* Soap: round, glossy and bouncy. */
+:is(:root[data-buttons='soap'] .btn:not([data-feel]), .btn[data-feel='soap']) {
+  border-radius: 999px;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s;
+}
+:is(:root[data-buttons='soap'] .btn:not([data-feel]), .btn[data-feel='soap']):hover {
+  transform: scale(1.04);
+}
+:is(:root[data-buttons='soap'] :is(.btn, .calc-key):not([data-feel]), [data-feel='soap']:is(.btn, .calc-key)):active {
+  transform: scale(0.94);
+}
+:is(:root[data-buttons='soap'] .btn-primary:not([data-feel]), .btn-primary[data-feel='soap'], :root[data-buttons='soap'] .calc-key.key-eq:not([data-feel]), .calc-key.key-eq[data-feel='soap']) {
+  border-color: transparent;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), transparent 55%), var(--accent);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+:root[data-buttons='soap'] .btn:not(.btn-primary):not(.btn-quiet):not([data-feel]) {
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  border-color: color-mix(in srgb, var(--surface) 40%, white);
+}
+:is(:root[data-buttons='soap'] .calc-key:not([data-feel]), .calc-key[data-feel='soap']) {
+  border-radius: 999px;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.4), transparent 60%);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+:root[data-buttons='soap'] .mode-thumb {
+  border-radius: 999px;
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Pebble: smooth, a little wet, springy. */
+:is(:root[data-buttons='pebble'] .btn:not([data-feel]), .btn[data-feel='pebble']) {
+  border-radius: 999px;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s;
+}
+:is(:root[data-buttons='pebble'] .btn:not([data-feel]), .btn[data-feel='pebble']):active {
+  transform: scale(0.95) translateY(1px);
+}
+:is(:root[data-buttons='pebble'] .btn-primary:not([data-feel]), .btn-primary[data-feel='pebble']) {
+  border-color: transparent;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, white), color-mix(in srgb, var(--accent) 92%, black));
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 18px -10px var(--accent);
+}
+:is(:root[data-buttons='pebble'] .calc-key:not([data-feel]), .calc-key[data-feel='pebble']) {
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--surface), var(--surface-2));
+  box-shadow: 0 2px 0 var(--line);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s;
+}
+:is(:root[data-buttons='pebble'] .calc-key:not([data-feel]), .calc-key[data-feel='pebble']):active {
+  transform: scale(0.93);
+}
+:is(:root[data-buttons='pebble'] .calc-key.key-op:not([data-feel]), .calc-key.key-op[data-feel='pebble']) {
+  background: linear-gradient(180deg, var(--accent-soft), color-mix(in srgb, var(--accent) 20%, var(--surface)));
+  color: var(--accent-ink);
+}
+:is(:root[data-buttons='pebble'] .calc-key.key-eq:not([data-feel]), .calc-key.key-eq[data-feel='pebble']) {
+  border-color: transparent;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, white), color-mix(in srgb, var(--accent) 92%, black));
+  color: #fff;
+}
+:root[data-buttons='pebble'] .mode-thumb {
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ═══ Motion ═══ */
+:root[data-anim='calm'] :is(.win, .bare) {
+  animation: none;
+}
+:root[data-anim='bouncy'] .win {
+  animation: cz-pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+:root[data-anim='bouncy'] .backpack-panel {
+  animation: cz-pop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+:root[data-anim='bouncy'] :is(.quick-tool, .inv-item) {
+  transition: translate 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+:root[data-anim='bouncy'] :is(.quick-tool, .inv-item):hover {
+  translate: 0 -2px;
+}
+@keyframes cz-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9) rotate(-1.5deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) :is(.win, .backpack-panel, .cz-pop-demo, .cz-spec) {
+    animation: none !important;
+  }
+  :root:not([data-motion='full']) .cz-bg-confetti {
+    animation: none;
+  }
+}
+:root[data-motion='reduced'] :is(.win, .backpack-panel, .cz-pop-demo, .cz-spec, .cz-bg-confetti) {
+  animation: none !important;
+}
+
+/* ─── Effects on top ─── */
+.cz-sparks {
+  position: fixed;
+  inset: 0;
+  z-index: 8000;
+  pointer-events: none;
+}
+.cz-ring {
+  position: fixed;
+  z-index: 8000;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+  animation: cz-ring 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+@keyframes cz-ring {
+  from {
+    scale: 0.2;
+    opacity: 0.9;
+  }
+  to {
+    scale: 1.4;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .cz-ring {
+    display: none;
+  }
+}
+:root[data-motion='reduced'] .cz-ring {
+  display: none;
+}
+/* The shine needs its button to be the box it moves in. */
+.btn:has(> .look-glare),
+.calc-key:has(> .look-glare) {
+  position: relative;
+}
+.look-glare {
+  overflow: hidden;
+  z-index: 3;
+}
+
+/* ═══════════════════════════════════════════════
+   The Customize window
+   ═══════════════════════════════════════════════ */
+.cz {
+  display: grid;
+  grid-template-columns: 236px 1fr;
+  height: 100%;
+  min-height: 0;
+}
+@container (max-width: 600px) {
+  .cz {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .cz-side {
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--line);
+  }
+  .cz-stage,
+  .cz-side-foot {
+    display: none !important;
+  }
+  .cz-nav {
+    flex-direction: row !important;
+    overflow-x: auto;
+  }
+}
+.cz-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px 12px;
+  border-right: 1px solid var(--line);
+  background: var(--surface-2);
+  overflow: auto;
+}
+.cz-main {
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 18px 24px;
+  scroll-behavior: auto;
+}
+
+/* The specimen: a little window on a little board. */
+.cz-stage {
+  position: relative;
+  padding: 18px 14px 26px;
+  border-radius: 14px;
+  background-color: var(--board);
+  background-image: radial-gradient(circle at 1px 1px, var(--board-dot) 1px, transparent 1.4px);
+  background-size: 14px 14px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.cz-spec {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+  animation: cz-spec-in 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+:root[data-anim='calm'] .cz-spec {
+  animation: none;
+}
+@keyframes cz-spec-in {
+  from {
+    transform: scale(0.94) rotate(-1deg);
+  }
+}
+.cz-spec .win-titlebar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+  cursor: default;
+}
+.cz-spec .win-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.cz-spec-body {
+  display: grid;
+  gap: 9px;
+  padding: 10px;
+}
+.cz-spec-eq {
+  margin: 0;
+  font-family: var(--font-math);
+  font-size: 16px;
+  color: var(--ink);
+}
+.cz-spec-row,
+.cz-spec-keys {
+  display: flex;
+  gap: 6px;
+}
+.cz-spec-row .btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.cz-spec-keys .calc-key {
+  flex: 1;
+  height: 30px;
+  font-size: 14px;
+}
+.cz-stage-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  translate: -50% 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-3);
+  font: 600 10px/16px var(--font-fine);
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.cz-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cz-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  transition: background var(--dur-fast), color var(--dur-fast), translate 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cz-nav-item:hover {
+  background: var(--surface-3);
+  translate: 2px 0;
+}
+.cz-nav-item.is-on {
+  background: var(--surface);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-1);
+}
+.cz-nav-item.is-on svg {
+  color: var(--accent);
+}
+.cz-side-foot {
+  display: grid;
+  gap: 6px;
+  margin-top: auto;
+}
+.cz-surprise {
+  height: 38px;
+  font-weight: 700;
+}
+.cz-surprise.is-rolling .cz-dice {
+  animation: cz-roll 0.25s linear infinite;
+}
+@keyframes cz-roll {
+  to {
+    rotate: 360deg;
+  }
+}
+.cz-reset {
+  color: var(--ink-3);
+}
+
+.cz-section {
+  padding: 16px 0 18px;
+  border-bottom: 1px dashed var(--line);
+}
+.cz-section:last-of-type {
+  border-bottom: 0;
+}
+.cz-section-head {
+  margin-bottom: 12px;
+}
+.cz-section-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.cz-section-head p {
+  margin: 3px 0 0;
+}
+.cz-sub {
+  margin: 4px 0 8px;
+  font: 600 11px/1.2 var(--font-fine);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.cz-sub ~ .cz-sub {
+  margin-top: 16px;
+}
+.cz-note {
+  margin: 10px 0 0;
+}
+.cz-end {
+  margin: 4px 0 0;
+  text-align: center;
+}
+
+.cz-grid {
+  display: grid;
+  gap: 10px;
+}
+.cz-grid-looks {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.cz-grid-thumbs {
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+}
+.cz-grid-palettes {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+.cz-grid-fonts {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+.cz-grid-tfonts {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+}
+.cz-grid-feels {
+  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+}
+.cz-grid-sounds {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+
+/* Every pick is a card that springs when you point at it and when it's picked. */
+.cz-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: translate 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.cz-card:hover {
+  translate: 0 -2px;
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-1);
+}
+.cz-card:active {
+  translate: 0 1px;
+}
+.cz-card.is-on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  animation: cz-picked 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes cz-picked {
+  40% {
+    scale: 1.04;
+  }
+}
+.cz-card-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.cz-card-label svg {
+  color: var(--accent);
+}
+.cz-card-hint {
+  font: 500 11px/1.3 var(--font-fine);
+  color: var(--ink-3);
+}
+
+/* Palettes */
+.cz-swatch {
+  display: flex;
+  width: 100%;
+  height: 34px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.cz-swatch i {
+  flex: 1;
+}
+.cz-swatch i:first-child {
+  flex: 1.6;
+}
+
+.cz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 14px;
+}
+.cz-row-label {
+  min-width: 86px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.cz-seg {
+  flex-wrap: wrap;
+}
+.cz-accents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.cz-accent {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow var(--dur-fast);
+}
+.cz-accent:hover {
+  transform: scale(1.15);
+}
+.cz-accent.is-on {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+  transform: scale(1.08);
+}
+.cz-accent-auto {
+  width: auto;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+.cz-accent-custom {
+  overflow: hidden;
+  background: conic-gradient(#ff5a5a, #ffd36e, #5ad17a, #5ab8ff, #a77cff, #ff5a5a);
+}
+.cz-accent-custom input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cz-corners {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cz-corners input[type='range'] {
+  width: 150px;
+  accent-color: var(--accent);
+}
+.cz-corner-demo {
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+  transition: border-radius 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cz-mini-chip {
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 700;
+}
+.cz-mini-chip.is-on {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+/* Fonts */
+.cz-font {
+  gap: 2px;
+}
+.cz-font-big {
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 700;
+}
+.cz-font-line {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.cz-font .cz-card-label {
+  margin-top: 4px;
+  font-family: var(--font-fine);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.cz-tfont {
+  align-items: center;
+  justify-content: center;
+  min-height: 70px;
+  text-align: center;
+}
+.cz-tfont .cz-tf {
+  font-size: 15px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.cz-tfont .cz-tf[data-tfont='pixel'] {
+  font-size: 10px;
+}
+.cz-tf:not([data-tfont]),
+.cz-tf[data-tfont='ui'] {
+  font-family: var(--font-ui);
+  font-weight: 600;
+}
+
+/* Button feels */
+.cz-feel {
+  gap: 10px;
+  cursor: default;
+}
+.cz-feel-try {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 12px 8px;
+  border-radius: 9px;
+  background: var(--surface-2);
+}
+.cz-feel-try .btn {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+.cz-feel-try .calc-key {
+  width: 34px;
+  height: 32px;
+  flex: none;
+  font-size: 15px;
+}
+.cz-feel-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+/* Motion */
+.cz-pop-demo {
+  width: 30px;
+  height: 22px;
+  border-radius: 5px;
+  border: 1.5px solid var(--line-strong);
+  background: linear-gradient(var(--accent-soft) 0 6px, var(--surface) 6px);
+  box-shadow: var(--shadow-1);
+  animation: win-in var(--dur) var(--ease);
+}
+.cz-pop-demo[data-anim-demo='bouncy'] {
+  animation: cz-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cz-pop-demo[data-anim-demo='calm'] {
+  animation: none;
+}
+.cz-toggles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.cz-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+}
+.cz-toggle:hover {
+  border-color: var(--line-strong);
+}
+.cz-toggle-text {
+  display: grid;
+  gap: 1px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cz-toggle-track {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition: background 0.2s;
+}
+.cz-toggle-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: translate 0.32s cubic-bezier(0.34, 1.7, 0.5, 1), scale 0.2s;
+}
+.cz-toggle:active .cz-toggle-thumb {
+  scale: 1.25 0.85;
+}
+.cz-toggle[aria-checked='true'] .cz-toggle-track {
+  background: var(--accent);
+  box-shadow: none;
+}
+.cz-toggle[aria-checked='true'] .cz-toggle-thumb {
+  translate: 16px 0;
+}
+
+/* Sound */
+.cz-sound-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.cz-sound.is-on .cz-sound-icon {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ─── Thumbnails: a tiny desk in any palette, background and finish ─── */
+.cz-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--board);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
+  isolation: isolate;
+}
+.cz-thumb[data-bg='board'] {
+  background-image: radial-gradient(circle at 1px 1px, var(--board-dot) 0.8px, transparent 1.2px);
+  background-size: 8px 8px;
+}
+.cz-thumb[data-bg='confetti'] {
+  background-image:
+    radial-gradient(circle, var(--pop) 0 2px, transparent 2.5px),
+    radial-gradient(circle, var(--accent) 0 1.5px, transparent 2px);
+  background-size: 34px 28px, 46px 38px;
+  background-position: 6px 4px, 20px 16px;
+}
+.cz-thumb[data-bg='echo'] {
+  background-image:
+    radial-gradient(circle at 50% 160%, transparent 30%, color-mix(in srgb, var(--pop) 45%, var(--board)) 31%, transparent 42%),
+    radial-gradient(circle at 50% 160%, transparent 46%, color-mix(in srgb, var(--accent) 35%, var(--board)) 47%, transparent 60%),
+    radial-gradient(circle at 50% 160%, transparent 64%, color-mix(in srgb, var(--pop) 25%, var(--board)) 65%, transparent 80%);
+}
+.cz-thumb[data-bg='pixels'] {
+  background-image:
+    linear-gradient(45deg, color-mix(in srgb, var(--accent) 40%, transparent) 25%, transparent 25% 75%, color-mix(in srgb, var(--accent) 40%, transparent) 75%),
+    linear-gradient(45deg, color-mix(in srgb, var(--accent) 40%, transparent) 25%, transparent 25% 75%, color-mix(in srgb, var(--accent) 40%, transparent) 75%);
+  background-size: 4px 4px;
+  background-position: 0 0, 2px 2px;
+  -webkit-mask: none;
+}
+.cz-thumb[data-bg='pixels']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, var(--board) 30%, transparent 60%, var(--board) 95%);
+}
+.cz-thumb[data-bg='contours'] {
+  background-image: repeating-radial-gradient(ellipse at 30% 70%, transparent 0 7px, color-mix(in srgb, var(--ink) 22%, transparent) 7px 8px);
+}
+.cz-thumb[data-bg='gradient'] {
+  background-image:
+    radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 55%),
+    radial-gradient(circle at 80% 30%, color-mix(in srgb, var(--pop) 55%, transparent), transparent 55%),
+    radial-gradient(circle at 50% 90%, color-mix(in srgb, var(--tint-4) 90%, transparent), transparent 60%);
+}
+.cz-thumb[data-bg='pond'] {
+  background-image:
+    radial-gradient(circle at 70% 60%, transparent 0 9px, color-mix(in srgb, var(--accent) 30%, transparent) 10px 11px, transparent 12px 17px, color-mix(in srgb, var(--accent) 22%, transparent) 18px 19px, transparent 20px),
+    linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, var(--board)), var(--board));
+}
+.cz-thumb-win {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-bottom: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  box-shadow: 0 3px 8px -4px color-mix(in srgb, var(--ink) 40%, transparent);
+  overflow: hidden;
+}
+.cz-thumb-win-a {
+  left: 9%;
+  top: 14%;
+  width: 52%;
+  height: 66%;
+  z-index: 2;
+}
+.cz-thumb-win-b {
+  right: 8%;
+  top: 30%;
+  width: 30%;
+  height: 56%;
+}
+.cz-thumb-bar {
+  display: flex;
+  align-items: center;
+  height: 12px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+.cz-thumb-bar .cz-tf {
+  font-size: 7px;
+  line-height: 1;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.cz-thumb-bar .cz-tf[data-tfont='pixel'] {
+  font-size: 5px;
+}
+.cz-thumb-bar .cz-tf[data-tfont='hand'] {
+  font-size: 9px;
+}
+.cz-thumb-line {
+  height: 3px;
+  margin: 2px 5px 0;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+.cz-thumb-line-short {
+  width: 45%;
+}
+.cz-thumb-btn {
+  width: 34%;
+  height: 7px;
+  margin: auto 5px 0;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.cz-thumb-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 2px 4px;
+}
+.cz-thumb-keys i {
+  height: 7px;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+.cz-thumb-keys i:last-child {
+  background: var(--accent);
+}
+/* Each finish, in miniature. */
+.cz-thumb[data-finish='sticker'] .cz-thumb-win {
+  border: 1.5px solid var(--ink);
+  border-radius: 7px;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.cz-thumb[data-finish='sticker'] .cz-thumb-bar {
+  background: var(--tint-1);
+  border-bottom: 1.5px solid var(--ink);
+}
+.cz-thumb[data-finish='sticker'] .cz-thumb-win-b .cz-thumb-bar {
+  background: var(--tint-2);
+}
+.cz-thumb[data-finish='arcade'] .cz-thumb-win {
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), 0 0 10px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.cz-thumb[data-finish='arcade'] .cz-thumb-bar {
+  background: repeating-linear-gradient(to bottom, var(--surface-3) 0 1px, var(--surface-2) 1px 2px);
+}
+.cz-thumb[data-finish='arcade'] .cz-thumb-win-a .cz-tf {
+  color: var(--pop);
+}
+.cz-thumb[data-finish='paper'] .cz-thumb-win {
+  border-radius: 7px;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    conic-gradient(#8fd3b4, #f5c27a, #d9a6ef, #8fbff0, #8fd3b4) border-box;
+}
+.cz-thumb[data-finish='paper'] .cz-thumb-bar {
+  border-bottom-style: dashed;
+}
+.cz-thumb[data-finish='glass'] .cz-thumb-win {
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, white 80%, transparent);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--ink) 50%, transparent);
+}
+.cz-thumb[data-finish='glass'] .cz-thumb-win-a {
+  backdrop-filter: blur(3px);
+}
+.cz-thumb[data-finish='pebble'] .cz-thumb-win {
+  border-radius: 9px;
+  border-color: color-mix(in srgb, var(--surface) 70%, white);
+  box-shadow: 0 8px 14px -8px color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.cz-thumb[data-finish='pebble'] .cz-thumb-win-a {
+  translate: 0 -2px;
+}
+
+/* Settings → Customize the desk */
+.bag-resume.cz-link {
+  margin: 4px 0 2px;
+}

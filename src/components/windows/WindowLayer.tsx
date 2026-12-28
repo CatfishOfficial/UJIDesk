@@ -39,6 +39,7 @@ import { StatsTool } from '../tools/StatsTool';
 import { SequencesTool } from '../tools/SequencesTool';
 import { FeedbackTool } from '../tools/FeedbackTool';
 import { TerminalTool } from '../tools/TerminalTool';
+import { CustomizeTool } from '../tools/CustomizeTool';
 
 function body(win: Win): ReactNode {
   switch (win.type) {
@@ -110,6 +111,8 @@ function body(win: Win): ReactNode {
       return <SequencesTool winId={win.id} />;
     case 'terminal':
       return <TerminalTool winId={win.id} />;
+    case 'customize':
+      return <CustomizeTool />;
     // BETA ONLY
     case 'feedback':
       return <FeedbackTool />;

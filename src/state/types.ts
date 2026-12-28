@@ -1,4 +1,5 @@
 import type { ArrangeSettings } from './snap';
+import type { Appearance } from '../appearance/model';
 
 export type WindowType =
   | 'standardToSlope'
@@ -35,6 +36,7 @@ export type WindowType =
   | 'stats'
   | 'sequences'
   | 'terminal'
+  | 'customize'
   // BETA ONLY (see src/state/feedback.ts).
   | 'feedback';
 
@@ -139,6 +141,8 @@ export interface Settings {
   uiScale: number;
   /** Settings → Font: the main interface font (see state/uiFont.ts). Unset means Dreamdrunk. */
   font?: UiFont;
+  /** Customize: palette, background, finish, buttons, motion and sound (see appearance/model.ts). Unset means classic UJI. */
+  appearance?: Partial<Appearance>;
   /** A tip along the bottom of the screen when UJI opens (see LaunchTip). On unless turned off. */
   tips: boolean;
   /** The backpack easter egg's colour filters over the whole page (see App). Off unless found and turned on. */

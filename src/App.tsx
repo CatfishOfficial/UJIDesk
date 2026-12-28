@@ -4,6 +4,7 @@ import { useUI } from './state/ui';
 import { useApplyTheme } from './state/theme';
 import { useApplyUIScale } from './state/uiScale';
 import { useApplyUIFont } from './state/uiFont';
+import { AppearanceBackdrop, AppearanceFx, useApplyAppearance } from './appearance/apply';
 import { WindowLayer } from './components/windows/WindowLayer';
 import { BackpackButton } from './components/backpack/BackpackButton';
 import { BackpackOverlay } from './components/backpack/BackpackOverlay';
@@ -77,6 +78,7 @@ export default function App() {
   useApplyTheme();
   useApplyUIScale();
   useApplyUIFont();
+  useApplyAppearance();
 
   // Very first visit: open the backpack once so the way in is obvious.
   // After that the board starts empty, with the backpack as the way in.
@@ -151,6 +153,7 @@ export default function App() {
           and InventoryGrid's drag ghost target this element by class so they scale too. */}
       <div className="stage">
         <h1 className="sr-only">UJI workspace</h1>
+        <AppearanceBackdrop />
         <div
           className="board"
           onPointerDown={() => {
@@ -177,6 +180,8 @@ export default function App() {
         <AuthDialog />
         <Toasts />
       </div>
+      {/* Outside .stage: click sparks are drawn at the pointer, unscaled. */}
+      <AppearanceFx />
     </div>
   );
 }

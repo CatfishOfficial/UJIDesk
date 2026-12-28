@@ -12,6 +12,7 @@ import './styles/fonts.css';
 import './styles/global.css';
 import './styles/workspace.css';
 import './styles/tools.css';
+import './styles/appearance.css';
 import App from './App';
 import { IconSheet } from './dev/IconSheet';
 import { registerServiceWorker } from './pwa/register';

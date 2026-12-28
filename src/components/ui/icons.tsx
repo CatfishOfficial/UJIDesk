@@ -36,6 +36,7 @@ const TOOL_XP: Record<WindowType, PixelIconName> = {
   stats: 'stats',
   sequences: 'sums',
   terminal: 'terminal',
+  customize: 'palette',
   feedback: 'feedback', // BETA ONLY
 };
 

@@ -689,6 +689,21 @@ const DRAW = {
     c.disc(7.5, 7.5, 1.6, 'b');
   },
 
+  /* Customize: a painter's palette, a thumb hole and four paint dabs */
+  palette: (c: Canvas) => {
+    for (let y = 0; y < 16; y++)
+      for (let x = 0; x < 16; x++) {
+        const dx = (x - 7.5) / 7.2;
+        const dy = (y - 8) / 6.2;
+        if (dx * dx + dy * dy <= 1) c.px(x, y, dx + dy < -0.5 ? 'c' : dx + dy > 0.7 ? 'T' : 't');
+      }
+    c.disc(10.5, 11, 1.4, 'w');
+    c.disc(4.5, 6.5, 1.3, 'r');
+    c.disc(8, 4.5, 1.3, 'y');
+    c.disc(11.5, 6, 1.3, 'b');
+    c.disc(4.5, 10.5, 1.3, 'g');
+  },
+
   /* calculator models */
   calcScientific: (c: Canvas) => {
     calcBody(c, DARK, 'm');

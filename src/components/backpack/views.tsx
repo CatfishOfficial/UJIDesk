@@ -421,6 +421,7 @@ export function SettingsView() {
       </div>
       {settings.theme === 'dynamic' && <p className="muted small">Light by day, dark from 7pm to 6am, on your own clock.</p>}
       <FontPicker />
+      <CustomizeLink />
       <label className="setting">
         <input type="checkbox" checked={settings.grid} onChange={(e) => setSettings({ grid: e.target.checked })} />
         <span>Dot grid on the whiteboard</span>
@@ -557,6 +558,29 @@ function TextSizePresets() {
       {/* An exact size from the Terminal (scale 110%, sudoconfig scale 87.5): shown, so no preset looks wrongly unpicked. */}
       {!active && <span className="muted small">{Math.round(scale * 1000) / 10}%</span>}
     </div>
+  );
+}
+
+/** Settings → Customize: everything else about how the desk looks, in its own window. */
+function CustomizeLink() {
+  const openWindow = useWorkspace((s) => s.openWindow);
+  const setBackpack = useUI((s) => s.setBackpack);
+  return (
+    <button
+      type="button"
+      className="bag-resume cz-link"
+      onClick={() => {
+        openWindow('customize');
+        setBackpack(false);
+      }}
+    >
+      <PixelIcon name="palette" size={22} />
+      <span className="bag-resume-text">
+        <span className="bag-updates-label">Customize the desk</span>
+        <span className="muted small">Colours, backgrounds, fonts, buttons, motion, sound</span>
+      </span>
+      <ChevronRight size={15} />
+    </button>
   );
 }
 

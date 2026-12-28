@@ -382,6 +382,20 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     initialData: () => ({}),
     hasContent: () => false,
   },
+  customize: {
+    type: 'customize',
+    title: 'Customize',
+    description: 'Colours, backgrounds, fonts, window finish, buttons, motion and sound.',
+    tip: 'Make the desk yours. The math stays the same.',
+    size: { w: 780, h: 640 },
+    min: { w: 520, h: 420 },
+    resizable: true,
+    singleton: true,
+    initialData: () => ({}),
+    hasContent: () => false,
+    // Its picks are settings, saved as they change; undo doesn't step through them.
+    undo: false,
+  },
   // BETA ONLY (see src/state/feedback.ts): tester feedback, opened from the bag's beta card.
   feedback: {
     type: 'feedback',
