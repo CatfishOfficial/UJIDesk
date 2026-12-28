@@ -1553,9 +1553,6 @@ p.problem-error {
   gap: 7px;
   cursor: pointer;
 }
-.gp-menu-check input {
-  accent-color: var(--accent);
-}
 .gp-menu-text {
   display: grid;
   grid-template-columns: 70px 1fr;
@@ -3916,11 +3913,6 @@ p.problem-error {
   align-items: center;
   gap: 10px;
   padding: 4px 0;
-}
-.setting input {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--accent);
 }
 .reset-list {
   display: flex;

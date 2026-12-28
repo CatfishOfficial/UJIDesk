@@ -30,6 +30,7 @@
     "@upstash/ratelimit": "^2.0.5",
     "@upstash/redis": "^1.34.3",
     "lucide-react": "^0.454.0",
+    "motion": "^12.43.0",
     "openai": "^7.34.0",
     "perfect-freehand": "^1.2.2",
     "pyodide": "0.29.4",

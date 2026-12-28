@@ -24,6 +24,7 @@ import { DEFAULT_ARRANGE, type ArrangeSettings } from '../../state/snap';
 import { localPoint, windowAt } from '../StickerLayer';
 import { undoEntry } from '../../state/history';
 import { DEFAULT_UI_FONT, UI_FONTS, uiFontOf } from '../../state/uiFont';
+import { SegThumb } from '../ui/controls/SegThumb';
 
 const PROBLEM_TYPES = new Set<string>([...SOLVER_TYPES, 'challenge']);
 const pausedDuringPractice = (id: string) => (SOLVER_TYPES as string[]).includes(id);
@@ -398,6 +399,7 @@ export function SettingsView() {
       <div className="setting-row">
         <span>Appearance</span>
         <div className="seg" role="radiogroup" aria-label="Appearance">
+          <SegThumb pick={settings.theme} />
           {(
             [
               ['light', 'Light', 'sun'],
@@ -423,16 +425,16 @@ export function SettingsView() {
       <FontPicker />
       <CustomizeLink />
       <label className="setting">
-        <input type="checkbox" checked={settings.grid} onChange={(e) => setSettings({ grid: e.target.checked })} />
+        <input type="checkbox" role="switch" checked={settings.grid} onChange={(e) => setSettings({ grid: e.target.checked })} />
         <span>Dot grid on the whiteboard</span>
       </label>
       <label className="setting">
-        <input type="checkbox" checked={settings.motion === 'reduced'} onChange={(e) => setSettings({ motion: e.target.checked ? 'reduced' : 'system' })} />
+        <input type="checkbox" role="switch" checked={settings.motion === 'reduced'} onChange={(e) => setSettings({ motion: e.target.checked ? 'reduced' : 'system' })} />
         <span>Reduce motion (also follows your system setting)</span>
       </label>
       {settings.motion === 'full' && <p className="muted small">Animating even if this computer asks for less motion (the Terminal's <code>motion full</code>).</p>}
       <label className="setting">
-        <input type="checkbox" checked={settings.tips !== false} onChange={(e) => setSettings({ tips: e.target.checked })} />
+        <input type="checkbox" role="switch" checked={settings.tips !== false} onChange={(e) => setSettings({ tips: e.target.checked })} />
         <span>Show a tip when UJI opens</span>
       </label>
 
@@ -549,6 +551,7 @@ function TextSizePresets() {
     <div className="setting-row">
       <span>Text size</span>
       <div className="seg" role="radiogroup" aria-label="Text size">
+        <SegThumb pick={active} />
         {TEXT_SIZE_PRESETS.map((p) => (
           <button key={p.id} type="button" role="radio" aria-checked={active === p.id} aria-pressed={active === p.id} onClick={() => setSettings({ uiScale: p.scale })}>
             {p.label}
@@ -592,6 +595,7 @@ function FontPicker() {
     <div className="setting-row font-row">
       <span>Font</span>
       <div className="seg font-seg" role="radiogroup" aria-label="Font">
+        <SegThumb pick={font} />
         {UI_FONTS.map((f) => (
           <button
             key={f.id}
@@ -624,12 +628,13 @@ function WindowArrangement() {
         Window arrangement
       </div>
       <label className="setting">
-        <input type="checkbox" checked={arrange.grid} onChange={(e) => set({ grid: e.target.checked })} />
+        <input type="checkbox" role="switch" checked={arrange.grid} onChange={(e) => set({ grid: e.target.checked })} />
         <span>Snap to grid</span>
       </label>
       <div className={`setting-row arrange-sub ${arrange.grid ? '' : 'is-off'}`}>
         <span className="muted small">Grid size</span>
         <div className="seg" role="radiogroup" aria-label="Grid size">
+          <SegThumb pick={arrange.gridSize} />
           {([12, 24, 48] as const).map((g) => (
             <button key={g} type="button" role="radio" aria-checked={arrange.gridSize === g} aria-pressed={arrange.gridSize === g} disabled={!arrange.grid} onClick={() => set({ gridSize: g })}>
               {g}px
@@ -638,11 +643,11 @@ function WindowArrangement() {
         </div>
       </div>
       <label className="setting">
-        <input type="checkbox" checked={arrange.windows} onChange={(e) => set({ windows: e.target.checked })} />
+        <input type="checkbox" role="switch" checked={arrange.windows} onChange={(e) => set({ windows: e.target.checked })} />
         <span>Snap to other windows (lines up edges, keeps an even gap)</span>
       </label>
       <label className="setting">
-        <input type="checkbox" checked={arrange.guides} onChange={(e) => set({ guides: e.target.checked })} />
+        <input type="checkbox" role="switch" checked={arrange.guides} onChange={(e) => set({ guides: e.target.checked })} />
         <span>Alignment guides while dragging</span>
       </label>
       <p className="muted small arrange-hint">Hold Alt while dragging to place a window freely. Right-click the whiteboard to tidy up.</p>

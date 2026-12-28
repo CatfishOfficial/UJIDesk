@@ -7,6 +7,7 @@ import { DECAY, nuc, particleOf, parseDecayType, parseNuclide, solveDecay, type 
 import { buildDecayLesson } from './decayLesson';
 import { findElement } from './elements';
 import { guideDecay } from '../math/teaching';
+import { SegThumb } from '../components/ui/controls/SegThumb';
 
 const TYPES: { id: DecayType; label: string; hint: string }[] = [
   { id: 'alpha', label: 'Alpha', hint: 'α: gives off ⁴₂He' },
@@ -146,6 +147,7 @@ function DecayInputs({
         </label>
       </div>
       <div className="seg decay-types" role="radiogroup" aria-label="Decay type">
+        <SegThumb pick={type} />
         {TYPES.map((t) => (
           <button key={t.id} type="button" role="radio" aria-checked={type === t.id} aria-pressed={type === t.id} title={t.hint} onClick={() => setInput('type', t.id)}>
             {t.label}

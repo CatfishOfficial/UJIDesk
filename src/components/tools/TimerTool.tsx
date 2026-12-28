@@ -3,6 +3,7 @@ import { Pause, Play, RotateCcw } from 'lucide-react';
 import { useWindowData } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { lastId, undoEntry } from '../../state/history';
+import { SegThumb } from '../ui/controls/SegThumb';
 
 interface TimerData extends Record<string, unknown> {
   mode: 'countdown' | 'stopwatch';
@@ -103,6 +104,7 @@ export function TimerTool({ winId }: { winId: string }) {
   return (
     <div className="timer">
       <div className="seg seg-sm" role="tablist" aria-label="Timer mode">
+        <SegThumb pick={d.mode} />
         <button type="button" role="tab" aria-selected={d.mode === 'countdown'} onClick={() => update({ mode: 'countdown' })}>
           Timer
         </button>

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useWorkspace } from '../state/store';
 import { resolveTheme } from '../state/theme';
 import ClickSpark, { type ClickSparkHandle } from '../vendor/react-bits/ClickSpark/ClickSpark';
@@ -7,6 +7,9 @@ import { installSmoothScroll } from './effects/smoothScroll';
 import { installGlare } from './effects/glare';
 import { installTitleDecode } from './effects/scramble';
 import { useSoundPack } from './effects/sound';
+import { useFrameWatcher, useQuality, type Quality } from './quality';
+import { reducedMotion } from '../state/motion';
+import { useUI } from '../state/ui';
 
 // The animated backgrounds load only when picked.
 const RadialEcho = lazy(() => import('../vendor/reactdrops/radial-echo').then((m) => ({ default: m.RadialEcho })));
@@ -69,7 +72,14 @@ const ECHO_DARK: Record<string, 'amethyst' | 'guava' | 'cobalt' | 'aurora' | 'em
 export function useApplyAppearance() {
   const a = useAppearance();
   const mode = useMode();
+  const quality = useQuality();
   const set = useRef<string[]>([]);
+  useEffect(() => {
+    document.documentElement.dataset.quality = quality;
+  }, [quality]);
+  // On Auto, a stuttering computer gets turned down a level (once per step, with a heads-up).
+  const stepped = useCallback((to: Quality) => useUI.getState().toast(`Turned effects down to ${to === 'lite' ? 'Lite' : 'Standard'} to keep things smooth. Customize → Motion changes it.`), []);
+  useFrameWatcher(a.background !== 'board' && quality !== 'lite' && !reducedMotion(), stepped);
   useEffect(() => {
     const root = document.documentElement;
     Object.assign(root.dataset, { palette: a.palette, bg: a.background, finish: a.finish, buttons: a.buttons, tfont: a.titleFont, anim: a.anim });
@@ -99,13 +109,18 @@ export function useApplyAppearance() {
 export function AppearanceBackdrop() {
   const a = useAppearance();
   const c = useColors();
+  const quality = useQuality();
+  const motionPref = useWorkspace((s) => s.settings.motion);
   const dark = c.mode === 'dark';
+  // Lite and reduced motion: one still frame. Max: drawn at the screen's real sharpness.
+  const still = quality === 'lite' || reducedMotion(motionPref);
+  const dpr = quality === 'max' ? Math.min(2, window.devicePixelRatio || 1) : 1;
   if (a.background === 'board') return null;
   return (
     <div className={`cz-bg cz-bg-${a.background}`} aria-hidden="true">
       <Suspense fallback={null}>
         {a.background === 'echo' && (
-          <RadialEcho colorPreset={dark ? ECHO_DARK[c.palette] : 'sorbet'} compositionPreset="lowerArcs" speed={0.02} grain={0.18} height="100%" style={{ position: 'absolute', inset: 0 }} />
+          <RadialEcho colorPreset={dark ? ECHO_DARK[c.palette] : 'sorbet'} compositionPreset="lowerArcs" speed={still ? 0 : 0.02} grain={0.18} height="100%" style={{ position: 'absolute', inset: 0 }} />
         )}
         {a.background === 'pixels' && (
           <Dither
@@ -114,16 +129,17 @@ export function AppearanceBackdrop() {
             colorNum={4}
             pixelSize={3}
             waveSpeed={0.03}
+            disableAnimation={still}
             waveFrequency={2.6}
             waveAmplitude={0.32}
             ditherMode="bayer4"
             brightness={dark ? -0.08 : 0.04}
             contrast={0.9}
-            enableMouseInteraction
+            enableMouseInteraction={!still}
             mouseEffect="ripple"
             mouseRadius={0.22}
             clickRipple={false}
-            dpr={1}
+            dpr={dpr}
           />
         )}
         {a.background === 'contours' && (
@@ -135,7 +151,8 @@ export function AppearanceBackdrop() {
             lineWidth={1}
             opacity={dark ? 0.7 : 0.55}
             speed={0.5}
-            hover={0.45}
+            paused={still}
+            hover={still ? 0 : 0.45}
             hoverEffect="rings"
             height="100%"
             style={{ position: 'absolute', inset: 0 }}
@@ -144,12 +161,14 @@ export function AppearanceBackdrop() {
         {a.background === 'gradient' && (
           <Grainient
             colors={dark ? c.grain : ['#a796ff', '#ffa3cf', '#7fe0cc', '#ffe08a', '#7ea6ff']}
-            speed={0.18}
+            speed={still ? 0 : 0.18}
             softness={0.8}
             grainAmount={0.07}
+            grainAnimated={!still}
             saturation={1.1}
-            stir={0.5}
-            dpr={1}
+            stir={still ? 0 : 0.5}
+            interactive={!still}
+            dpr={dpr}
           />
         )}
       </Suspense>
@@ -163,22 +182,26 @@ export function AppearanceFx() {
   const a = useAppearance();
   const c = useColors();
   const spark = useRef<ClickSparkHandle>(null);
+  const quality = useQuality();
+  // Lite keeps the cheap effects: rings instead of sparks, and no shine.
+  const glare = a.glare && quality !== 'lite';
+  const clickFx = a.clickFx === 'sparks' && quality === 'lite' ? 'rings' : a.clickFx;
   useSoundPack(a.sound);
   // Smooth scrolling is always on (it still steps aside for reduced motion).
   useEffect(() => installSmoothScroll(), []);
-  useEffect(() => (a.glare ? installGlare('.btn, .calc-key', '#ffffff', c.mode === 'dark' ? 0.35 : 0.6) : undefined), [a.glare, c.mode]);
+  useEffect(() => (glare ? installGlare('.btn, .calc-key', '#ffffff', c.mode === 'dark' ? 0.35 : 0.6) : undefined), [glare, c.mode]);
   useEffect(() => (a.titleFx === 'decode' ? installTitleDecode() : undefined), [a.titleFx]);
   useEffect(() => {
-    if (a.clickFx === 'none') return;
+    if (clickFx === 'none') return;
     const on = (e: PointerEvent) => {
       if (e.button !== 0 || !e.isPrimary) return;
-      if (a.clickFx === 'sparks') spark.current?.spark(e.clientX, e.clientY);
+      if (clickFx === 'sparks') spark.current?.spark(e.clientX, e.clientY);
       else ring(e.clientX, e.clientY);
     };
     window.addEventListener('pointerdown', on, true);
     return () => window.removeEventListener('pointerdown', on, true);
-  }, [a.clickFx]);
-  if (a.clickFx !== 'sparks') return null;
+  }, [clickFx]);
+  if (clickFx !== 'sparks') return null;
   return (
     <div className="cz-sparks" aria-hidden="true">
       <ClickSpark ref={spark} sparkColor={[c.accent, c.pop, '#1ec9a0', '#ff5a8a']} shape="star" sparkCount={9} sparkSize={11} sparkRadius={34} duration={520} easing="spring" randomness={0.35} />

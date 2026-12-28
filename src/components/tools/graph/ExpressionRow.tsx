@@ -572,7 +572,7 @@ function StyleMenu({ eq, hasFill, hasPoints, hasCurve, onPatch, onDuplicate, onR
             ))}
           </div>
           <label className="gp-menu-check">
-            <input type="checkbox" checked={s.coords || !!eq.points?.length} onChange={(e) => set({ coords: e.target.checked })} disabled={!!eq.points?.length} />
+            <input type="checkbox" role="switch" checked={s.coords || !!eq.points?.length} onChange={(e) => set({ coords: e.target.checked })} disabled={!!eq.points?.length} />
             Show coordinates
           </label>
           <label className="gp-menu-text">

@@ -3,6 +3,7 @@ import { MathView } from '../../ui/MathView';
 import type { FigEdit, PlotLine } from '../figures';
 import { readNumber } from '../../../math/surd';
 import { parseLinearEquation, toStandard } from '../../../math/linear';
+import { SegThumb } from '../../ui/controls/SegThumb';
 
 /**
  * Small input building blocks shared by the problem tools, so every tool
@@ -249,6 +250,7 @@ export function BarInput({ label, value, onChange, placeholder, invalid }: { lab
 export function Seg<T extends string>({ value, options, onChange, label, className = '' }: { value: T; options: { id: T; label: string; title?: string }[]; onChange: (v: T) => void; label: string; className?: string }) {
   return (
     <div className={`seg seg-wrap ${className}`} role="radiogroup" aria-label={label}>
+      <SegThumb pick={value} />
       {options.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={value === o.id} aria-pressed={value === o.id} title={o.title} onClick={() => onChange(o.id)}>
           {o.label}

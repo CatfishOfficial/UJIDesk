@@ -5,6 +5,7 @@ import { useApplyTheme } from './state/theme';
 import { useApplyUIScale } from './state/uiScale';
 import { useApplyUIFont } from './state/uiFont';
 import { AppearanceBackdrop, AppearanceFx, useApplyAppearance } from './appearance/apply';
+import { MotionRoot } from './components/ui/motion';
 import { WindowLayer } from './components/windows/WindowLayer';
 import { BackpackButton } from './components/backpack/BackpackButton';
 import { BackpackOverlay } from './components/backpack/BackpackOverlay';
@@ -137,6 +138,7 @@ export default function App() {
   }, []);
 
   return (
+    <MotionRoot>
     <div
       className={`workspace ${grid ? 'has-grid' : ''} ${arrange.grid ? 'snap-grid' : ''} ${drawMode ? 'is-drawing' : ''} ${compact ? 'is-compact' : ''} ${arranging ? 'is-arranging' : ''} ${downUnder ? 'is-down-under' : ''}`}
       style={{ '--snap': `${arrange.gridSize}px` } as CSSProperties}
@@ -183,5 +185,6 @@ export default function App() {
       {/* Outside .stage: click sparks are drawn at the pointer, unscaled. */}
       <AppearanceFx />
     </div>
+    </MotionRoot>
   );
 }

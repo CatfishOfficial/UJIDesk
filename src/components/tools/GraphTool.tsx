@@ -1023,6 +1023,7 @@ function SettingsPanel({
     <label className="gp-menu-check">
       <input
         type="checkbox"
+        role="switch"
         checked={settings[k]}
         onChange={(e) => onSetting({ [k]: e.target.checked })}
       />

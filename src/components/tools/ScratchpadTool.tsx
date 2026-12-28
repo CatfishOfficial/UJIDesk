@@ -6,6 +6,7 @@ import { useUI } from '../../state/ui';
 import { pageIsEmpty, samePage, saveNote, useNotes, type PadStroke } from '../../state/notes';
 import { INKS, freehandPath, strokeHit } from '../drawing/ink';
 import { lastId, seal, undoEntry } from '../../state/history';
+import { SegThumb } from '../ui/controls/SegThumb';
 
 interface PadData extends Record<string, unknown> {
   text: string;
@@ -108,6 +109,7 @@ export function ScratchpadTool({ winId }: { winId: string }) {
     <div className="pad">
       <div className={`pad-tools ${mode === 'code' ? 'is-code' : ''}`} role="toolbar" aria-label="Scratchpad tools">
         <div className="seg">
+          <SegThumb pick={mode} />
           <button type="button" aria-pressed={mode === 'type'} onClick={() => setMode('type')} title="Type">
             <Type size={14} /> <span>Type</span>
           </button>

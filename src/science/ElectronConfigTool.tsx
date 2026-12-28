@@ -5,6 +5,7 @@ import { MathView } from '../components/ui/MathView';
 import { ELEMENTS, blockOf, electronConfig, type Element } from './elements';
 import { cfgMarkup, formatSubs, orbitalBoxes, outsideCore, parseCharge, parseSpecies, readElectronProblem, solveElectrons, speciesLabel, sup, type ConfigForm, type ElectronResult, type Subshell } from './electrons';
 import { buildElectronLesson, guideElectrons } from './electronLesson';
+import { SegThumb } from '../components/ui/controls/SegThumb';
 
 type Ok = Extract<ElectronResult, { kind: 'ok' }>;
 
@@ -143,6 +144,7 @@ function ElectronInputs({
       </div>
       <div className="ec-form-row">
         <div className="seg decay-types" role="radiogroup" aria-label="Answer form">
+          <SegThumb pick={form} />
           {(
             [
               ['long', 'Long', 'Every subshell: 1s² 2s² 2p⁶…'],

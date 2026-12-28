@@ -6,6 +6,7 @@ import { UI_FONTS, uiFontOf } from '../../state/uiFont';
 import type { ThemeChoice } from '../../state/types';
 import { setAppearance, useAppearance } from '../../appearance/apply';
 import { previewPack } from '../../appearance/effects/sound';
+import { SegThumb } from '../ui/controls/SegThumb';
 import {
   ACCENTS,
   ANIMS,
@@ -89,6 +90,7 @@ function Section({ id, title, hint, children }: { id: string; title: string; hin
 function Chips<T extends string>({ value, options, onPick, label }: { value: T; options: { id: T; label: string; hint?: string }[]; onPick: (id: T) => void; label: string }) {
   return (
     <div className="seg cz-seg" role="radiogroup" aria-label={label}>
+      <SegThumb pick={value} />
       {options.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={value === o.id} aria-pressed={value === o.id} title={o.hint} onClick={() => onPick(o.id)}>
           {o.label}

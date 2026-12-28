@@ -220,7 +220,7 @@ function Covalent({ a, dipoles, onDipoles }: { a: Extract<Analysis, { kind: 'cov
           <MoleculeCanvas lewis={lewis} geometry={geometry} polarity={polarity} dipoles={dipoles} label={`3D model of ${a.pretty}: ${geometry.summary}`} />
           <figcaption className="muted small">
             <label className="bond-toggle">
-              <input type="checkbox" checked={dipoles} onChange={(e) => onDipoles(e.target.checked)} /> Show dipoles
+              <input type="checkbox" role="switch" checked={dipoles} onChange={(e) => onDipoles(e.target.checked)} /> Show dipoles
             </label>{' '}
             · drag to turn
           </figcaption>

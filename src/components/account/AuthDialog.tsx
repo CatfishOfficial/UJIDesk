@@ -125,7 +125,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
               </label>
             )}
             {mode === 'signUp' && (
-              <label className="setting">
+              <label className="setting is-check">
                 <input type="checkbox" checked={oldEnough} onChange={(e) => setOldEnough(e.target.checked)} disabled={busy} />
                 <span>I’m 13 or older</span>
               </label>
