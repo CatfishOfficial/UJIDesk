@@ -195,7 +195,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
         )}
       </div>
 
-      {photo && photoOpen && <PhotoView photo={photo} onHide={() => setPhotoOpen(false)} onForget={forgetPhoto} />}
+      {photo && photoOpen && <PhotoView photo={photo} fixed={{ type, inputs }} onHide={() => setPhotoOpen(false)} onForget={forgetPhoto} />}
 
       {showHistory && (
         <ul className="history">

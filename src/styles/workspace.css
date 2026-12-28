@@ -2521,3 +2521,15 @@ button.arcade-card.is-ready:hover {
 .fb > .muted {
   padding: 14px;
 }
+
+/* Settings → Font: the choices fill the row below the label. */
+.font-row .font-seg {
+  display: flex;
+  width: 100%;
+}
+.font-row .font-seg button {
+  flex: 1 1 0;
+  justify-content: center;
+  padding: 0 4px;
+  font-size: 12.5px;
+}

@@ -262,6 +262,21 @@ button {
 .small {
   font-size: 12px;
 }
+/* Fine text (small hints, captions, section labels) is set in Officebent.
+   Before .hand, so handwritten small text stays handwritten. */
+.small,
+.tag,
+.quick-hint,
+.backpack-sub,
+.backpack-foot,
+.inv-group-name,
+.ctx-section,
+.menu-section-title,
+.desk-label,
+.lesson-label,
+.log-h {
+  font-family: var(--font-fine);
+}
 .hand {
   font-family: var(--font-hand);
 }

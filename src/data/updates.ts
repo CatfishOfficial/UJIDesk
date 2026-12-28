@@ -20,6 +20,17 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    // -b: the fonts joined this entry after its first version was already out, so it shows again.
+    id: '2026-12-23-b',
+    date: '2026-12-23',
+    title: 'UJI’s own fonts',
+    items: [
+      'UJI has its own fonts now: Dreamdrunk for menus and buttons, a serif for math, and a finer one for small print.',
+      'Pick a different main font in Settings → Font.',
+      'Something hidden in the Terminal got a cleaner look.',
+    ],
+  },
+  {
     id: '2026-12-11',
     date: '2026-12-11',
     title: 'What’s new',

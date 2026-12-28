@@ -8,6 +8,7 @@ import '@fontsource/silkscreen/400.css';
 import '@fontsource/stix-two-text/400.css';
 import '@fontsource/stix-two-text/400-italic.css';
 import './styles/tokens.css';
+import './styles/fonts.css';
 import './styles/global.css';
 import './styles/workspace.css';
 import './styles/tools.css';

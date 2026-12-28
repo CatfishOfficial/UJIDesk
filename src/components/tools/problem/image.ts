@@ -44,6 +44,9 @@ export function fitSize(w: number, h: number, maxEdge: number): { w: number; h: 
   return { w: Math.max(1, Math.round(w * scale)), h: Math.max(1, Math.round(h * scale)) };
 }
 
+/** Tells photos apart cheaply (a key for React), without hashing a whole data URL. */
+export const photoKey = (dataUrl: string) => `${dataUrl.length}:${dataUrl.slice(-32)}`;
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   const img = new Image();
   return new Promise((resolve, reject) => {

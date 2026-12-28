@@ -13,7 +13,8 @@ import { asksWhichOne, better, doubtsFor, guessOf, needsSecondLook, opensStraigh
 import type { ImportedPhoto } from '../../../state/importPhoto';
 import { authHeaders } from '../../../state/supabase';
 import { readReply } from './readReply';
-import { encodeImage, normalizeBox, type Box } from './image';
+import { encodeImage, normalizeBox, photoKey, type Box } from './image';
+import { ReportMisread } from './ReportMisread';
 
 export type { RecognitionKind };
 
@@ -756,6 +757,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
                 </div>
               )}
               {s.photo && s.carefulDone && s.retryError && <p className="field-error">{s.retryError}</p>}
+              {s.photo && !asking && <ReportMisread key={photoKey(s.photo.sent)} photo={s.photo.sent} reading={shown?.reading ?? null} model={shown?.model} />}
             </>
           )}
         </form>

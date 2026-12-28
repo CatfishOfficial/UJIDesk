@@ -6577,6 +6577,30 @@ p.problem-error {
   align-self: flex-start;
 }
 
+/* Sending a misread photo to the team */
+.report-open {
+  align-self: flex-start;
+  color: var(--ink-3);
+}
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.report p {
+  margin: 0;
+}
+.report .recog-row {
+  margin-top: 0;
+}
+.report-sent {
+  margin: 0;
+}
+
 /* Import: the text box, grown to fit a figure's reading */
 .field.recog-text {
   height: auto;
