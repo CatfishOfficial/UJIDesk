@@ -56,6 +56,7 @@ configuration. Each gets a clear sentence, not a crash.
 | --- | --- | --- |
 | UJI answers on the device first, with no AI call: arithmetic → calculator, a problem it recognises → its solver, formula lines → the engine. It says "No AI needed: UJI worked this out itself." `ai --ask …` asks the AI anyway. | Done, tested | |
 | The AI can't do math. It can only ask UJI to run a formula (`run_formula`) or open a tool (`open_tool`). The terminal re-runs the formula on the device and prints it under "Worked out by UJI", apart from the AI's words. | Done, tested with a fake model | |
+| The backpack's type-a-problem box: when no tool fits, formulas go to the Formula window (the hint shows the answer), and word problems go to `ai` in the Terminal. Tools and the graph still come first. | Done, tested | |
 | **Not tried live** (no key here). Before pushing, try a few `ai` questions on a preview deploy. | Needs a key | |
 
 ## 4. The Formula window and saved formulas
@@ -96,7 +97,7 @@ and with reduced motion, and work in light and dark.
 
 ## 7. Checks run
 
-- 975 tests in 100 files pass. Both type checks (`tsc -b`, `tsc -p api`) are clean.
+- 982 tests in 101 files pass. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.
 - Production build works. The main bundle grew from 1,682 kB to 1,803 kB
   (+44 kB gzipped). The ripple code loads separately.

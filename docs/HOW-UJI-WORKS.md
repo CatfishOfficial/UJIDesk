@@ -576,6 +576,22 @@ inequality no solver takes (`y = sin(x)`, `x² + y² = 25`, `y > 2x + 1`). The
 hint says "Nothing to solve: Enter graphs it" (`math/graph/quickGraph.ts`).
 Anything a solver has work to do on keeps its solver.
 
+**When no tool fits** (`math/quickRoute.ts`, tested), two more checks run,
+in this order:
+
+1. **Formulas UJI can work out** open in the Formula window, already worked
+   out: "F = m a, m = 5 kg, a = 2 m/s^2", "KE = 1/2 m v^2 with m = 2 kg and
+   v = 3 m/s", "2^x = 32". Commas, semicolons and "and/with/where" before
+   `letter =` start a new line. The hint shows the answer ("Enter works it
+   out in Formulas: F = 10 N"). A formula still missing values ("v = d/t")
+   opens with its letters to fill in. Typos, unit clashes, math errors and
+   more than 4 unknown letters ("hello = world") don't count.
+2. **Word problems** (15+ characters, 4+ words, a number) go to the AI:
+   Enter opens the Terminal and runs `ai <the problem>`. The AI hands the
+   math back to UJI's formula engine or a tool (section 24), so UJI still
+   does the arithmetic. A word problem a tool recognizes ("a ball is dropped
+   from 20 m") still goes to the tool, with no AI call.
+
 You can also pick a tool yourself. `launchProblem(type, inputs)` in
 `state/problems.ts` puts it in the front-most window of that type (restoring
 it if tucked away) or opens one, and solves it. The Terminal's `solve` uses

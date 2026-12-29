@@ -13,6 +13,8 @@ import { graphInstead } from '../../math/graph/quickGraph';
 import { sendToGraph } from '../tools/bridge';
 import { useWorkspace } from '../../state/store';
 import type { WindowType } from '../../state/types';
+import { looksLikeWordProblem, typedFormula } from '../../math/quickRoute';
+import { openTerminal, terminal } from '../../terminal/session';
 
 type ProblemTool = DetectedProblem['type'];
 const PINNED: ProblemTool[] = ['standardToSlope', 'slopeFromPoints'];
@@ -43,6 +45,8 @@ const SHORT: Record<string, string> = {
  * detected from what's typed; students can also pick a tool. If that tool is
  * already open, the problem loads into it instead of opening another window.
  * A line with nothing left to solve (y = 3x + 9, y = sin(x)) goes on a graph.
+ * When no tool fits, formulas UJI can work out open in the Formula window, and
+ * word problems go to the AI in the Terminal (math/quickRoute.ts).
  */
 export function QuickProblem({ onImport, paused }: { onImport: () => void; paused?: boolean }) {
   const setBackpack = useUI((s) => s.setBackpack);
@@ -51,6 +55,8 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
   const inputRef = useRef<HTMLInputElement>(null);
   const detected = useMemo(() => detectProblem(text), [text]);
   const graphText = useMemo(() => graphInstead(text, detected), [text, detected]);
+  const formula = useMemo(() => (graphText || detected ? null : typedFormula(text)), [text, detected, graphText]);
+  const wordy = !graphText && !detected && !formula && looksLikeWordProblem(text);
 
   const launch = (type: WindowType, inputs?: Record<string, string>) => {
     launchProblem(type, inputs);
@@ -65,6 +71,28 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
       .filter((w) => w.type === 'graph')
       .sort((a, b) => b.z - a.z)[0];
     if (g) useUI.getState().setFocused(g.id);
+    setText('');
+    setBackpack(false);
+  };
+
+  /** Into a new Formula window, worked out as it opens. */
+  const formulaIt = () => {
+    if (!formula) return;
+    useWorkspace.getState().openWindow('formula', { data: { ...formula.sheet, ran: null, showWork: false, formulaId: null, runOnOpen: true } });
+    setText('');
+    setBackpack(false);
+  };
+
+  /** To the AI in the Terminal. It hands the math back to UJI, which shows its own result. */
+  const askIt = () => {
+    const question = text.trim().replace(/\s+/g, ' ');
+    if (!question) return;
+    openTerminal();
+    const id = Object.values(useWorkspace.getState().windows).find((w) => w.type === 'terminal')?.id;
+    const eng = terminal(id);
+    // A question the terminal is waiting on would take this as its answer: stop it first.
+    if (eng.getSnapshot().state.awaiting) eng.interrupt();
+    eng.submit(`ai ${question}`);
     setText('');
     setBackpack(false);
   };
@@ -89,6 +117,8 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
           e.preventDefault();
           if (graphText) graphIt(graphText);
           else if (detected) launch(detected.type, detected.inputs);
+          else if (formula) formulaIt();
+          else if (wordy) askIt();
           else if (text.trim()) setUnsure(true);
           else inputRef.current?.focus();
         }}
@@ -139,6 +169,32 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
               Enter opens <strong>{SHORT[detected.type]}</strong>
             </span>
           </>
+        ) : formula ? (
+          <>
+            {(() => {
+              const I = TOOL_ICONS.formula;
+              return <I size={16} />;
+            })()}
+            {formula.solved ? (
+              <span>
+                Enter works it out in <strong>Formulas</strong>: {formula.answer}
+              </span>
+            ) : (
+              <span>
+                Enter opens it in <strong>Formulas</strong>, to fill in the letters
+              </span>
+            )}
+          </>
+        ) : wordy ? (
+          <>
+            {(() => {
+              const I = TOOL_ICONS.terminal;
+              return <I size={16} />;
+            })()}
+            <span>
+              Word problem: Enter asks the <strong>AI</strong>, and UJI does the math
+            </span>
+          </>
         ) : unsure ? (
           <span className="hand quick-unsure">Not sure which tool that is. Pick one:</span>
         ) : (
@@ -154,6 +210,24 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
               return <I size={26} />;
             })()}
             <span>Graph it</span>
+          </button>
+        )}
+        {formula && (
+          <button type="button" className="quick-tool is-match" disabled={paused} onClick={formulaIt} title={TOOLS.formula.description}>
+            {(() => {
+              const I = TOOL_ICONS.formula;
+              return <I size={26} />;
+            })()}
+            <span>Formulas</span>
+          </button>
+        )}
+        {wordy && (
+          <button type="button" className="quick-tool is-match" disabled={paused} onClick={askIt} title="The AI reads the problem; UJI's formula engine and tools do the math">
+            {(() => {
+              const I = TOOL_ICONS.terminal;
+              return <I size={26} />;
+            })()}
+            <span>Ask the AI</span>
           </button>
         )}
         {shown.map((t) => {
@@ -174,7 +248,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
           <PixelIcon name="challenge" size={26} />
           <span>Practice</span>
         </button>
-        {shown.length + (graphText ? 1 : 0) < 3 && (
+        {shown.length + (graphText || formula || wordy ? 1 : 0) < 3 && (
           <button type="button" className="quick-tool is-more" onClick={() => setBackpack(true, 'catalog')} title="Every math tool, searchable">
             <LayoutGrid size={20} aria-hidden="true" />
             <span>All tools</span>
