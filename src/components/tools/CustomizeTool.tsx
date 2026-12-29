@@ -367,7 +367,7 @@ export function CustomizeTool({ winId }: { winId: string }) {
     const root = mainRef.current;
     const hero = heroRef.current;
     if (!root || !hero || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => setStuck(e.intersectionRatio < 0.35), { root, rootMargin: '-52px 0px 0px 0px', threshold: [0, 0.35, 1] });
+    const io = new IntersectionObserver(([e]) => setStuck(e.intersectionRatio < 0.35), { root, threshold: [0, 0.35, 1] });
     io.observe(hero);
     return () => io.disconnect();
   }, []);
@@ -645,8 +645,8 @@ export function CustomizeTool({ winId }: { winId: string }) {
             </button>
           </div>
 
-          {/* The bar, the card and the hint stay put; only the page under them changes. */}
-          <div className="cz-main" ref={mainRef}>
+          {/* The bar sits above the scrolling part, so it needs no background and takes on any finish. */}
+          <div className="cz-main">
             <header className="cz-head" data-stuck={visual && stuck}>
               <h3 id="cz-page-title" key={section} className="cz-head-title">
                 {page.title}
@@ -663,6 +663,7 @@ export function CustomizeTool({ winId }: { winId: string }) {
               </button>
               <DayNight dark={shown === 'dark'} auto={themeChoice === 'dynamic' && !aim} onToggle={flipTheme} />
             </header>
+            <div className="cz-scroll" ref={mainRef}>
             <p className="cz-hint muted small" key={`${section}-hint`}>
               {page.hint}
             </p>
@@ -676,6 +677,7 @@ export function CustomizeTool({ winId }: { winId: string }) {
             <div className="cz-page" key={section} onClickCapture={pop}>
               {pages[section]()}
               <p className="muted small cz-end">Saved as you go. Signed in, your desk looks like this on every device.</p>
+            </div>
             </div>
           </div>
         </div>

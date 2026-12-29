@@ -849,6 +849,11 @@
   background: var(--surface-2);
 }
 .cz-main {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+.cz-scroll {
   position: relative;
   min-height: 0;
   overflow: auto;
@@ -901,7 +906,7 @@
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
   }
-  .cz-main {
+  .cz-scroll {
     padding: 0 14px 18px;
   }
   .cz-head-title {
@@ -969,16 +974,16 @@
 }
 /* ─── The top of every page: title, the tiny desk (once the card scrolls away), light or dark ─── */
 .cz-head {
-  position: sticky;
-  top: 0;
-  z-index: 4;
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 52px;
-  margin: 0 -20px;
   padding: 8px 20px 6px;
-  background: var(--surface);
+  /* The same room for a scrollbar as the page below, so their right edges line up. */
+  overflow: hidden;
+  scrollbar-gutter: stable;
   transition: box-shadow 0.2s ease-out;
 }
 .cz-head[data-stuck='true'] {
@@ -997,7 +1002,7 @@
   text-overflow: ellipsis;
 }
 .cz-hint {
-  margin: -4px 0 10px;
+  margin: 0 0 10px;
 }
 .cz-mini {
   flex-shrink: 0;
@@ -1026,7 +1031,6 @@
 }
 @container cz (max-width: 600px) {
   .cz-head {
-    margin: 0 -14px;
     padding: 6px 14px 4px;
     min-height: 46px;
   }
@@ -1169,6 +1173,9 @@
   height: 100%;
   aspect-ratio: auto;
   border-radius: 0;
+}
+/* Only the dot board tiles; the others are drawn once across the whole card. */
+.cz-dio-board[data-bg='board'] {
   background-size: 14px 14px;
 }
 .cz-dio-board[data-bg='stars'] {
@@ -2034,4 +2041,29 @@
 }
 .cz-rows + .cz-sub {
   margin-top: 20px;
+}
+
+/* ─── Customize in glass: one sheet of glass, a little milkier than other windows so the small print reads ─── */
+:root[data-finish='glass'] body:not(:has(.backpack-panel)) .win.chrome-default.is-focused:not(.is-moving):not(.is-resizing):has(.cz-wrap) {
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+:root[data-finish='glass'] .cz-side {
+  border-right-color: color-mix(in srgb, var(--surface) 50%, transparent);
+  background: color-mix(in srgb, var(--surface-2) 45%, transparent);
+}
+:root[data-finish='glass'] .cz-head[data-stuck='true'] {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--surface) 55%, transparent);
+}
+:root[data-finish='glass'] :is(.cz-card, .cz-toggle) {
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  border-color: color-mix(in srgb, var(--surface) 60%, var(--line));
+}
+:root[data-finish='glass'] :is(.cz-card, .cz-toggle):hover {
+  background: var(--surface);
+}
+:root[data-finish='glass'] .cz-card.is-on {
+  border-color: var(--accent);
+}
+:root[data-finish='glass'] .cz-wrap :is(.cz-hint, .cz-note, .cz-explain, .cz-end, .cz-card-hint) {
+  color: var(--ink-2);
 }
