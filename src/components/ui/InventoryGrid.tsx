@@ -17,6 +17,10 @@ export interface InventoryItem {
   badge?: string;
   keywords?: string[];
   tip?: string;
+  /** A special item: a slot four wide, with its own art, first in its section. */
+  wide?: boolean;
+  /** Art that fills a wide slot (the icon shows when there's none yet). */
+  art?: ReactNode;
 }
 
 interface Props {
@@ -227,7 +231,7 @@ function InventorySlot({
     <button
       type="button"
       data-inv-item={item.id}
-      className={`inv-item status-${status} ${selected ? 'is-selected' : ''}`}
+      className={`inv-item status-${status} ${selected ? 'is-selected' : ''} ${item.wide && variant === 'slots' ? 'is-wide' : ''}`}
       title={item.tip ?? item.description}
       aria-disabled={status === 'locked' || undefined}
       onClick={() => {
@@ -246,12 +250,18 @@ function InventorySlot({
         document.body.classList.remove('is-placing');
       }}
     >
-      <span className="inv-icon" aria-hidden="true">
-        {item.icon}
-      </span>
+      {item.wide && variant === 'slots' && item.art ? (
+        <span className="inv-art" aria-hidden="true">
+          {item.art}
+        </span>
+      ) : (
+        <span className="inv-icon" aria-hidden="true">
+          {item.icon}
+        </span>
+      )}
       <span className="inv-text">
         <span className="inv-name">{item.name}</span>
-        {variant === 'cards' && item.description && <span className="inv-desc">{item.description}</span>}
+        {(variant === 'cards' || item.wide) && item.description && <span className="inv-desc">{item.description}</span>}
       </span>
       {(item.badge || status !== 'ready') && (
         <span className={`inv-badge ${status !== 'ready' ? 'is-muted' : ''}`}>{item.badge ?? (status === 'planned' ? 'Later' : 'Locked')}</span>

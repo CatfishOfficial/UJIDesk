@@ -75,7 +75,8 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
     keywords: ['sin', 'cos', 'tan', 'log', 'trig'],
     action: { kind: 'open', type: 'calculator', data: { model: 'scientific' } },
   },
-  // Physics: every physics solver goes here.
+  // Physics: the sandbox first, as a wide slot, then every physics solver.
+  tool('simulation', 'Physics', { keywords: SIM_WORDS, wide: true, icon: icon('simulation', 48), description: 'Build experiments and watch them run.' }),
   tool('kinematics', 'Physics', { keywords: ['physics', 'motion', 'velocity', 'acceleration', 'free fall', 'projectile', 'suvat', 'kinematic equations', 'dropped', 'thrown', 'launched', 'river', 'relative velocity'] }),
   tool('forces', 'Physics', { keywords: ['physics', 'force', 'newton\'s laws', 'f=ma', 'net force', 'friction', 'incline', 'ramp', 'atwood', 'pulley', 'elevator', 'normal force', 'free body'] }),
   tool('energy', 'Physics', { keywords: ['physics', 'energy', 'kinetic energy', 'potential energy', 'work', 'power', 'joules', 'conservation of energy', 'spring energy', 'watts'] }),
@@ -84,7 +85,6 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('rotation', 'Physics', { keywords: ['physics', 'rotation', 'torque', 'seesaw', 'lever', 'moment of inertia', 'angular velocity', 'angular acceleration', 'rolling', 'rpm'] }),
   tool('oscillations', 'Physics', { keywords: ['physics', 'oscillation', 'spring', 'pendulum', 'period', 'frequency', 'simple harmonic motion', 'shm', 'amplitude', 'hooke'] }),
   tool('fluids', 'Physics', { keywords: ['physics', 'fluids', 'density', 'pressure', 'buoyancy', 'archimedes', 'float', 'sink', 'bernoulli', 'flow', 'continuity'] }),
-  tool('simulation', 'Physics', { keywords: SIM_WORDS }),
   tool('scratchpad', 'Paper'),
   tool('sticky', 'Paper', { badge: '×∞' }),
   tool('reference', 'Paper'),
