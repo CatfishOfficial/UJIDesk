@@ -340,7 +340,9 @@ html.is-linking * {
 .link-tray {
   position: absolute;
   top: 54px;
-  width: 168px;
+  /* Only as wide as its longest row. */
+  width: max-content;
+  max-width: 200px;
   max-height: calc(100% - 78px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -419,9 +421,9 @@ html.is-linking * {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
-  padding: 4px 6px;
+  padding: 3px 6px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
