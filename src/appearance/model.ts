@@ -14,6 +14,7 @@ export type TitleFontId = 'ui' | 'dreamdrunk' | 'officebent' | 'starfcked' | 'pi
 export type AnimId = 'calm' | 'normal' | 'bouncy';
 export type ClickFxId = 'none' | 'sparks' | 'rings';
 export type TitleFxId = 'none' | 'decode' | 'shine';
+export type CursorId = 'normal' | 'target';
 export type SoundId = 'off' | 'candy' | 'arcade' | 'paper' | 'bubble' | 'night';
 export type LookId = 'classic' | 'sorbet' | 'arcade' | 'field' | 'bubble' | 'stargazer';
 
@@ -32,6 +33,8 @@ export interface Appearance {
   titleFx: TitleFxId;
   /** A light streak across buttons on hover. */
   glare: boolean;
+  /** The pointer itself: the system arrow, or a spinning target that locks onto buttons. */
+  cursor: CursorId;
   sound: SoundId;
 }
 
@@ -47,6 +50,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   clickFx: 'none',
   titleFx: 'none',
   glare: false,
+  cursor: 'normal',
   sound: 'off',
 };
 
@@ -233,6 +237,11 @@ export const CLICK_FX: Opt<ClickFxId>[] = [
   { id: 'rings', label: 'Rings', hint: 'A ring where you click' },
 ];
 
+export const CURSORS: Opt<CursorId>[] = [
+  { id: 'normal', label: 'Normal' },
+  { id: 'target', label: 'Target', hint: 'A spinning target that locks onto buttons (React Bits TargetCursor). Mouse only.' },
+];
+
 export const TITLE_FX: Opt<TitleFxId>[] = [
   { id: 'none', label: 'None' },
   { id: 'decode', label: 'Decode', hint: 'Titles scramble in when a window opens or is picked (React Bits DecryptedText)' },
@@ -254,7 +263,7 @@ export interface Look {
   label: string;
   blurb: string;
   font: UiFont;
-  picks: Omit<Appearance, 'sound' | 'accent' | 'corners'> & { sound: Exclude<SoundId, 'off'> };
+  picks: Omit<Appearance, 'sound' | 'accent' | 'corners' | 'cursor'> & { sound: Exclude<SoundId, 'off'> };
 }
 
 export const LOOKS: Look[] = [
@@ -323,6 +332,7 @@ export function appearanceOf(v: unknown): Appearance {
     clickFx: pick(a.clickFx, CLICK_FX, d.clickFx),
     titleFx: pick(a.titleFx, TITLE_FX, d.titleFx),
     glare: typeof a.glare === 'boolean' ? a.glare : d.glare,
+    cursor: pick(a.cursor, CURSORS, d.cursor),
     sound: pick(a.sound, SOUNDS, d.sound),
   };
 }

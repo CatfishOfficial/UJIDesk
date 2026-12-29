@@ -16,6 +16,7 @@ const RadialEcho = lazy(() => import('../vendor/reactdrops/radial-echo').then((m
 const TopographicFlow = lazy(() => import('../vendor/reactdrops/topographic-flow').then((m) => ({ default: m.TopographicFlow })));
 const Dither = lazy(() => import('../vendor/react-bits/Dither/Dither'));
 const Grainient = lazy(() => import('../vendor/react-bits/Grainient/Grainient'));
+const TargetCursor = lazy(() => import('../vendor/react-bits/TargetCursor/TargetCursor'));
 const MilkyWay = lazy(() => import('./effects/MilkyWay'));
 
 export function useAppearance(): Appearance {
@@ -251,13 +252,25 @@ export function AppearanceFx() {
     window.addEventListener('pointerdown', on, true);
     return () => window.removeEventListener('pointerdown', on, true);
   }, [clickFx]);
-  if (clickFx !== 'sparks') return null;
   return (
-    <div className="cz-sparks" aria-hidden="true">
-      <ClickSpark ref={spark} sparkColor={[c.accent, c.pop, '#1ec9a0', '#ff5a8a']} shape="star" sparkCount={9} sparkSize={11} sparkRadius={34} duration={520} easing="spring" randomness={0.35} />
-    </div>
+    <>
+      {clickFx === 'sparks' && (
+        <div className="cz-sparks" aria-hidden="true">
+          <ClickSpark ref={spark} sparkColor={[c.accent, c.pop, '#1ec9a0', '#ff5a8a']} shape="star" sparkCount={9} sparkSize={11} sparkRadius={34} duration={520} easing="spring" randomness={0.35} />
+        </div>
+      )}
+      {a.cursor === 'target' && (
+        <Suspense fallback={null}>
+          {/* White with "difference" shows on light and dark desks alike. Only for a mouse: touch keeps its own. */}
+          <TargetCursor targetSelector={CURSOR_TARGETS} cursorColor="#ffffff" blendMode="difference" spinDuration={2} hoverDuration={0.18} size={30} cornerSize={10} thickness={2.5} padding={5} dotSize={4} showLabel={false} />
+        </Suspense>
+      )}
+    </>
   );
 }
+
+/** What the target cursor locks onto: things to click, plus window edges, which lose their resize arrows under it. */
+const CURSOR_TARGETS = 'button:not(:disabled), a[href], [role="button"], [role="radio"], [role="tab"], input[type="checkbox"], .win-resize';
 
 function ring(x: number, y: number) {
   const el = document.createElement('div');

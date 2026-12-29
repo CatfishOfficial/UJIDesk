@@ -20,6 +20,7 @@ import {
   BACKGROUNDS,
   BUTTONS,
   CLICK_FX,
+  CURSORS,
   DEFAULT_APPEARANCE,
   FINISHES,
   LOOKS,
@@ -407,6 +408,10 @@ export function CustomizeTool() {
           <div className="cz-row">
             <span className="cz-row-label">Clicks</span>
             <Chips label="Click effect" value={a.clickFx} options={CLICK_FX} onPick={(id) => change({ clickFx: id })} />
+          </div>
+          <div className="cz-row">
+            <span className="cz-row-label">Cursor</span>
+            <Chips label="Cursor" value={a.cursor} options={CURSORS} onPick={(id) => change({ cursor: id })} />
           </div>
           <div className="cz-row">
             <span className="cz-row-label">Titles</span>
