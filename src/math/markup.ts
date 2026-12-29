@@ -102,6 +102,17 @@ export function toPlain(m: Markup): string {
     i++;
     for (; i < m.length; i++) {
       const c = m[i];
+      // Quoted text ("m/s") is text: its slash isn't the fraction's.
+      if (c === '"') {
+        const close = m.indexOf('"', i + 1);
+        if (close > i) {
+          const piece = m.slice(i, close + 1);
+          if (inDen) den += piece;
+          else num += piece;
+          i = close;
+          continue;
+        }
+      }
       if (c === '{') depth++;
       if (c === '}') {
         if (depth === 0) break;

@@ -82,8 +82,8 @@ describe('working out a procedure', () => {
     expect(r.values.v.method).toBe('evaluated');
     // The steps are the operations that ran, in order, ending in the answer.
     const lines = r.steps.map((s) => toPlain(s.eq));
-    expect(lines).toContain('(5 m∕s)² = 25 m²∕s²');
-    expect(lines).toContain('√(65 m²∕s²) ≈ 8.062 m∕s');
+    expect(lines).toContain('(5 m/s)² = 25 m²/s²');
+    expect(lines).toContain('√(65 m²/s²) ≈ 8.062 m/s');
     expect(r.checks).toContain(SCOPE_NOTE);
   });
 

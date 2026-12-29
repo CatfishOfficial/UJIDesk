@@ -1,6 +1,9 @@
 import type { AskLine } from '../data/ai';
 import { authHeaders } from '../state/supabase';
 
+/** Lines the AI sends for UJI to work out or open, rather than words. */
+export type UjiLine = Extract<AskLine, { type: 'formula' | 'tool' }>;
+
 export type AskResult = { ok: true; cut: boolean } | { ok: false; error: string };
 
 /** Splits streamed NDJSON into whole lines, keeping an unfinished tail for next time. */
@@ -23,7 +26,10 @@ export function ndjsonLines(buffer: string): { lines: AskLine[]; rest: string } 
  * Sends one question to api/ask.ts and streams the answer to onText. Resolves
  * with how it ended; aborting the signal (Ctrl+C) rejects with an AbortError.
  */
-export async function askAI(prompt: string, opts: { signal: AbortSignal; onText: (t: string) => void; fetch?: typeof fetch; limitMs?: number }): Promise<AskResult> {
+export async function askAI(
+  prompt: string,
+  opts: { signal: AbortSignal; onText: (t: string) => void; onLine?: (l: UjiLine) => void; fetch?: typeof fetch; limitMs?: number },
+): Promise<AskResult> {
   const f = opts.fetch ?? fetch;
   // The server ends every answer within 30 seconds; this is the backstop if the network doesn't pass that on.
   const ctrl = new AbortController();
@@ -69,7 +75,8 @@ export async function askAI(prompt: string, opts: { signal: AbortSignal; onText:
         if (l.type === 'text') {
           said = true;
           opts.onText(l.text);
-        } else if (l.type === 'done') return { ok: true, cut: !!l.cut };
+        } else if (l.type === 'formula' || l.type === 'tool') opts.onLine?.(l);
+        else if (l.type === 'done') return { ok: true, cut: !!l.cut };
         else if (l.type === 'error') return { ok: false, error: l.error };
       }
       if (done) return { ok: false, error: 'The answer stopped partway. Try again.' };

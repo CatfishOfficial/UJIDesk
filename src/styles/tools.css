@@ -7156,3 +7156,239 @@ p.problem-error {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* ─── Formula window ────────────────────────────────── */
+
+.formula-top {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.formula-top-gap {
+  flex: 1;
+}
+.formula-lines {
+  resize: vertical;
+  min-height: 52px;
+  line-height: 1.5;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.formula-hint {
+  margin: 6px 0 0;
+}
+.formula-hint code {
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+}
+.formula-line-problems {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--coral);
+  font-size: 12.5px;
+}
+.formula-line-n {
+  font-weight: 650;
+}
+.formula-vars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.formula-var {
+  display: grid;
+  grid-template-columns: minmax(64px, 1.1fr) minmax(56px, 1fr) minmax(56px, 0.9fr) 34px;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.formula-var-head {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.formula-var-head span:last-child,
+.formula-var-find {
+  text-align: center;
+}
+.formula-var-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.formula-var-name .math {
+  font-size: 16px;
+}
+.formula-var-meaning {
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+.formula-preview {
+  align-items: flex-start;
+}
+.formula-preview > .muted {
+  flex: none;
+  padding-top: 2px;
+}
+.formula-preview-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+}
+.formula-var .field {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+}
+.formula-var.is-find .formula-var-value {
+  background: var(--accent-soft);
+  border-style: dashed;
+}
+.formula-var-locked {
+  grid-column: span 2;
+}
+.formula-var-find input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.formula-var-problem {
+  grid-column: 1 / -1;
+  color: var(--coral);
+  font-size: 12px;
+}
+.formula-assume {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.formula-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+.formula-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 2px;
+  min-width: 0;
+}
+.formula-answer dt::after {
+  content: ' =';
+  color: var(--ink-3);
+}
+.formula-answer dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+  min-width: 0;
+}
+.formula-method {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--ink-2);
+}
+.formula-full {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.formula-notes {
+  margin: 10px 0 0;
+  padding: 0 0 0 18px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.formula-notes li + li {
+  margin-top: 3px;
+}
+.formula-notes .is-check {
+  color: var(--green, var(--ink-2));
+}
+.formula-scope {
+  margin: 10px 0 8px;
+}
+.formula-library {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px 10px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.formula-library-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.formula-library-group ul {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.formula-library-group li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.formula-library-group li.is-current .formula-library-item {
+  font-weight: 650;
+}
+.formula-library-item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+  padding: 5px 6px;
+}
+.formula-library-item:hover {
+  background: var(--surface-2);
+}
+.formula-library-eq {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--ink-3);
+}
+.formula-library-eq .math {
+  font-size: 13px;
+}
+.ref-item dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ref-use {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+  gap: 4px;
+}

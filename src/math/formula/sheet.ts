@@ -1,6 +1,7 @@
 import { procedureFromText, procedureVariables, runProcedure, type LineSources, type Problem, type Procedure, type RunResult } from './procedure.js';
 import { FormulaError, type AngleMode } from './evaluate.js';
-import { canonicalName } from './parse.js';
+import { canonicalName, normalize, parseExpr } from './parse.js';
+import { toMarkup } from './format.js';
 
 /**
  * What the Formula window holds, and what a saved formula keeps: the typed
@@ -134,4 +135,19 @@ export function sheetFromProcedure(proc: Procedure): FormulaSheet {
     sigFigs: sig === 'auto' || typeof sig === 'number' ? sig : 3,
     angle: proc.options?.angle ?? 'deg',
   };
+}
+
+/** One formula line drawn as math ("v = √(v₀² + 2ad)"), or null if it doesn't read. */
+export function equationMarkup(line: string, names: Iterable<string> = []): string | null {
+  const known = new Set(names);
+  const sides = normalize(line).split('=');
+  if (sides.length !== 2) return null;
+  const lhs = sides[0].trim();
+  const n = canonicalName(lhs);
+  if (n) known.add(n);
+  try {
+    return sides.map((side) => toMarkup(parseExpr(side, known).node)).join(' = ');
+  } catch {
+    return null;
+  }
 }

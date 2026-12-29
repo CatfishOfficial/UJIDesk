@@ -97,13 +97,25 @@ function write(n: Node, leaf?: (n: Node) => { m: Markup; prec: number } | null):
   }
 }
 
-/** Whether a product can be written side by side: a number before a letter, bracket or function. */
+/** A one-letter name (v, v₀, θ), which can sit right next to another without a dot: mgh, v₀t. */
+const oneLetter = (n: Node) => (n.t === 'var' && /^[^_]$|^[^_]_/u.test(n.name)) || n.t === 'const';
+
+/**
+ * Whether a product can be written side by side: a number before a letter,
+ * bracket or function, or one-letter names together (mgh, ½at²). Longer names
+ * like KE keep their dot, so KE · m never reads as one name.
+ */
 function juxtapose(a: Node, b: Node, substituted: boolean): boolean {
   if (substituted) return false;
-  const leftOk = a.t === 'num' || (a.t === 'bin' && a.op === '/') || (a.t === 'bin' && a.op === '*' && juxtapose(a.a, a.b, false));
-  const rightOk = b.t === 'var' || b.t === 'const' || b.t === 'fn' || (b.t === 'bin' && b.op === '^' && b.a.t === 'var');
+  const leftOk = a.t === 'num' || oneLetter(a) || (a.t === 'bin' && a.op === '/') || (a.t === 'bin' && a.op === '*' && juxtapose(a.a, a.b, false));
+  const rightOne = oneLetter(b) || (b.t === 'bin' && b.op === '^' && oneLetter(b.a));
+  const rightOk = rightOne || (a.t !== 'var' && a.t !== 'const' && (b.t === 'var' || b.t === 'fn' || (b.t === 'bin' && b.op === '^' && b.a.t === 'var')));
+  // After a letter, only another one-letter name joins on (m g → mg, but m KE → m · KE).
+  if (oneLetter(a) || (a.t === 'bin' && a.op === '*' && lastFactor(a) !== null && oneLetter(lastFactor(a)!))) return rightOne;
   return leftOk && rightOk;
 }
+
+const lastFactor = (n: Node): Node | null => (n.t === 'bin' && n.op === '*' ? lastFactor(n.b) : n);
 
 const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
 
@@ -139,7 +151,7 @@ export function inUnit(q: Value, unit: Unit | null, angle: 'deg' | 'rad'): Shown
 }
 
 /** A unit as upright markup text, or nothing. */
-export const unitMarkup = (u: string): Markup => (!u ? '' : u === '°' ? '°' : ` "${u.replace(/\//g, '∕')}"`);
+export const unitMarkup = (u: string): Markup => (!u ? '' : u === '°' ? '°' : ` "${u}"`);
 
 /**
  * A value standing in for a letter when substituting: how tightly it binds,

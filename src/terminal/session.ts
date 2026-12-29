@@ -6,6 +6,7 @@ import { problemCommands } from './commands/problems';
 import { funCommands } from './commands/fun';
 import { pythonCommands } from './commands/python';
 import { aiCommands } from './commands/ai';
+import { formulaCommands } from './commands/formula';
 import { fileCommands } from './commands/files';
 import { drawingCommands } from './commands/drawing';
 import { accountCommands } from './commands/account';
@@ -71,6 +72,7 @@ const PRIMARY: Partial<Record<WindowType, string>> = {
   centroid: 'centroid',
   stats: 'stats',
   sequences: 'sequences',
+  formula: 'formula',
   nuclearDecay: 'decay',
   electronConfig: 'electrons',
   atomModel: 'atom',
@@ -274,7 +276,7 @@ export function terminal(winId?: string): Engine {
   if (winId) selfId = winId;
   if (!engine) {
     engine = createEngine({ env, storage });
-    engine.register([...deskCommands, ...toolCommands, ...chemCommands, ...problemCommands, ...pythonCommands, ...aiCommands, ...fileCommands, ...exportCommands, ...drawingCommands, ...accountCommands, ...arcadeCommands, ...funCommands]);
+    engine.register([...deskCommands, ...toolCommands, ...chemCommands, ...problemCommands, ...pythonCommands, ...aiCommands, ...formulaCommands, ...fileCommands, ...exportCommands, ...drawingCommands, ...accountCommands, ...arcadeCommands, ...funCommands]);
   }
   if (!welcomed) {
     welcomed = true;

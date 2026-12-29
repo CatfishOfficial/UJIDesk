@@ -36,6 +36,7 @@ export type WindowType =
   | 'centroid'
   | 'stats'
   | 'sequences'
+  | 'formula'
   | 'terminal'
   | 'customize'
   // BETA ONLY (see src/state/feedback.ts).

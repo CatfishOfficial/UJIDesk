@@ -369,6 +369,19 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
   sequences: problemTool('sequences', 'Sequences & series', 'Arithmetic and geometric: next term, nth term, sums.', 'Spot the pattern before it spots you.', { terms: '', n: '' }),
   // A UJI Core command line (src/terminal/). What it shows lives in the session, never in window
   // data (which is saved and synced on every change), so its data stays empty.
+  formula: {
+    type: 'formula',
+    title: 'Formula',
+    description: 'Type any formula, give the letters values with units, and UJI works it out with every step.',
+    tip: 'Plug and chug, minus the chug.',
+    size: { w: 480, h: 620 },
+    min: { w: 340, h: 320 },
+    resizable: true,
+    isTask: true,
+    // Matches EMPTY_SHEET in math/formula/sheet.ts, written out so this file stays import-free for api/.
+    initialData: () => ({ lines: '', values: {}, find: [], sigFigs: 3, angle: 'deg', ran: null, showWork: true, formulaId: null }),
+    hasContent: (d) => nonEmpty(d.lines),
+  },
   terminal: {
     type: 'terminal',
     title: 'Terminal',

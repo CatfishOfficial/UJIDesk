@@ -48,6 +48,7 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('centroid', 'Geometry', { name: 'Centroids', keywords: ['centroid', 'median', 'medians', 'balance point', 'center of mass', 'average of vertices', '2:1', 'two thirds'] }),
   tool('isosceles', 'Geometry', { name: 'Isosceles', keywords: ['isosceles', 'equilateral', 'base angles', 'legs', 'vertex angle', 'congruent sides', 'congruent angles', 'tick marks'] }),
   tool('calculator', 'Instruments'),
+  tool('formula', 'Instruments', { name: 'Formula', keywords: ['formula', 'plug in', 'solve for', 'units', 'physics', 'variables', 'rearrange', 'equation', 'kinematics', 'sig figs'] }),
   tool('graph', 'Instruments', { name: 'Graph paper', keywords: ['graphing calculator', 'desmos', 'plot', 'circle', 'inequality', 'table', 'slider', 'polar', 'parametric'] }),
   tool('ruler', 'Instruments'),
   tool('timer', 'Instruments'),
@@ -92,6 +93,15 @@ export interface CatalogItem extends InventoryItem {
 }
 
 export const MATH_CATALOG: CatalogItem[] = [
+  {
+    id: 'formula',
+    name: 'Formula',
+    description: 'Any formula with units: give the letters values, pick what to find, and UJI rearranges and works it out step by step.',
+    icon: icon('formula'),
+    category: 'Formulas',
+    keywords: ['plug in', 'solve for', 'units', 'physics', 'rearrange', 'substitute', 'sig figs', 'kinematics', 'energy', 'force'],
+    opens: 'formula',
+  },
   {
     id: 'standardToSlope',
     name: 'Standard form → slope-intercept',

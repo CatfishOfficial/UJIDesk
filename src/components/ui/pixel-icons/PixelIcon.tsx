@@ -606,6 +606,18 @@ const DRAW = {
     c.box(10, 6, 12, 13, ['o', 'o', 'O']);
     c.hline(1, 14, 14, 'D');
   },
+  formula: (c: Canvas) => {
+    // A purple card: an f, an equals sign, and a little boxed answer.
+    c.box(1, 2, 14, 13, PURPLE);
+    c.clear([1, 2], [14, 2], [1, 13], [14, 13]);
+    c.vline(4, 5, 10, 'W');
+    c.hline(5, 6, 4, 'W');
+    c.px(3, 7, 'W');
+    c.px(5, 7, 'W');
+    c.hline(7, 8, 7, 'W');
+    c.hline(7, 8, 9, 'W');
+    c.box(10, 6, 12, 10, YELLOW);
+  },
   sums: (c: Canvas) => {
     c.stamp(['VVVVVVVVV', 'VvvvvvvvV', '.Vv......', '..Vv.....', '...Vv....', '..Vv.....', '.Vv......', 'VvvvvvvvV', 'VVVVVVVVV'], 4, 3);
   },
