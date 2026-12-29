@@ -221,9 +221,11 @@ export function LinkLayer({ compact }: { compact: boolean }) {
           }, 760);
           continue;
         }
-        // Otherwise it stays plugged into the window it was dropped on, and the end it was pulled from falls loose.
-        const madeFromA = (mounts.current.get(l.key) ?? l.b) === l.a;
-        falls.current.push({ id: `${l.key}:${now}`, anchor: madeFromA ? c.q : c.p, loose: madeFromA ? c.p : c.q, start: now });
+        // Otherwise it stays plugged into the window it was dropped on, and the end it was pulled from falls loose;
+        // when a window closed, it hangs from the one that's still there.
+        const open = useWorkspace.getState().windows;
+        const hangFromB = !open[l.a] ? true : !open[l.b] ? false : (mounts.current.get(l.key) ?? l.b) === l.a;
+        falls.current.push({ id: `${l.key}:${now}`, anchor: hangFromB ? c.q : c.p, loose: hangFromB ? c.p : c.q, start: now });
       }
     }
     // (Nothing to celebrate on the first look, with links restored with the desk, on a phone, or with motion turned down.)
