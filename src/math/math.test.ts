@@ -3,7 +3,7 @@ import { Rational } from './rational';
 import { parseLinearEquation, toStandard } from './linear';
 import { solveStandardToSlope } from './standardToSlope';
 import { solveSlopeFromPoints, parsePointsInput } from './slopeFromPoints';
-import { toPlain, parseMarkup } from './markup';
+import { toPlain, parseMarkup, splitMarkupList } from './markup';
 import { evaluate, parseExpression, parseGraphable, formatNumber } from './expression';
 import { parseAnswer } from './answers';
 import { buildSlopeLesson, buildStandardLesson } from './lessons';
@@ -149,6 +149,21 @@ describe('slope from two points', () => {
 });
 
 describe('markup', () => {
+  it('splits a list of values so it can wrap, but never inside one value', () => {
+    expect(splitMarkupList('opp ≈ 10.8,  hyp ≈ 16.15')).toEqual(['opp ≈ 10.8,', 'hyp ≈ 16.15']);
+    expect(splitMarkupList('(3, {9/2}) "across from A",  (0, {9/2}) "across from B"')).toEqual(['(3, {9/2}) "across from A",', '(0, {9/2}) "across from B"']);
+    expect(splitMarkupList('x = 2  or  x = 3')).toEqual(['x = 2', 'or  x = 3']);
+    expect(splitMarkupList('3(-5) - 7 = -22  "and"  2(-5) = -10')).toEqual(['3(-5) - 7 = -22', '"and"  2(-5) = -10']);
+    // One value, a fraction with a list inside braces, quoted words with the separator: never split.
+    expect(splitMarkupList('y = {1,  2/3}')).toEqual(['y = {1,  2/3}']);
+    expect(splitMarkupList('"a,  b"')).toEqual(['"a,  b"']);
+    expect(splitMarkupList('A(0, 0),  B(6, 0)')).toEqual(['A(0, 0),', 'B(6, 0)']);
+    expect(splitMarkupList('x = 5')).toEqual(['x = 5']);
+    // A rounded value may go on its own line after an equation, never after a bare name.
+    expect(splitMarkupList('A = 25π "cm²" ≈ 78.54 "cm²"')).toEqual(['A = 25π "cm²"', '≈ 78.54 "cm²"']);
+    expect(splitMarkupList('opp ≈ 10.8')).toEqual(['opp ≈ 10.8']);
+  });
+
   it('converts to plain text and nodes', () => {
     expect(toPlain('m = {y_2 - y_1/x_2 - x_1}')).toBe('m = (y₂ - y₁)/(x₂ - x₁)');
     expect(toPlain('y = -{3/4}x + 3')).toBe('y = -3/4x + 3');

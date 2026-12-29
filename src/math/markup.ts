@@ -295,3 +295,60 @@ export function parseMarkup(m: Markup): MathNode[] {
   }
   return out;
 }
+
+/**
+ * Splits a list written in markup ("opp ≈ 10.8,  hyp ≈ 16.15", "x = 2  or  x = 3",
+ * a check's two sides joined by "and") into pieces that can wrap onto separate
+ * lines, so a narrow window shows every value instead of hiding some behind a
+ * sideways scroll. It only splits at the solvers' list separators (a comma and
+ * two spaces, "  or  ", '  "and"  '), and never inside {…}, (…) or "…", so a
+ * single value or equation always stays whole.
+ */
+export function splitMarkupList(m: Markup): Markup[] {
+  const out: Markup[] = [];
+  let depth = 0;
+  let quoted = false;
+  let start = 0;
+  for (let i = 0; i < m.length; i++) {
+    const c = m[i];
+    if (c === '"') quoted = !quoted;
+    if (quoted) continue;
+    if (c === '{' || c === '(' || c === '[') depth++;
+    else if (c === '}' || c === ')' || c === ']') depth = Math.max(0, depth - 1);
+    if (depth) continue;
+    if (m.startsWith(',  ', i)) {
+      out.push(m.slice(start, i + 1));
+      start = i + 3;
+      i += 2;
+    } else if (m.startsWith('  or  ', i) || m.startsWith('  "and"  ', i)) {
+      out.push(m.slice(start, i));
+      // The joining word starts the next piece: "x = 2" / "or x = 3".
+      start = i + 2;
+      i += m.startsWith('  or  ', i) ? 5 : 8;
+    }
+  }
+  out.push(m.slice(start));
+  // "A = 25π cm² ≈ 78.54 cm²" may also break before its ≈, but "opp ≈ 10.8" never does.
+  return out
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .flatMap((p) => {
+      const at = topLevelIndex(p, ' ≈ ');
+      return at > 0 && topLevelIndex(p.slice(0, at), ' = ') > 0 ? [p.slice(0, at), p.slice(at + 1)] : [p];
+    });
+}
+
+/** Where sep first appears outside {…}, (…), […] and "…", or -1. */
+function topLevelIndex(m: Markup, sep: string): number {
+  let depth = 0;
+  let quoted = false;
+  for (let i = 0; i < m.length; i++) {
+    const c = m[i];
+    if (c === '"') quoted = !quoted;
+    if (quoted) continue;
+    if (c === '{' || c === '(' || c === '[') depth++;
+    else if (c === '}' || c === ')' || c === ']') depth = Math.max(0, depth - 1);
+    else if (!depth && m.startsWith(sep, i)) return i;
+  }
+  return -1;
+}

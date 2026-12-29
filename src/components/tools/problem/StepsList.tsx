@@ -19,7 +19,7 @@ export function StepsList({ steps, onWhy }: { steps: Step[]; onWhy?: (lessonId: 
               )}
             </div>
             <div className="step-eq">
-              <MathView m={s.eq} />
+              <MathView m={s.eq} wrap />
             </div>
             {s.note && <p className="step-note">{s.note}</p>}
           </div>

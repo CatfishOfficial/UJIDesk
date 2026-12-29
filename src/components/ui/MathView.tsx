@@ -1,5 +1,5 @@
 import { Fragment, useMemo, type ReactNode } from 'react';
-import { parseMarkup, toPlain, type MathNode } from '../../math/markup';
+import { parseMarkup, splitMarkupList, toPlain, type MathNode } from '../../math/markup';
 
 function renderNodes(nodes: MathNode[], keyPrefix = ''): ReactNode[] {
   return nodes.map((n, i) => {
@@ -65,8 +65,26 @@ function renderNodes(nodes: MathNode[], keyPrefix = ''): ReactNode[] {
   });
 }
 
-/** Crisp math. Screen readers get the plain-text version. */
-export function MathView({ m, className = '', size }: { m: string; className?: string; size?: 'sm' | 'lg' | 'xl' }) {
+/**
+ * Crisp math. Screen readers get the plain-text version. With wrap, a list of
+ * values ("opp ≈ 10.8,  hyp ≈ 16.15") may wrap between its values when the
+ * space is narrow; each value still stays on one line.
+ */
+export function MathView({ m, className = '', size, wrap = false }: { m: string; className?: string; size?: 'sm' | 'lg' | 'xl'; wrap?: boolean }) {
+  const parts = useMemo(() => (wrap ? splitMarkupList(m) : []), [wrap, m]);
+  if (parts.length > 1) {
+    return (
+      <span className={`math-parts ${className}`}>
+        {parts.map((p, i) => (
+          <MathView key={i} m={p} size={size} />
+        ))}
+      </span>
+    );
+  }
+  return <OneMath m={m} className={className} size={size} />;
+}
+
+function OneMath({ m, className = '', size }: { m: string; className?: string; size?: 'sm' | 'lg' | 'xl' }) {
   const nodes = useMemo(() => parseMarkup(m), [m]);
   const plain = useMemo(() => toPlain(m).replace(/-/g, '−'), [m]);
   return (
