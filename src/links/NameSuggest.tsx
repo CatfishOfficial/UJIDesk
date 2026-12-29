@@ -103,14 +103,15 @@ function SuggestList({ items, index, onPick, onHover }: { items: Suggestion[]; i
  * linked names can wear the accent color. A mark at the caret lets a
  * suggestion list sit right under the word being typed.
  */
-export function LinkedText({ pieces, className, style, caret, markRef, divRef }: { pieces: Piece[]; className: string; style?: CSSProperties; caret?: number | null; markRef?: Ref<HTMLSpanElement>; divRef?: Ref<HTMLDivElement> }) {
+export function LinkedText({ pieces, className, style, caret, markRef, divRef }: { pieces: (Piece & { kind?: 'value' | 'faded'; at?: number })[]; className: string; style?: CSSProperties; caret?: number | null; markRef?: Ref<HTMLSpanElement>; divRef?: Ref<HTMLDivElement> }) {
   const out: ReactNode[] = [];
   let pos = 0;
   pieces.forEach((p, i) => {
     const end = pos + p.text.length;
+    // A linked name, a number standing for one (live), or one left from an unlinked window (faded). data-at lets a click find it.
     const wrap = (text: string, k: string) =>
-      p.offer ? (
-        <span key={k} className="linked-name">
+      p.offer || p.kind ? (
+        <span key={k} className={`linked-name ${p.kind ? `is-${p.kind}` : ''}`} data-at={p.at}>
           {text}
         </span>
       ) : (

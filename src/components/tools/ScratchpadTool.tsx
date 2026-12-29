@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, Code2, Eraser, FolderOpen, PenLine, Save, Type, Trash2 } from 'lucide-react';
 import { useLinkOffers } from '../../links/offers';
+import { useLinksOf } from '../../links/links';
+import { fadeFrom, padPieces, replaceAt, shiftTokens, type PadPiece, type PadToken } from '../../links/padTokens';
 import { LinkTray } from '../../links/LinkTray';
 import { useFeed } from '../../links/feed';
 import { quantitiesFromNotes } from '../../links/quantities';
-import { isNameChar, linkedNames, splitLinked, type NamedOffer } from '../../links/linkedNames';
-import { LinkedText, useLiveFlow, useNameSuggest } from '../../links/NameSuggest';
+import { isNameChar, linkedNames, type NamedOffer } from '../../links/linkedNames';
+import { LinkedText, shownValue, useLiveFlow, useNameSuggest } from '../../links/NameSuggest';
 import { PadCode, PadCodeActions } from './code/PadCode';
 import { useWindowData, useWorkspace, uid } from '../../state/store';
 import { useUI } from '../../state/ui';
@@ -23,6 +25,8 @@ interface PadData extends Record<string, unknown> {
   code?: string;
   /** The saved note this page was opened from or last saved to (see state/notes.ts). */
   noteId?: string;
+  /** Linked names showing as numbers: clicked to show the number, or left from an unlinked window (src/links/padTokens.ts). */
+  tokens?: PadToken[];
 }
 
 /** Lined paper you can type on or sketch on, and save as a note to open again later. Clearing is separate from closing. */
@@ -44,10 +48,12 @@ export function ScratchpadTool({ winId }: { winId: string }) {
   // Names from linked windows: suggested as you type, and shown in the accent color (src/links/NameSuggest.tsx).
   const offers = useLinkOffers(winId);
   const names = useMemo(() => linkedNames(offers), [offers]);
-  const pieces = useMemo(() => splitLinked(text, names), [text, names]);
-  const setText = (next: string) => update({ text: next });
+  const tokens = data.tokens ?? [];
+  const pieces = useMemo(() => padPieces(text, data.tokens ?? [], names), [text, data.tokens, names]);
+  const setText = (next: string) => update({ text: next, tokens: shiftTokens(text, next, tokens) });
+  const setPage = (page: { text: string; tokens: PadToken[] }, record = true) => update(page, record ? { merge: false } : { record: false });
   const suggest = useNameSuggest({ value: text, names, field: textRef, onChange: setText, enterPicks: false });
-  const hasLinked = mode !== 'code' && pieces.some((p) => p.offer);
+  const hasLinked = mode !== 'code' && pieces.some((p) => p.offer || p.kind);
   useLiveFlow(winId, pieces);
   const mirrored = hasLinked || suggest.open;
   // The suggestions sit just under the word being typed.
@@ -71,6 +77,66 @@ export function ScratchpadTool({ winId }: { winId: string }) {
       el?.focus({ preventScroll: true });
       el?.setSelectionRange(end, end);
     });
+  };
+
+  // Click a linked name to show its number, and the number to show the name again.
+  const pieceAt = (x: number, y: number): PadPiece | null => {
+    for (const el of surface.current?.querySelectorAll<HTMLElement>('.pad-mirror .linked-name') ?? []) {
+      for (const r of el.getClientRects()) {
+        if (x >= r.left - 1 && x <= r.right + 1 && y >= r.top && y <= r.bottom) return pieces.find((p) => p.at === Number(el.dataset.at)) ?? null;
+      }
+    }
+    return null;
+  };
+  const toggle = (p: PadPiece) => {
+    let next: { text: string; tokens: PadToken[] } | null = null;
+    if (p.kind === 'value') next = replaceAt(text, tokens, p.at, p.text.length, p.name!);
+    else if (!p.kind && p.offer) next = replaceAt(text, tokens, p.at, p.text.length, shownValue(p.offer), { name: p.offer.symbol ?? p.text, mode: 'value' });
+    if (!next) return false;
+    setPage(next);
+    const end = p.at + (next.text.length - text.length) + p.text.length;
+    requestAnimationFrame(() => textRef.current?.setSelectionRange(end, end));
+    return true;
+  };
+  const [overToken, setOverToken] = useState(false);
+
+  // Live numbers keep up with their windows.
+  useEffect(() => {
+    let page = { text, tokens };
+    for (const p of [...pieces].reverse()) {
+      if (p.kind !== 'value' || !p.offer) continue;
+      const now = shownValue(p.offer);
+      if (now !== p.text) page = replaceAt(page.text, page.tokens, p.at, p.text.length, now, { name: p.name!, mode: 'value' });
+    }
+    if (page.text !== text) setPage(page, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [names]);
+
+  // A window unlinked (or closed): its names turn into the last numbers they had, faded.
+  const partners = useLinksOf(winId);
+  const lastPartners = useRef(partners);
+  const lastPieces = useRef(pieces);
+  useEffect(() => {
+    const gone = lastPartners.current.filter((p) => !partners.includes(p));
+    lastPartners.current = partners;
+    if (!gone.length) return;
+    const faded = fadeFrom(text, tokens, lastPieces.current, (o) => gone.includes(o.from), shownValue);
+    if (faded) setPage(faded, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [partners]);
+  useEffect(() => {
+    lastPieces.current = pieces;
+  }, [pieces]);
+
+  // A faded number whose name is linked again: offer to plug the new one in.
+  const ask = tokens.find((t) => t.mode === 'faded' && !t.kept && names.has(t.name));
+  const askOffer = ask ? names.get(ask.name)! : null;
+  const answerAsk = (plug: boolean) => {
+    if (!ask) return;
+    if (!plug) return setPage({ text, tokens: tokens.map((t) => (t.mode === 'faded' && t.name === ask.name ? { ...t, kept: true } : t)) }, false);
+    let page = { text, tokens };
+    for (const t of [...tokens].reverse()) if (t.mode === 'faded' && !t.kept && t.name === ask.name) page = replaceAt(page.text, page.tokens, t.at, t.text.length, t.name);
+    setPage(page);
   };
 
   // Values written on the page ("r = 5 cm") are shared with linked windows.
@@ -222,6 +288,21 @@ export function ScratchpadTool({ winId }: { winId: string }) {
           <Trash2 size={14} />
         </button>
       </div>
+      {ask && askOffer && mode !== 'code' && (
+        <div className="pad-ask" role="alert">
+          <span>
+            <span className="linked-name">{ask.name}</span> is linked again ({shownValue(askOffer)} from {askOffer.title}). Plug it in for <span className="linked-name is-faded">{ask.text}</span>?
+          </span>
+          <span className="pad-ask-buttons">
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => answerAsk(true)}>
+              Plug it in
+            </button>
+            <button type="button" className="btn btn-quiet btn-sm" onClick={() => answerAsk(false)}>
+              Keep {ask.text}
+            </button>
+          </span>
+        </div>
+      )}
       {mode === 'code' && <PadCode winId={winId} code={code} name={note?.name} onChange={(c) => update({ code: c })} />}
       <div
         hidden={mode === 'code'}
@@ -260,10 +341,23 @@ export function ScratchpadTool({ winId }: { winId: string }) {
         <div className="pad-page" data-text={text} style={inkBottom ? { minHeight: `max(100%, ${Math.ceil(inkBottom) + 56}px)` } : undefined}>
           <textarea
             ref={textRef}
-            className={`pad-text ${mirrored ? 'has-linked' : ''}`}
+            className={`pad-text ${mirrored ? 'has-linked' : ''} ${overToken ? 'is-over-linked' : ''}`}
             value={text}
             onChange={(e) => setText(e.target.value)}
             {...suggest.bind}
+            onClick={(e) => {
+              suggest.bind.onClick();
+              const el = e.currentTarget;
+              const p = mode === 'type' && el.selectionStart === el.selectionEnd ? pieceAt(e.clientX, e.clientY) : null;
+              if (p) toggle(p);
+            }}
+            onMouseMove={(e) => {
+              const p = hasLinked ? pieceAt(e.clientX, e.clientY) : null;
+              const over = !!p && (p.kind === 'value' || (!p.kind && !!p.offer));
+              if (over !== overToken) setOverToken(over);
+            }}
+            onMouseLeave={() => overToken && setOverToken(false)}
+            title={overToken ? 'Click to switch between the name and its number' : undefined}
             onKeyDown={(e) => suggest.keyDown(e)}
             placeholder="Work it out here…"
             aria-label="Scratchpad text"

@@ -591,3 +591,56 @@ html.is-linking * {
 .link-tray.is-left {
   transform-origin: right center;
 }
+
+/* A linked name showing as its number (still live), and one left from an unlinked window (faded). */
+.linked-name.is-value {
+  text-decoration: underline dotted color-mix(in srgb, var(--accent) 60%, transparent);
+  text-underline-offset: 3px;
+}
+.linked-name.is-faded {
+  color: color-mix(in srgb, var(--accent) 45%, var(--ink-3));
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.pad-text.is-over-linked {
+  cursor: pointer;
+}
+
+/* A faded number's name is linked again: plug the new one in? */
+.pad-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin: 6px 8px 0;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.4;
+  animation: pad-ask-in 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.pad-ask .linked-name {
+  padding: 0 3px;
+  font-weight: 700;
+}
+.pad-ask-buttons {
+  display: flex;
+  gap: 6px;
+}
+@keyframes pad-ask-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pad-ask {
+    animation: none;
+  }
+}
+:root[data-motion='reduced'] .pad-ask {
+  animation: none;
+}
