@@ -2,6 +2,8 @@ import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
 import { Seg, UnitField } from './problem/fields';
 import { Select } from '../ui/controls/Select';
+import { MathView } from '../ui/MathView';
+import { RollingValue } from '../ui/Smooth';
 import { ProjectileFigure, RiverFigure } from './physics/KinematicsFigures';
 import { eqMarkup, G_CHOICES, KIN_EMPTY, KIN_FIELDS, KIN_FINDS, KIN_MODES, inBoxUnit, projectilePath, solveKinematics, type KinMode } from '../../physics/kinematics';
 import { buildKinLesson, guideKinematics } from '../../physics/lesson';
@@ -32,6 +34,19 @@ function solve(inputs: Inputs): SolvedView {
     answer: main.map((a) => `${nameMarkup(a.name)} = ${a.markup}${a.others?.length ? `  "or"  ${a.others.map(valueText).join('  "or"  ')}` : ''}`).join(',  '),
     answerPlain,
     answerSize: main.length > 1 ? 'lg' : 'xl',
+    answerView: (
+      <span className="kin-answer">
+        {main.map((a) => (
+          <span key={a.name} className="kin-answer-one">
+            <MathView m={`${nameMarkup(a.name)} =`} size={main.length > 1 ? 'lg' : 'xl'} />
+            <RollingValue text={a.text} markup={a.markup} size={main.length > 1 ? 'lg' : 'xl'} />
+            {a.others?.map((o) => (
+              <MathView key={o} m={`"or"  ${valueText(o)}`} size={main.length > 1 ? 'lg' : 'xl'} />
+            ))}
+          </span>
+        ))}
+      </span>
+    ),
     caption: `Assumes: ${r.assumptions.join(' ')}`,
     details: [
       ...(r.equation ? [{ label: 'Equation used', value: eqMarkup(r.equation) }] : []),

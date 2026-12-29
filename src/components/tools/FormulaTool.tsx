@@ -14,6 +14,8 @@ import { StepsList } from './problem/StepsList';
 import { Seg } from './problem/fields';
 import { Select } from '../ui/controls/Select';
 import { copyText } from './bridge';
+import { GlowCard, ResultMark, RollingValue, SmoothCheck } from '../ui/Smooth';
+import { FormulaLines } from './formula/FormulaLines';
 
 /**
  * The Formula window: type formulas, give the letters values with units, and
@@ -139,7 +141,7 @@ export function FormulaTool({ winId }: { winId: string }) {
           <label className="field-label" htmlFor={linesId}>
             Formulas
           </label>
-          <textarea
+          <FormulaLines
             id={linesId}
             className={`field field-math formula-lines ${lineProblems.length ? 'is-invalid' : ''}`}
             value={sheet.lines}
@@ -234,15 +236,7 @@ export function FormulaTool({ winId }: { winId: string }) {
                     </>
                   )}
                   <span role="cell" className="formula-var-find">
-                    {!inLines && (
-                      <input
-                        type="checkbox"
-                        checked={finding}
-                        disabled={read.findInLines.includes(name)}
-                        onChange={() => toggleFind(name)}
-                        aria-label={`Find ${namePlain(name)}`}
-                      />
-                    )}
+                    {!inLines && <SmoothCheck checked={finding} disabled={read.findInLines.includes(name)} onChange={() => toggleFind(name)} label={`Find ${namePlain(name)}`} />}
                   </span>
                   {problem && (
                     <span className="formula-var-problem" role="alert">
@@ -283,6 +277,7 @@ export function FormulaTool({ winId }: { winId: string }) {
           )}
           {!edited && looseProblems.length > 0 && (
             <div className="problem-error" role="alert">
+              <ResultMark ok={false} label="UJI couldn’t work it out" />
               {looseProblems.map((p, i) => (
                 <p key={i} className="hand">
                   {p.message}
@@ -291,7 +286,8 @@ export function FormulaTool({ winId }: { winId: string }) {
             </div>
           )}
           {answers.length > 0 && (
-            <div className="result-card">
+            <GlowCard className="result-card">
+              <ResultMark ok label="Worked out by UJI" />
               <dl className="formula-answers">
                 {answers.map((a) => (
                   <div key={a.name} className="formula-answer">
@@ -299,7 +295,7 @@ export function FormulaTool({ winId }: { winId: string }) {
                       <MathView m={nameMarkup(a.name)} size="lg" />
                     </dt>
                     <dd>
-                      <MathView m={a.markup} size="lg" wrap />
+                      <RollingValue text={a.text} markup={a.markup} />
                       {METHOD[a.method] && <span className="formula-method">{METHOD[a.method]}</span>}
                       {a.others && a.others.length > 0 && <span className="muted small formula-others">Another answer: {a.others.join(', ')}</span>}
                       {a.full !== a.text && (
@@ -332,7 +328,7 @@ export function FormulaTool({ winId }: { winId: string }) {
                   <ClipboardList size={13} /> Copy work
                 </button>
               </div>
-            </div>
+            </GlowCard>
           )}
           {run.result && run.result.steps.length > 0 && (
             <>

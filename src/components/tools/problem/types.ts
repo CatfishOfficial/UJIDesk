@@ -13,6 +13,8 @@ export type SolvedView =
       answerPlain: string;
       /** Long answers (several values) read better a size smaller. */
       answerSize?: 'lg' | 'xl';
+      /** Drawn in place of `answer` on screen (rolling digits); `answer` still feeds everything else. */
+      answerView?: ReactNode;
       caption?: string;
       steps: Step[];
       workHeader: string;

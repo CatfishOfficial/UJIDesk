@@ -1,0 +1,117 @@
+/* ─── Smooth pieces from React Bits (components/ui/Smooth.tsx), in UJI's colors ─── */
+
+/* Rolling answer digits (Counter) with the unit drawn as math beside them. */
+.roll-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28em;
+  font-family: var(--font-math);
+  color: var(--ink);
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.roll-value .roll-num {
+  font-family: var(--font-math);
+}
+.roll-value .roll-unit {
+  font-size: 1em;
+  align-self: baseline;
+}
+.roll-value .roll-unit.is-degree {
+  margin-left: -0.26em;
+}
+
+/* Spring checkbox (SpringCheck). */
+.spring-check.uji-check {
+  /* Colors come in as props (the component sets them inline); size and spacing are set here. */
+  min-height: 0;
+  gap: 0;
+  vertical-align: middle;
+}
+.spring-check.uji-check .spring-check__label {
+  display: none;
+}
+.spring-check.uji-check .spring-check__ring {
+  opacity: 0.55;
+  background: var(--surface);
+}
+.spring-check.uji-check:focus-visible .spring-check__press {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A check or cross that draws itself (StatusMark). */
+.status-mark.uji-mark {
+  --sm-done: var(--green);
+  --sm-error: var(--coral);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+/* Result card lit softly under the pointer (SpotlightCard): UJI's card look, the light on top. */
+.spotlight-card.uji-glow.result-card {
+  padding: 14px 14px 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(to bottom, var(--surface), var(--surface-2));
+}
+
+/* Ripples behind the Formula window's text box (ReactDrops Fluid Ripples, typing mode). */
+.formula-lines-wrap {
+  position: relative;
+  display: grid;
+}
+.formula-lines-wrap > .formula-ripples {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  height: auto;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.formula-lines-wrap.has-ripples > .formula-ripples:has(> canvas) {
+  opacity: 1;
+}
+.formula-lines-wrap > textarea {
+  position: relative;
+  z-index: 1;
+}
+.formula-lines-wrap.has-ripples > textarea {
+  background: color-mix(in srgb, var(--surface) 40%, transparent);
+}
+
+/* Kinematics answers: each value rolls in on its own (several wrap between values). */
+.kin-answer {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.9em;
+  row-gap: 2px;
+  max-width: 100%;
+}
+.kin-answer-one {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  white-space: nowrap;
+}
+
+/* Projectile figure: the path draws itself, then a ball flies it at the real pace. */
+.fig-path-draw {
+  stroke-dasharray: 1;
+  animation: fig-draw 0.6s cubic-bezier(0.33, 0, 0.2, 1) both;
+}
+@keyframes fig-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.fig-ball {
+  fill: var(--coral);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}

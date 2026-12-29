@@ -302,7 +302,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
             <>
               <div className="result-card">
                 <div className="result-answer">
-                  <MathView m={solvedView.answer} size={solvedView.answerSize ?? 'xl'} wrap />
+                  {solvedView.answerView ?? <MathView m={solvedView.answer} size={solvedView.answerSize ?? 'xl'} wrap />}
                 </div>
                 {solvedView.caption && <p className="result-caption">{solvedView.caption}</p>}
                 {solvedView.details && solvedView.details.length > 0 && (

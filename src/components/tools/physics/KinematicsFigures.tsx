@@ -1,5 +1,6 @@
 import { niceStep } from '../figures';
 import { round } from '../../../math/surd';
+import { useSmooth } from '../../ui/Smooth';
 
 /**
  * Kinematics figures, drawn to scale from the solved numbers: the same scale
@@ -15,6 +16,7 @@ const ticksFor = (max: number) => {
 
 /** The path of a projectile, sampled from its equations (physics/kinematics.ts projectilePath), with labelled axes. */
 export function ProjectileFigure({ path, range, top, unit, toUnit }: { path: { x: number; y: number }[]; range: string; top: string; unit: string; toUnit: (si: number) => number }) {
+  const smooth = useSmooth();
   if (path.length < 2) return null;
   const pts = path.map((p) => ({ x: toUnit(p.x), y: toUnit(p.y) }));
   const maxX = Math.max(...pts.map((p) => p.x), 1e-9);
@@ -35,8 +37,11 @@ export function ProjectileFigure({ path, range, top, unit, toUnit }: { path: { x
   const xt = ticksFor(maxX);
   const yt = maxY * s > 40 ? ticksFor(maxY) : [0];
   const end = pts[pts.length - 1];
+  // The samples are evenly spaced in time, so moving through them evenly is the real motion:
+  // steady across, slowing at the top. The flight is replayed in about a second and a half.
+  const along = pts.map((p) => `${(X(p.x) - X(pts[0].x)).toFixed(1)},${(Y(p.y) - Y(pts[0].y)).toFixed(1)}`).join(';');
   return (
-    <svg className="fig fig-projectile" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Path of the projectile: lands ${range} away, ${top} at the highest point`}>
+    <svg key={d} className="fig fig-projectile" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Path of the projectile: lands ${range} away, ${top} at the highest point`}>
       <line x1={left} y1={Y(0)} x2={W - right + 6} y2={Y(0)} className="fig-axis" />
       <line x1={left} y1={Y(0)} x2={left} y2={top0 - 6} className="fig-axis" />
       {xt.map((t) => (
@@ -59,9 +64,16 @@ export function ProjectileFigure({ path, range, top, unit, toUnit }: { path: { x
         height ({unit})
       </text>
       <line x1={X(peak.x)} y1={Y(peak.y)} x2={X(peak.x)} y2={Y(0)} className="fig-guide" />
-      <path d={d} className="fig-path" />
+      <path d={d} className={`fig-path ${smooth ? 'fig-path-draw' : ''}`} pathLength={1} />
       <circle cx={X(pts[0].x)} cy={Y(pts[0].y)} r={3} className="fig-dot" />
       <circle cx={X(end.x)} cy={Y(end.y)} r={3} className="fig-dot" />
+      {smooth && (
+        <circle cx={X(pts[0].x)} cy={Y(pts[0].y)} r={4.5} className="fig-ball" opacity={0} aria-hidden="true">
+          <set attributeName="opacity" to="1" begin="0.55s" />
+          <animateMotion values={along} dur="1.5s" begin="0.55s" fill="freeze" calcMode="linear" />
+          <animate attributeName="opacity" from="1" to="0" begin="2.25s" dur="0.4s" fill="freeze" />
+        </circle>
+      )}
       <text x={X(peak.x)} y={Math.max(12, Y(peak.y) - 7)} textAnchor="middle" className="fig-label">
         H = {top}
       </text>
