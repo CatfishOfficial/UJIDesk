@@ -15,7 +15,7 @@ const NEW_LABEL: Partial<Record<WindowType, string>> = {
   graph: 'New graph',
   calculator: 'New calculator',
   formula: 'New formula sheet',
-  simulation: 'Act it out in a simulation',
+  simulation: 'Try it in the Physics Sandbox',
 };
 
 /**

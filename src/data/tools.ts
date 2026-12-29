@@ -407,11 +407,12 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
   },
   simulation: {
     type: 'simulation',
-    title: 'Simulation',
-    description: 'Watch physics happen: throw a ball, slide a block down a ramp, bounce a spring or swing a pendulum, then measure it.',
+    title: 'Physics Sandbox',
+    description: 'Build your own experiments: bring in balls, blocks, ramps, springs and ropes, set them up while time is paused, then run them and measure.',
     tip: 'The lab where nothing breaks. Except the laws of physics, if you ask nicely.',
-    size: { w: 620, h: 600 },
-    min: { w: 360, h: 420 },
+    // Big on purpose: a palette, a stage and an inspector side by side. Smaller screens shrink it to fit.
+    size: { w: 1180, h: 780 },
+    min: { w: 720, h: 520 },
     resizable: true,
     // The scene and its numbers are settings to play with, not work to keep (see physics/sim/scenes.ts).
     initialData: () => ({ scene: 'projectile', params: {}, follow: true }),

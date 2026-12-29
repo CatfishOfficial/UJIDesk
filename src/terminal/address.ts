@@ -95,6 +95,7 @@ const SHORT: Record<string, WindowType> = {
   graph: 'graph',
   sim: 'simulation',
   simulation: 'simulation',
+  sandbox: 'simulation',
   timer: 'timer',
   clock: 'clock',
   ruler: 'ruler',

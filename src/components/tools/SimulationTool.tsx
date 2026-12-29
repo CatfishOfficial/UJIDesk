@@ -113,7 +113,7 @@ export function SimulationTool({ winId }: { winId: string }) {
   const series = useMemo(() => simSeries(scene, p, draft ? simulate(def, p) : run), [scene, p, run, draft, def]);
   useEffect(() => {
     if (draft) return;
-    useFeed.getState().publish(winId, { title: 'Simulation', quantities: simQuantities(scene, p, run), series });
+    useFeed.getState().publish(winId, { title: 'Physics Sandbox', quantities: simQuantities(scene, p, run), series });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [winId, series]);
   useEffect(() => () => useFeed.getState().clear(winId), [winId]);
