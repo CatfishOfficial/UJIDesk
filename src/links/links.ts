@@ -8,9 +8,9 @@ import { canLink } from './ports';
  * Links live in both windows' data as `links: string[]` (the partner ids), so
  * they save, sync and come back with desks like everything else in a window.
  * A link to a window that's gone is ignored, and returns if the window does.
- * The window a link was made from also lists it in `linksMade`: the cord is
- * mounted there (it comes out of that window's chain, and hangs from it when
- * the link breaks).
+ * The window a link was made from also lists it in `linksMade`: its cord
+ * comes out of that window's chain (the comet leaves from there), and when the
+ * link breaks that end falls loose while the other stays plugged in.
  */
 
 const raw = (w: Win | undefined): string[] => (Array.isArray(w?.data.links) ? (w!.data.links as string[]) : []);
@@ -45,7 +45,7 @@ function part(a: string, b: string) {
   if (ws[b]) setLinks(b, raw(ws[b]).filter((x) => x !== a), made(ws[b]).filter((x) => x !== a));
 }
 
-/** The window a link was made from (its cord is mounted there). Older links don't know: the solver end, else either. */
+/** The window a link was made from (its cord was pulled out of there). Older links don't know: either end. */
 export function mountOf(a: string, b: string, windows: Record<string, Win> = useWorkspace.getState().windows): string {
   if (made(windows[a]).includes(b)) return a;
   if (made(windows[b]).includes(a)) return b;
@@ -69,7 +69,7 @@ export function linkWindows(a: string, b: string, opts: { record?: boolean } = {
 
 export function unlinkWindows(a: string, b: string) {
   if (!areLinked(a, b)) return;
-  // Undo puts the cord back on the window it was mounted on.
+  // Undo puts the cord back the way it was made.
   const from = mountOf(a, b);
   const to = from === a ? b : a;
   part(a, b);

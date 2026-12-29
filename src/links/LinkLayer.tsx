@@ -21,8 +21,8 @@ import { linkBurstAt, onLinkFlow, popChains } from './fx';
  * plucked string while a comet of light runs along it from the window it was
  * pulled out of, with stars at both ends; a dot runs along a cord the way
  * values travel each time they're pulled or pushed (fx.ts linkFlow); an
- * unlinked cord lets go of one end and swings down from the window it's
- * mounted on, fading as it falls.
+ * unlinked cord stays plugged into the window it was dropped on and swings
+ * down from it, fading as it falls.
  */
 
 type Pt = { x: number; y: number };
@@ -157,7 +157,7 @@ export function LinkLayer({ compact }: { compact: boolean }) {
   // Broken cords falling: which end each hangs from, and how it's drawn this frame.
   const falls = useRef<{ id: string; anchor: Pt; loose: Pt; start: number }[]>([]);
   const [fallen, setFallen] = useState<{ id: string; d: string; anchor: Pt; end: Pt; opacity: number }[]>([]);
-  // Which end each cord is mounted on, remembered while it's linked (unlinking forgets it).
+  // Which window each cord was pulled out of, remembered while it's linked (unlinking forgets it).
   const mounts = useRef(new Map<string, string>());
   const shown = useRef<Cord[]>([]);
   shown.current = cords;
@@ -186,9 +186,9 @@ export function LinkLayer({ compact }: { compact: boolean }) {
         if (pairs.some((o) => o.key === l.key)) continue;
         const c = shown.current.find((x) => x.key === l.key);
         if (!c) continue;
-        // It lets go of the far end and hangs from its mount.
-        const fromA = (mounts.current.get(l.key) ?? l.a) === l.a;
-        falls.current.push({ id: `${l.key}:${now}`, anchor: fromA ? c.p : c.q, loose: fromA ? c.q : c.p, start: now });
+        // It stays plugged into the window it was dropped on, and the end it was pulled from falls loose.
+        const madeFromA = (mounts.current.get(l.key) ?? l.b) === l.a;
+        falls.current.push({ id: `${l.key}:${now}`, anchor: madeFromA ? c.q : c.p, loose: madeFromA ? c.p : c.q, start: now });
       }
     }
     // (Nothing to celebrate on the first look, with links restored with the desk, on a phone, or with motion turned down.)
