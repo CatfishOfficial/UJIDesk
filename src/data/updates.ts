@@ -20,6 +20,19 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-28',
+    date: '2026-12-28',
+    title: 'Make the desk yours',
+    items: [
+      'New: Customize, in Settings. Change colours, backgrounds, fonts, windows, buttons, motion and sounds, or pick one of five ready-made looks.',
+      'Switches, sliders, menus and windows all move more smoothly. If your computer struggles, Settings → Effects turns things down.',
+      'Step away for 5 minutes and the desk dims to a screensaver with the time and a tip. Change the wait or add your weather in Customize.',
+      'The photo reader checks again when it isn’t sure, crops worksheets, and lets you tell UJI when it read your photo wrong.',
+      'The fishbowl is real glass now, and the send button on Feedback has a trick.',
+      'The exam calculator is gone. Scientific does everything it did.',
+    ],
+  },
+  {
     // -b: the fonts joined this entry after its first version was already out, so it shows again.
     id: '2026-12-23-b',
     date: '2026-12-23',
