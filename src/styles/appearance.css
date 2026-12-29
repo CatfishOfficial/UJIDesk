@@ -1375,19 +1375,17 @@
   background-image: radial-gradient(circle at 1px 1px, var(--board-dot) 0.8px, transparent 1.2px);
   background-size: 8px 8px;
 }
-/* Stars: a pinch of pixel stars over a band of glow and a dark hill line. */
+/* Stars: a pinch of pixel stars over a band of glow. */
 .cz-thumb[data-bg='stars'] {
   background-image:
-    linear-gradient(to top, color-mix(in srgb, var(--ink) 16%, var(--board)) 0 9%, transparent 9%),
     radial-gradient(circle, var(--ink) 0 0.9px, transparent 1.1px),
     radial-gradient(circle, color-mix(in srgb, var(--ink) 70%, var(--accent)) 0 0.7px, transparent 0.9px),
     linear-gradient(32deg, transparent 30%, color-mix(in srgb, var(--accent) 30%, var(--board)) 48%, color-mix(in srgb, var(--pop) 22%, var(--board)) 52%, transparent 70%);
-  background-size: 100% 100%, 23px 19px, 13px 17px, 100% 100%;
-  background-position: 0 0, 4px 3px, 9px 11px, 0 0;
+  background-size: 23px 19px, 13px 17px, 100% 100%;
+  background-position: 4px 3px, 9px 11px, 0 0;
 }
 :root[data-theme='dark'] .cz-thumb[data-bg='stars'] {
   background-image:
-    linear-gradient(to top, color-mix(in srgb, var(--board) 50%, black) 0 9%, transparent 9%),
     radial-gradient(circle, #fff 0 0.9px, transparent 1.1px),
     radial-gradient(circle, color-mix(in srgb, #fff 70%, var(--accent)) 0 0.7px, transparent 0.9px),
     linear-gradient(32deg, transparent 30%, color-mix(in srgb, var(--accent) 40%, var(--board)) 48%, color-mix(in srgb, var(--pop) 30%, var(--board)) 52%, transparent 70%);

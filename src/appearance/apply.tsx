@@ -120,8 +120,8 @@ export function AppearanceBackdrop() {
   const sky = useMemo(
     () =>
       dark
-        ? { sky: c.board, band: mixHex('#ffffff', c.accent, 0.5), core: mixHex('#ffc69a', c.pop, 0.7), star: mixHex(c.ink, '#ffffff', 0.5), hills: mixHex(c.board, '#000000', 0.45) }
-        : { sky: c.board, band: mixHex(c.accent, c.board, 0.5), core: mixHex(mixHex('#e8935a', c.pop, 0.6), c.board, 0.6), star: mixHex(c.ink, c.accent, 0.75), hills: mixHex(c.ink, c.board, 0.14) },
+        ? { sky: c.board, band: mixHex('#ffffff', c.accent, 0.5), core: mixHex('#ffc69a', c.pop, 0.7), star: mixHex(c.ink, '#ffffff', 0.5) }
+        : { sky: c.board, band: mixHex(c.accent, c.board, 0.5), core: mixHex(mixHex('#e8935a', c.pop, 0.6), c.board, 0.6), star: mixHex(c.ink, c.accent, 0.75) },
     [dark, c.board, c.accent, c.pop, c.ink],
   );
   if (a.background === 'board') return null;

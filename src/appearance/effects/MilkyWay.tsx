@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * Customize → Background → Stars: the Milky Way over a line of hills, in big
- * pixels like Pixel waves. One small WebGL shader, drawn at a third of the
+ * Customize → Background → Stars: the Milky Way, in big pixels like Pixel
+ * waves. One small WebGL shader, drawn at a third of the
  * screen's size and scaled up crisp, so it costs about a ninth of a full-size
  * one. The sky turns slowly (as it does over a night), stars twinkle and
  * brighten near the cursor, and now and then one shoots across.
@@ -15,10 +15,9 @@ export interface MilkyWayColors {
   sky: string;
   /** The glow of the band. */
   band: string;
-  /** The warm core where the band meets the horizon. */
+  /** The warm core, low on the left. */
   core: string;
   star: string;
-  hills: string;
 }
 
 interface Props {
@@ -36,7 +35,7 @@ const FRAG = `precision highp float;
 uniform vec2 uRes;
 uniform float uTime;
 uniform vec2 uMouse;
-uniform vec3 uSky, uBand, uCore, uStar, uHills;
+uniform vec3 uSky, uBand, uCore, uStar;
 uniform float uDark;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -55,25 +54,6 @@ float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75)))
 float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 
 mat2 rot(float t) { float c = cos(t), s = sin(t); return mat2(c, -s, s, c); }
-
-// The ground: rolling hills, with stretches of pine trees.
-float ground(float x) {
-  float u = x / uRes.y;
-  return uRes.y * (0.075 + 0.03 * sin(u * 2.7 + 1.3) + 0.018 * sin(u * 6.1 + 0.4) + 0.012 * noise(vec2(u * 9.0, 2.0)));
-}
-bool solid(vec2 p) {
-  float g = ground(p.x);
-  if (p.y < g) return true;
-  float w = 7.0;
-  float cell = floor(p.x / w);
-  float h = hash(vec2(cell, 7.0));
-  if (h < 0.42 || noise(vec2(cell * 0.11, 4.0)) < 0.45) return false;
-  float cx = (cell + 0.5) * w + (hash(vec2(cell, 9.0)) - 0.5) * 3.0;
-  float base = ground(cx) - 2.0;
-  float top = base + 9.0 + 12.0 * hash(vec2(cell, 11.0));
-  // A pine: a narrow triangle, stepped like pixel art.
-  return p.y < top && abs(p.x - cx) < floor((top - p.y) * 0.34) + 0.5;
-}
 
 // One layer of stars, each a point in the turning sky. Returns brightness.
 // cell: sky pixels per cell; chance: how many cells have one; cross: bright ones get arms.
@@ -126,24 +106,23 @@ void main() {
   // Wisps of dust off to the sides, stretched the same way.
   float wisp = smoothstep(0.58, 0.8, fbm(vec2(along * 6.0, across * 22.0) + 13.0)) * band;
   glow *= (1.0 - 0.85 * lane) * (1.0 - 0.5 * wisp);
-  // The bright, warm core, low on the left where the band leaves the horizon.
+  // The bright, warm core, low on the left where the band comes up from the bottom.
   float core = exp(-((along + 0.5) * (along + 0.5) / 0.05 + across * across / 0.018)) * (0.6 + 0.6 * cloud);
 
-  // Lighter near the horizon (the glow of the air), screen-fixed.
-  float g = ground(pix.x);
-  float y = (pix.y - g) / uRes.y;
+  // Lighter toward the bottom (the glow of the air near the horizon), screen-fixed.
+  float y = pix.y / uRes.y;
   float air = exp(-max(y, 0.0) * 7.0);
 
   float levels = 5.0;
   float dither = bayer4(pix);
-  float qGlow = floor(clamp(glow * 0.85 + air * 0.28, 0.0, 1.0) * levels + dither) / levels;
+  float qGlow = floor(clamp(glow * 0.85 + air * 0.12, 0.0, 1.0) * levels + dither) / levels;
   float qCore = floor(clamp(core, 0.0, 1.0) * 4.0 + dither) / 4.0;
   vec3 col = uSky;
   col = mix(col, uBand, qGlow * mix(0.75, 0.62, uDark));
   col = mix(col, uCore, qCore * 0.55);
 
-  // Stars: thick in the band, fading into the haze near the ground.
-  float fade = smoothstep(0.0, 0.18, y);
+  // Stars: thick in the band, thinning into the haze at the bottom.
+  float fade = smoothstep(0.0, 0.14, y);
   // By day (a star chart in ink) the faint ones are lighter, so they don't read as dust.
   float s = starLayer(sp, pix, back, pole, 3.0, 0.16, band, false) * mix(0.55, 1.0, uDark);
   s = max(s, starLayer(sp, pix, back, pole, 13.0, 0.22, band * 0.4, true));
@@ -165,7 +144,6 @@ void main() {
     }
   }
 
-  if (solid(pix)) col = uHills;
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -215,7 +193,7 @@ export default function MilkyWay({ colors, still = false, pixel = 3 }: Props) {
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const u = (n: string) => gl.getUniformLocation(prog, n);
     const uRes = u('uRes'), uTime = u('uTime'), uMouse = u('uMouse'), uDark = u('uDark');
-    const uCols = { sky: u('uSky'), band: u('uBand'), core: u('uCore'), star: u('uStar'), hills: u('uHills') };
+    const uCols = { sky: u('uSky'), band: u('uBand'), core: u('uCore'), star: u('uStar') };
 
     let w = 1;
     let h = 1;

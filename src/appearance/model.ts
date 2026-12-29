@@ -166,7 +166,7 @@ export const ACCENTS = ['#6d74cf', '#ff5a8a', '#7a3cf0', '#1592b5', '#1e9c6e', '
 
 export const BACKGROUNDS: Opt<BackgroundId>[] = [
   { id: 'board', label: 'Whiteboard', hint: 'The classic board' },
-  { id: 'stars', label: 'Stars', hint: 'The Milky Way over the hills, in pixels: it turns, twinkles and sparkles under the cursor' },
+  { id: 'stars', label: 'Stars', hint: 'The Milky Way in pixels: it drifts, twinkles and sparkles under the cursor' },
   { id: 'echo', label: 'Echo', hint: 'Soft colour arcs (ReactDrops Radial Echo)' },
   { id: 'pixels', label: 'Pixel waves', hint: 'Dithered waves that ripple under the cursor (React Bits Dither)' },
   { id: 'contours', label: 'Contours', hint: 'A drifting map (ReactDrops Topographic Flow)' },
