@@ -116,6 +116,14 @@ export function parseGivenValue(raw: string): { v: number; unit: Unit | null; nu
   }
 }
 
+/** Which typed line (counting from 0) each given, equation, condition and find came from. */
+export interface LineSources {
+  given: number[];
+  equation: number[];
+  constraint: number[];
+  find: number[];
+}
+
 /**
  * The text form of a procedure, one line each:
  *   v_0 = 5 m/s          a given value (a name, =, a number and a unit)
@@ -124,13 +132,17 @@ export function parseGivenValue(raw: string): { v: number; unit: Unit | null; nu
  *   find v in km/h       what to find, and its unit
  *   # a note             ignored
  */
-export function procedureFromText(text: string, options: RunOptions = {}): { procedure: Procedure; warnings: string[] } {
-  const lines = text.split(/\r?\n|;/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+export function procedureFromText(text: string, options: RunOptions = {}): { procedure: Procedure; warnings: string[]; sources: LineSources } {
+  const lines = text
+    .split(/\r?\n/)
+    .flatMap((raw, row) => raw.split(';').map((l) => ({ line: l.trim(), row })))
+    .filter(({ line }) => line && !line.startsWith('#'));
   if (lines.length > LIMITS.lines) throw new FormulaError(`That's more than ${LIMITS.lines} lines.`, 'limit');
   const p: Required<Pick<Procedure, 'given' | 'equations' | 'find' | 'units' | 'constraints'>> & Procedure = { given: [], equations: [], find: [], units: {}, constraints: [], options };
   const warnings: string[] = [];
+  const sources: LineSources = { given: [], equation: [], constraint: [], find: [] };
   const findRe = /^(?:find|solve for|\?)\s+(.+)$/i;
-  for (const line of lines) {
+  for (const { line, row } of lines) {
     const f = findRe.exec(line);
     if (f) {
       for (const part of f[1].split(/,|\band\b/)) {
@@ -138,12 +150,14 @@ export function procedureFromText(text: string, options: RunOptions = {}): { pro
         const n = canonicalName(name);
         if (!n) throw new FormulaError(`"${name.trim()}" isn't a name UJI can find.`, 'syntax', undefined);
         p.find.push(n);
+        sources.find.push(row);
         if (unit?.trim()) p.units[n] = unit.trim();
       }
       continue;
     }
     if (/(<=|>=|!=|≠|<|>)/.test(normalize(line)) && !/(?<![<>!])=(?!=)/.test(normalize(line).replace(/<=|>=|!=/g, ''))) {
       p.constraints.push(line);
+      sources.constraint.push(row);
       continue;
     }
     const eq = line.indexOf('=');
@@ -154,6 +168,7 @@ export function procedureFromText(text: string, options: RunOptions = {}): { pro
         try {
           parseGivenValue(rhs);
           p.given.push({ name, value: rhs });
+          sources.given.push(row);
           continue;
         } catch {
           /* not a plain value, so it's an equation: d = 2a, KE = 1/2 m v^2 */
@@ -161,6 +176,7 @@ export function procedureFromText(text: string, options: RunOptions = {}): { pro
       }
     }
     p.equations.push(line);
+    sources.equation.push(row);
   }
   // "F = 2m" reads as 2 metres; say so when m is also a letter in the formulas.
   const letters = new Set<string>();
@@ -169,7 +185,43 @@ export function procedureFromText(text: string, options: RunOptions = {}): { pro
     const glued = /^[-+]?[\d.]+([A-Za-zµμΩ]+)$/.exec(g.value.trim());
     if (glued && letters.has(glued[1]) && isUnitName(glued[1])) warnings.push(`Read ${namePlain(g.name)} = ${g.value} as ${glued[1]} the unit. For ${glued[1]} the letter, write a times sign: ${g.value.replace(glued[1], `·${glued[1]}`)}.`);
   }
-  return { procedure: p, warnings };
+  return { procedure: p, warnings, sources };
+}
+
+/** Every name the procedure uses on its own (givens, left sides, finds), so "KE" stays one name. */
+function declaredNames(proc: Procedure): Set<string> {
+  const names = new Set<string>();
+  const add = (raw: string) => {
+    const n = canonicalName(raw);
+    if (n) names.add(n);
+  };
+  for (const g of proc.given ?? []) add(g.name);
+  for (const e of proc.equations ?? []) {
+    const i = e.indexOf('=');
+    if (i > 0) add(e.slice(0, i));
+  }
+  for (const f of proc.find ?? []) add(f);
+  return names;
+}
+
+/**
+ * The letters in a procedure's equations, in the order they first appear, read
+ * the same way a run reads them. Lines that don't parse are skipped: the run
+ * itself reports them.
+ */
+export function procedureVariables(proc: Procedure): string[] {
+  const names = declaredNames(proc);
+  const out = new Set<string>();
+  for (const e of proc.equations ?? []) {
+    for (const side of normalize(e).split('=')) {
+      try {
+        if (side.trim()) for (const v of varsOf(parseExpr(side, names).node)) out.add(v);
+      } catch {
+        /* reported by the run */
+      }
+    }
+  }
+  return [...out];
 }
 
 /** Runs a procedure. Never throws: every problem comes back in `problems`. */
@@ -231,21 +283,7 @@ function runInner(proc: Procedure): RunResult {
     return result();
   }
 
-  // Every name the procedure uses on its own, so "KE" stays one name.
-  const names = new Set<string>();
-  for (const g of proc.given ?? []) {
-    const n = canonicalName(g.name);
-    if (n) names.add(n);
-  }
-  for (const e of proc.equations ?? []) {
-    const i = e.indexOf('=');
-    const n = i > 0 ? canonicalName(e.slice(0, i)) : null;
-    if (n) names.add(n);
-  }
-  for (const f of proc.find ?? []) {
-    const n = canonicalName(f);
-    if (n) names.add(n);
-  }
+  const names = declaredNames(proc);
 
   // Given values.
   (proc.given ?? []).forEach((g, i) => {

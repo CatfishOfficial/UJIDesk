@@ -21,6 +21,9 @@ const db = vi.hoisted(() => ({
   notes: [] as { id: string; body: unknown }[],
   state: null as Record<string, unknown> | null,
   noteReads: 0,
+  formulasTable: false,
+  formulas: [] as { id: string; body: unknown }[],
+  formulaReads: 0,
 }));
 
 vi.mock('./supabase', () => {
@@ -35,6 +38,15 @@ vi.mock('./supabase', () => {
         return { data: op === 'update' ? [{ rev: db.state!.rev }] : db.state, error: null };
       }
       if (table === 'desks') return { data: [], error: null };
+      if (table === 'formulas') {
+        if (!db.formulasTable) return missing;
+        if (op === 'select') {
+          db.formulaReads++;
+          return { data: db.formulas, error: null };
+        }
+        if (op === 'upsert') for (const row of payload) db.formulas = [...db.formulas.filter((n) => n.id !== row.id), row];
+        return { data: null, error: null };
+      }
       if (!db.notesTable) return missing;
       if (op === 'select') {
         db.noteReads++;
@@ -62,15 +74,19 @@ vi.mock('./supabase', () => {
 const { syncNow, NOTES_RECHECK_MS } = await import('./sync');
 const { useAccount } = await import('./account');
 const { useNotes } = await import('./notes');
+const { useFormulas } = await import('./formulas');
 
+const formula = { id: 'f1', name: 'Falling', lines: 'h = 1/2 g t^2', values: { g: { value: '9.8', unit: 'm/s^2' } }, find: ['t'], sigFigs: 3 as const, angle: 'deg' as const, createdAt: 1, updatedAt: 2 };
 const note = { id: 'n1', name: 'Homework', text: 'x = 2', strokes: [], size: { w: 380, h: 300 }, createdAt: 1, updatedAt: 2 };
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-05T12:00:00Z'));
-  useAccount.setState({ userId: 'u1', status: 'signedIn', notesBackedUp: true });
+  useAccount.setState({ userId: 'u1', status: 'signedIn', notesBackedUp: true, formulasBackedUp: true });
   localStorage.setItem('uji.notes', JSON.stringify({ version: 1, notes: [note] }));
   useNotes.setState({ notes: [note] });
+  localStorage.setItem('uji.formulas', JSON.stringify({ version: 1, formulas: [formula] }));
+  useFormulas.setState({ formulas: [formula] });
 });
 afterEach(() => vi.useRealTimers());
 
@@ -99,5 +115,24 @@ describe('syncing notes when the notes table is missing', () => {
     // From then on, every sync reads notes again.
     await syncNow();
     expect(db.noteReads).toBe(2);
+  });
+});
+
+describe('syncing saved formulas when their table is missing', () => {
+  it('keeps them on the device while notes sync, then uploads them once 0005_formulas.sql is run', async () => {
+    db.notesTable = true;
+    vi.advanceTimersByTime(NOTES_RECHECK_MS * 3);
+    await syncNow();
+    expect(useAccount.getState().notesBackedUp).toBe(true);
+    expect(useAccount.getState().formulasBackedUp).toBe(false);
+    expect(useFormulas.getState().formulas.map((f) => f.id)).toEqual(['f1']);
+
+    db.formulasTable = true;
+    vi.advanceTimersByTime(NOTES_RECHECK_MS * 2);
+    await syncNow();
+    expect(db.formulaReads).toBe(1);
+    expect(useAccount.getState().formulasBackedUp).toBe(true);
+    expect(db.formulas.map((f) => f.id)).toEqual(['f1']);
+    expect(db.formulas[0].body).toMatchObject({ lines: 'h = 1/2 g t^2', find: ['t'] });
   });
 });

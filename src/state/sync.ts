@@ -2,6 +2,8 @@ import { supabase } from './supabase';
 import { initialProgress, initialSettings, uid, useWorkspace, type WorkspaceState } from './store';
 import { localDeskStorage, replaceDesks, useDesks, type DeskSnapshot, type SavedDesk } from './desks';
 import { localNoteStorage, replaceNotes, useNotes, type PadStroke, type SavedNote } from './notes';
+import { localFormulaStorage, replaceFormulas, useFormulas, type SavedFormula } from './formulas';
+import { EMPTY_SHEET, type FormulaSheet } from '../math/formula/sheet';
 import { signOut, useAccount } from './account';
 import { useUI } from './ui';
 import { viewport } from './placement';
@@ -31,9 +33,10 @@ interface SyncRecord {
   /** The account row's version when this device was last in step. */
   rev: number;
   base: Payload;
-  /** Each synced desk's and note's updatedAt as of then. */
+  /** Each synced desk's, note's and formula's updatedAt as of then. */
   desks: Record<string, number>;
   notes?: Record<string, number>;
+  formulas?: Record<string, number>;
 }
 
 interface StateRow {
@@ -56,6 +59,14 @@ export interface NoteRow {
   id: string;
   name: string;
   body: ({ text?: string; strokes?: PadStroke[]; size?: { w: number; h: number } } & Record<string, unknown>) | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FormulaRow {
+  id: string;
+  name: string;
+  body: (Partial<FormulaSheet> & Record<string, unknown>) | null;
   created_at: string;
   updated_at: string;
 }
@@ -150,6 +161,32 @@ export const toNoteRow = (userId: string, n: SavedNote) => ({
   updated_at: new Date(n.updatedAt).toISOString(),
 });
 
+/** A saved formula's body may hold parts a newer UJI added: those ride along in `extra`. */
+export const toFormula = (r: FormulaRow): SavedFormula => {
+  const { lines, values, find, sigFigs, angle, meanings, ...rest } = r.body ?? {};
+  return {
+    id: r.id,
+    name: r.name,
+    lines: typeof lines === 'string' ? lines : '',
+    values: values && typeof values === 'object' ? values : {},
+    find: Array.isArray(find) ? find : [],
+    sigFigs: sigFigs === 'auto' || typeof sigFigs === 'number' ? sigFigs : EMPTY_SHEET.sigFigs,
+    angle: angle === 'rad' ? 'rad' : 'deg',
+    ...(meanings && typeof meanings === 'object' ? { meanings } : {}),
+    ...(Object.keys(rest).length ? { extra: rest } : {}),
+    createdAt: Date.parse(r.created_at),
+    updatedAt: Date.parse(r.updated_at),
+  };
+};
+export const toFormulaRow = (userId: string, f: SavedFormula) => ({
+  user_id: userId,
+  id: f.id,
+  name: f.name,
+  body: { ...f.extra, lines: f.lines, values: f.values, find: f.find, sigFigs: f.sigFigs, angle: f.angle, ...(f.meanings ? { meanings: f.meanings } : {}) },
+  created_at: new Date(f.createdAt).toISOString(),
+  updated_at: new Date(f.updatedAt).toISOString(),
+});
+
 /**
  * Notes live in their own table (supabase/migrations/0002_notes.sql). A project
  * that hasn't added it yet answers "no such table": notes then stay on the
@@ -161,6 +198,9 @@ export const NOTES_RECHECK_MS = 3 * 60_000;
 /** When the notes table was last found missing, or 0 while it's there. */
 let notesMissingAt = 0;
 const skipNotes = () => notesMissingAt > 0 && Date.now() - notesMissingAt < NOTES_RECHECK_MS;
+/** Saved formulas work the same way, in their own table (0005_formulas.sql), asked for again on the same clock. */
+let formulasMissingAt = 0;
+const skipFormulas = () => formulasMissingAt > 0 && Date.now() - formulasMissingAt < NOTES_RECHECK_MS;
 const isMissingTable = (e: { code?: string } | null) => !!e && (e.code === 'PGRST205' || e.code === '42P01');
 
 /** This device's board, kept as a desk when the account already had a different one. */
@@ -171,7 +211,8 @@ function deskFromBoard(b: Board): SavedDesk {
   return { id: uid('desk'), name: `From this device · ${day}`, createdAt: now, updatedAt: now, snapshot: { windows: b.windows, zTop: b.zTop, strokes: b.strokes, stickers: b.stickers, mode: b.mode, viewport: { w: vw, h: vh } } };
 }
 
-const hasAnything = (p: Payload, desks: SavedDesk[], notes: SavedNote[]) => !same(p.progress, initialProgress) || boardHasContent(p.board) || desks.length > 0 || notes.length > 0;
+const hasAnything = (p: Payload, desks: SavedDesk[], notes: SavedNote[], formulas: SavedFormula[]) =>
+  !same(p.progress, initialProgress) || boardHasContent(p.board) || desks.length > 0 || notes.length > 0 || formulas.length > 0;
 
 /**
  * Puts a payload on screen, touching only what actually differs: reloading the
@@ -214,6 +255,7 @@ function clearDevice() {
     useWorkspace.setState({ deskId: null });
     replaceDesks([]);
     replaceNotes([]);
+    replaceFormulas([]);
     // Nobody signing in next should be able to Ctrl+Z the last student's desk back.
     clearHistory();
   } finally {
@@ -261,6 +303,7 @@ async function syncOnce() {
     await useWorkspace.persist.rehydrate();
     useDesks.setState({ desks: localDeskStorage.read() });
     useNotes.setState({ notes: localNoteStorage.read() });
+    useFormulas.setState({ formulas: localFormulaStorage.read() });
   } finally {
     applying = false;
   }
@@ -273,10 +316,11 @@ async function syncOnce() {
   }
 
   for (let attempt = 0; attempt < 4; attempt++) {
-    const [stateRes, desksRes, notesRes] = await Promise.all([
+    const [stateRes, desksRes, notesRes, formulasRes] = await Promise.all([
       supabase.from('user_state').select('progress, settings, board, flags, rev').eq('user_id', userId).maybeSingle(),
       supabase.from('desks').select('id, name, snapshot, created_at, updated_at').eq('user_id', userId),
       skipNotes() ? null : supabase.from('notes').select('id, name, body, created_at, updated_at').eq('user_id', userId),
+      skipFormulas() ? null : supabase.from('formulas').select('id, name, body, created_at, updated_at').eq('user_id', userId),
     ]);
     if (stateRes.error) throw stateRes.error;
     if (desksRes.error) throw desksRes.error;
@@ -286,16 +330,24 @@ async function syncOnce() {
     } else if (notesRes) notesMissingAt = 0;
     const notesOn = !!notesRes && !notesRes.error;
     if (useAccount.getState().notesBackedUp !== notesOn) useAccount.setState({ notesBackedUp: notesOn });
+    if (formulasRes?.error) {
+      if (!isMissingTable(formulasRes.error)) throw formulasRes.error;
+      formulasMissingAt = Date.now();
+    } else if (formulasRes) formulasMissingAt = 0;
+    const formulasOn = !!formulasRes && !formulasRes.error;
+    if (useAccount.getState().formulasBackedUp !== formulasOn) useAccount.setState({ formulasBackedUp: formulasOn });
     const row = stateRes.data as StateRow | null;
     const cloud = row ? fromRow(row) : null;
     const cloudDesks = (desksRes.data as DeskRow[]).map(toDesk);
     const cloudNotes = notesOn ? ((notesRes?.data ?? []) as NoteRow[]).map(toNote) : [];
+    const cloudFormulas = formulasOn ? ((formulasRes?.data ?? []) as FormulaRow[]).map(toFormula) : [];
 
     const local = currentPayload();
     const localDesks = useDesks.getState().desks;
     const localNotes = useNotes.getState().notes;
+    const localFormulas = useFormulas.getState().formulas;
     const base = rec?.base ?? null;
-    const carried = !rec && hasAnything(local, localDesks, localNotes);
+    const carried = !rec && hasAnything(local, localDesks, localNotes, localFormulas);
 
     const { board, keepLocalAsDesk } = mergeBoard(base?.board ?? null, local.board, cloud?.board ?? null);
     const merged: Payload = {
@@ -306,6 +358,7 @@ async function syncOnce() {
     };
     const deskMerge = mergeSaved(rec?.desks ?? {}, keepLocalAsDesk ? [deskFromBoard(local.board), ...localDesks] : localDesks, cloudDesks);
     const noteMerge = notesOn ? mergeSaved(rec?.notes ?? {}, localNotes, cloudNotes) : { items: localNotes, upload: [] as SavedNote[], remove: [] as string[] };
+    const formulaMerge = formulasOn ? mergeSaved(rec?.formulas ?? {}, localFormulas, cloudFormulas) : { items: localFormulas, upload: [] as SavedFormula[], remove: [] as string[] };
 
     // Save the row, but only over the version just read: if another device saved
     // in between, nothing is written and the loop pulls and merges again.
@@ -342,9 +395,24 @@ async function syncOnce() {
       const res = await supabase.from('notes').delete().eq('user_id', userId).in('id', noteMerge.remove);
       if (res.error) throw res.error;
     }
+    if (formulaMerge.upload.length) {
+      const res = await supabase.from('formulas').upsert(formulaMerge.upload.map((f) => toFormulaRow(userId, f)), { onConflict: 'user_id,id' });
+      if (res.error) throw res.error;
+    }
+    if (formulaMerge.remove.length) {
+      const res = await supabase.from('formulas').delete().eq('user_id', userId).in('id', formulaMerge.remove);
+      if (res.error) throw res.error;
+    }
 
     const stamps = (xs: { id: string; updatedAt: number }[]) => Object.fromEntries(xs.map((x) => [x.id, x.updatedAt]));
-    writeRecord({ userId, rev, base: merged, desks: stamps(deskMerge.items), notes: notesOn ? stamps(noteMerge.items) : rec?.notes ?? {} });
+    writeRecord({
+      userId,
+      rev,
+      base: merged,
+      desks: stamps(deskMerge.items),
+      notes: notesOn ? stamps(noteMerge.items) : rec?.notes ?? {},
+      formulas: formulasOn ? stamps(formulaMerge.items) : rec?.formulas ?? {},
+    });
 
     // Anything changed on this device while the requests were out is merged in
     // rather than overwritten, and goes up on the next round.
@@ -361,15 +429,18 @@ async function syncOnce() {
     const desksOnScreen = same(desksNow, localDesks) ? deskMerge.items : mergeSaved(stamps(localDesks), desksNow, deskMerge.items).items;
     const notesNow = useNotes.getState().notes;
     const notesOnScreen = same(notesNow, localNotes) ? noteMerge.items : mergeSaved(stamps(localNotes), notesNow, noteMerge.items).items;
+    const formulasNow = useFormulas.getState().formulas;
+    const formulasOnScreen = same(formulasNow, localFormulas) ? formulaMerge.items : mergeSaved(stamps(localFormulas), formulasNow, formulaMerge.items).items;
     applying = true;
     try {
       apply(onScreen);
       if (!same(desksNow, desksOnScreen)) replaceDesks(desksOnScreen);
       if (!same(notesNow, notesOnScreen)) replaceNotes(notesOnScreen);
+      if (!same(formulasNow, formulasOnScreen)) replaceFormulas(formulasOnScreen);
     } finally {
       applying = false;
     }
-    if (!same(onScreen, merged) || !same(desksOnScreen, deskMerge.items) || !same(notesOnScreen, noteMerge.items)) again = true;
+    if (!same(onScreen, merged) || !same(desksOnScreen, deskMerge.items) || !same(notesOnScreen, noteMerge.items) || !same(formulasOnScreen, formulaMerge.items)) again = true;
 
     setStatus('saved');
     if (carried) useUI.getState().toast('Everything on this device is now saved to your account.');
@@ -398,8 +469,8 @@ function run() {
   syncNow().then(
     () => {
       retryDelay = 5000;
-      // No notes table yet: look again later even if nothing changes, so notes start syncing once it's added.
-      if (notesMissingAt) retry = window.setTimeout(run, NOTES_RECHECK_MS);
+      // No notes or formulas table yet: look again later even if nothing changes, so they start syncing once it's added.
+      if (notesMissingAt || formulasMissingAt) retry = window.setTimeout(run, NOTES_RECHECK_MS);
     },
     (e) => {
       setStatus(isOffline(e) ? 'offline' : 'error');
@@ -435,6 +506,7 @@ export function startSync() {
   useWorkspace.subscribe(changed);
   useDesks.subscribe(changed);
   useNotes.subscribe(changed);
+  useFormulas.subscribe(changed);
   window.addEventListener('online', () => useAccount.getState().userId && run());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') hiddenAt = Date.now();
@@ -454,8 +526,9 @@ export async function signOutAndClear(): Promise<void> {
     setStatus('offline');
     return stay();
   }
-  // Ask for the notes table again now, in case it was added since the last look.
+  // Ask for the notes and formulas tables again now, in case they were added since the last look.
   notesMissingAt = 0;
+  formulasMissingAt = 0;
   try {
     await syncNow();
   } catch (e) {
@@ -465,6 +538,10 @@ export async function signOutAndClear(): Promise<void> {
   // Without the notes table, saved notes live only here, and clearing the device would delete them.
   if (notesMissingAt && useNotes.getState().notes.length) {
     useUI.getState().toast('Your saved notes can’t be backed up to accounts yet, so signing out would delete them from this device. You’re still signed in.');
+    return;
+  }
+  if (formulasMissingAt && useFormulas.getState().formulas.length) {
+    useUI.getState().toast('Your saved formulas can’t be backed up to accounts yet, so signing out would delete them from this device. You’re still signed in.');
     return;
   }
   await signOut();

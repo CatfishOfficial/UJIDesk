@@ -17,9 +17,11 @@ export function AccountSection() {
   const email = useAccount((s) => s.email);
   const sync = useAccount((s) => s.sync);
   const notesBackedUp = useAccount((s) => s.notesBackedUp);
+  const formulasBackedUp = useAccount((s) => s.formulasBackedUp);
   const open = useAccount((s) => s.openDialog);
   if (status === 'off') return null;
-  const note = sync === 'saved' && !notesBackedUp ? 'Everything is saved to your account except your notes. Those stay on this device for now.' : SYNC_NOTE[sync];
+  const left = [!notesBackedUp && 'notes', !formulasBackedUp && 'saved formulas'].filter(Boolean).join(' and ');
+  const note = sync === 'saved' && left ? `Everything is saved to your account except your ${left}. Those stay on this device for now.` : SYNC_NOTE[sync];
   return (
     <>
       <div className="inv-group-name">Account</div>
