@@ -1,12 +1,10 @@
-import { useRef, useState, type TextareaHTMLAttributes } from 'react';
-import { FluidRipples, type FluidRipplesHandle } from '../../../vendor/reactdrops/fluid-ripples/fluid-ripples';
+import { lazy, Suspense, useRef, useState, type TextareaHTMLAttributes } from 'react';
+import type { FluidRipplesHandle } from '../../../vendor/reactdrops/fluid-ripples/fluid-ripples';
 import { useSmooth } from '../../ui/Smooth';
 
-/**
- * The Formula window's text box. With effects on, each key you type drops a ripple
- * behind the text where the caret is (ReactDrops Fluid Ripples in typing mode). The
- * water starts on first focus, sits still between keys, and isn't there on Lite.
- */
+// Loaded on first focus, so the WebGL code isn't in the main bundle.
+const FluidRipples = lazy(() => import('../../../vendor/reactdrops/fluid-ripples/fluid-ripples').then((m) => ({ default: m.FluidRipples })));
+
 type Colors = { backgroundColor: string; blueColor: string; lavenderColor: string };
 
 /** UJI's theme colors as rgb() strings the WebGL renderer can read. */
@@ -45,6 +43,11 @@ function caretSpot(el: HTMLTextAreaElement): { x: number; y: number } {
   return { x: Math.min(1, Math.max(0, x)), y: Math.min(1, Math.max(0, y)) };
 }
 
+/**
+ * The Formula window's text box. With effects on, each key you type drops a ripple
+ * behind the text where the caret is (ReactDrops Fluid Ripples in typing mode). The
+ * water starts on first focus, sits still between keys, and isn't there on Lite.
+ */
 export function FormulaLines(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const smooth = useSmooth();
   const host = useRef<HTMLDivElement>(null);
@@ -54,7 +57,11 @@ export function FormulaLines(props: TextareaHTMLAttributes<HTMLTextAreaElement>)
 
   return (
     <div ref={host} className={`formula-lines-wrap ${on ? 'has-ripples' : ''}`}>
-      {on && <FluidRipples ref={water} className="formula-ripples" typing interactive={false} borderRadius={8} rippleCount={5} rippleWidth={0.07} refraction={0.35} maxFps={60} {...colors} />}
+      {on && (
+        <Suspense fallback={null}>
+          <FluidRipples ref={water} className="formula-ripples" typing interactive={false} borderRadius={8} rippleCount={5} rippleWidth={0.07} refraction={0.35} maxFps={60} {...colors} />
+        </Suspense>
+      )}
       <textarea
         {...props}
         onFocus={(e) => {
