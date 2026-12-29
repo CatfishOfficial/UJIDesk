@@ -3,7 +3,7 @@ import { useWorkspace, uid } from '../state/store';
 import { useUI } from '../state/ui';
 import { GRAPH_COLORS, type GraphEquation } from '../components/tools/bridge';
 import { useFeed } from './feed';
-import { isSolver } from './ports';
+import { drawsOnGraph } from './ports';
 import { linkFlow } from './fx';
 import { linkWindows, linksOf } from './links';
 import type { Feed, Series } from './types';
@@ -77,7 +77,7 @@ export function applyFeed(eqs: GraphEquation[], from: string, feed: Feed): Graph
     // Linking says "show me": draw straight away, the picks from last time or the tool's main values.
     const remembered = feed.series.filter((s) => lastPicks.get(from)?.includes(s.key));
     const main = feed.series.filter((s) => s.first);
-    for (const s of remembered.length ? remembered : main.length ? main : [feed.series[0]]) out = upsert(out, from, feed.title, `series:${s.key}`, seriesPatch(s));
+    for (const s of remembered.length ? remembered : main.length ? main : [feed.series[0]]) out = upsert(out, from, feed.title, `series:${s.key}`, seriesPatch(s, out, from));
   }
   else if (feed.graph && !feed.series.length) {
     out = upsert(out, from, feed.title, 'graph', { text: feed.graph.text, points: feed.graph.points, ...(feed.graph.domain ? { domain: feed.graph.domain } : {}) });
@@ -85,23 +85,50 @@ export function applyFeed(eqs: GraphEquation[], from: string, feed: Feed): Graph
   }
   // Only the series already picked are redrawn; picking happens in "Graph over time".
   for (const s of feed.series) {
-    if (out.some(isRow(from, `series:${s.key}`))) out = upsert(out, from, feed.title, `series:${s.key}`, seriesPatch(s));
+    if (out.some(isRow(from, `series:${s.key}`))) out = upsert(out, from, feed.title, `series:${s.key}`, seriesPatch(s, out, from));
   }
   return out;
 }
 
-const seriesPatch = (s: Series): Partial<GraphEquation> => ({
-  text: seriesText(s),
-  domain: { min: num(s.tmin), max: num(s.tmax) },
-  label: seriesLabel(s),
-});
+function seriesPatch(s: Series, eqs: GraphEquation[], from: string): Partial<GraphEquation> {
+  if (s.points) {
+    // Measured: a table of t and the value. Its columns keep their names on every redraw.
+    const cur = eqs.find(isRow(from, `series:${s.key}`));
+    const [tn, vn] = cur?.table?.cols.length === 2 ? cur.table.cols.map((c) => c.name) : tableNames(eqs, s);
+    return {
+      kind: 'table',
+      text: '',
+      label: seriesLabel(s),
+      table: { cols: [{ name: tn, cells: s.points.map((p) => num(p[0])) }, { name: vn, cells: s.points.map((p) => num(p[1])) }] },
+    };
+  }
+  return { text: seriesText(s), domain: { min: num(s.tmin), max: num(s.tmax) }, label: seriesLabel(s) };
+}
+
+/**
+ * Column names for a new table of measurements, like t_2 and y_2: the
+ * letter the value is written with, and the first number no other row uses.
+ */
+export function tableNames(eqs: GraphEquation[], s: Pick<Series, 'symbol' | 'key'>): [string, string] {
+  const taken = new Set<string>();
+  const strip = (n: string) => n.replace(/[\s{}]/g, '');
+  for (const e of eqs) {
+    for (const c of e.table?.cols ?? []) taken.add(strip(c.name));
+    const left = strip(e.text).split('=')[0];
+    if (left) taken.add(left);
+  }
+  const first = (s.symbol ?? s.key).match(/[A-Za-zα-ω]/)?.[0] ?? 'y';
+  const letter = first === 't' ? 'T' : first;
+  for (let n = 1; ; n++) if (!taken.has(`t_${n}`) && !taken.has(`${letter}_${n}`)) return [`t_${n}`, `${letter}_${n}`];
+}
 
 /**
  * After a solve redraws series, frame them again, so a new answer is never
  * off the edge of the graph. Rows that didn't change keep the student's view.
  */
 function refit(eqs: GraphEquation[], before: GraphEquation[]): Partial<GraphData> {
-  const changed = eqs.filter((e) => e.link?.key.startsWith('series:') && !before.some((b) => b.id === e.id && b.text === e.text && b.domain?.max === e.domain?.max));
+  const same = (a: GraphEquation, b: GraphEquation) => a.id === b.id && a.text === b.text && a.domain?.max === b.domain?.max && JSON.stringify(a.table) === JSON.stringify(b.table);
+  const changed = eqs.filter((e) => e.link?.key.startsWith('series:') && !before.some((b) => same(b, e)));
   if (!changed.length) return {};
   const feeds = useFeed.getState().feeds;
   const shown = eqs.flatMap((e) => {
@@ -124,8 +151,8 @@ export function syncGraphs() {
     let eqs = data.equations ?? [];
     const before = eqs;
     for (const p of linksOf(g.id, ws.windows)) {
-      // Only solvers draw on a graph; a calculator or scratchpad linked to it just shares values.
-      if (!ws.windows[p] || !isSolver(ws.windows[p].type)) continue;
+      // Only solvers (and the simulation) draw on a graph; a calculator or scratchpad linked to it just shares values.
+      if (!ws.windows[p] || !drawsOnGraph(ws.windows[p].type)) continue;
       const f = feeds[p];
       const k = `${g.id}~${p}`;
       live.add(k);
@@ -215,7 +242,7 @@ export function toggleSeries(from: string, s: Series, on: boolean) {
   const data = ws.windows[g].data as GraphData;
   let eqs = data.equations ?? [];
   const key = `series:${s.key}`;
-  if (on) eqs = upsert(eqs, from, feed.title, key, seriesPatch(s));
+  if (on) eqs = upsert(eqs, from, feed.title, key, seriesPatch(s, eqs, from));
   else eqs = eqs.filter((e) => !isRow(from, key)(e));
   const picked = feed.series.filter((x) => eqs.some(isRow(from, `series:${x.key}`)));
   ws.updateData(g, { equations: eqs, ...(picked.length ? frameFor(picked) : {}) });

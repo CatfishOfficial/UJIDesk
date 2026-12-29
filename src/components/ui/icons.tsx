@@ -44,6 +44,7 @@ const TOOL_XP: Record<WindowType, PixelIconName> = {
   rotation: 'rotation',
   oscillations: 'oscillations',
   fluids: 'fluids',
+  simulation: 'simulation',
   terminal: 'terminal',
   customize: 'palette',
   feedback: 'feedback', // BETA ONLY

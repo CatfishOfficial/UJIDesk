@@ -678,6 +678,17 @@ const DRAW = {
     c.px(6, 9, 'l');
     c.px(5, 9, 'W');
   },
+  simulation: (c: Canvas) => {
+    // A little lab screen with a pendulum mid-swing, faint where it's been.
+    c.box(0, 1, 15, 12, DARK);
+    c.rect(1, 2, 14, 11, 'D');
+    c.hline(5, 10, 3, 'n');
+    c.line(7, 4, 10, 8, 'm');
+    for (const [x, y] of [[4, 8], [5, 9], [3, 7]]) c.px(x, y, 'l');
+    c.ball(10, 9, RED);
+    c.vline(7, 13, 13, 'M');
+    c.hline(4, 11, 14, 'M');
+  },
   sums: (c: Canvas) => {
     c.stamp(['VVVVVVVVV', 'VvvvvvvvV', '.Vv......', '..Vv.....', '...Vv....', '..Vv.....', '.Vv......', 'VvvvvvvvV', 'VVVVVVVVV'], 4, 3);
   },

@@ -35,6 +35,13 @@ export interface Series {
   first?: boolean;
   /** The lowest and highest value it reaches, for framing a graph. */
   range?: [number, number];
+  /**
+   * Measured, not worked out: (t, value) data points (a simulation's
+   * recording). A graph shows them as a table of points; `expr` is unused.
+   */
+  points?: [number, number][];
+  /** The letter it's written with, like 'vₓ', for naming a table's column. */
+  symbol?: string;
 }
 
 /**

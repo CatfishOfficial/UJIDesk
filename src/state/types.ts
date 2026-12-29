@@ -45,6 +45,7 @@ export type WindowType =
   | 'oscillations'
   | 'fluids'
   | 'formula'
+  | 'simulation'
   | 'terminal'
   | 'customize'
   // BETA ONLY (see src/state/feedback.ts).

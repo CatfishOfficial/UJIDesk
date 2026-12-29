@@ -405,6 +405,18 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     initialData: () => ({ lines: '', values: {}, find: [], sigFigs: 3, angle: 'deg', ran: null, showWork: true, formulaId: null }),
     hasContent: (d) => nonEmpty(d.lines),
   },
+  simulation: {
+    type: 'simulation',
+    title: 'Simulation',
+    description: 'Watch physics happen: throw a ball, slide a block down a ramp, bounce a spring or swing a pendulum, then measure it.',
+    tip: 'The lab where nothing breaks. Except the laws of physics, if you ask nicely.',
+    size: { w: 620, h: 600 },
+    min: { w: 360, h: 420 },
+    resizable: true,
+    // The scene and its numbers are settings to play with, not work to keep (see physics/sim/scenes.ts).
+    initialData: () => ({ scene: 'projectile', params: {}, follow: true }),
+    hasContent: () => false,
+  },
   terminal: {
     type: 'terminal',
     title: 'Terminal',

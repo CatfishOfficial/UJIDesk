@@ -43,6 +43,9 @@ const topic = (id: string, first: WindowType, description: string, tip: string, 
 /** What a student might type when looking for the bonding tool. */
 const BOND_WORDS = ['bond', 'bonding', 'ionic', 'covalent', 'lewis', 'dot diagram', 'lewis structure', 'molecule', 'compound', 'formula', 'polarity', 'polar', 'vsepr', 'shape', 'molar mass', 'ions', 'electron transfer', 'crisscross', 'salt', 'shared electrons', 'molecule shape', 'chemistry'];
 
+/** What a student might type when looking for the simulation. */
+const SIM_WORDS = ['physics', 'simulation', 'sim', 'lab', 'experiment', 'projectile', 'ramp', 'incline', 'spring', 'pendulum', 'air resistance', 'drag', 'measure', 'friction', 'energy'];
+
 export const BACKPACK_ITEMS: BackpackItem[] = [
   // Math: one window per topic (data/mathTopics.ts); each opens on its first mode and switches inside.
   topic('lines', 'standardToSlope', 'Slope, slope-intercept and point-slope form: from standard form, two points, or a point and a slope.', 'Every line has a story. Usually it’s y = mx + b.', ['lineshift', 'standard form', 'slope intercept', 'riserun', 'rise over run', 'slope', 'point slope', 'equation of a line', 'y=mx+b', 'intercept']),
@@ -81,6 +84,7 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('rotation', 'Physics', { keywords: ['physics', 'rotation', 'torque', 'seesaw', 'lever', 'moment of inertia', 'angular velocity', 'angular acceleration', 'rolling', 'rpm'] }),
   tool('oscillations', 'Physics', { keywords: ['physics', 'oscillation', 'spring', 'pendulum', 'period', 'frequency', 'simple harmonic motion', 'shm', 'amplitude', 'hooke'] }),
   tool('fluids', 'Physics', { keywords: ['physics', 'fluids', 'density', 'pressure', 'buoyancy', 'archimedes', 'float', 'sink', 'bernoulli', 'flow', 'continuity'] }),
+  tool('simulation', 'Physics', { keywords: SIM_WORDS }),
   tool('scratchpad', 'Paper'),
   tool('sticky', 'Paper', { badge: '×∞' }),
   tool('reference', 'Paper'),
@@ -176,6 +180,15 @@ export const MATH_CATALOG: CatalogItem[] = [
     category: 'Physics',
     keywords: ['physics', 'fluids', 'density', 'pressure', 'buoyancy', 'archimedes', 'float', 'sink', 'bernoulli', 'flow', 'continuity'],
     opens: 'fluids',
+  },
+  {
+    id: 'simulation',
+    name: 'Simulation',
+    description: 'A little physics lab: throw a ball (with or without air), slide a block down a ramp, bounce a spring, swing a pendulum. Measure it and compare with the formula.',
+    icon: icon('simulation'),
+    category: 'Physics',
+    keywords: SIM_WORDS,
+    opens: 'simulation',
   },
   {
     id: 'formula',

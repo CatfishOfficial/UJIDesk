@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canLink } from './ports';
 import { cordPath } from './LinkLayer';
-import { applyFeed, fitSeries } from './sync';
+import { applyFeed, fitSeries, tableNames } from './sync';
 import { makeSeries, num, poly } from './series';
 import { graphQuantities, quantitiesFromAnswer, quantitiesFromNotes, quantitiesFromView } from './quantities';
 import { offersFor, type Offer } from './offers';
@@ -177,5 +177,36 @@ describe('several roots', () => {
       ['x1', 'x₁', 2],
       ['x2', 'x₂', 3],
     ]);
+  });
+});
+
+describe('measured series on a graph', () => {
+  const feed = (points: [number, number][]): Feed => ({
+    title: 'Simulation',
+    quantities: [],
+    series: [{ key: 'y', label: 'Height y', symbol: 'y', expr: '', points, tmin: 0, tmax: 1, unit: 'm', first: true }],
+    at: 1,
+  });
+
+  it('draws a table of t and the value, and keeps its column names on redraw', () => {
+    const one = applyFeed([], 'sim', feed([[0, 0], [1, 2]]));
+    const row = one.find((e) => e.kind === 'table')!;
+    expect(row.table!.cols.map((c) => c.name)).toEqual(['t_1', 'y_1']);
+    expect(row.table!.cols[1].cells).toEqual(['0', '2']);
+    const two = applyFeed(one, 'sim', { ...feed([[0, 0], [1, 3]]), at: 2 });
+    const again = two.find((e) => e.kind === 'table')!;
+    expect(again.id).toBe(row.id);
+    expect(again.table!.cols.map((c) => c.name)).toEqual(['t_1', 'y_1']);
+    expect(again.table!.cols[1].cells[1]).toBe('3');
+  });
+
+  it('picks names nothing else on the graph uses', () => {
+    const eqs = [
+      { id: 'a', text: '', color: '', visible: true, kind: 'table' as const, table: { cols: [{ name: 't_1', cells: [] }, { name: 'v_{1}', cells: [] }] } },
+      { id: 'b', text: 'v_2 = 4', color: '', visible: true },
+    ];
+    expect(tableNames(eqs, { symbol: 'vₓ', key: 'vx' })).toEqual(['t_3', 'v_3']);
+    // Time itself is written with a capital so the two columns differ.
+    expect(tableNames([], { symbol: 't', key: 't' })).toEqual(['t_1', 'T_1']);
   });
 });

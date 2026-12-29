@@ -81,6 +81,7 @@ const PRIMARY: Partial<Record<WindowType, string>> = {
   rotation: 'rotation',
   oscillations: 'oscillations',
   fluids: 'fluids',
+  simulation: 'sim',
   nuclearDecay: 'decay',
   electronConfig: 'electrons',
   atomModel: 'atom',

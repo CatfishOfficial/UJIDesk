@@ -93,6 +93,8 @@ const SHORT: Record<string, WindowType> = {
   terminal: 'terminal',
   console: 'terminal',
   graph: 'graph',
+  sim: 'simulation',
+  simulation: 'simulation',
   timer: 'timer',
   clock: 'clock',
   ruler: 'ruler',

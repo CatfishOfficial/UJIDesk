@@ -160,7 +160,8 @@ export function GraphTool({ winId }: { winId: string }) {
               opacity: s.opacity,
               fillOpacity: s.fill,
               point: s.point,
-              label: e.label,
+              // A linked table of measurements has dozens of points: its name stays in the list, not beside each one.
+              label: e.kind === "table" && e.link ? undefined : e.label,
               coords: s.coords || !!e.points?.length,
             },
           },
@@ -185,15 +186,12 @@ export function GraphTool({ winId }: { winId: string }) {
     return eqs.flatMap((e, i) => {
       const t = e.link && at.get(e.link.from);
       if (!t || !e.link?.key.startsWith("series:") || !e.visible || hiddenByFolder(e)) return [];
-      const p = results[i]?.plots.find((pl) => pl.type === "param");
-      if (!p || p.type !== "param") return [];
-      const tt = Math.min(Math.max(Number(t), p.range[0]), p.range[1]);
-      const y = p.y(tt);
-      if (!Number.isFinite(y)) return [];
+      const pt = e.kind === "table" ? tableAt(results[i]?.plots ?? [], Number(t)) : paramAt(results[i]?.plots ?? [], Number(t));
+      if (!pt) return [];
       return [
         {
           id: `mark-${e.id}`,
-          plots: [{ type: "point", x: p.x(tt), y } as Plot],
+          plots: [{ type: "point", x: pt[0], y: pt[1] } as Plot],
           style: { color: e.color, width: 2, dash: "solid", opacity: 1, fillOpacity: 0, point: "filled", coords: true },
         },
       ];
@@ -1181,4 +1179,26 @@ function SettingsPanel({
       )}
     </div>
   );
+}
+
+/** Where a parametric (t, f(t)) row is at time t, held to its domain. */
+function paramAt(plots: Plot[], t: number): [number, number] | null {
+  const p = plots.find((pl) => pl.type === "param");
+  if (!p || p.type !== "param") return null;
+  const tt = Math.min(Math.max(t, p.range[0]), p.range[1]);
+  const y = p.y(tt);
+  return Number.isFinite(y) ? [p.x(tt), y] : null;
+}
+
+/** Where a table of (t, value) measurements is at time t, between its two nearest points. */
+function tableAt(plots: Plot[], t: number): [number, number] | null {
+  const pts = plots.flatMap((p) => (p.type === "point" ? [[p.x, p.y] as [number, number]] : []));
+  if (!pts.length) return null;
+  if (t <= pts[0][0]) return pts[0];
+  for (let k = 1; k < pts.length; k++) {
+    const [x0, y0] = pts[k - 1];
+    const [x1, y1] = pts[k];
+    if (t <= x1) return x1 > x0 ? [t, y0 + ((y1 - y0) * (t - x0)) / (x1 - x0)] : pts[k];
+  }
+  return pts[pts.length - 1];
 }

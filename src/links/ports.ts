@@ -10,6 +10,8 @@ import type { WindowType } from '../state/types';
  * - The formula engine gives its results and takes quantities as givens.
  * - The scratchpad takes quantities (linked names show up as you type notes)
  *   and gives the values written on it, like "r = 5 cm".
+ * - The simulation takes a physics solver's numbers (and acts its problem
+ *   out), and gives what it measured and its recordings over time.
  */
 type Port = { gives: boolean; takes: boolean };
 
@@ -22,6 +24,7 @@ export function portOf(type: WindowType): Port | null {
     case 'scratchpad':
     case 'calculator':
     case 'formula':
+    case 'simulation':
       return { gives: true, takes: true };
     default:
       return null;
@@ -30,6 +33,10 @@ export function portOf(type: WindowType): Port | null {
 
 export const linkable = (type: WindowType) => portOf(type) !== null;
 export const isSolver = (type: WindowType) => SOLVER.has(type);
+/** Windows whose work draws on a linked graph: solvers, and the simulation's recordings. */
+export const drawsOnGraph = (type: WindowType) => SOLVER.has(type) || type === 'simulation';
+/** The solvers a simulation can act out (physics/sim/link.ts sceneFor). */
+const ACTED_OUT = new Set<WindowType>(['kinematics', 'forces', 'oscillations']);
 
 /** True when anything useful can flow between the two, in either direction. */
 export function canLink(a: WindowType, b: WindowType): boolean {
@@ -38,14 +45,16 @@ export function canLink(a: WindowType, b: WindowType): boolean {
   if (!pa || !pb) return false;
   // Graphs draw from solvers and share values with the windows that use them, not with each other.
   if (a === 'graph' && b === 'graph') return false;
-  // Two calculators have nothing to say to each other.
-  if (a === 'calculator' && b === 'calculator') return false;
+  // Two calculators (or simulations) have nothing to say to each other.
+  if (a === b && (a === 'calculator' || a === 'simulation')) return false;
   return (pa.gives && pb.takes) || (pb.gives && pa.takes);
 }
 
 /** The helpers a window can open already linked, from its chain menu. */
 export function partnersToOpen(type: WindowType): WindowType[] {
+  if (ACTED_OUT.has(type)) return ['graph', 'simulation', 'calculator', 'formula', 'scratchpad'];
   if (SOLVER.has(type)) return ['graph', 'calculator', 'formula', 'scratchpad'];
+  if (type === 'simulation') return ['graph', 'calculator', 'scratchpad'];
   if (type === 'formula') return ['calculator', 'scratchpad'];
   if (type === 'calculator') return ['formula', 'scratchpad'];
   if (type === 'scratchpad') return ['calculator'];
