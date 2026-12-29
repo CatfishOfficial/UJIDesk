@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   /* Grey all over, a little deeper on the left where the words sit, so they read on a white desk too. */
-  background: linear-gradient(90deg, rgba(16, 16, 22, 0.74), rgba(16, 16, 22, 0.56) 48%, rgba(16, 16, 22, 0.46));
+  background: linear-gradient(90deg, rgba(14, 14, 20, 0.84), rgba(14, 14, 20, 0.7) 48%, rgba(14, 14, 20, 0.62));
   color: #fff;
   cursor: none;
   animation: saver-in 1.4s ease both;

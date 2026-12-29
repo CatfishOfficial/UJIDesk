@@ -1026,7 +1026,7 @@
   padding: 0 12px;
   border-radius: var(--radius-sm, 10px);
   background:
-    linear-gradient(90deg, rgba(16, 16, 22, 0.74), rgba(16, 16, 22, 0.5)),
+    linear-gradient(90deg, rgba(14, 14, 20, 0.84), rgba(14, 14, 20, 0.64)),
     var(--board);
   color: #fff;
   overflow: hidden;
