@@ -22,18 +22,27 @@
   --pop: #ff7aa8;
   /* Shadows: the ink colour by day, a near-black tinted by the board at night (never light). */
   --shade: var(--ink);
+  /* Sticker and jelly outlines: ink by day. At night a light outline glares, so windows get a
+     deep line that runs into their shadow, and the buttons inside them a soft tinted one. */
+  --outline: var(--ink);
+  --outline-in: var(--ink);
   /* Text on accent-coloured buttons (useApplyAppearance picks white or dark for the accent in use). */
   --on-accent: #fff;
   /* A top-edge highlight and a glassy rim: bright by day, only a glint at night. */
   --hi: rgba(255, 255, 255, 0.6);
   --rim: color-mix(in srgb, var(--surface) 70%, white);
   --rim-glint: rgba(255, 255, 255, 0.95);
+  --pebble-edge: var(--rim);
 }
 :root[data-theme='dark'] {
   --hi: rgba(255, 255, 255, 0.06);
   --rim: color-mix(in srgb, var(--surface) 86%, white);
   --rim-glint: rgba(255, 255, 255, 0.32);
   --shade: color-mix(in srgb, var(--board) 35%, black);
+  --outline: color-mix(in srgb, var(--board) 22%, black);
+  --outline-in: color-mix(in srgb, var(--accent) 22%, var(--line-strong));
+  /* Pebble's edge: a soft lift by day; at night a quiet line, not a pale ring. */
+  --pebble-edge: color-mix(in srgb, var(--line-strong) 75%, var(--surface));
   --tint-1: #2a2c4a;
   --tint-2: #3a3322;
   --tint-3: #3b2521;
@@ -160,12 +169,12 @@
   --shadow-3: 9px 9px 0 var(--shade);
 }
 :root[data-finish='sticker'] :is(.win.chrome-default, .cz-spec) {
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--outline);
   transition: translate 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s;
 }
 :root[data-finish='sticker'] :is(.win.chrome-default, .cz-spec) .win-titlebar {
   background: var(--tint-1);
-  border-bottom: 2.5px solid var(--ink);
+  border-bottom: 2.5px solid var(--outline);
   border-radius: calc(var(--radius) - 3px) calc(var(--radius) - 3px) 0 0;
 }
 :root[data-finish='sticker'] .win.chrome-default:nth-child(4n + 2) .win-titlebar {
@@ -184,11 +193,11 @@
   border-radius: 50%;
 }
 :root[data-finish='sticker'] .backpack-panel {
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--outline);
   box-shadow: 8px 8px 0 var(--shade);
 }
 :root[data-finish='sticker'] :is(.quick-tool, .inv-item) {
-  border: 2px solid var(--ink) !important;
+  border: 2px solid var(--outline) !important;
   box-shadow: 3px 3px 0 var(--shade);
   transition: translate 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s;
 }
@@ -200,7 +209,7 @@
   filter: drop-shadow(3px 3px 0 var(--shade));
 }
 :root[data-finish='sticker'] .chrome-sticky {
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--outline);
   rotate: 2deg;
 }
 :root[data-finish='sticker'] .chrome-sticky:nth-child(even) {
@@ -284,6 +293,13 @@
 :root[data-finish='paper'] :is(.win.chrome-default.is-focused, .cz-spec)::before {
   animation: cz-film 14s linear infinite;
 }
+/* At night the pastel film turns into a pale ring; keep it as a faint sheen instead. */
+:root[data-theme='dark'][data-finish='paper'] :is(.win.chrome-default, .cz-spec)::before {
+  opacity: 0.28;
+}
+:root[data-theme='dark'][data-finish='paper'] :is(.win.chrome-default.is-focused, .cz-spec)::before {
+  opacity: 0.45;
+}
 @property --film {
   syntax: '<angle>';
   inherits: false;
@@ -355,7 +371,7 @@
   --shadow-3: 0 28px 60px -24px color-mix(in srgb, var(--shade) 50%, transparent);
 }
 :root[data-finish='pebble'] :is(.win.chrome-default, .cz-spec) {
-  border-color: var(--rim);
+  border-color: var(--pebble-edge);
   box-shadow: var(--shadow-2), 0 0 0 1px color-mix(in srgb, var(--shade) 6%, transparent);
   transition: translate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
 }
@@ -393,7 +409,7 @@
    :root[data-buttons=x] styles every button without its own data-feel;
    [data-feel=x] styles a sample. All transforms and shadows: no glass. */
 :is(:root[data-buttons='jelly'] .btn:not([data-feel]), .btn[data-feel='jelly']) {
-  border: 2px solid var(--ink);
+  border: 2px solid var(--outline-in);
   border-radius: 999px;
   box-shadow: 2px 2px 0 var(--shade);
   font-weight: 700;
@@ -430,11 +446,11 @@
 :is(:root[data-buttons='jelly'] .btn-primary:not([data-feel]), .btn-primary[data-feel='jelly']) {
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, white), var(--accent));
   color: var(--on-accent);
-  border-color: var(--ink);
+  border-color: var(--outline-in);
   text-shadow: none;
 }
 :is(:root[data-buttons='jelly'] .calc-key:not([data-feel]), .calc-key[data-feel='jelly']) {
-  border: 2px solid var(--ink);
+  border: 2px solid var(--outline-in);
   border-radius: 14px;
   box-shadow: 3px 3px 0 var(--shade);
   font-weight: 700;
@@ -449,7 +465,7 @@
   color: var(--on-accent);
 }
 :root[data-buttons='jelly'] .mode-switch {
-  border: 2px solid var(--ink);
+  border: 2px solid var(--outline-in);
   border-radius: 999px;
 }
 :root[data-buttons='jelly'] .mode-thumb {
@@ -1430,13 +1446,13 @@
 }
 /* Each finish, in miniature. */
 .cz-thumb[data-finish='sticker'] .cz-thumb-win {
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--outline);
   border-radius: 7px;
   box-shadow: 2px 2px 0 var(--shade);
 }
 .cz-thumb[data-finish='sticker'] .cz-thumb-bar {
   background: var(--tint-1);
-  border-bottom: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--outline);
 }
 .cz-thumb[data-finish='sticker'] .cz-thumb-win-b .cz-thumb-bar {
   background: var(--tint-2);
@@ -1472,7 +1488,7 @@
 }
 .cz-thumb[data-finish='pebble'] .cz-thumb-win {
   border-radius: 9px;
-  border-color: color-mix(in srgb, var(--surface) 70%, white);
+  border-color: var(--pebble-edge);
   box-shadow: 0 8px 14px -8px color-mix(in srgb, var(--shade) 55%, transparent);
 }
 .cz-thumb[data-finish='pebble'] .cz-thumb-win-a {
