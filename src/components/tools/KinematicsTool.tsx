@@ -15,7 +15,7 @@ import { detectProblem } from '../../math/detect';
  * what's known with units, and UJI's formula engine does the rest, with every
  * step, a figure drawn from the answer, and a lesson.
  */
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const r = solveKinematics(inputs);
   if (!r.ok) return { ok: false, error: r.error, field: r.field };
   const mode = r.mode;
@@ -51,7 +51,7 @@ function solve(inputs: Inputs): SolvedView {
     details: [
       ...(r.equation ? [{ label: 'Equation used', value: eqMarkup(r.equation) }] : []),
       ...rest.map((a) => ({ label: DETAIL_LABEL[a.name] ?? namePlain(a.name), value: `${nameMarkup(a.name)} = ${a.markup}` })),
-      ...(mode === 'projectile' ? [{ label: 'Velocity parts', value: `v_x = ${r.answers.find((a) => a.name === 'v_x')?.markup ?? fmtSI(r.si.v_x, 'm/s')},  v_y = ${fmtSI(r.si.v_y, 'm/s')}` }] : []),
+      ...(mode === 'projectile' ? [{ label: 'Velocity parts', value: `v_x = ${speedIn(r.si.v_x, inputs.v0U)},  v_y = ${speedIn(r.si.v_y, inputs.v0U)}` }] : []),
     ],
     figure:
       mode === 'projectile' ? (
@@ -75,7 +75,13 @@ const valueText = (v: string) => {
 
 const DETAIL_LABEL: Record<string, string> = { v_f: 'Landing speed', v: 'Speed from the bank', θ: 'Heading, from straight across' };
 
-const fmtSI = (v: number | undefined, unit: string) => (v === undefined ? '' : `${Math.round(v * 1000) / 1000} "${unit}"`);
+/** A speed in the unit of the launch-speed box, to 3 significant figures like the answers. */
+const speedIn = (si: number | undefined, unit = 'm/s') => {
+  if (si === undefined) return '';
+  // cos 90° comes out as 6e-17, not 0.
+  const v = Math.abs(si) < 1e-9 ? 0 : Number(inBoxUnit(si, unit || 'm/s').toPrecision(3));
+  return `${v} "${unit || 'm/s'}"`;
+};
 const fmtIn = (inputs: Inputs, key: string) => `${inputs[key]} ${inputs[`${key}U`] || 'm'}`;
 
 const EXAMPLES: Inputs[] = [
