@@ -8,6 +8,7 @@ import { AppearanceBackdrop, AppearanceFx, useApplyAppearance } from './appearan
 import { MotionRoot } from './components/ui/motion';
 import { Tooltips } from './components/ui/Tooltips';
 import { WindowLayer } from './components/windows/WindowLayer';
+import { LinkLayer } from './links/LinkLayer';
 import { BackpackButton } from './components/backpack/BackpackButton';
 import { BackpackOverlay } from './components/backpack/BackpackOverlay';
 import { Toasts } from './components/Toasts';
@@ -174,6 +175,7 @@ export default function App() {
         <InkLayer />
         <StickerLayer />
         <main className="desk" aria-label="Whiteboard">
+          <LinkLayer compact={compact} />
           <WindowLayer compact={compact} />
           <GuideLayer />
         </main>

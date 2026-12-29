@@ -30,13 +30,15 @@ export interface GraphEquation {
   collapsed?: boolean;
   /** A UJI line someone pressed Enter on: it draws the letters (math/graph/ujiEgg.ts). */
   egg?: boolean;
+  /** A row drawn for a linked window: it redraws when that window solves again (src/links/sync.ts). */
+  link?: { from: string; key: string };
 }
 
 /**
  * Sends an equation to the front-most graph window, opening one beside the
  * source window if needed. Tools never make the student retype what they solved.
  */
-export function sendToGraph(fromWindowId: string, text: string, points?: [number, number][]) {
+export function sendToGraph(fromWindowId: string, text: string, points?: [number, number][], domain?: GraphEquation['domain']) {
   const ws = useWorkspace.getState();
   const graphs = Object.values(ws.windows)
     .filter((w) => w.type === 'graph')
@@ -48,10 +50,10 @@ export function sendToGraph(fromWindowId: string, text: string, points?: [number
   ws.updateData<{ equations: GraphEquation[] }>(target, (d) => {
     const existing = d.equations ?? [];
     if (existing.some((e) => e.text === text)) {
-      return { equations: existing.map((e) => (e.text === text ? { ...e, visible: true, points: points ?? e.points } : e)) };
+      return { equations: existing.map((e) => (e.text === text ? { ...e, visible: true, points: points ?? e.points, domain: domain ?? e.domain } : e)) };
     }
     const color = GRAPH_COLORS[existing.length % GRAPH_COLORS.length];
-    return { equations: [...existing, { id: uid('eq'), text, color, visible: true, points }] };
+    return { equations: [...existing, { id: uid('eq'), text, color, visible: true, points, ...(domain ? { domain } : {}) }] };
   });
   // Raise the graph so it's visible, but keep keyboard focus with the student's work.
   const g = useWorkspace.getState().windows[target];

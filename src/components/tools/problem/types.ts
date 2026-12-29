@@ -3,6 +3,7 @@ import type { Markup } from '../../../math/markup';
 import type { Step } from '../../../math/steps';
 import type { Accepted, LessonDecision } from '../../../math/lessons';
 import type { LessonGuide } from '../../../math/teaching';
+import type { Quantity, Series } from '../../../links/types';
 
 export type Inputs = Record<string, string>;
 
@@ -19,7 +20,7 @@ export type SolvedView =
       steps: Step[];
       workHeader: string;
       /** Something the graph window can plot, plus any points to mark (and extra curves). */
-      graph?: { text: string; points?: [number, number][]; more?: string[] };
+      graph?: { text: string; points?: [number, number][]; more?: string[]; domain?: { min?: string; max?: string } };
       /** A diagram (triangle, shape, dot plot), shown with the answer and in lessons. */
       figure?: ReactNode;
       /** Secondary results under the answer, like the vertex or other forms. */
@@ -29,6 +30,10 @@ export type SolvedView =
       guide?: LessonGuide;
       /** Plain description of the problem, for history. */
       label: string;
+      /** Named values linked windows can use (src/links). Without it, numbers in the answer are shared. */
+      quantities?: Quantity[];
+      /** Values over time, for "Graph over time" on a linked graph. */
+      series?: Series[];
     }
   | { ok: false; error: string; field?: string };
 

@@ -1,0 +1,100 @@
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { Link2 } from 'lucide-react';
+import { fromSI, parseUnit, toSI, dimEq, type Unit } from '../math/formula/units';
+import { useFeed } from './feed';
+import { useLinksOf } from './links';
+import type { Quantity } from './types';
+
+/**
+ * Values linked windows offer to this one's fields: "v₀ = 12 m/s from
+ * Kinematics". A field shows the ones that fit it (same kind of quantity)
+ * while it has focus; one click fills it in, in the field's own unit.
+ */
+export interface Offer extends Quantity {
+  from: string;
+  title: string;
+}
+
+const OffersContext = createContext<Offer[]>([]);
+
+export function LinkOffers({ winId, children }: { winId: string; children: ReactNode }) {
+  const partners = useLinksOf(winId);
+  const feeds = useFeed((s) => s.feeds);
+  const offers = useMemo(
+    () => partners.flatMap((p) => (feeds[p] ? feeds[p].quantities.map((q) => ({ ...q, from: p, title: feeds[p].title })) : [])),
+    [partners, feeds],
+  );
+  return <OffersContext.Provider value={offers}>{children}</OffersContext.Provider>;
+}
+
+export const useOffers = () => useContext(OffersContext);
+
+export interface FieldOffer {
+  offer: Offer;
+  /** The number to put in the field, in the field's unit. */
+  text: string;
+  /** The unit it's shown in, if any. */
+  unit?: string;
+}
+
+const tryUnit = (u: string): Unit | null => {
+  try {
+    return parseUnit(u);
+  } catch {
+    return null;
+  }
+};
+
+/** Four significant figures, no float dust, a plain minus a field can read. */
+export const fieldNumber = (n: number) => {
+  const r = Math.abs(n) < 1e-12 ? 0 : Number(n.toPrecision(4));
+  return Math.abs(r) >= 1e6 || (Math.abs(r) < 1e-4 && r !== 0) ? r.toExponential(3).replace('e+', 'e') : String(r);
+};
+
+/**
+ * The offers that fit a field. With a unit, only quantities of the same kind
+ * (converted to that unit) and plain numbers; without one, plain numbers only.
+ * Ones whose symbol appears in the field's label come first.
+ */
+export function offersFor(offers: Offer[], unit: string | null, label: string, max = 4): FieldOffer[] {
+  const fu = unit ? tryUnit(unit) : null;
+  const out: (FieldOffer & { rank: number })[] = [];
+  for (const o of offers) {
+    let value: number | null = null;
+    if (!o.unit) value = o.value;
+    else if (fu) {
+      const ou = tryUnit(o.unit);
+      if (ou && dimEq(ou.dim, fu.dim) && !!ou.angle === !!fu.angle) value = fromSI(toSI(o.value, ou), fu);
+    }
+    if (value === null || !Number.isFinite(value)) continue;
+    const rank = (o.symbol && label.includes(o.symbol) ? 0 : 2) + (o.unit ? 0 : 1);
+    out.push({ offer: o, text: fieldNumber(value), unit: o.unit ? unit ?? undefined : undefined, rank });
+  }
+  return out.sort((a, b) => a.rank - b.rank).slice(0, max);
+}
+
+export function OfferChips({ items, onPick }: { items: FieldOffer[]; onPick: (text: string, item: FieldOffer) => void }) {
+  if (!items.length) return null;
+  return (
+    <div className="link-chips" role="group" aria-label="Values from linked windows">
+      {items.map((i) => (
+        <button
+          key={`${i.offer.from}:${i.offer.key}`}
+          type="button"
+          className="link-chip"
+          // Keep focus in the field, so the chips stay put after a click.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => onPick(i.text, i)}
+          title={`${i.offer.label}, from ${i.offer.title}`}
+        >
+          <Link2 size={11} aria-hidden="true" />
+          <span className="link-chip-name">{i.offer.symbol ?? i.offer.label}</span>
+          <span>
+            = {i.text.replace('-', '−')}
+            {i.unit ? ` ${i.unit.replace('^2', '²')}` : ''}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}

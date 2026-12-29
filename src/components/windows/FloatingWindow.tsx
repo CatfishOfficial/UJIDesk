@@ -10,6 +10,9 @@ import { DOCK_SPACE, viewport } from '../../state/placement';
 import { currentScale } from '../../state/scale';
 import { AttachedStickers } from '../StickerLayer';
 import { Pixel } from '../../data/pixel';
+import { LinkButton } from '../../links/LinkButton';
+import { linkable } from '../../links/ports';
+import { useLinkTargetState } from '../../links/drag';
 
 /** The casino's window keys are pixel art, like the rest of it. */
 const GLYPH = {
@@ -49,6 +52,7 @@ export function FloatingWindow({ win, title, headerExtra, children, bodyClassNam
   const focused = useUI((s) => s.focusedId === win.id);
   const pulsing = useUI((s) => !!s.pulse[win.id]);
   const drawMode = useUI((s) => s.drawMode);
+  const linkState = useLinkTargetState(win.id);
 
   const free = !compact && !win.maximized;
   const name = title ?? meta.title;
@@ -166,6 +170,7 @@ export function FloatingWindow({ win, title, headerExtra, children, bodyClassNam
     compact && 'is-compact',
     pulsing && 'is-pulsing',
     drawMode && 'is-ghosted',
+    linkState && `is-link-${linkState}`,
   ]
     .filter(Boolean)
     .join(' ');
@@ -214,6 +219,7 @@ export function FloatingWindow({ win, title, headerExtra, children, bodyClassNam
           {headerExtra}
         </div>
         <div className="win-controls">
+          {linkable(win.type) && !compact && <LinkButton win={win} name={name} />}
           <button type="button" className="win-btn" onClick={() => minimize(win.id)} aria-label={`Minimize ${name}`} title="Minimize">
             {key('min', <Minus size={14} />)}
           </button>

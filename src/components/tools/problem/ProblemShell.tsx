@@ -16,6 +16,11 @@ import { PRACTICE_TOPIC, similarProblem } from '../../../math/similar';
 import { detectProblem, type ProblemType } from '../../../math/detect';
 import { KhanLinks } from './KhanLinks';
 import { dropPhoto, keepPhoto, useImportedPhoto } from '../../../state/importPhoto';
+import { TOOLS } from '../../../data/tools';
+import { useFeed } from '../../../links/feed';
+import { quantitiesFromAnswer } from '../../../links/quantities';
+import { OverTime } from '../../../links/OverTime';
+import { LinkOffers } from '../../../links/offers';
 
 export interface InputRenderArgs {
   inputs: Inputs;
@@ -60,6 +65,22 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
 
   const inputs = data.inputs ?? emptyInputs;
   const solvedView = useMemo(() => (data.solved ? solve(data.solved) : null), [data.solved, solve]);
+  // Share the answer with linked windows (src/links): published on every solve, never during practice.
+  useEffect(() => {
+    const title = TOOLS[type].title;
+    if (!solvedView?.ok || locked) {
+      useFeed.getState().publish(winId, { title, quantities: [], series: [], empty: !data.solved });
+      return;
+    }
+    useFeed.getState().publish(winId, {
+      title,
+      quantities: solvedView.quantities ?? quantitiesFromAnswer(solvedView.answerPlain),
+      series: solvedView.series ?? [],
+      graph: solvedView.graph,
+    });
+  }, [solvedView, locked, winId, type]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => useFeed.getState().clear(winId), [winId]);
+
   const lesson = data.lesson ?? freshLesson();
   const decisions = useMemo(() => (solvedView?.ok ? solvedView.decisions(lesson.accepted) : []), [solvedView, lesson.accepted]);
   const edited = !!data.solved && !sameInputs(data.solved, inputs);
@@ -227,13 +248,15 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
           submit();
         }}
       >
-        {renderInputs({
-          inputs,
-          setInputs,
-          setInput: (k, v) => setInputs({ ...inputs, [k]: v }),
-          invalidField: error?.field,
-          firstRef,
-        })}
+        <LinkOffers winId={winId}>
+          {renderInputs({
+            inputs,
+            setInputs,
+            setInput: (k, v) => setInputs({ ...inputs, [k]: v }),
+            invalidField: error?.field,
+            firstRef,
+          })}
+        </LinkOffers>
         <div className="problem-actions">
           <button type="submit" className="btn btn-primary">
             {mode === 'cheat' ? 'Solve' : 'Guide me'} <CornerDownLeft size={13} aria-hidden="true" style={{ opacity: 0.7 }} />
@@ -409,6 +432,7 @@ function ResultTools({ winId, view }: { winId: string; view: Extract<SolvedView,
         <ClipboardList size={14} />
         <span className="rt-label">Work</span>
       </button>
+      {!!view.series?.length && <OverTime winId={winId} series={view.series} />}
       {view.graph && (
         <button
           type="button"
@@ -416,7 +440,7 @@ function ResultTools({ winId, view }: { winId: string; view: Extract<SolvedView,
           onClick={() => {
             const g = view.graph!;
             for (const t of g.more ?? []) sendToGraph(winId, t);
-            sendToGraph(winId, g.text, g.points);
+            sendToGraph(winId, g.text, g.points, g.domain);
           }}
           title="Graph it"
           aria-label="Graph it"

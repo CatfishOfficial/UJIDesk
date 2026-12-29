@@ -10,6 +10,8 @@ import { CALCULATOR_MODELS } from '../../data/catalog';
 import { MathView } from '../ui/MathView';
 import { useCalcGuide } from './calc/useCalcGuide';
 import { calcModelOf, type CalcModel } from './calc/guide';
+import { useFeed } from '../../links/feed';
+import { LinkOffers, OfferChips, fieldNumber, useOffers } from '../../links/offers';
 
 interface TapeEntry {
   id: string;
@@ -190,6 +192,18 @@ export function CalculatorTool({ winId }: { winId: string }) {
     setError(null);
   };
 
+  // Linked windows can use the answer (src/links).
+  const answer = data.fresh ? tape[0]?.result : undefined;
+  useEffect(() => {
+    const n = answer === undefined ? NaN : Number(answer.replace('−', '-').replace(/×10\^\((-?\d+)\)/, 'e$1'));
+    useFeed.getState().publish(winId, {
+      title: 'Calculator',
+      quantities: Number.isFinite(n) ? [{ key: 'answer', label: 'Calculator answer', symbol: 'ans', value: n }] : [],
+      series: [],
+    });
+  }, [answer, winId]);
+  useEffect(() => () => useFeed.getState().clear(winId), [winId]);
+
   const shownResult = data.fresh && data.exact && lastExact && !('error' in lastExact) && lastExact.exact ? lastExact.exact : null;
   // Exact mode with nothing exact to show (asin(7/12) has no neat form): say so, so a/b doesn't look broken.
   const notWhole = (value: string) => !/^[−-]?\d+$/.test(value);
@@ -239,6 +253,9 @@ export function CalculatorTool({ winId }: { winId: string }) {
                 </li>
               ))}
           </ol>
+          <LinkOffers winId={winId}>
+            <CalcOffers onPick={(text) => setExpr(data.fresh || !expr ? text : expr + text)} />
+          </LinkOffers>
           <div className={`calc-display ${error ? 'has-error' : ''}`}>
             <input
               ref={inputRef}
@@ -323,4 +340,12 @@ export function CalculatorTool({ winId }: { winId: string }) {
       )}
     </div>
   );
+}
+
+/** Values from linked windows, ready to drop into the expression. */
+function CalcOffers({ onPick }: { onPick: (text: string) => void }) {
+  const offers = useOffers();
+  const items = offers.slice(0, 8).map((o) => ({ offer: o, text: fieldNumber(o.value), unit: o.unit }));
+  if (!items.length) return null;
+  return <OfferChips items={items} onPick={(t) => onPick(t.startsWith('-') ? `(${t.replace('-', '−')})` : t)} />;
 }

@@ -16,6 +16,8 @@ import { Select } from '../ui/controls/Select';
 import { copyText } from './bridge';
 import { GlowCard, ResultMark, RollingValue, SmoothCheck } from '../ui/Smooth';
 import { FormulaLines } from './formula/FormulaLines';
+import { useFeed } from '../../links/feed';
+import { LinkOffers, OfferChips, fieldNumber, useOffers } from '../../links/offers';
 
 /**
  * The Formula window: type formulas, give the letters values with units, and
@@ -101,6 +103,19 @@ export function FormulaTool({ winId }: { winId: string }) {
   const checks = (run?.result?.checks ?? []).filter((c) => c !== SCOPE_NOTE);
   const answerPlain = answers.map((a) => `${namePlain(a.name)} = ${a.text}`).join(', ');
 
+  // Linked windows can use the answers (src/links), and offer values for the letters.
+  const [focusRow, setFocusRow] = useState<string | null>(null);
+  useEffect(() => {
+    const quantities = edited ? [] : (run?.result?.answers ?? []).flatMap((a) => {
+      const m = /^(\S+)(?:\s+(.+))?$/.exec(a.full.trim());
+      const value = m ? Number(m[1].replace('−', '-')) : NaN;
+      if (!Number.isFinite(value)) return [];
+      return [{ key: a.name, label: sheet.meanings?.[a.name] ?? namePlain(a.name), symbol: namePlain(a.name), value, unit: m![2] || undefined }];
+    });
+    useFeed.getState().publish(winId, { title: 'Formula', quantities, series: [] });
+  }, [run, edited, winId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => useFeed.getState().clear(winId), [winId]);
+
   return (
     <div className="problem formula">
       <div className="problem-top formula-top">
@@ -182,6 +197,14 @@ export function FormulaTool({ winId }: { winId: string }) {
           )}
         </div>
 
+        {focusRow && (
+          <LinkOffers winId={winId}>
+            <FormulaOffers
+              name={focusRow}
+              onPick={(value, unit) => setRow(focusRow, { value, ...(unit ? { unit } : {}) })}
+            />
+          </LinkOffers>
+        )}
         {read.variables.length > 0 && (
           <div className="formula-vars" role="table" aria-label="Letters in the formulas">
             <div className="formula-var formula-var-head" role="row">
@@ -215,6 +238,8 @@ export function FormulaTool({ winId }: { winId: string }) {
                           disabled={finding}
                           placeholder={finding ? 'to find' : ''}
                           onChange={(e) => setRow(name, { value: e.target.value })}
+                          onFocus={() => setFocusRow(name)}
+                          onBlur={() => setFocusRow((f) => (f === name ? null : f))}
                           aria-label={`${namePlain(name)} value`}
                           aria-invalid={!!problem && problem.kind !== 'units'}
                           autoComplete="off"
@@ -394,5 +419,19 @@ function LibraryPanel({ onPick, onClose, current }: { onPick: (s: FormulaSheet, 
         </div>
       ))}
     </div>
+  );
+}
+
+/** Values from linked windows for the letter being filled in: the same letter first. */
+function FormulaOffers({ name, onPick }: { name: string; onPick: (value: string, unit?: string) => void }) {
+  const offers = useOffers();
+  const sym = namePlain(name);
+  const items = [...offers]
+    .sort((a, b) => Number(b.key === name || b.symbol === sym) - Number(a.key === name || a.symbol === sym))
+    .slice(0, 6)
+    .map((o) => ({ offer: o, text: fieldNumber(o.value), unit: o.unit }));
+  if (!items.length) return null;
+  return (
+    <OfferChips items={items} onPick={(t, it) => onPick(t, it.unit)} />
   );
 }

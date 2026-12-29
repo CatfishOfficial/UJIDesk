@@ -1,0 +1,243 @@
+import { useEffect } from 'react';
+import { useWorkspace, uid } from '../state/store';
+import { useUI } from '../state/ui';
+import { GRAPH_COLORS, type GraphEquation } from '../components/tools/bridge';
+import { useFeed } from './feed';
+import { linkWindows, linksOf } from './links';
+import type { Feed, Series } from './types';
+import { num } from './series';
+
+/**
+ * Keeps linked graphs in step with the windows they're linked to: each giver
+ * gets a "From ‹tool›" folder, with its curve and any series picked for
+ * "Graph over time", redrawn every time it solves again.
+ *
+ * A student can still edit or delete those rows; they're redrawn on the next
+ * solve. After unlinking they simply stay, as ordinary rows.
+ */
+
+type GraphData = { equations?: GraphEquation[]; fitTo?: FitBox | null; axisTitles?: { x?: string; y?: string } };
+export interface FitBox {
+  xmin: number;
+  xmax: number;
+  ymin: number;
+  ymax: number;
+}
+
+const plottable = (e: GraphEquation) => (e.kind ?? 'expr') === 'expr' || e.kind === 'table';
+const colorFor = (eqs: GraphEquation[]) => GRAPH_COLORS[eqs.filter(plottable).length % GRAPH_COLORS.length];
+const isRow = (from: string, key: string) => (e: GraphEquation) => e.link?.from === from && e.link.key === key;
+
+export const seriesText = (s: Series) => `(t, ${s.expr})`;
+export const seriesLabel = (s: Series) => (s.unit ? `${s.label} (${s.unit})` : s.label);
+
+/** Puts a row in the giver's folder (making the folder if needed), or updates it in place. */
+function upsert(eqs: GraphEquation[], from: string, title: string, key: string, patch: Partial<GraphEquation>): GraphEquation[] {
+  const at = eqs.findIndex(isRow(from, key));
+  if (at >= 0) {
+    const cur = eqs[at];
+    const next = { ...cur, ...patch };
+    if (JSON.stringify(next) === JSON.stringify(cur)) return eqs;
+    return eqs.map((e, i) => (i === at ? next : e));
+  }
+  let out = eqs;
+  let folder = out.find(isRow(from, 'folder'));
+  if (!folder) {
+    folder = { id: uid('eq'), kind: 'folder', text: `From ${title}`, color: GRAPH_COLORS[0], visible: true, link: { from, key: 'folder' } };
+    out = [...out, folder];
+  }
+  const row: GraphEquation = { id: uid('eq'), text: '', color: colorFor(out), visible: true, folder: folder.id, link: { from, key }, ...patch };
+  // Right after the folder's last row.
+  let last = out.findIndex((e) => e.id === folder!.id);
+  out.forEach((e, i) => e.folder === folder!.id && (last = i));
+  return [...out.slice(0, last + 1), row, ...out.slice(last + 1)];
+}
+
+/** Which series each giver had on a graph before its last "Next problem". */
+const lastPicks = new Map<string, string[]>();
+
+/** Redraws everything a graph shows for one giver. */
+export function applyFeed(eqs: GraphEquation[], from: string, feed: Feed): GraphEquation[] {
+  let out = eqs;
+  // The solver moved on to a new problem: clear what it drew, but remember
+  // which values were picked, so the next problem draws the same ones.
+  if (feed.empty) {
+    const picks = out.filter((e) => e.link?.from === from && e.link.key.startsWith('series:')).map((e) => e.link!.key.slice(7));
+    if (picks.length) lastPicks.set(from, picks);
+    return out.some((e) => e.link?.from === from) ? out.filter((e) => e.link?.from !== from) : out;
+  }
+  const folder = out.find(isRow(from, 'folder'));
+  const title = `From ${feed.title}`;
+  if (folder && folder.text !== title) out = out.map((e) => (e === folder ? { ...e, text: title } : e));
+  // A new link to a tool that moves starts with its main values over time;
+  // other tools start with their curve.
+  if (!folder && feed.series.length) {
+    // Linking says "show me": draw straight away, the picks from last time or the tool's main values.
+    const remembered = feed.series.filter((s) => lastPicks.get(from)?.includes(s.key));
+    const main = feed.series.filter((s) => s.first);
+    for (const s of remembered.length ? remembered : main.length ? main : [feed.series[0]]) out = upsert(out, from, feed.title, `series:${s.key}`, seriesPatch(s));
+  }
+  else if (feed.graph && !feed.series.length) {
+    out = upsert(out, from, feed.title, 'graph', { text: feed.graph.text, points: feed.graph.points, ...(feed.graph.domain ? { domain: feed.graph.domain } : {}) });
+    (feed.graph.more ?? []).forEach((t, i) => (out = upsert(out, from, feed.title, `more:${i}`, { text: t })));
+  }
+  // Only the series already picked are redrawn; picking happens in "Graph over time".
+  for (const s of feed.series) {
+    if (out.some(isRow(from, `series:${s.key}`))) out = upsert(out, from, feed.title, `series:${s.key}`, seriesPatch(s));
+  }
+  return out;
+}
+
+const seriesPatch = (s: Series): Partial<GraphEquation> => ({
+  text: seriesText(s),
+  domain: { min: num(s.tmin), max: num(s.tmax) },
+  label: seriesLabel(s),
+});
+
+/**
+ * After a solve redraws series, frame them again, so a new answer is never
+ * off the edge of the graph. Rows that didn't change keep the student's view.
+ */
+function refit(eqs: GraphEquation[], before: GraphEquation[]): Partial<GraphData> {
+  const changed = eqs.filter((e) => e.link?.key.startsWith('series:') && !before.some((b) => b.id === e.id && b.text === e.text && b.domain?.max === e.domain?.max));
+  if (!changed.length) return {};
+  const feeds = useFeed.getState().feeds;
+  const shown = eqs.flatMap((e) => {
+    const s = e.link?.key.startsWith('series:') && feeds[e.link.from]?.series.find((x) => `series:${x.key}` === e.link!.key);
+    return s ? [s] : [];
+  });
+  return shown.length ? frameFor(shown) : {};
+}
+
+/** Which giver/graph pairs are drawn up to which publish. */
+const synced = new Map<string, number>();
+
+export function syncGraphs() {
+  const ws = useWorkspace.getState();
+  const { feeds } = useFeed.getState();
+  const live = new Set<string>();
+  for (const g of Object.values(ws.windows)) {
+    if (g.type !== 'graph') continue;
+    const data = g.data as GraphData;
+    let eqs = data.equations ?? [];
+    const before = eqs;
+    for (const p of linksOf(g.id, ws.windows)) {
+      const f = feeds[p];
+      const k = `${g.id}~${p}`;
+      live.add(k);
+      if (!f || synced.get(k) === f.at) continue;
+      synced.set(k, f.at);
+      eqs = applyFeed(eqs, p, f);
+    }
+    if (eqs !== before) {
+      // Nothing over time left on it: drop the axis names too.
+      const timeLeft = eqs.some((e) => e.link?.key.startsWith('series:'));
+      ws.updateData(g.id, { equations: eqs, ...refit(eqs, before), ...(timeLeft ? {} : { axisTitles: {} }) }, { record: false });
+    }
+  }
+  // Forget pairs that came apart, so linking again draws afresh.
+  for (const k of [...synced.keys()]) if (!live.has(k)) synced.delete(k);
+}
+
+/** Mounted once (in the link layer): redraws linked graphs as feeds and links change. */
+export function useGraphSync() {
+  useEffect(() => {
+    let frame = 0;
+    const soon = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        syncGraphs();
+      });
+    };
+    const offFeed = useFeed.subscribe(soon);
+    const offWs = useWorkspace.subscribe((s, prev) => s.windows !== prev.windows && soon());
+    soon();
+    return () => {
+      offFeed();
+      offWs();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+}
+
+/** The front-most graph linked to this window, if any. */
+export function linkedGraph(from: string): string | null {
+  const ws = useWorkspace.getState().windows;
+  const graphs = linksOf(from, ws)
+    .map((id) => ws[id])
+    .filter((w) => w.type === 'graph')
+    .sort((a, b) => b.z - a.z);
+  return graphs[0]?.id ?? null;
+}
+
+/** Links a graph (the front-most open one, else a new one beside the window) and returns it. */
+export function ensureLinkedGraph(from: string): string {
+  const have = linkedGraph(from);
+  const ws = useWorkspace.getState();
+  if (have) {
+    if (ws.windows[have].minimized) ws.restore(have);
+    return have;
+  }
+  const open = Object.values(ws.windows)
+    .filter((w) => w.type === 'graph')
+    .sort((a, b) => b.z - a.z)[0];
+  const id = open?.id ?? ws.openWindow('graph', { near: from, focus: false });
+  if (open?.minimized) ws.restore(open.id);
+  linkWindows(from, id);
+  return id;
+}
+
+/** Which of a window's series are on its linked graph now. */
+export function pickedSeries(from: string): Set<string> {
+  const g = linkedGraph(from);
+  if (!g) return new Set();
+  const eqs = ((useWorkspace.getState().windows[g]?.data as GraphData).equations ?? []) as GraphEquation[];
+  return new Set(eqs.filter((e) => e.link?.from === from && e.link.key.startsWith('series:')).map((e) => e.link!.key.slice(7)));
+}
+
+/**
+ * "Graph over time": shows or hides one series on the linked graph (linking
+ * one first if needed), then frames the view on what's picked.
+ */
+export function toggleSeries(from: string, s: Series, on: boolean) {
+  const feed = useFeed.getState().feeds[from];
+  if (!feed) return;
+  const g = ensureLinkedGraph(from);
+  const ws = useWorkspace.getState();
+  const data = ws.windows[g].data as GraphData;
+  let eqs = data.equations ?? [];
+  const key = `series:${s.key}`;
+  if (on) eqs = upsert(eqs, from, feed.title, key, seriesPatch(s));
+  else eqs = eqs.filter((e) => !isRow(from, key)(e));
+  const picked = feed.series.filter((x) => eqs.some(isRow(from, `series:${x.key}`)));
+  ws.updateData(g, { equations: eqs, ...(picked.length ? frameFor(picked) : {}) });
+  useUI.getState().setFocused(from);
+  useUI.getState().pulseWindow(g);
+}
+
+/** The frame and axis names for some series: time across, and their values (named when they share a unit). */
+function frameFor(picked: Series[]): Partial<GraphData> {
+  const units = [...new Set(picked.map((x) => x.unit ?? ''))];
+  const y = picked.length === 1 ? seriesLabel(picked[0]) : units.length === 1 && units[0] ? units[0] : '';
+  return { fitTo: fitSeries(picked), axisTitles: { x: 't (s)', y } };
+}
+
+/** A box around the picked series: their time span, and every value they reach. */
+export function fitSeries(list: Series[]): FitBox {
+  let xmin = Infinity;
+  let xmax = -Infinity;
+  let ymin = 0;
+  let ymax = 0;
+  for (const s of list) {
+    xmin = Math.min(xmin, s.tmin);
+    xmax = Math.max(xmax, s.tmax);
+    if (s.range) {
+      ymin = Math.min(ymin, s.range[0]);
+      ymax = Math.max(ymax, s.range[1]);
+    }
+  }
+  if (!Number.isFinite(xmin)) [xmin, xmax] = [0, 10];
+  if (ymax - ymin < 1e-9) [ymin, ymax] = [ymin - 1, ymax + 1];
+  return { xmin: Math.min(0, xmin), xmax, ymin, ymax };
+}

@@ -157,8 +157,10 @@ export function ExpressionRow(p: Props) {
               ≤ <i>{plotTypes.has('polar') ? 'θ' : 't'}</i> ≤
             </span>
             <RangeInput value={eq.domain?.max ?? ''} placeholder="2π" label="to" onChange={(v) => p.onPatch({ domain: { ...eq.domain, max: v } }, `dom-${eq.id}`)} />
+            {eq.link && eq.label && <span className="gp-link-name">{eq.label}</span>}
           </div>
         )}
+        {!hasRange && eq.link && eq.label && <div className="gp-domain"><span className="gp-link-name">{eq.label}</span></div>}
 
         {status === 'error' && result?.error && (
           <div className="gp-error" role="status">

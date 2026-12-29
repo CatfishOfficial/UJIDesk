@@ -1,4 +1,5 @@
-import { useId, type ClipboardEvent, type ReactNode, type RefObject } from 'react';
+import { useId, useState, type ClipboardEvent, type ReactNode, type RefObject } from 'react';
+import { OfferChips, offersFor, useOffers } from '../../../links/offers';
 import { MathView } from '../../ui/MathView';
 import type { FigEdit, PlotLine } from '../figures';
 import { readNumber } from '../../../math/surd';
@@ -89,8 +90,10 @@ export function NumField({
   suffix?: string;
   optional?: boolean;
 }) {
+  const [focus, setFocus] = useState(false);
+  const offers = offersFor(useOffers(), null, typeof label === 'string' ? label : '');
   return (
-    <label className={`num-field ${optional ? 'is-optional' : ''}`}>
+    <label className={`num-field ${optional ? 'is-optional' : ''}`} onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
       <span className="field-label">
         {label}
         {optional && <span className="num-field-opt"> optional</span>}
@@ -109,6 +112,7 @@ export function NumField({
         />
         {suffix && <span className="num-field-suffix">{suffix}</span>}
       </span>
+      {focus && <OfferChips items={offers} onPick={onChange} />}
     </label>
   );
 }
@@ -282,8 +286,10 @@ export function UnitField({
 }) {
   const id = useId();
   const show = (u: string) => u.replace('^2', '²');
+  const [focus, setFocus] = useState(false);
+  const offers = offersFor(useOffers(), unit || units[0] || null, typeof label === 'string' ? label : '');
   return (
-    <div className="num-field unit-field">
+    <div className="num-field unit-field" onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
       <label className="field-label" htmlFor={id}>
         {label}
       </label>
@@ -307,6 +313,7 @@ export function UnitField({
           <span className="unit-field-unit">{show(units[0] ?? '')}</span>
         )}
       </span>
+      {focus && !finding && <OfferChips items={offers} onPick={onChange} />}
     </div>
   );
 }

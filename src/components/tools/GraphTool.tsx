@@ -25,6 +25,8 @@ import { regressionText, type RegModelId } from "../../math/graph/regModels";
 import { areaBounds, calculusFor } from "../../math/graph/calculusLines";
 import { findFunctionNames } from "../../math/graph/parse";
 import { GRAPH_COLORS, type GraphEquation } from "./bridge";
+import { useFeed } from "../../links/feed";
+import type { FitBox } from "../../links/sync";
 import { GraphCanvas, zoomView, type CanvasApi } from "./graph/GraphCanvas";
 import { ExpressionRow, sliderRange, sliderText } from "./graph/ExpressionRow";
 import { CurveCard } from "./graph/CurveCard";
@@ -49,6 +51,10 @@ interface GraphData extends Record<string, unknown> {
   equations: GraphEquation[];
   view: View;
   settings?: Partial<GraphSettings>;
+  /** Set by a linked window ("Graph over time"): frame this box once, then clear it. */
+  fitTo?: FitBox | null;
+  /** Axis names with units, set when series are graphed over time. */
+  axisTitles?: { x?: string; y?: string };
 }
 
 const plottable = (e: GraphEquation) =>
@@ -155,6 +161,38 @@ export function GraphTool({ winId }: { winId: string }) {
       }),
     [eqs, results],
   );
+
+  // Where each linked window's animation is: a dot on each of its series at that moment.
+  const linkedFrom = useMemo(
+    () => [...new Set(eqs.flatMap((e) => (e.link?.key.startsWith("series:") ? [e.link.from] : [])))],
+    [eqs],
+  );
+  const cursorSig = useFeed((s) =>
+    linkedFrom.map((id) => s.cursor[id] ?? "").join(","),
+  );
+  const markers = useMemo<Layer[]>(() => {
+    if (!cursorSig.replace(/,/g, "")) return [];
+    const at = new Map(
+      linkedFrom.map((id, i) => [id, cursorSig.split(",")[i]] as const),
+    );
+    return eqs.flatMap((e, i) => {
+      const t = e.link && at.get(e.link.from);
+      if (!t || !e.link?.key.startsWith("series:") || !e.visible || hiddenByFolder(e)) return [];
+      const p = results[i]?.plots.find((pl) => pl.type === "param");
+      if (!p || p.type !== "param") return [];
+      const tt = Math.min(Math.max(Number(t), p.range[0]), p.range[1]);
+      const y = p.y(tt);
+      if (!Number.isFinite(y)) return [];
+      return [
+        {
+          id: `mark-${e.id}`,
+          plots: [{ type: "point", x: p.x(tt), y } as Plot],
+          style: { color: e.color, width: 2, dash: "solid", opacity: 1, fillOpacity: 0, point: "filled", coords: true },
+        },
+      ];
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cursorSig, eqs, results]);
 
   // ─── Rows ───
   const nextColor = () =>
@@ -475,6 +513,19 @@ export function GraphTool({ winId }: { winId: string }) {
     if (Math.abs(scaleY / scale - 1) > 0.01) next.sy = scaleY;
     setView(next);
   };
+
+  const fitRef = useRef((f: FitBox) => setRanges(f.xmin, f.xmax, f.ymin, f.ymax, 0.08));
+  fitRef.current = (f: FitBox) => setRanges(f.xmin, f.xmax, f.ymin, f.ymax, 0.08);
+  // A linked window asked for a frame (it just graphed series over time).
+  useEffect(() => {
+    const f = data.fitTo;
+    if (!f) return;
+    update({ fitTo: null }, { record: false });
+    // Rows may have just come or gone, resizing the paper: frame once it has settled.
+    // (Not cancelled when fitTo clears: that's this effect's own doing.)
+    requestAnimationFrame(() => requestAnimationFrame(() => fitRef.current(f)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.fitTo]);
 
   const copyImage = async () => {
     const c = canvas.current?.canvas();
@@ -882,7 +933,7 @@ export function GraphTool({ winId }: { winId: string }) {
           ref={canvas}
           view={view}
           onView={setView}
-          layers={layers}
+          layers={markers.length ? [...layers, ...markers] : layers}
           paper={{
             grid: settings.grid,
             minor: settings.minor,
@@ -900,6 +951,12 @@ export function GraphTool({ winId }: { winId: string }) {
           onDragPoint={dragPoint}
           label={label}
         >
+          {data.axisTitles?.x && (
+            <span className="gp-axis-title is-x">{data.axisTitles.x}</span>
+          )}
+          {data.axisTitles?.y && (
+            <span className="gp-axis-title is-y">{data.axisTitles.y}</span>
+          )}
           <div className="gp-zoom" onPointerDown={(e) => e.stopPropagation()}>
             <button
               type="button"
