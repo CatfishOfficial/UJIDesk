@@ -618,6 +618,13 @@ const DRAW = {
     c.hline(7, 8, 9, 'W');
     c.box(10, 6, 12, 10, YELLOW);
   },
+  kinematics: (c: Canvas) => {
+    // A ball's arc over the ground, dotted where it's been.
+    c.hline(1, 14, 13, 'G');
+    c.hline(1, 14, 14, 'g');
+    for (const [x, y] of [[2, 11], [4, 7], [6, 5], [9, 5], [11, 7]]) c.px(x, y, 'b');
+    c.ball(13, 10, RED);
+  },
   sums: (c: Canvas) => {
     c.stamp(['VVVVVVVVV', 'VvvvvvvvV', '.Vv......', '..Vv.....', '...Vv....', '..Vv.....', '.Vv......', 'VvvvvvvvV', 'VVVVVVVVV'], 4, 3);
   },

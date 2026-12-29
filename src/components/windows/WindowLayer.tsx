@@ -39,6 +39,7 @@ import { CentroidTool } from '../tools/CentroidTool';
 import { StatsTool } from '../tools/StatsTool';
 import { SequencesTool } from '../tools/SequencesTool';
 import { FormulaTool } from '../tools/FormulaTool';
+import { KinematicsTool } from '../tools/KinematicsTool';
 import { FeedbackTool } from '../tools/FeedbackTool';
 import { TerminalTool } from '../tools/TerminalTool';
 import { CustomizeTool } from '../tools/CustomizeTool';
@@ -111,6 +112,8 @@ function body(win: Win): ReactNode {
       return <StatsTool winId={win.id} />;
     case 'sequences':
       return <SequencesTool winId={win.id} />;
+    case 'kinematics':
+      return <KinematicsTool winId={win.id} />;
     case 'formula':
       return <FormulaTool winId={win.id} />;
     case 'terminal':

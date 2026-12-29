@@ -73,6 +73,7 @@ const PRIMARY: Partial<Record<WindowType, string>> = {
   stats: 'stats',
   sequences: 'sequences',
   formula: 'formula',
+  kinematics: 'kinematics',
   nuclearDecay: 'decay',
   electronConfig: 'electrons',
   atomModel: 'atom',

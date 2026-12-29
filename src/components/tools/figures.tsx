@@ -467,7 +467,7 @@ export function DotPlot({ values, mean, median }: { values: Rational[]; mean?: n
   );
 }
 
-function niceStep(raw: number): number {
+export function niceStep(raw: number): number {
   const p = 10 ** Math.floor(Math.log10(raw || 1));
   const m = raw / p;
   return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;

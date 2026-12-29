@@ -36,6 +36,7 @@ export type WindowType =
   | 'centroid'
   | 'stats'
   | 'sequences'
+  | 'kinematics'
   | 'formula'
   | 'terminal'
   | 'customize'

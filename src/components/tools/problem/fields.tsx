@@ -254,3 +254,59 @@ export function Seg<T extends string>({ value, options, onChange, label, classNa
     </div>
   );
 }
+
+/** A number with its unit: a box for the number and a menu of units (one unit shows as plain text). */
+export function UnitField({
+  label,
+  value,
+  unit,
+  units,
+  onChange,
+  onUnit,
+  invalid,
+  inputRef,
+  placeholder = '',
+  finding,
+}: {
+  label: ReactNode;
+  value: string;
+  unit: string;
+  units: string[];
+  onChange: (v: string) => void;
+  onUnit: (u: string) => void;
+  invalid?: boolean;
+  inputRef?: RefObject<HTMLInputElement>;
+  placeholder?: string;
+  /** The quantity to find: no number, and the unit is the one to answer in. */
+  finding?: boolean;
+}) {
+  const id = useId();
+  const show = (u: string) => u.replace('^2', '²');
+  return (
+    <div className="num-field unit-field">
+      <label className="field-label" htmlFor={id}>
+        {label}
+      </label>
+      <span className="unit-field-box">
+        <input
+          id={id}
+          ref={inputRef}
+          className={`field field-math ${invalid ? 'is-invalid' : ''} ${finding ? 'is-find' : ''}`}
+          value={finding ? '' : value}
+          disabled={finding}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={finding ? 'to find' : placeholder}
+          autoComplete="off"
+          spellCheck={false}
+          inputMode="decimal"
+          aria-invalid={invalid}
+        />
+        {units.length > 1 ? (
+          <Select value={unit} options={units.map((u) => ({ id: u, label: show(u) }))} onChange={onUnit} label={`Unit for ${typeof label === 'string' ? label : 'this value'}`} />
+        ) : (
+          <span className="unit-field-unit">{show(units[0] ?? '')}</span>
+        )}
+      </span>
+    </div>
+  );
+}

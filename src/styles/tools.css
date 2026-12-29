@@ -7392,3 +7392,72 @@ p.problem-error {
   font-size: 11px;
   gap: 4px;
 }
+
+/* ─── Kinematics figures ────────────────────────────── */
+
+.fig-projectile,
+.fig-river {
+  max-width: 340px;
+}
+.fig-path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fig-guide {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.fig-water {
+  fill: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.kin-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px 12px;
+}
+.unit-field-box {
+  display: flex;
+  gap: 4px;
+  align-items: stretch;
+}
+.unit-field-box .field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.unit-field-box .field.is-find {
+  background: var(--accent-soft);
+  border-style: dashed;
+}
+.unit-field-unit {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.kin-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+.kin-find {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* The unit menu keeps its full width ("km/h"); the number box gives way instead. */
+.unit-field-box .select-btn {
+  flex: none;
+  height: auto;
+  min-height: 30px;
+}
+.seg.kin-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

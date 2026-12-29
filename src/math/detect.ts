@@ -24,7 +24,8 @@ export type ProblemType =
   | 'triangleAngles'
   | 'centroid'
   | 'stats'
-  | 'sequences';
+  | 'sequences'
+  | 'kinematics';
 
 export interface DetectedProblem {
   type: ProblemType;
@@ -554,6 +555,49 @@ function detectPointSlope(t: string): Record<string, string> | null {
  * Works out which tool a typed problem belongs to, so students can just type
  * it without choosing a tool first. Returns null when it's genuinely unclear.
  */
+const SPEED_RE = /(-?\d*\.?\d+)\s*(m\/s|km\/h|mph|ft\/s)(?![\w^²])/g;
+const LENGTH = '(\\d*\\.?\\d+)\\s*(m|cm|km|ft)(?![\\w/])';
+
+/**
+ * Motion word problems for the Kinematics tool: "dropped from 20 m", "launched
+ * at 15 m/s at 30° from a 10 m cliff", "a boat goes 4 m/s across a 100 m wide
+ * river with a 3 m/s current". Only these clear shapes; anything else is left
+ * for the student to fill in.
+ */
+function detectKinematics(t: string): Record<string, string> | null {
+  const s = t.toLowerCase().replace(/[−–]/g, '-').replace(/\bmeters?\b|\bmetres?\b/g, 'm').replace(/\bseconds?\b/g, 's').replace(/m\s*per\s*s\b/g, 'm/s');
+  const speeds = [...s.matchAll(SPEED_RE)];
+  const height = new RegExp(`(?:from|off|height of|top of|above)\\s+(?:a\\s+|the\\s+|an?\\s+)?(?:height of\\s+)?${LENGTH}`).exec(s);
+
+  if (/\b(boat|swimmer|canoe|kayak|ferry)\b/.test(s) && /\b(river|current|stream)\b/.test(s) && speeds.length >= 2) {
+    const width = new RegExp(`${LENGTH}\\s*(?:-\\s*)?wide|width of\\s+${LENGTH}`).exec(s);
+    if (!width) return null;
+    // The current's speed is the one in the same clause as "current" (or "flows"); the boat's is the other.
+    const clause = (m: RegExpMatchArray) => {
+      const start = Math.max(s.lastIndexOf('.', m.index! - 1), s.lastIndexOf(',', m.index! - 1), s.lastIndexOf(' and ', m.index! - 1), s.lastIndexOf(' while ', m.index! - 1));
+      const ends = ['.', ',', ' and ', ' while '].map((x) => s.indexOf(x, m.index! + m[0].length)).filter((i) => i >= 0);
+      return s.slice(start + 1, ends.length ? Math.min(...ends) : s.length);
+    };
+    const near = (m: RegExpMatchArray) => /current|stream|flows?/.test(clause(m));
+    const c = speeds.find(near) ?? speeds[1];
+    const b = speeds.find((m) => m !== c)!;
+    return { mode: 'river', vb: b[1], vbU: b[2], vc: c[1], vcU: c[2], w: width[1] ?? width[3], wU: width[2] ?? width[4] };
+  }
+
+  const angle = /(-?\d*\.?\d+)\s*(?:°|degrees?\b|deg\b)/.exec(s);
+  if (speeds.length && angle && /\b(launch|thrown|throws?|kick|fired|fires|shot|hit|projectile|cannon|ball|arrow)/.test(s)) {
+    return { mode: 'projectile', v0: speeds[0][1], v0U: speeds[0][2], angle: angle[1], ...(height ? { y0: height[1], y0U: height[2] } : {}) };
+  }
+  if (speeds.length && height && /\b(horizontally|level)\b/.test(s)) {
+    return { mode: 'projectile', v0: speeds[0][1], v0U: speeds[0][2], angle: '0', y0: height[1], y0U: height[2] };
+  }
+
+  if (height && /\b(dropp|falls?\b|fell|released|let go)/.test(s)) {
+    return { mode: 'fall', find: /how fast|speed|velocity/.test(s) && !/how long|time/.test(s) ? 'v' : 't', h: height[1], hU: height[2] };
+  }
+  return null;
+}
+
 export function detectProblem(text: string): DetectedProblem | null {
   const t = text.trim();
   if (!t) return null;
@@ -571,6 +615,10 @@ export function detectProblem(text: string): DetectedProblem | null {
     const n = parseNuclide(t.replace(/→.*$/, ''));
     if (n.el && n.a) return { type: 'nuclearDecay', inputs: { el: n.el.symbol, a: String(n.a), type: decay } };
   }
+
+  // Motion, before the triangle checks: launch angles and heights aren't triangles.
+  const kin = detectKinematics(t);
+  if (kin) return { type: 'kinematics', inputs: kin };
 
   // Centroids before lists: "AD is a median" isn't the statistics kind.
   const cen = detectCentroid(t);

@@ -919,6 +919,7 @@ export const SOLVER_TYPES: WindowType[] = [
   'centroid',
   'stats',
   'sequences',
+  'kinematics',
   'nuclearDecay',
   'electronConfig',
 ];

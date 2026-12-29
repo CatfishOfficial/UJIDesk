@@ -1,6 +1,7 @@
 import { genSlope, genStandard, rng, type ChallengeTopic } from './challenge';
 import { TOPICS } from './challengeTopics';
 import type { ProblemType } from './detect';
+import { solveKinematics } from '../physics/kinematics';
 import { PYTHAG_EMPTY, pyMode } from './pythagMulti';
 
 /** Right triangles with whole sides, for multi-step practice where the first step comes out even. */
@@ -169,6 +170,14 @@ export function similarProblem(type: ProblemType, current: Inputs, seed = Math.f
     }
     case 'stats':
       return fresh(() => TOPICS.stats.generate(r, 'regular'));
+    case 'kinematics': {
+      // The same kind of motion with the same boxes filled, new whole numbers, and only ones that work out.
+      const RANGE: Record<string, [number, number]> = { v0: [2, 30], v: [0, 40], a: [-6, 6], t: [1, 10], d: [5, 120], h: [2, 80], angle: [15, 75], y0: [0, 30], vb: [2, 8], vc: [1, 5], w: [20, 200] };
+      const filled = Object.keys(RANGE).filter((k) => (current[k] ?? '').trim() && k !== current.find);
+      const pick = ([lo, hi]: [number, number]) => String(Math.round(lo + r() * (hi - lo)) || 1);
+      const make = () => ({ ...current, ...Object.fromEntries(filled.map((k) => [k, pick(RANGE[k])])) });
+      return fresh(() => until(make, (next) => solveKinematics(next).ok));
+    }
     case 'sequences': {
       const withN = !!(current.n ?? '').trim();
       return fresh(() => {

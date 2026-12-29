@@ -365,6 +365,11 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     { mode: 'coords', tri: '', cen: '', mid: '', p1x: '', p1y: '', p2x: '', p2y: '', p3x: '', p3y: '', gx: '', gy: '', vg: '', gm: '', vm: '', find: '' },
     { w: 460, h: 640 },
   ),
+  kinematics: {
+    ...problemTool('kinematics', 'Kinematics', 'Motion with constant acceleration: free fall, projectiles and river crossings, with units and every step.', 'Everything falls at the same rate. Mostly.', { mode: 'suvat', find: 'v', g: '9.8' }, { w: 460, h: 640 }),
+    // Units, the kind of motion and g are settings; only typed numbers are content. Matches KIN_FIELDS in physics/kinematics.ts.
+    hasContent: (d) => hasArray(d.history) || ['v0', 'v', 'a', 't', 'd', 'h', 'angle', 'y0', 'vb', 'vc', 'w'].some((k) => nonEmpty((d.inputs as Record<string, string> | undefined)?.[k])),
+  },
   stats: problemTool('stats', 'Mean, median, mode', 'Summary statistics for a list of numbers.', 'Three kinds of average walk into a bar. They disagree.', { list: '' }),
   sequences: problemTool('sequences', 'Sequences & series', 'Arithmetic and geometric: next term, nth term, sums.', 'Spot the pattern before it spots you.', { terms: '', n: '' }),
   // A UJI Core command line (src/terminal/). What it shows lives in the session, never in window

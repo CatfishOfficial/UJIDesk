@@ -12,6 +12,21 @@ export interface KhanLink {
 const K = (kind: KhanLink['kind'], title: string, url: string): KhanLink => ({ kind, title, url });
 
 export const KHAN = {
+  kinematics: [
+    K('article', 'The kinematic equations', 'https://www.khanacademy.org/science/physics/one-dimensional-motion/kinematic-formulas/a/what-are-the-kinematic-formulas'),
+    K('article', 'Motion with constant acceleration review', 'https://en.khanacademy.org/science/ap-physics-1/ap-one-dimensional-motion/motion-with-constant-acceleration/a/1d-kinematics-review-article'),
+  ],
+  freeFall: [
+    K('article', 'Free fall', 'https://en.khanacademy.org/science/ap-college-physics-1/xf557a762645cccc5:kinematics/xf557a762645cccc5:mathematical-models-of-motion/a/free-fall'),
+    K('article', 'The kinematic equations', 'https://www.khanacademy.org/science/physics/one-dimensional-motion/kinematic-formulas/a/what-are-the-kinematic-formulas'),
+  ],
+  projectile: [
+    K('article', 'Projectile motion', 'https://en.khanacademy.org/science/ap-physics-1/two-dimensional-motion/two-dimensional-projectile-mot/a/what-is-2d-projectile-motion'),
+    K('practice', 'Projectile motion', 'https://www.khanacademy.org/science/ap-college-physics-1/xf557a762645cccc5:kinematics/xf557a762645cccc5:motion-in-2d/e/2d-projectile-motion-concepts-quiz'),
+  ],
+  relativeVelocity: [
+    K('video', 'Vector word problem: resultant velocity', 'https://www.khanacademy.org/math/precalculus/x9e81a4f98389efdf:vectors/x9e81a4f98389efdf:vec-models/v/vector-word-problem-resultant-velocity'),
+  ],
   slope: [
     K('video', 'Worked example: slope from two points', 'https://www.khanacademy.org/math/cc-eighth-grade-math/cc-8th-linear-equations-functions/8th-slope/v/slope-of-a-line-2'),
     K('practice', 'Slope from two points', 'https://www.khanacademy.org/math/algebra-basics/alg-basics-graphing-lines-and-slope/alg-basics-slope/e/slope-from-two-points'),
