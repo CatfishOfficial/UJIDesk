@@ -13,7 +13,9 @@ import { graphInstead } from '../../math/graph/quickGraph';
 import { sendToGraph } from '../tools/bridge';
 import { useWorkspace } from '../../state/store';
 import type { WindowType } from '../../state/types';
-import { looksLikeWordProblem, typedFormula } from '../../math/quickRoute';
+import { looksLikeWordProblem, quickCalc, typedFormula } from '../../math/quickRoute';
+import { uid } from '../../state/store';
+import { toPlain } from '../../math/markup';
 import { openTerminal, terminal } from '../../terminal/session';
 
 type ProblemTool = DetectedProblem['type'];
@@ -55,8 +57,9 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
   const inputRef = useRef<HTMLInputElement>(null);
   const detected = useMemo(() => detectProblem(text), [text]);
   const graphText = useMemo(() => graphInstead(text, detected), [text, detected]);
-  const formula = useMemo(() => (graphText || detected ? null : typedFormula(text)), [text, detected, graphText]);
-  const wordy = !graphText && !detected && !formula && looksLikeWordProblem(text);
+  const calc = useMemo(() => (graphText || detected ? null : quickCalc(text)), [text, detected, graphText]);
+  const formula = useMemo(() => (graphText || detected || calc ? null : typedFormula(text)), [text, detected, graphText, calc]);
+  const wordy = !graphText && !detected && !calc && !formula && looksLikeWordProblem(text);
 
   const launch = (type: WindowType, inputs?: Record<string, string>) => {
     launchProblem(type, inputs);
@@ -71,6 +74,27 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
       .filter((w) => w.type === 'graph')
       .sort((a, b) => b.z - a.z)[0];
     if (g) useUI.getState().setFocused(g.id);
+    setText('');
+    setBackpack(false);
+  };
+
+  /** Onto the tape of the front calculator (or a new one), with the answer showing. */
+  const calcIt = () => {
+    if (!calc) return;
+    const ws = useWorkspace.getState();
+    const entry = { id: uid('t'), expr: calc.expr, result: calc.value };
+    const front = Object.values(ws.windows)
+      .filter((w) => w.type === 'calculator')
+      .sort((a, b) => b.z - a.z)[0];
+    if (front) {
+      const tape = Array.isArray(front.data?.tape) ? (front.data.tape as unknown[]) : [];
+      ws.updateData(front.id, { expr: calc.value, fresh: true, tape: [entry, ...tape].slice(0, 30) });
+      ws.restore(front.id);
+      ws.focusWindow(front.id);
+    } else {
+      const scientific = /[a-zπ√!]/i.test(calc.expr);
+      ws.openWindow('calculator', { data: { model: scientific ? 'scientific' : 'basic', expr: calc.value, fresh: true, tape: [entry] } });
+    }
     setText('');
     setBackpack(false);
   };
@@ -117,6 +141,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
           e.preventDefault();
           if (graphText) graphIt(graphText);
           else if (detected) launch(detected.type, detected.inputs);
+          else if (calc) calcIt();
           else if (formula) formulaIt();
           else if (wordy) askIt();
           else if (text.trim()) setUnsure(true);
@@ -169,6 +194,20 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
               Enter opens <strong>{SHORT[detected.type]}</strong>
             </span>
           </>
+        ) : calc ? (
+          <>
+            {(() => {
+              const I = TOOL_ICONS.calculator;
+              return <I size={16} />;
+            })()}
+            <span>
+              <strong className="quick-calc">
+                {calc.expr} = {calc.value}
+                {calc.exact && ` (exactly ${toPlain(calc.exact)})`}
+              </strong>{' '}
+              · Enter puts it on the calculator
+            </span>
+          </>
         ) : formula ? (
           <>
             {(() => {
@@ -212,6 +251,15 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
             <span>Graph it</span>
           </button>
         )}
+        {calc && (
+          <button type="button" className="quick-tool is-match" disabled={paused} onClick={calcIt} title={TOOLS.calculator.description}>
+            {(() => {
+              const I = TOOL_ICONS.calculator;
+              return <I size={26} />;
+            })()}
+            <span>Calculator</span>
+          </button>
+        )}
         {formula && (
           <button type="button" className="quick-tool is-match" disabled={paused} onClick={formulaIt} title={TOOLS.formula.description}>
             {(() => {
@@ -248,7 +296,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
           <PixelIcon name="challenge" size={26} />
           <span>Practice</span>
         </button>
-        {shown.length + (graphText || formula || wordy ? 1 : 0) < 3 && (
+        {shown.length + (graphText || calc || formula || wordy ? 1 : 0) < 3 && (
           <button type="button" className="quick-tool is-more" onClick={() => setBackpack(true, 'catalog')} title="Every math tool, searchable">
             <LayoutGrid size={20} aria-hidden="true" />
             <span>All tools</span>

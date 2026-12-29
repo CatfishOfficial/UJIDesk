@@ -1,4 +1,4 @@
-import { compute } from '../math/calcCompute';
+import { quickCalc } from '../math/quickRoute';
 import { detectProblem, type DetectedProblem } from '../math/detect';
 import { procedureFromText } from '../math/formula/procedure';
 
@@ -17,19 +17,13 @@ export type AiRoute =
 
 /** Asking for an explanation, not just an answer: that's the AI's job, even if a tool could solve it. */
 const EXPLAIN = /\b(why|how|explain|what does|what do|mean|meaning|difference|understand|teach|show me how|help me|should i|when do)\b/i;
-const LEAD = /^(?:what\s+is|what's|whats|calculate|compute|evaluate|work out|find)\s+/i;
-/** Digits, operators and the calculator's own words, nothing else. */
-const ARITHMETIC = /^(?:[\d\s.,+\-*/^()%×÷−√π!]|sqrt|cbrt|sin|cos|tan|asin|acos|atan|log|ln|abs|pi|e(?![a-z]))+$/i;
 
 export function routeQuestion(question: string, opts: { force?: boolean; angle?: 'deg' | 'rad' } = {}): AiRoute {
   const q = question.trim();
   if (opts.force || !q) return { kind: 'ask', prompt: q };
 
-  const bare = q.replace(LEAD, '').replace(/\s*[?=]\s*$/, '').trim();
-  if (ARITHMETIC.test(bare) && /\d/.test(bare) && /[+\-*/^×÷−√!%]|sqrt|cbrt|sin|cos|tan|log|ln|abs/i.test(bare)) {
-    const r = compute(bare.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/'), opts.angle ?? 'deg');
-    if (!('error' in r)) return { kind: 'calc', expr: bare, value: r.value, exact: r.exact };
-  }
+  const calc = quickCalc(q, opts.angle ?? 'deg');
+  if (calc) return { kind: 'calc', expr: calc.expr, value: calc.value, exact: calc.exact };
 
   if (EXPLAIN.test(q)) return { kind: 'ask', prompt: q };
 

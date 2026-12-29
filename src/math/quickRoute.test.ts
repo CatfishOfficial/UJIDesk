@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formulaLines, looksLikeWordProblem, typedFormula } from './quickRoute';
+import { formulaLines, looksLikeWordProblem, quickCalc, typedFormula } from './quickRoute';
 
 describe('formulaLines', () => {
   it('splits one typed line into pieces', () => {
@@ -41,5 +41,21 @@ describe('looksLikeWordProblem', () => {
     expect(looksLikeWordProblem('3x + 4y = 12')).toBe(false);
     expect(looksLikeWordProblem('what is a derivative')).toBe(false);
     expect(looksLikeWordProblem('sin 30')).toBe(false);
+  });
+});
+
+describe('quickCalc', () => {
+  it('works out plain arithmetic', () => {
+    expect(quickCalc('2+2')).toMatchObject({ expr: '2+2', value: '4' });
+    expect(quickCalc('what is 3 × 7?')).toMatchObject({ expr: '3 × 7', value: '21' });
+    expect(quickCalc('12 ÷ 4 =')).toMatchObject({ value: '3' });
+    expect(quickCalc('2^10')).toMatchObject({ value: '1024' });
+    expect(quickCalc('1,000 + 1')).toMatchObject({ value: '1001' });
+  });
+  it('leaves problems, lists and single numbers to the rest', () => {
+    expect(quickCalc('5')).toBeNull();
+    expect(quickCalc('3, 7, 11, 15')).toBeNull();
+    expect(quickCalc('2x + 3 = 7')).toBeNull();
+    expect(quickCalc('1/0')).toBeNull();
   });
 });

@@ -1,9 +1,12 @@
+import { compute } from './calcCompute';
 import { EMPTY_SHEET, runSheet, type FormulaSheet } from './formula/sheet';
 import { namePlain } from './formula/format';
 
 /**
  * What the backpack's "Type a problem" box does when no tool recognises the text.
  * It runs after the graph and tool checks, so these only see what they passed on:
+ * 0. Plain arithmetic ("2+2", "what is 3 × 7", "sqrt(2) * 3") goes to the
+ *    calculator, with the answer in the hint. The Terminal's `ai` uses the same check.
  * 1. Formulas UJI can work out ("F = m a, m = 5 kg, a = 2 m/s^2", "2^x = 32") go
  *    to the Formula window.
  * 2. Word problems (sentences with numbers) go to the AI, which hands the math
@@ -66,4 +69,30 @@ export function looksLikeWordProblem(text: string): boolean {
   if (t.length < 15 || !/\d/.test(t)) return false;
   const words = t.match(/[A-Za-z]{3,}/g) ?? [];
   return words.length >= 4;
+}
+
+/** Plain arithmetic: digits, operators and the calculator's own words, nothing else. */
+const CALC_LEAD = /^(?:what\s+is|what's|whats|calculate|compute|evaluate|work out|find)\s+/i;
+const ARITHMETIC = /^(?:[\d\s.,+\-*/^()%×÷−√π!]|sqrt|cbrt|sin|cos|tan|asin|acos|atan|log|ln|abs|pi|e(?![a-z]))+$/i;
+const HAS_OP = /[+\-*/^×÷−√!%]|sqrt|cbrt|sin|cos|tan|log|ln|abs/i;
+
+export interface QuickCalc {
+  /** As typed, without "what is" or a trailing "=" or "?". */
+  expr: string;
+  /** What the calculator shows. */
+  value: string;
+  /** An exact form when it differs (√2 for 1.414…), else null. */
+  exact: string | null;
+}
+
+/** Arithmetic the calculator can do, worked out. Null for anything else, or a sum with no real answer. */
+export function quickCalc(text: string, angle: 'deg' | 'rad' = 'deg'): QuickCalc | null {
+  const bare = text.trim().replace(CALC_LEAD, '').replace(/\s*[?=]\s*$/, '').trim();
+  if (!bare || !ARITHMETIC.test(bare) || !/\d/.test(bare) || !HAS_OP.test(bare)) return null;
+  // 1,000 is a thousand; any other comma ("3, 7, 11") makes it a list, not a sum.
+  const plain = bare.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+  if (plain.includes(',')) return null;
+  const r = compute(plain.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/'), angle);
+  if ('error' in r || r.value === 'Not a number' || r.value.includes('∞')) return null;
+  return { expr: bare, value: r.value, exact: r.exact && r.exact !== r.value ? r.exact : null };
 }
