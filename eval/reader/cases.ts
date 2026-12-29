@@ -5,6 +5,7 @@ import { GEOMETRY_TOPICS, TOPIC_TOOL, readingFor, type GeometryTopic } from '../
 import { EMPTY_READING, type Fact, type Reading } from '../../src/data/reader/reading';
 import { blankInputs } from '../../src/data/reader/check';
 import type { Pt, Scene, Style } from './draw';
+import { confirmedReports } from './reported';
 
 /**
  * The eval's cases: worksheet pages with one problem each (sometimes a second
@@ -14,13 +15,15 @@ import type { Pt, Scene, Style } from './draw';
  *   from the same facts a perfect reader would give (src/data/reader/fixtures),
  *   so the names, letters and orders vary the way they do in the router's tests;
  * - classic: the figures real photos were misread on, drawn by hand;
- * - text: problems for the other tools, and stories, as words only.
+ * - text: problems for the other tools, and stories, as words only;
+ * - reported: real photos students sent as misread, once you've confirmed
+ *   their answers (import-reports.ts). These are photos, not drawn pages.
  *
  * Everything is seeded: the same seed gives the same pages.
  */
 
-export type Group = GeometryTopic | 'classic' | 'text';
-export const GROUPS: Group[] = [...GEOMETRY_TOPICS, 'classic', 'text'];
+export type Group = GeometryTopic | 'classic' | 'text' | 'reported';
+export const GROUPS: Group[] = [...GEOMETRY_TOPICS, 'classic', 'text', 'reported'];
 
 export interface Look {
   paper: string;
@@ -54,7 +57,9 @@ export interface Case {
   expect: { type: WindowType; inputs: Record<string, string> };
   /** What a perfect reader would read off this page (figures only): the dry run routes it as a self-check. */
   perfect?: Reading;
-  page: Page;
+  /** The drawn page; or, for a reported case, the photo's file instead. */
+  page?: Page;
+  photo?: string;
   /** What makes it harder, to break the results down by. */
   notes: string[];
 }
@@ -749,6 +754,9 @@ export function makeCases({ perTopic, seed }: CaseOptions): Case[] {
   for (const t of TEXT) {
     const notes: string[] = [];
     out.push({ id: `text-${t.id}`, group: 'text', expect: { type: t.type, inputs: { ...blankInputs(t.type), ...t.inputs } }, page: pageFor(rt, { number: number(rt), words: t.words }, notes), notes });
+  }
+  for (const c of confirmedReports()) {
+    out.push({ id: c.id, group: 'reported', expect: { type: c.expect.type, inputs: { ...blankInputs(c.expect.type), ...c.expect.inputs } }, photo: c.file, notes: ['real photo'] });
   }
   return out;
 }

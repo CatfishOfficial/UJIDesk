@@ -7,6 +7,7 @@ It draws about 90 worksheet pages and sends each one to the real reader. Then it
 - **Figures:** practice problems for the 7 shape tools, drawn as figures. The drawings vary the way real photos do: printed or handwritten, turned, mirrored, blurred, tilted, on lined paper, sometimes with no letters.
 - **Classics:** the 10 figures that real photos were misread on.
 - **Text:** 24 word problems for the other tools, plus a few stories.
+- **Reported:** real photos students sent with "Wrong? Send this photo", once you've confirmed their answers (below).
 
 ## Running it
 
@@ -41,3 +42,14 @@ The table it prints:
 - **A word problem:** add it to `TEXT`.
 
 Then run `--dry`. It checks that every answer key solves, and that the perfect reading routes to it.
+
+## Real photos students sent
+
+Students can send a photo the reader got wrong. The photos land in the `reader_reports` table in Supabase. Only the dashboard can read them.
+
+1. In the Supabase dashboard, open Table editor → `reader_reports` → Export → CSV.
+2. Run `npm run eval:reader:import -- ~/Downloads/reader_reports_rows.csv`.
+3. Open `eval/reader/reported/cases.json`. For each report, look at its photo (same folder) and check `expect`, the tool and inputs a right reading opens. When the student fixed the tool before sending, their fix is already there. Then set `"confirmed": true`.
+4. Run `npm run eval:reader -- --only reported`.
+
+Running the import again adds only new reports and keeps your edits. `eval/reader/reported/` holds students' homework, so git ignores it. Once a report is imported, clear the table to make room (`delete from public.reader_reports;` in the SQL editor), because it holds at most 1,000.

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b --noEmit",
-    "eval:reader": "vite-node eval/reader/run.ts"
+    "eval:reader": "vite-node eval/reader/run.ts",
+    "eval:reader:import": "vite-node eval/reader/import-reports.ts"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",

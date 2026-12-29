@@ -25,7 +25,8 @@ import { answerFor, sameAnswer } from './score';
  * auto), --n (practice problems per figure topic, default 8), --only (groups or
  * case ids, comma-separated: pythag,classic,text-ladder), --jobs (reads at
  * once, default 4), --seed, --no-reread (quick reads only), --from-tool (read
- * as if opened from the right tool, not the backpack).
+ * as if opened from the right tool, not the backpack). Confirmed misread reports
+ * (import-reports.ts) join as the reported group: --only reported.
  *
  * It reads OPENAI_API_KEY from .env.local and never prints it. A run of the
  * default 90 or so pages costs about a dollar on gpt-6.1-terra. The pages,
@@ -102,6 +103,9 @@ async function pool<T, R>(items: T[], jobs: number, fn: (t: T, slot: number) => 
   return out;
 }
 
+/** The photo the reader is sent: a reported case's own, or the drawn page. */
+const imageFor = (c: Case, slot: number) => (c.photo ? Promise.resolve(c.photo) : renderPage(c.page!, opts.px, slot));
+
 /** The tool the student opened the import from: the right one with --from-tool, else none (the backpack). */
 const kindFor = (type: WindowType) => (opts.fromTool ? RECOGNIZABLE_TOOLS.find((t) => t.type === type)?.kind : undefined);
 
@@ -119,7 +123,7 @@ const shortAnswer = (a: string | null) => (a === null ? '(none)' : a.length > 40
 
 if (opts.dry) {
   const started = Date.now();
-  const images = await pool(cases, opts.jobs, (c, slot) => renderPage(c.page, opts.px, slot));
+  const images = await pool(cases, opts.jobs, (c, slot) => imageFor(c, slot));
   console.log(`Drew ${cases.length} pages in ${secs(Date.now() - started)} s.`);
   let bad = 0;
   const cards: string[] = [];
@@ -188,7 +192,7 @@ const addUsage = (a: Outcome['tokens'], b: ReadResult['usage']) => (a && b ? { i
 const shown = (r: Reading) => ({ problem: r.problem, facts: r.facts.map(factText), find: findText(r.find), tool: r.tool });
 
 async function readCase(c: Case, slot: number): Promise<Outcome> {
-  const file = await renderPage(c.page, opts.px, slot);
+  const file = await imageFor(c, slot);
   const image = dataUrl(file);
   const kind = kindFor(c.expect.type);
   const want = { type: c.expect.type, answer: answerFor(c.expect.type, c.expect.inputs) };

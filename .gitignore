@@ -8,3 +8,5 @@ tsconfig.tsbuildinfo
 
 # The photo reader eval: rendered figures and reports
 eval/reader/out/
+# Students' misread photos (import-reports.ts): never committed.
+eval/reader/reported/
