@@ -27,6 +27,8 @@ import { DEFAULT_UI_FONT, UI_FONTS, uiFontOf } from '../../state/uiFont';
 import { SegThumb } from '../ui/controls/SegThumb';
 import { RollingNumber } from '../ui/controls/RollingNumber';
 import { QualityPicker } from '../ui/QualityPicker';
+import { Select } from '../ui/controls/Select';
+import { screensaverOf, WAITS } from '../../screensaver/model';
 
 const PROBLEM_TYPES = new Set<string>([...SOLVER_TYPES, 'challenge']);
 const pausedDuringPractice = (id: string) => (SOLVER_TYPES as string[]).includes(id);
@@ -439,6 +441,15 @@ export function SettingsView() {
         <input type="checkbox" role="switch" checked={settings.tips !== false} onChange={(e) => setSettings({ tips: e.target.checked })} />
         <span>Show a tip when UJI opens</span>
       </label>
+      <div className="setting-row">
+        <span>Screensaver</span>
+        <Select
+          value={String(screensaverOf(settings.screensaver).wait)}
+          options={WAITS.map((w) => ({ id: String(w.id), label: w.id ? `After ${w.label}` : 'Never' }))}
+          onChange={(v) => setSettings({ screensaver: { ...settings.screensaver, wait: Number(v) } })}
+          label="Start the screensaver"
+        />
+      </div>
 
       <div className="inv-group-name">Accessibility</div>
       <TextSizePresets />

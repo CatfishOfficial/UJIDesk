@@ -1,3 +1,4 @@
+import type { ScreensaverSettings } from '../screensaver/model';
 import type { ArrangeSettings } from './snap';
 import type { Appearance } from '../appearance/model';
 
@@ -145,6 +146,8 @@ export interface Settings {
   appearance?: Partial<Appearance>;
   /** A tip along the bottom of the screen when UJI opens (see LaunchTip). On unless turned off. */
   tips: boolean;
+  /** The screensaver: wait, title and weather (see screensaver/model.ts). Unset means after 5 minutes, UJI logo, no weather. */
+  screensaver?: Partial<ScreensaverSettings>;
   /** The backpack easter egg's colour filters over the whole page (see App). Off unless found and turned on. */
   invert: boolean;
   grayscale: boolean;

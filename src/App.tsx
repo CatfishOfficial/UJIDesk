@@ -11,6 +11,7 @@ import { WindowLayer } from './components/windows/WindowLayer';
 import { BackpackButton } from './components/backpack/BackpackButton';
 import { BackpackOverlay } from './components/backpack/BackpackOverlay';
 import { Toasts } from './components/Toasts';
+import { Screensaver } from './screensaver/Screensaver';
 import { StickerLayer } from './components/StickerLayer';
 import { InkLayer, DrawingSurface } from './components/drawing/DrawingLayer';
 import { GuideLayer } from './components/windows/GuideLayer';
@@ -183,6 +184,7 @@ export default function App() {
         <AuthDialog />
         <Toasts />
         <Tooltips />
+        <Screensaver />
       </div>
       {/* Outside .stage: click sparks are drawn at the pointer, unscaled. */}
       <AppearanceFx />

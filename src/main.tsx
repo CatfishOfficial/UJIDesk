@@ -14,6 +14,7 @@ import './styles/workspace.css';
 import './styles/tools.css';
 import './styles/controls.css';
 import './styles/appearance.css';
+import './styles/screensaver.css';
 import App from './App';
 import { IconSheet } from './dev/IconSheet';
 import { registerServiceWorker } from './pwa/register';

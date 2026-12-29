@@ -1010,6 +1010,52 @@
 .cz-grid-sounds {
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
 }
+/* Screensaver titles: a little dimmed desk with the title and a clock, as it will show. */
+.cz-grid-saver {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  margin-bottom: 12px;
+}
+.cz-saver-thumb {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 78px;
+  margin-bottom: 6px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm, 10px);
+  background:
+    linear-gradient(90deg, rgba(16, 16, 22, 0.74), rgba(16, 16, 22, 0.5)),
+    var(--board);
+  color: #fff;
+  overflow: hidden;
+}
+.cz-saver-ascii {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 3.6px;
+  font-weight: 800;
+  line-height: 1.08;
+}
+.cz-saver-name {
+  font-size: 22px;
+  font-weight: 700;
+  font-variation-settings: 'wght' 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.cz-saver-name small {
+  font-size: 0.55em;
+}
+.cz-saver-clock {
+  font-size: 15px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.cz-saver-try {
+  margin-top: 10px;
+}
 
 /* Every pick is a card that springs when you point at it and when it's picked. */
 .cz-card {

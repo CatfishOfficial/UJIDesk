@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { AppWindow, Check, Dice5, Image, MousePointerClick, Palette as PaletteIcon, Play, RotateCcw, Sparkles, Type, Volume2, VolumeX, Wand2 } from 'lucide-react';
+import { AppWindow, Check, Dice5, Image, Monitor, MousePointerClick, Palette as PaletteIcon, Play, RotateCcw, Sparkles, Type, Volume2, VolumeX, Wand2 } from 'lucide-react';
 import { useWorkspace } from '../../state/store';
 import { resolveTheme } from '../../state/theme';
 import { UI_FONTS, uiFontOf } from '../../state/uiFont';
@@ -9,6 +9,10 @@ import { previewPack } from '../../appearance/effects/sound';
 import { SegThumb } from '../ui/controls/SegThumb';
 import { Slider } from '../ui/controls/Slider';
 import { QualityPicker } from '../ui/QualityPicker';
+import { screensaverOf, TITLES, WAITS, type ScreensaverSettings } from '../../screensaver/model';
+import { startScreensaver } from '../../screensaver/Screensaver';
+import { locate, weatherNow } from '../../screensaver/weather';
+import { UJI_LOGO } from '../../terminal/commands/fun';
 import {
   ACCENTS,
   ANIMS,
@@ -42,6 +46,7 @@ const SECTIONS = [
   { id: 'buttons', label: 'Buttons', icon: MousePointerClick },
   { id: 'motion', label: 'Motion', icon: Wand2 },
   { id: 'sound', label: 'Sound', icon: Volume2 },
+  { id: 'screensaver', label: 'Screensaver', icon: Monitor },
 ] as const;
 
 function paletteVars(id: PaletteId, mode: 'light' | 'dark', accent = ''): CSSProperties {
@@ -437,6 +442,7 @@ export function CustomizeTool() {
             ))}
           </div>
         </Section>
+        <ScreensaverSection />
         <p className="muted small cz-end">Saved as you go. Signed in, your desk looks like this on every device.</p>
       </div>
     </div>
@@ -450,5 +456,58 @@ function DotGridToggle() {
     <div className="cz-toggles">
       <Toggle on={grid} onChange={(v) => setSettings({ grid: v })} label="Dot grid" hint="Dots on the whiteboard, like graph paper" />
     </div>
+  );
+}
+
+/** Customize → Screensaver: what the title says it in, when it starts, the weather, and a try. */
+function ScreensaverSection() {
+  const saved = useWorkspace((s) => s.settings.screensaver);
+  const setSettings = useWorkspace((s) => s.setSettings);
+  const ss = screensaverOf(saved);
+  const [note, setNote] = useState('');
+  const set = (patch: Partial<ScreensaverSettings>) => setSettings({ screensaver: { ...ss, ...patch } });
+  const weather = async (on: boolean) => {
+    setNote('');
+    if (!on) return set({ weather: false });
+    try {
+      await locate();
+      set({ weather: true });
+      void weatherNow();
+    } catch {
+      set({ weather: false });
+      setNote('UJI couldn’t get your location, so the weather stays off. Your browser’s site settings can allow it.');
+    }
+  };
+  return (
+    <Section id="screensaver" title="Screensaver" hint="After a while with no mouse or keys, the desk dims and a clock shows. Move the mouse to come back.">
+      <div className="cz-grid cz-grid-saver">
+        {TITLES.map((t) => (
+          <button key={t.id} type="button" className={`cz-card cz-saver ${ss.title === t.id ? 'is-on' : ''}`} aria-pressed={ss.title === t.id} onClick={() => set({ title: t.id })}>
+            <span className="cz-saver-thumb" aria-hidden="true">
+              {t.id === 'ascii' ? (
+                <pre className="cz-saver-ascii">{UJI_LOGO}</pre>
+              ) : (
+                <span className="cz-saver-name" style={{ fontFamily: `${t.font}, var(--font-ui)` }}>
+                  UJI <small>Desk</small>
+                </span>
+              )}
+              <span className="cz-saver-clock">3:07</span>
+            </span>
+            <span className="cz-card-label">{t.label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="cz-row">
+        <span className="cz-row-label">Starts after</span>
+        <Chips value={String(ss.wait)} options={WAITS.map((w) => ({ id: String(w.id), label: w.id ? w.label.replace(' min', 'm') : w.label, hint: w.id ? `After ${w.label} with no mouse or keys` : 'Never start by itself' }))} onPick={(v) => set({ wait: Number(v) })} label="Starts after" />
+      </div>
+      <div className="cz-toggles">
+        <Toggle on={ss.weather} onChange={(v) => void weather(v)} label="Local weather" hint="Asks for your location once, rounded to about a kilometre. From Open-Meteo." />
+      </div>
+      {note && <p className="muted small">{note}</p>}
+      <button type="button" className="btn btn-sm cz-saver-try" onClick={startScreensaver}>
+        <Play size={14} /> Try it
+      </button>
+    </Section>
   );
 }

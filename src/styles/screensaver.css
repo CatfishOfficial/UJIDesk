@@ -1,0 +1,180 @@
+/* ═══ Screensaver (screensaver/Screensaver.tsx) ═══
+   A grey veil over the whole page (the desk still shows through), with the clock, the
+   weather and a tip on the left. Fades in slowly, and away quickly at the first move. */
+.saver {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  /* Grey all over, a little deeper on the left where the words sit, so they read on a white desk too. */
+  background: linear-gradient(90deg, rgba(16, 16, 22, 0.74), rgba(16, 16, 22, 0.56) 48%, rgba(16, 16, 22, 0.46));
+  color: #fff;
+  cursor: none;
+  animation: saver-in 1.4s ease both;
+}
+.saver.is-leaving {
+  animation: saver-out 0.7s ease both;
+}
+@keyframes saver-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes saver-out {
+  to {
+    opacity: 0;
+  }
+}
+.saver-face {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(10px, 1.4vh, 18px);
+  max-width: min(46vw, 760px);
+  padding: 0 0 0 clamp(36px, 7vw, 132px);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+  animation: saver-rise 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes saver-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* The title, with a slow sheen across it (React Bits ShinyText). */
+.saver-shine {
+  --saver-ink: color-mix(in srgb, #fff 84%, var(--accent));
+  color: transparent;
+  background: linear-gradient(110deg, var(--saver-ink) 40%, #fff 50%, var(--saver-ink) 60%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: none;
+  filter: drop-shadow(0 3px 16px rgba(0, 0, 0, 0.3));
+  animation: saver-shine 7s linear infinite;
+}
+@keyframes saver-shine {
+  0% {
+    background-position: 100% 0;
+  }
+  60%,
+  100% {
+    background-position: -50% 0;
+  }
+}
+.saver-ascii {
+  margin: 0 0 clamp(4px, 1vh, 12px);
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 1.3vw, 21px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: 0.02em;
+}
+.saver-name {
+  margin: 0;
+  font-size: clamp(64px, 8.4vw, 140px);
+  font-weight: 700;
+  font-variation-settings: 'wght' 700;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.saver-desk {
+  font-size: 0.52em;
+  letter-spacing: 0;
+}
+.saver-clock {
+  display: flex;
+  align-items: baseline;
+  gap: 0.18em;
+  font-size: clamp(56px, 6.6vw, 112px);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.saver-period {
+  font-size: 0.32em;
+  font-weight: 650;
+  opacity: 0.8;
+}
+.saver-date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35em 1em;
+  margin: 0;
+  font-size: clamp(17px, 1.55vw, 26px);
+  font-weight: 600;
+  opacity: 0.9;
+}
+.saver-weather {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding-left: 1em;
+  border-left: 2px solid rgba(255, 255, 255, 0.35);
+}
+.saver-tip {
+  margin-top: clamp(14px, 3vh, 40px);
+  max-width: 34em;
+  font-size: clamp(15px, 1.2vw, 20px);
+}
+.saver-tip-label {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.saver-tip-text {
+  margin: 0;
+  line-height: 1.45;
+  opacity: 0.92;
+}
+/* Each new tip blurs in a word at a time (React Bits BlurText). */
+.saver-tip-text span {
+  display: inline-block;
+  white-space: pre;
+  animation: saver-word 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes saver-word {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(6px);
+  }
+}
+.saver-wake {
+  margin: clamp(10px, 2vh, 24px) 0 0;
+  font-size: 13px;
+  opacity: 0.5;
+}
+
+:root[data-quality='lite'] :is(.saver-shine, .saver-tip-text span) {
+  animation: none;
+}
+:root[data-quality='lite'] .saver-shine {
+  color: var(--saver-ink);
+  background: none;
+}
+:root[data-motion='reduced'] :is(.saver-shine, .saver-tip-text span, .saver-face) {
+  animation: none;
+}
+:root[data-motion='reduced'] .saver-shine {
+  color: var(--saver-ink);
+  background: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) :is(.saver-shine, .saver-tip-text span, .saver-face) {
+    animation: none;
+  }
+  :root:not([data-motion='full']) .saver-shine {
+    color: var(--saver-ink);
+    background: none;
+  }
+}
