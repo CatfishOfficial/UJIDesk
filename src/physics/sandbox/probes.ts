@@ -23,7 +23,7 @@ export const CHANNELS: ChannelDef[] = [
   { key: 'x', label: 'Across', symbol: 'x', unit: 'm' },
   { key: 'y', label: 'Height', symbol: 'y', unit: 'm' },
   { key: 'vx', label: 'Sideways velocity', symbol: 'vₓ', unit: 'm/s' },
-  { key: 'vy', label: 'Upward velocity', symbol: 'v_y', unit: 'm/s' },
+  { key: 'vy', label: 'Upward velocity', symbol: 'vᵧ', unit: 'm/s' },
   { key: 'speed', label: 'Speed', symbol: 'v', unit: 'm/s' },
   { key: 'a', label: 'Acceleration', symbol: 'a', unit: 'm/s²' },
   { key: 'KE', label: 'Kinetic energy', symbol: 'KE', unit: 'J' },
@@ -198,6 +198,15 @@ export class Recorder {
       while (list.length < this.t.length - 1) list.push(r);
       list.push(r);
     }
+  }
+
+  /** Forgets everything after `t` (the run goes on differently from there). */
+  cut(t: number) {
+    let n = this.t.length;
+    while (n > 0 && this.t[n - 1] > t + 1e-9) n--;
+    this.t.length = n;
+    for (const rows of this.rows.values()) if (rows.length > n) rows.length = n;
+    this.next = n ? this.t[n - 1] + SAMPLE : 0;
   }
 
   /** One channel of one probe, as (t, value) points; thinned to about `count` points if asked. */

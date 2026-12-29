@@ -1,0 +1,721 @@
+/* ─── Physics Sandbox (components/tools/sandbox) ─────────────────────── */
+
+.sbx {
+  container: sbx / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+  padding: 10px 12px 12px;
+  overflow: auto;
+}
+.sbx-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.sbx-bar-gap {
+  flex: 1;
+}
+.sbx-experiments {
+  gap: 6px;
+  font-weight: 600;
+}
+.sbx-badge-name {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sbx-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+.sbx-tools .btn {
+  gap: 5px;
+}
+.sbx-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--line);
+}
+.sbx .rt-label {
+  display: none;
+}
+@container sbx (min-width: 900px) {
+  .sbx .rt-label {
+    display: inline;
+  }
+}
+.sbx-watch .rt-label {
+  min-width: 5ch;
+  font-variant-numeric: tabular-nums;
+}
+.sbx-watch.is-on .rt-label {
+  display: inline;
+}
+.sbx-follow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 9px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.sbx-follow > span {
+  flex: 1;
+}
+.sbx-follow b {
+  color: var(--accent);
+  font-weight: 600;
+}
+.sbx-confirm {
+  background: color-mix(in srgb, var(--sun) 22%, var(--surface));
+}
+
+/* Palette | stage | inspector. */
+.sbx-main {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: 150px minmax(0, 1fr) 264px;
+  gap: 10px;
+  min-height: 380px;
+}
+.sbx-center {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+.sbx-stage-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 260px;
+}
+.sbx-stage {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  outline: none;
+}
+.sbx-stage:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+.sbx-stage.is-panning {
+  cursor: grabbing;
+}
+.sbx-stage.is-aiming {
+  cursor: crosshair;
+}
+.sbx-stage [data-id] {
+  cursor: pointer;
+}
+.sbx-stage.is-aiming [data-id] {
+  cursor: crosshair;
+}
+.sbx-sizer {
+  border: 1px solid var(--line);
+}
+
+/* ─── Palette ─── */
+.sbx-palette {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.sbx-group h3,
+.sbx-panel h3 {
+  margin: 0 0 4px;
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sbx-group-items {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.sbx-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 3px 2px 3px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast),
+    background var(--dur-fast),
+    transform var(--dur-fast);
+}
+.sbx-item:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+.sbx-item:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.sbx-item[draggable='true'] {
+  cursor: grab;
+}
+.sbx-item.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.sbx-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.sbx-glyph {
+  width: 26px;
+  height: 19px;
+}
+.sbx-glyph .g-ball {
+  fill: var(--coral);
+}
+.sbx-glyph .g-block {
+  fill: var(--accent);
+}
+.sbx-glyph .g-surface {
+  fill: var(--surface-3);
+  stroke: var(--ink-3);
+  stroke-width: 1;
+}
+.sbx-glyph .g-ink {
+  fill: var(--ink-2);
+}
+.sbx-glyph .g-line,
+.sbx-glyph .g-wheel {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.sbx-glyph .g-wheel {
+  fill: var(--surface);
+  stroke-width: 2;
+}
+.sbx-glyph .g-rod {
+  stroke: var(--ink-2);
+  stroke-width: 2.5;
+}
+.sbx-glyph .g-arrow {
+  stroke: var(--green);
+  stroke-width: 2.5;
+}
+.sbx-glyph .g-head {
+  fill: var(--green);
+}
+.sbx-glyph .g-badge {
+  fill: var(--accent);
+}
+.sbx-glyph .g-beam {
+  stroke: var(--coral);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 2;
+}
+
+/* ─── Inspector and data ─── */
+.sbx-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.sbx-panel {
+  padding: 9px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.sbx-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sbx-panel-head h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sbx-inspector .sbx-panel h3:not(.sbx-panel-head h3) {
+  color: var(--ink);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sbx-hint {
+  margin: 4px 0 8px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.sbx-tips {
+  margin: 0 2px;
+}
+.sbx-set {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sbx-set:disabled .sbx-field input {
+  opacity: 0.6;
+}
+.sbx-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 6px 0;
+}
+.sbx-fields.is-pair {
+  flex-direction: row;
+}
+.sbx-fields.is-pair > * {
+  flex: 1;
+}
+.sbx-fields.is-off {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.sbx-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.sbx-field-label {
+  overflow: hidden;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sbx-field-label i {
+  color: var(--ink-3);
+  font-family: var(--font-math);
+}
+.sbx-field-box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.sbx-field input {
+  width: 64px;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.sbx-field input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+.sbx-field.is-bad input {
+  border-color: var(--coral);
+}
+.sbx-field-unit {
+  min-width: 3.4ch;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+.sbx-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.seg.sbx-gravity {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 4px 0 6px;
+}
+
+.sbx-transport .sbx-play {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.sbx-transport .btn {
+  gap: 5px;
+}
+.sbx-transport .btn-icon:disabled,
+.sbx-transport .btn:disabled {
+  opacity: 0.4;
+}
+.sbx-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.sbx-status > span {
+  flex: 1;
+}
+.sbx-hintbar {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.sbx-empty {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 13.5px;
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.sbx-empty b {
+  color: var(--accent);
+}
+
+.sbx-data {
+  display: grid;
+  flex: none;
+  /* A steady height, so the stage doesn't jump as tables come and go. */
+  height: 172px;
+  overflow: auto;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 10px;
+}
+.sbx-data > .sbx-panel {
+  min-height: 0;
+  overflow: auto;
+}
+.sbx-data table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.sbx-data th,
+.sbx-data td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+.sbx-data th[scope='row'],
+.sbx-data thead th:first-child {
+  color: var(--ink-2);
+  font-weight: 500;
+  text-align: left;
+}
+.sbx-data thead th {
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.sbx-data i {
+  font-family: var(--font-math);
+}
+.sbx-unit {
+  color: var(--ink-4);
+  font-size: 10.5px;
+}
+.sbx-checks tr.is-same td {
+  color: var(--ink-green);
+}
+.sbx-probes tbody tr {
+  cursor: pointer;
+}
+.sbx-probes tr.is-selected th {
+  color: var(--accent);
+}
+.sbx-sub {
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sbx-gates ol {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+/* ─── The stage's drawings ─── */
+.sbx-grid line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.sbx-scale,
+.sbx-tag text,
+.sbx-gate-time,
+.sbx-push text,
+.sbx-measure text {
+  fill: var(--ink-2);
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: var(--surface-2);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.sbx-scale {
+  fill: var(--ink-3);
+}
+.sbx-world * {
+  vector-effect: non-scaling-stroke;
+}
+.sbx-ground rect {
+  fill: color-mix(in srgb, var(--green) 12%, var(--surface-2));
+}
+.sbx-ground line {
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+}
+.sbx-surface {
+  fill: var(--surface-3);
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.sbx-ball {
+  fill: var(--coral);
+  stroke: color-mix(in srgb, var(--coral) 60%, black);
+  stroke-width: 1;
+}
+.sbx-spin {
+  stroke: color-mix(in srgb, var(--coral) 45%, black);
+  stroke-width: 1.5;
+}
+.sbx-block,
+.sbx-cart {
+  fill: var(--accent);
+  stroke: color-mix(in srgb, var(--accent) 60%, black);
+  stroke-width: 1;
+}
+.sbx-wheel {
+  fill: var(--ink-2);
+}
+.sbx-body.is-fixed :is(.sbx-ball, .sbx-block, .sbx-cart) {
+  stroke-dasharray: 4 3;
+  stroke-width: 2;
+}
+.sbx-el.is-selected :is(.sbx-ball, .sbx-block, .sbx-cart, .sbx-surface),
+polygon.sbx-surface.is-selected {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.sbx-line {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.sbx-rod .sbx-line {
+  stroke-width: 4;
+}
+.sbx-el.is-selected .sbx-line,
+.sbx-el.is-selected .sbx-beam {
+  stroke: var(--accent);
+}
+.sbx-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+}
+.sbx-anchor,
+.sbx-axle,
+.sbx-pin circle {
+  fill: var(--ink-2);
+}
+.sbx-pin circle {
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+.sbx-mount {
+  stroke: var(--ink-3);
+  stroke-width: 3;
+}
+.sbx-wheel-big {
+  fill: var(--surface);
+  stroke: var(--ink-2);
+  stroke-width: 2.5;
+}
+.sbx-beam {
+  stroke: var(--coral);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.sbx-gate-end {
+  fill: var(--coral);
+}
+.sbx-ghost {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 4;
+  opacity: 0.6;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+}
+.sbx-arrow,
+.sbx-v0 {
+  stroke: var(--green);
+  stroke-width: 2.5;
+}
+.sbx-v0 {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.sbx-head.is-push {
+  fill: var(--green);
+}
+.sbx-head.is-v {
+  fill: var(--accent);
+}
+.sbx-push .sbx-hit {
+  stroke-width: 16;
+}
+.sbx-push.is-selected .sbx-arrow {
+  stroke-width: 3.5;
+}
+.sbx-badge rect {
+  fill: var(--accent);
+}
+.sbx-badge line {
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+.sbx-badge text {
+  fill: var(--accent-ink);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.sbx-badge.is-selected rect {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.sbx-handle {
+  cursor: grab;
+}
+.sbx-handle-dot {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.sbx-handle.is-turn .sbx-handle-dot {
+  stroke: var(--ink-2);
+}
+.sbx-handle.is-idle .sbx-handle-dot {
+  stroke-dasharray: 2 2;
+  opacity: 0.8;
+}
+.sbx-handle-halo {
+  fill: var(--accent);
+  opacity: 0;
+  transition: opacity var(--dur-fast);
+}
+.sbx-handle:hover .sbx-handle-halo,
+.sbx-handle:active .sbx-handle-halo {
+  opacity: 0.18;
+}
+.sbx-rubber {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.sbx-measure line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.sbx-measure line.is-flat {
+  stroke: var(--ink-3);
+  stroke-dasharray: 3 3;
+}
+.sbx-measure circle {
+  fill: var(--ink);
+}
+
+/* Narrow (made small by hand): everything stacks and the window scrolls; the palette is one row. */
+@container sbx (max-width: 860px) {
+  .sbx-main {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sbx-palette {
+    flex-direction: row;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .sbx-group {
+    flex: none;
+  }
+  .sbx-group-items {
+    display: flex;
+  }
+  .sbx-item {
+    width: 62px;
+  }
+  .sbx-stage-wrap {
+    flex: none;
+    height: clamp(280px, 60cqw, 420px);
+  }
+  .sbx-inspector {
+    overflow: visible;
+  }
+  .sbx-data {
+    height: auto;
+  }
+}

@@ -12,6 +12,7 @@ import './styles/fonts.css';
 import './styles/global.css';
 import './styles/workspace.css';
 import './styles/tools.css';
+import './styles/sandbox.css';
 import './styles/smooth.css';
 import './styles/controls.css';
 import './styles/appearance.css';

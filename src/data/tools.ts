@@ -414,8 +414,8 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     size: { w: 1180, h: 780 },
     min: { w: 720, h: 520 },
     resizable: true,
-    // The scene and its numbers are settings to play with, not work to keep (see physics/sim/scenes.ts).
-    initialData: () => ({ scene: 'projectile', params: {}, follow: true }),
+    // An empty stage with ground. The setup is saved in `setup` (physics/sandbox/model.ts); old windows' scenes open as starters.
+    initialData: () => ({ follow: true }),
     hasContent: () => false,
   },
   terminal: {

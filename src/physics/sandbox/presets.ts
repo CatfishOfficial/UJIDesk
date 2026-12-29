@@ -85,12 +85,12 @@ function block(id: string, kind: 'block' | 'cart', x: number, y: number, extra: 
 const world = (g: number, extra: Partial<Setup['world']> = {}): Setup['world'] => ({ ...EMPTY_SETUP.world, g, ...extra });
 const withStarter = (id: StarterId, p: Params, w: Setup['world'], els: El[]): Setup => ({ v: 1, world: w, els, starter: { id, params: { ...p } } });
 
-/** A ledge to launch from, ending a little short of the ball so it never touches, even falling straight down past it. */
+/** A cliff to launch from: a block held in place, ending a little short of the ball so it never touches, even falling straight down past it. */
 function ledge(h: number): El[] {
   if (h <= 0) return [];
-  const len = 1.2;
+  const w = 1.2;
   const end = -BALL_R - 0.05;
-  return [{ id: 'platform1', kind: 'platform', x: end - len / 2, y: h - PLATFORM_THICK / 2, angle: 0, length: len, mu: 0.3 }];
+  return [block('cliff1', 'block', end - w / 2, h / 2, { w, h, fixed: true, mu: 0.3, e: 0.3 })];
 }
 
 /**
@@ -591,4 +591,22 @@ export function setupFromData(data: Record<string, unknown> | undefined): Setup 
     return STARTERS[old].build(p, false);
   }
   return normalizeSetup(undefined);
+}
+
+const DIMS: Record<string, string> = { m: 'length', 'm/s': 'velocity', 'm/s²': 'acceleration', s: 'time', '°': 'angle', kg: 'mass', J: 'energy', 'N/m': 'spring', N: 'force', Hz: 'frequency' };
+const qUnit = (u: string) => u.replace(/²/g, '^2') || undefined;
+
+/** What a starter shares with linked windows: its numbers (under the keys solvers use), then what it measured. */
+export function starterQuantities(id: StarterId, p: Params, checks: Check[]): Quantity[] {
+  const def = STARTERS[id];
+  const out: Quantity[] = def.params
+    .filter((d) => !d.toggle)
+    .map((d) => ({ key: TAKES[id][d.key]?.[0] ?? d.key, label: d.label, symbol: d.symbol, value: p[d.key], unit: qUnit(d.unit), dim: DIMS[d.unit] }));
+  for (const c of checks) {
+    if (c.measured === null || !Number.isFinite(c.measured) || out.some((q) => q.key === c.key)) continue;
+    const unit = c.formulaText?.replace(/^[−-]?[\d.]+(?:\s*×\s*10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?\s*/, '') ?? '';
+    // Shared in SI, which is what the measured number is.
+    out.push({ key: c.key, label: `${c.label} (measured)`, symbol: c.symbol, value: c.measured, unit: unit === '°' ? undefined : qUnit(unit), dim: DIMS[unit.replace('^2', '²')] });
+  }
+  return out;
 }
