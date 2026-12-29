@@ -20,11 +20,20 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-28-b',
+    date: '2026-12-28',
+    title: 'Under the stars',
+    items: [
+      'New background: Stars. The Milky Way drifts by in pixels, twinkles, and sparkles under your cursor.',
+      'New look: Stargazer. Purple glass windows under the stars, buttons with a star running round the edge, and soft night sounds.',
+    ],
+  },
+  {
     id: '2026-12-28',
     date: '2026-12-28',
     title: 'Make the desk yours',
     items: [
-      'New: Customize, in Settings. Change colours, backgrounds, fonts, windows, buttons, motion and sounds, or pick one of five ready-made looks.',
+      'New: Customize, in Settings. Change colours, backgrounds, fonts, windows, buttons, motion and sounds, or pick one of six ready-made looks.',
       'Switches, sliders, menus and windows all move more smoothly. If your computer struggles, Settings → Effects turns things down.',
       'Step away for 5 minutes and the desk dims to a screensaver with the time and a tip. Change the wait or add your weather in Customize.',
       'The photo reader checks again when it isn’t sure, crops worksheets, and lets you tell UJI when it read your photo wrong.',

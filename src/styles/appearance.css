@@ -569,6 +569,68 @@
   transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 
+/* Starlit: a star runs round the edge of the main buttons, trailing light (the idea of React
+   Bits StarBorder, in CSS: a conic ring masked to the edge). Other buttons glow softly on hover. */
+@property --star-at {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes star-lap {
+  to {
+    --star-at: 360deg;
+  }
+}
+:is(:root[data-buttons='star'] :is(.btn-primary, .calc-key.key-eq):not([data-feel]), [data-feel='star']:is(.btn-primary, .calc-key.key-eq)) {
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 60%), var(--accent);
+  color: var(--on-accent);
+  transition: transform 0.18s var(--spring-soft, ease), box-shadow 0.25s;
+}
+:is(:root[data-buttons='star'] :is(.btn-primary, .calc-key.key-eq):not([data-feel]), [data-feel='star']:is(.btn-primary, .calc-key.key-eq))::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--star-at), transparent 0 58%, color-mix(in srgb, #fff 18%, transparent) 78%, color-mix(in srgb, #fff 70%, transparent) 94%, #fff 97%, transparent 98%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9));
+  pointer-events: none;
+  animation: star-lap 3.4s linear infinite;
+}
+:is(:root[data-buttons='star'] :is(.btn-primary, .calc-key.key-eq):not([data-feel]), [data-feel='star']:is(.btn-primary, .calc-key.key-eq)):hover {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+:is(:root[data-buttons='star'] :is(.btn-primary, .calc-key.key-eq):not([data-feel]), [data-feel='star']:is(.btn-primary, .calc-key.key-eq)):hover::after {
+  animation-duration: 1.4s;
+}
+:is(:root[data-buttons='star'] :is(.btn, .calc-key):not([data-feel]), [data-feel='star']:is(.btn, .calc-key)):active {
+  transform: scale(0.96);
+}
+:root[data-buttons='star'] .btn:not(.btn-primary):not(.btn-quiet):not([data-feel]):hover,
+:is(:root[data-buttons='star'] .calc-key:not(.key-eq):not([data-feel]), .calc-key:not(.key-eq)[data-feel='star']):hover {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 0 12px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+/* Lite and reduced motion: the star stays put, a soft light at one corner. */
+:is(:root[data-quality='lite'], :root[data-motion='reduced']):is([data-buttons='star']) :is(.btn-primary, .calc-key.key-eq):not([data-feel])::after,
+:is(:root[data-quality='lite'], :root[data-motion='reduced']) [data-feel='star']:is(.btn-primary, .calc-key.key-eq)::after {
+  animation: none;
+  --star-at: 300deg;
+  filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full'])[data-buttons='star'] :is(.btn-primary, .calc-key.key-eq):not([data-feel])::after,
+  :root:not([data-motion='full']) [data-feel='star']:is(.btn-primary, .calc-key.key-eq)::after {
+    animation: none;
+    --star-at: 300deg;
+  }
+}
+
 /* Soap: round, glossy and bouncy. */
 :is(:root[data-buttons='soap'] .btn:not([data-feel]), .btn[data-feel='soap']) {
   border-radius: 999px;
@@ -807,6 +869,7 @@
 /* The specimen: a little window on a little board. */
 .cz-stage {
   position: relative;
+  flex-shrink: 0;
   padding: 18px 14px 26px;
   border-radius: 14px;
   background-color: var(--board);
@@ -1549,4 +1612,36 @@
 /* Settings → Customize the desk */
 .bag-resume.cz-link {
   margin: 4px 0 2px;
+}
+
+/* Shine: a slow sheen of light across the title of the window in use (the idea of React Bits
+   ShinyText). Only that one title moves, so it costs next to nothing. */
+:root[data-tfx='shine'] .win.is-focused > .win-titlebar .win-title {
+  color: transparent;
+  background: linear-gradient(110deg, var(--ink) 42%, color-mix(in srgb, var(--accent) 55%, #fff) 50%, var(--ink) 58%) 0 0 / 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: title-shine 6s linear infinite;
+}
+@keyframes title-shine {
+  0% {
+    background-position: 100% 0;
+  }
+  55%,
+  100% {
+    background-position: -60% 0;
+  }
+}
+:root[data-quality='lite'][data-tfx='shine'] .win.is-focused > .win-titlebar .win-title,
+:root[data-motion='reduced'][data-tfx='shine'] .win.is-focused > .win-titlebar .win-title {
+  animation: none;
+  color: var(--ink);
+  background: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full'])[data-tfx='shine'] .win.is-focused > .win-titlebar .win-title {
+    animation: none;
+    color: var(--ink);
+    background: none;
+  }
 }

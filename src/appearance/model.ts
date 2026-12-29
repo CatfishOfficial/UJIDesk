@@ -6,16 +6,16 @@ import type { UiFont } from '../state/types';
  * a look is just a ready-made set of picks. The Light/Dark/Dynamic choice and the
  * main font stay where they were (settings.theme, settings.font).
  */
-export type PaletteId = 'uji' | 'sorbet' | 'arcade' | 'field' | 'bubble' | 'ember';
+export type PaletteId = 'uji' | 'sorbet' | 'arcade' | 'field' | 'bubble' | 'ember' | 'night';
 export type BackgroundId = 'board' | 'stars' | 'echo' | 'pixels' | 'contours' | 'gradient';
 export type FinishId = 'clean' | 'sticker' | 'arcade' | 'paper' | 'glass' | 'pebble';
-export type ButtonsId = 'classic' | 'jelly' | 'arcade' | 'stamp' | 'soap' | 'pebble';
+export type ButtonsId = 'classic' | 'jelly' | 'arcade' | 'stamp' | 'soap' | 'pebble' | 'star';
 export type TitleFontId = 'ui' | 'dreamdrunk' | 'officebent' | 'starfcked' | 'pixel' | 'hand' | 'mono';
 export type AnimId = 'calm' | 'normal' | 'bouncy';
 export type ClickFxId = 'none' | 'sparks' | 'rings';
-export type TitleFxId = 'none' | 'decode';
-export type SoundId = 'off' | 'candy' | 'arcade' | 'paper' | 'bubble';
-export type LookId = 'classic' | 'sorbet' | 'arcade' | 'field' | 'bubble';
+export type TitleFxId = 'none' | 'decode' | 'shine';
+export type SoundId = 'off' | 'candy' | 'arcade' | 'paper' | 'bubble' | 'night';
+export type LookId = 'classic' | 'sorbet' | 'arcade' | 'field' | 'bubble' | 'stargazer';
 
 export interface Appearance {
   palette: PaletteId;
@@ -157,6 +157,25 @@ export const PALETTES: Palette[] = [
       '--tint-1': '#4a2a1d', '--tint-2': '#4a3a1a', '--tint-3': '#3a2440', '--tint-4': '#1f3a28', '--pop': '#ffd27a',
     },
   },
+  {
+    id: 'night',
+    label: 'Night sky',
+    // Dreamy purple: lavender mist with violet buttons by day, deep violet with lilac and pink at night.
+    light: {
+      '--board': '#f4effc', '--board-dot': 'rgba(110, 70, 170, 0.14)', '--surface': '#ffffff', '--surface-2': '#faf7fe', '--surface-3': '#efe8fa',
+      '--line': 'rgba(90, 50, 150, 0.12)', '--line-strong': 'rgba(90, 50, 150, 0.22)', '--ink': '#2a1d44', '--ink-2': '#54476e', '--ink-3': '#857a9f', '--ink-4': '#b8b0ca',
+      '--accent': '#8448dc', '--green': '#2f9a73', '--green-soft': '#ddf2e9', '--coral': '#e0566a', '--coral-soft': '#fbe3e6', '--bag': '#fcfaff',
+      '--graph-bg': '#ffffff', '--graph-minor': 'rgba(110, 70, 170, 0.08)', '--graph-major': 'rgba(110, 70, 170, 0.16)', '--graph-axis': '#857a9f',
+      '--tint-1': '#efe4ff', '--tint-2': '#ffe4f3', '--tint-3': '#e4e9ff', '--tint-4': '#e3f5f2', '--pop': '#f06aae',
+    },
+    dark: {
+      '--board': '#0e0820', '--board-dot': 'rgba(200, 170, 255, 0.1)', '--surface': '#1b1236', '--surface-2': '#22173f', '--surface-3': '#2c1f50',
+      '--line': 'rgba(200, 170, 255, 0.14)', '--line-strong': 'rgba(200, 170, 255, 0.26)', '--ink': '#f4eeff', '--ink-2': '#d6cbf0', '--ink-3': '#a093c4', '--ink-4': '#695d90',
+      '--accent': '#c9a3ff', '--green': '#7fe0b8', '--green-soft': '#123a30', '--coral': '#ff7fa8', '--coral-soft': '#3b1a2e', '--bag': '#140c2b',
+      '--graph-bg': '#140c2b', '--graph-minor': 'rgba(200, 170, 255, 0.07)', '--graph-major': 'rgba(200, 170, 255, 0.15)', '--graph-axis': '#a093c4',
+      '--tint-1': '#2a1a52', '--tint-2': '#3d1a3f', '--tint-3': '#1d2350', '--tint-4': '#153a3a', '--pop': '#ff9ad5',
+    },
+  },
 ];
 
 /** The colours to draw a palette with (thumbnails, swatches, backgrounds) in light or dark. */
@@ -189,6 +208,7 @@ export const BUTTONS: Opt<ButtonsId>[] = [
   { id: 'stamp', label: 'Stamp', hint: 'Lands a little crooked' },
   { id: 'soap', label: 'Soap', hint: 'Round and bouncy' },
   { id: 'pebble', label: 'Pebble', hint: 'Smooth and wet' },
+  { id: 'star', label: 'Starlit', hint: 'A star runs round the edge of the main buttons' },
 ];
 
 export const TITLE_FONTS: (Opt<TitleFontId> & { family: string })[] = [
@@ -216,6 +236,7 @@ export const CLICK_FX: Opt<ClickFxId>[] = [
 export const TITLE_FX: Opt<TitleFxId>[] = [
   { id: 'none', label: 'None' },
   { id: 'decode', label: 'Decode', hint: 'Titles scramble in when a window opens or is picked (React Bits DecryptedText)' },
+  { id: 'shine', label: 'Shine', hint: 'A slow sheen of light across the title of the window in use (React Bits ShinyText)' },
 ];
 
 export const SOUNDS: Opt<SoundId>[] = [
@@ -224,6 +245,7 @@ export const SOUNDS: Opt<SoundId>[] = [
   { id: 'arcade', label: 'Arcade', hint: 'Coin, pixel, bit flip' },
   { id: 'paper', label: 'Paper', hint: 'Stamp, nib, pebble' },
   { id: 'bubble', label: 'Bubble', hint: 'Glint, bubble, dew' },
+  { id: 'night', label: 'Night', hint: 'Halo, tink, wink' },
 ];
 
 /** A look: a ready-made set of picks, plus the main font that suits it. */
@@ -270,6 +292,12 @@ export const LOOKS: Look[] = [
     blurb: 'Soft glass over a grainy glow',
     font: 'dreamdrunk',
     picks: { palette: 'bubble', background: 'gradient', finish: 'glass', buttons: 'soap', titleFont: 'dreamdrunk', anim: 'bouncy', clickFx: 'none', titleFx: 'none', glare: true, sound: 'bubble' },
+  },  {
+    id: 'stargazer',
+    label: 'Stargazer',
+    blurb: 'The Milky Way behind glass windows, and starlit buttons',
+    font: 'dreamdrunk',
+    picks: { palette: 'night', background: 'stars', finish: 'glass', buttons: 'star', titleFont: 'dreamdrunk', anim: 'normal', clickFx: 'sparks', titleFx: 'shine', glare: false, sound: 'night' },
   },
 ];
 

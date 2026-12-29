@@ -13,6 +13,9 @@ import pebble from '../../vendor/react-bits/sounds/pebble';
 import glint from '../../vendor/react-bits/sounds/glint';
 import bubble from '../../vendor/react-bits/sounds/bubble';
 import dew from '../../vendor/react-bits/sounds/dew';
+import halo from '../../vendor/react-bits/sounds/halo';
+import tink from '../../vendor/react-bits/sounds/tink';
+import wink from '../../vendor/react-bits/sounds/wink';
 import type { SoundId } from '../model';
 
 type Pack = { primary: Recipe; key: Recipe; tap: Recipe };
@@ -21,6 +24,7 @@ export const PACKS: Record<Exclude<SoundId, 'off'>, Pack> = {
   arcade: { primary: coin, key: pixel, tap: bitflip },
   paper: { primary: stamp, key: nib, tap: pebble },
   bubble: { primary: glint, key: bubble, tap: dew },
+  night: { primary: halo, key: tink, tap: wink },
 };
 
 let current: SoundId = 'off';

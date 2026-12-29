@@ -67,7 +67,13 @@ const mixHex = (a: string, b: string, t: number) => {
 };
 
 /** Radial Echo's colours at night, per palette (by day the board wash does the work). */
-const ECHO_DARK: Record<string, 'amethyst' | 'guava' | 'cobalt' | 'aurora' | 'ember'> = { uji: 'amethyst', sorbet: 'guava', arcade: 'cobalt', field: 'aurora', bubble: 'amethyst', ember: 'ember' };
+const ECHO_DARK: Record<string, 'amethyst' | 'guava' | 'cobalt' | 'aurora' | 'ember'> = { uji: 'amethyst', sorbet: 'guava', arcade: 'cobalt', field: 'aurora', bubble: 'amethyst', ember: 'ember', night: 'amethyst' };
+
+/** The Stars sky for Night sky: the blue Milky Way, whatever colour the windows are. */
+const NIGHT_SKY = {
+  dark: { board: '#070a1c', accent: '#8fa2ff', pop: '#ff8fbf', ink: '#eef0ff' },
+  light: { board: '#eef1fb', accent: '#4656d8', pop: '#e8a33c', ink: '#1b1f3f' },
+};
 
 /** Writes the picks onto <html>: data attributes for appearance.css, and the palette's colours. */
 export function useApplyAppearance() {
@@ -83,7 +89,7 @@ export function useApplyAppearance() {
   useFrameWatcher(a.background !== 'board' && quality !== 'lite' && !reducedMotion(), stepped);
   useEffect(() => {
     const root = document.documentElement;
-    Object.assign(root.dataset, { palette: a.palette, bg: a.background, finish: a.finish, buttons: a.buttons, tfont: a.titleFont, anim: a.anim });
+    Object.assign(root.dataset, { palette: a.palette, bg: a.background, finish: a.finish, buttons: a.buttons, tfont: a.titleFont, tfx: a.titleFx, anim: a.anim });
     const palette = PALETTES.find((p) => p.id === a.palette)!;
     const vars: Record<string, string> = { ...palette[mode] };
     const accent = a.accent || palette[mode]['--accent'];
@@ -116,13 +122,33 @@ export function AppearanceBackdrop() {
   // Lite and reduced motion: one still frame. Max: drawn at the screen's real sharpness.
   const still = quality === 'lite' || reducedMotion(motionPref);
   const dpr = quality === 'max' ? Math.min(2, window.devicePixelRatio || 1) : 1;
-  // Stars: a night sky in dark mode, a star chart in ink by day.
+  // Stars: a night sky in dark mode, a star chart in ink by day. The palette
+  // tints the sky, the band and its cool clouds; the core stays warm and the
+  // nebulae stay pink, as they are in the real sky. Night sky's windows are
+  // purple, but its sky keeps the deep blue Milky Way it started with.
+  const k = c.palette === 'night' && !a.accent ? NIGHT_SKY[c.mode] : c;
   const sky = useMemo(
     () =>
       dark
-        ? { sky: c.board, band: mixHex('#ffffff', c.accent, 0.5), core: mixHex('#ffc69a', c.pop, 0.7), star: mixHex(c.ink, '#ffffff', 0.5) }
-        : { sky: c.board, band: mixHex(c.accent, c.board, 0.5), core: mixHex(mixHex('#e8935a', c.pop, 0.6), c.board, 0.6), star: mixHex(c.ink, c.accent, 0.75) },
-    [dark, c.board, c.accent, c.pop, c.ink],
+        ? {
+            sky: k.board,
+            band: mixHex('#e4e0ff', k.accent, 0.42),
+            core: mixHex('#ffc69a', k.pop, 0.7),
+            star: mixHex(k.ink, '#ffffff', 0.5),
+            tint: mixHex(mixHex('#2b3cae', k.accent, 0.6), k.board, 0.62),
+            cool: mixHex('#6f9dff', k.accent, 0.6),
+            nebula: mixHex('#ff5c9d', k.pop, 0.8),
+          }
+        : {
+            sky: k.board,
+            band: mixHex(k.accent, k.board, 0.5),
+            core: mixHex(mixHex('#e8935a', k.pop, 0.6), k.board, 0.6),
+            star: mixHex(k.ink, k.accent, 0.75),
+            tint: mixHex(mixHex('#7d92e8', k.accent, 0.5), k.board, 0.14),
+            cool: mixHex(mixHex('#6f9cf0', k.accent, 0.5), k.board, 0.5),
+            nebula: mixHex(mixHex('#f0709f', k.pop, 0.7), k.board, 0.5),
+          },
+    [dark, k.board, k.accent, k.pop, k.ink],
   );
   if (a.background === 'board') return null;
   return (
