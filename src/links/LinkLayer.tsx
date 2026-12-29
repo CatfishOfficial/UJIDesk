@@ -22,7 +22,8 @@ import { linkBurstAt, onLinkFlow, popChains } from './fx';
  * pulled out of, with stars at both ends; a dot runs along a cord the way
  * values travel each time they're pulled or pushed (fx.ts linkFlow); an
  * unlinked cord stays plugged into the window it was dropped on and swings
- * down from it, fading as it falls.
+ * down from it, fading as it falls; one cut with its own Unlink button snaps
+ * in the middle and both halves drop.
  */
 
 type Pt = { x: number; y: number };
@@ -72,6 +73,23 @@ function along(c: Pick<Cord, 'p' | 'q' | 'c1' | 'c2'>, u: number): Pt {
   const e = u * u * u;
   return { x: a * c.p.x + b * c.c1.x + d * c.c2.x + e * c.q.x, y: a * c.p.y + b * c.c1.y + d * c.c2.y + e * c.q.y };
 }
+
+/** A cord cut in the middle (its Unlink button): two halves, each still hanging from its own end. */
+function halves(c: Cord): { left: string; right: string; m: Pt } {
+  const mid = (a: Pt, b: Pt) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  const ab = mid(c.p, c.c1);
+  const bc = mid(c.c1, c.c2);
+  const cd = mid(c.c2, c.q);
+  const abc = mid(ab, bc);
+  const bcd = mid(bc, cd);
+  const m = mid(abc, bcd);
+  const f = (n: number) => n.toFixed(1);
+  const seg = (s: Pt, k1: Pt, k2: Pt) => `M${f(s.x)} ${f(s.y)} C${f(k1.x)} ${f(k1.y)} ${f(k2.x)} ${f(k2.y)} ${f(m.x)} ${f(m.y)}`;
+  return { left: seg(c.p, ab, abc), right: seg(c.q, cd, bcd), m };
+}
+
+/** Cords cut with their own Unlink button: these snap in the middle instead of letting go of one end. */
+const cutInMiddle = new Set<string>();
 
 /** A broken cord: hangs from its mount, its loose end swinging down like a pendulum that settles. */
 const FALL_MS = 1300;
@@ -156,6 +174,8 @@ export function LinkLayer({ compact }: { compact: boolean }) {
   const [dots, setDots] = useState<{ id: string; x: number; y: number; comet?: boolean }[]>([]);
   // Broken cords falling: which end each hangs from, and how it's drawn this frame.
   const falls = useRef<{ id: string; anchor: Pt; loose: Pt; start: number }[]>([]);
+  const snapping = useRef(false);
+  const [snaps, setSnaps] = useState<{ id: string; left: string; right: string; p: Pt; q: Pt; swingL: number; swingR: number }[]>([]);
   const [fallen, setFallen] = useState<{ id: string; d: string; anchor: Pt; end: Pt; opacity: number }[]>([]);
   // Which window each cord was pulled out of, remembered while it's linked (unlinking forgets it).
   const mounts = useRef(new Map<string, string>());
@@ -186,7 +206,22 @@ export function LinkLayer({ compact }: { compact: boolean }) {
         if (pairs.some((o) => o.key === l.key)) continue;
         const c = shown.current.find((x) => x.key === l.key);
         if (!c) continue;
-        // It stays plugged into the window it was dropped on, and the end it was pulled from falls loose.
+        if (cutInMiddle.delete(l.key)) {
+          // Cut with its Unlink button: it snaps in the middle and each half drops from its own end.
+          const h = halves(c);
+          const id = `${l.key}:${now}`;
+          snapping.current = true;
+          setSnaps((s) => [...s, { id, left: h.left, right: h.right, p: c.p, q: c.q, swingL: h.m.x >= c.p.x ? 38 : -38, swingR: h.m.x >= c.q.x ? 38 : -38 }]);
+          window.setTimeout(() => {
+            setSnaps((s) => {
+              const left = s.filter((x) => x.id !== id);
+              snapping.current = left.length > 0;
+              return left;
+            });
+          }, 760);
+          continue;
+        }
+        // Otherwise it stays plugged into the window it was dropped on, and the end it was pulled from falls loose.
         const madeFromA = (mounts.current.get(l.key) ?? l.b) === l.a;
         falls.current.push({ id: `${l.key}:${now}`, anchor: madeFromA ? c.q : c.p, loose: madeFromA ? c.p : c.q, start: now });
       }
@@ -217,7 +252,7 @@ export function LinkLayer({ compact }: { compact: boolean }) {
       for (const [k, t] of born.current) if (now - t > PLUCK_MS) born.current.delete(k);
       const next = pairsRef.current.length ? measure(pairsRef.current, born.current, now) : [];
       // (A falling cord still needs the windows cut out, even with no links left.)
-      const cut = next.length || falls.current.length ? measureHoles() : [];
+      const cut = next.length || falls.current.length || snapping.current ? measureHoles() : [];
       const f = (n: number) => n.toFixed(1);
       const sig = `${next.map((c) => c.d).join('|')}#${cut.map((h) => `${f(h.x)},${f(h.y)},${f(h.w)},${f(h.h)}`).join('|')}`;
       if (sig !== last) {
@@ -334,6 +369,12 @@ export function LinkLayer({ compact }: { compact: boolean }) {
               <circle className="link-cord-end" cx={c.q.x} cy={c.q.y} r={3.5} />
             </g>
           ))}
+          {snaps.map((s) => (
+            <g key={s.id} className="link-snap">
+              <path className="link-cord-line link-snap-half" d={s.left} style={{ transformOrigin: `${s.p.x}px ${s.p.y}px`, '--swing': `${s.swingL}deg` } as React.CSSProperties} />
+              <path className="link-cord-line link-snap-half" d={s.right} style={{ transformOrigin: `${s.q.x}px ${s.q.y}px`, '--swing': `${s.swingR}deg` } as React.CSSProperties} />
+            </g>
+          ))}
           {/* A broken cord hangs behind the windows too. */}
           {fallen.map((f) => (
             <g key={f.id} className="link-fall" style={{ opacity: f.opacity }}>
@@ -359,6 +400,7 @@ export function LinkLayer({ compact }: { compact: boolean }) {
           onPointerEnter={() => enter(hovered.key)}
           onPointerLeave={out}
           onClick={() => {
+            cutInMiddle.add(hovered.key);
             unlinkWindows(hovered.a, hovered.b);
             setHover(null);
           }}

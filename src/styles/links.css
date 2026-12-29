@@ -655,3 +655,14 @@ html.is-linking * {
 :root[data-motion='reduced'] .pad-ask {
   animation: none;
 }
+
+/* A cord cut with its own Unlink button snaps in the middle: each half swings down from its own end and fades. */
+.link-cords .link-snap .link-snap-half {
+  stroke-dasharray: none;
+  animation: link-snap-drop 720ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+@keyframes link-snap-drop {
+  0% { transform: rotate(0) translateY(0); opacity: 0.6; }
+  18% { transform: rotate(calc(var(--swing) * -0.12)); opacity: 0.6; }
+  100% { transform: rotate(var(--swing)) translateY(26px); opacity: 0; }
+}
