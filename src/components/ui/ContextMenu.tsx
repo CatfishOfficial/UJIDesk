@@ -1,14 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { currentScale } from '../../state/scale';
+import { reducedMotion } from '../../state/motion';
+import { currentQuality } from '../../appearance/quality';
 
 /**
  * A small right-click menu, rendered at the pointer (clamped on screen).
  * Arrow keys move between items, Escape or an outside click closes it.
+ * One highlight glides between items (pointer or keyboard), and on close a copy of the
+ * menu shrinks back toward where it opened, since React has already taken it away.
  */
 export function ContextMenu({ x, y, label, onClose, children, className = '' }: { x: number; y: number; label: string; onClose: () => void; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ x, y });
+  const glide = useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = useState({ x, y, up: false });
 
   // Keep the whole menu on screen: measured before it paints, and again
   // whenever its size or the window changes. x/y arrive as real pointer
@@ -32,7 +37,7 @@ export function ContextMenu({ x, y, label, onClose, children, className = '' }: 
       // Not enough room below: open upwards from the pointer if that fits better.
       let ny = ly;
       if (ly + h > vh - m) ny = ly - h >= m ? ly - h : vh - h - m;
-      setPos({ x: nx, y: Math.max(m, ny) });
+      setPos({ x: nx, y: Math.max(m, ny), up: ny < ly });
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -47,6 +52,49 @@ export function ContextMenu({ x, y, label, onClose, children, className = '' }: 
   useLayoutEffect(() => {
     ref.current?.querySelector<HTMLElement>('[role^="menuitem"]:not([aria-disabled="true"])')?.focus({ preventScroll: true });
   }, []);
+
+  // The exit: still in the page while this cleanup runs, so copy it and let the copy go.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    return () => {
+      if (!el?.isConnected || reducedMotion()) return;
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.removeAttribute('role');
+      copy.setAttribute('aria-hidden', 'true');
+      copy.inert = true;
+      copy.style.pointerEvents = 'none';
+      copy.style.animation = 'none';
+      el.after(copy);
+      const lite = currentQuality() === 'lite';
+      const anim = copy.animate(lite ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.96)' }], {
+        duration: lite ? 80 : 120,
+        easing: 'cubic-bezier(0.4, 0, 1, 1)',
+        fill: 'forwards',
+      });
+      const done = () => copy.remove();
+      anim.onfinish = done;
+      anim.oncancel = done;
+      window.setTimeout(done, 400);
+    };
+  }, []);
+
+  // The highlight follows the pointer, and keyboard focus (not the quiet focus a mouse-opened menu starts with).
+  const glideTo = (target: EventTarget | null, keyboard = false) => {
+    const g = glide.current;
+    const item = (target as HTMLElement | null)?.closest?.<HTMLElement>('.ctx-item');
+    if (!g) return;
+    if (!item || item.getAttribute('aria-disabled') === 'true' || (keyboard && !item.matches(':focus-visible'))) {
+      if (!keyboard) g.classList.remove('is-on');
+      return;
+    }
+    const first = !g.classList.contains('is-on');
+    g.classList.toggle('is-instant', first);
+    g.style.top = `${item.offsetTop}px`;
+    g.style.height = `${item.offsetHeight}px`;
+    g.style.left = `${item.offsetLeft}px`;
+    g.style.width = `${item.offsetWidth}px`;
+    g.classList.add('is-on');
+  };
 
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
@@ -69,7 +117,11 @@ export function ContextMenu({ x, y, label, onClose, children, className = '' }: 
       className={`ctx-menu ${className}`}
       role="menu"
       aria-label={label}
+      data-from={pos.up ? 'below' : 'above'}
       style={{ left: pos.x, top: pos.y }}
+      onPointerOver={(e) => glideTo(e.target)}
+      onPointerLeave={() => glideTo(ref.current?.querySelector('.ctx-item:focus-visible') ?? null)}
+      onFocus={(e) => glideTo(e.target, true)}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -81,6 +133,8 @@ export function ContextMenu({ x, y, label, onClose, children, className = '' }: 
       onPointerUp={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
         e.stopPropagation();
+        // The stopPropagation above keeps keys from the window listener too, so Escape is handled here.
+        if (e.key === 'Escape') return onClose();
         if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
         e.preventDefault();
         const items = [...(ref.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not([aria-disabled="true"])') ?? [])];
@@ -88,6 +142,7 @@ export function ContextMenu({ x, y, label, onClose, children, className = '' }: 
         items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
       }}
     >
+      <span ref={glide} className="ctx-glide" aria-hidden="true" />
       {children}
     </div>,
     // Into .stage, not document.body: it needs to scale with everything else,

@@ -382,14 +382,37 @@
   background: var(--surface);
   border: 1px solid var(--line-strong);
   box-shadow: var(--shadow-3);
-  animation: ctx-in 120ms var(--ease);
+  animation: ctx-in 160ms var(--spring-snappy, var(--ease));
+  transform-origin: top left;
   font-size: 13px;
+}
+.ctx-menu[data-from='below'] {
+  transform-origin: bottom left;
 }
 @keyframes ctx-in {
   from {
     opacity: 0;
-    transform: scale(0.97);
+    transform: scale(0.94);
   }
+}
+/* One highlight that glides between items (ContextMenu moves it). */
+.ctx-glide {
+  position: absolute;
+  z-index: 0;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    top 0.22s var(--spring-snappy, var(--ease)),
+    height 0.22s var(--spring-snappy, var(--ease)),
+    opacity 0.12s;
+}
+.ctx-glide.is-on {
+  opacity: 1;
+}
+.ctx-glide.is-instant {
+  transition: opacity 0.12s;
 }
 .ctx-head {
   display: flex;
@@ -453,9 +476,11 @@
   text-align: left;
   color: var(--ink);
 }
+.ctx-item {
+  position: relative;
+}
 .ctx-item:hover,
 .ctx-item:focus-visible {
-  background: var(--accent-soft);
   box-shadow: none;
 }
 .ctx-item[aria-disabled='true'] {
