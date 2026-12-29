@@ -1,5 +1,6 @@
+import { Lattice } from '../../ui/Lattice';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { Camera, X, ArrowLeft, ArrowRight, Info, Loader2, Sparkles, Crop } from 'lucide-react';
+import { Camera, X, ArrowLeft, ArrowRight, Info, Sparkles, Crop } from 'lucide-react';
 import { PixelIcon } from '../../ui/pixel-icons/PixelIcon';
 import { HandCircle } from '../../ui/HandDrawn';
 import { TOOL_ICONS } from '../../ui/icons';
@@ -575,8 +576,7 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
           {s.busy && (
             <>
               <p className="recog-honest" aria-live="polite">
-                <Loader2 size={14} className="spin" aria-hidden="true" />{' '}
-                {s.busy.again ? 'Something didn’t add up. Taking a closer look…' : s.busy.tier === 'careful' ? 'Reading it again, more carefully…' : 'Reading your photo…'}
+                <Lattice label={s.busy.again ? 'Something didn’t add up. Taking a closer look…' : s.busy.tier === 'careful' ? 'Reading it again, more carefully…' : 'Reading your photo…'} />
               </p>
               {s.busy.words && (
                 // Not announced word by word to screen readers; the finished reading is.

@@ -821,3 +821,50 @@ input[type='range']:disabled {
   min-height: 200px;
   margin-top: 14px;
 }
+
+/* ─── Lattice (React Bits LatticeLoader): cells brighten in a wave, with a stopwatch ─── */
+.lattice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: middle;
+}
+.lattice-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 5px);
+  gap: 2px;
+  flex: none;
+  color: var(--accent);
+}
+.lattice-cell {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.18;
+  animation: lattice-on var(--lattice-cycle, 1280ms) cubic-bezier(0.4, 0, 0.3, 1) infinite;
+}
+.lattice-cell.is-hole {
+  opacity: 0.08;
+  animation: none;
+}
+@keyframes lattice-on {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+  12% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.18;
+  }
+}
+.lattice-timer {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92em;
+  color: var(--ink-3);
+}
+:root[data-motion='reduced'] .lattice-cell {
+  animation-duration: 3s;
+}
