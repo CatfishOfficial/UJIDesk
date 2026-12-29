@@ -868,3 +868,104 @@ input[type='range']:disabled {
 :root[data-motion='reduced'] .lattice-cell {
   animation-duration: 3s;
 }
+
+/* ─── FoldSend (FoldSend.tsx): the send button folds into a paper plane and flies ─── */
+.fold-send {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
+  isolation: isolate;
+  touch-action: manipulation;
+  transition: scale 0.15s var(--spring-snappy, ease);
+}
+.fold-send:active:not(:disabled) {
+  scale: 0.965;
+}
+.fold-send:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.fold-send[aria-busy='true'] {
+  cursor: progress;
+}
+.fold-send[data-state='done'] {
+  cursor: default;
+}
+.fold-send:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.fold-send-surface {
+  position: absolute;
+  z-index: -1;
+  height: 100%;
+  max-width: 100%;
+  background: var(--accent);
+  box-shadow: var(--shadow-1);
+  pointer-events: none;
+}
+.fold-send[data-state='done'] .fold-send-surface {
+  background: var(--green, var(--accent));
+}
+.fold-send[data-state='error'] .fold-send-surface {
+  background: var(--coral, var(--accent));
+}
+.fold-send-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  max-width: 100%;
+  pointer-events: none;
+}
+.fold-send-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  perspective: 160px;
+}
+.fold-send-plane {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-style: preserve-3d;
+}
+.fold-send-paper,
+.fold-send-trail {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fold-send-trail {
+  position: absolute;
+  inset: 0;
+}
+.fold-send-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+}
+.fold-send-text {
+  display: block;
+  padding-left: 8px;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+/* Once the plane leaves the button it is white on a light window; a soft edge keeps it seen. */
+.fold-send[data-state='fly'] :is(.fold-send-plane, .fold-send-trail) {
+  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--ink) 55%, transparent)) drop-shadow(0 1px 2px color-mix(in srgb, var(--shade, #000) 30%, transparent));
+}

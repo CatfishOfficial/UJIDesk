@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { FoldSend } from '../ui/FoldSend';
 import { RefreshCw } from 'lucide-react';
 import { FEEDBACK_MAX, checkFeedback, feedbackReady, loadFeedback, sendFeedback, type FeedbackEntry } from '../../state/feedback';
 import { ago } from '../backpack/DesksView';
@@ -37,14 +38,23 @@ export function FeedbackTool() {
     if (feedbackReady) void refresh();
   }, []);
 
-  const send = async () => {
-    if (sending) return;
+  const sendButton = useRef<HTMLButtonElement>(null);
+  // Checked before anything folds: an empty or too-long message just says why.
+  const check = () => {
     const checked = checkFeedback(text);
-    if (!checked.ok) return setStatus({ ok: false, text: checked.reason });
+    if (!checked.ok) setStatus({ ok: false, text: checked.reason });
+    return checked.ok;
+  };
+  const send = async () => {
+    const checked = checkFeedback(text);
+    if (!checked.ok) return;
     setSending(true);
     const error = await sendFeedback(checked.body);
     setSending(false);
-    if (error) return setStatus({ ok: false, text: error });
+    if (error) {
+      setStatus({ ok: false, text: error });
+      throw new Error(error);
+    }
     edit('');
     setStatus({ ok: true, text: 'Thanks! Your feedback was sent.' });
     void refresh();
@@ -74,15 +84,13 @@ export function FeedbackTool() {
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
               e.preventDefault();
-              void send();
+              sendButton.current?.click();
             }
           }}
           disabled={sending}
         />
         <div className="fb-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={send} disabled={sending || !text.trim()}>
-            {sending ? 'Sending…' : 'Send feedback'}
-          </button>
+          <FoldSend ref={sendButton} label="Send feedback" successLabel="Sent" onSend={send} before={check} disabled={!text.trim() && !sending} />
           <p className={`small feedback-status ${status && !status.ok ? 'is-error' : 'muted'}`} role="status" aria-live="polite">
             {status?.text}
           </p>
