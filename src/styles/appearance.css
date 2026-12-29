@@ -262,7 +262,22 @@
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 60%, transparent));
 }
 
-/* Paper: warm and soft; frosted glass only on the bag and the window in use, with a soap-film rim. */
+/* Paper: warm and soft; frosted glass only on the bag and the window in use, with a camo rim
+   (olive, khaki, sage, bark) that slowly turns on the window in use. */
+:root[data-finish='paper'],
+.cz-thumb[data-finish='paper'] {
+  --camo-1: #6f7f4a;
+  --camo-2: #c2ae7c;
+  --camo-3: #8f9d6c;
+  --camo-4: #8a6a45;
+}
+:root[data-theme='dark'][data-finish='paper'],
+:root[data-theme='dark'] .cz-thumb[data-finish='paper'] {
+  --camo-1: #8d9c62;
+  --camo-2: #cbb889;
+  --camo-3: #a3b07e;
+  --camo-4: #a3825a;
+}
 :root[data-finish='paper'] {
   --radius: 16px;
   --shadow-1: 0 1px 0 var(--hi) inset, 0 10px 30px color-mix(in srgb, var(--shade) 10%, transparent);
@@ -283,7 +298,7 @@
   inset: -1px;
   border-radius: inherit;
   padding: 2px;
-  background: conic-gradient(from var(--film, 0deg), #8fd3b4, #f5c27a, #d9a6ef, #8fbff0, #8fd3b4);
+  background: conic-gradient(from var(--film, 0deg), var(--camo-1), var(--camo-2), var(--camo-3), var(--camo-4), var(--camo-1));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -293,12 +308,12 @@
 :root[data-finish='paper'] :is(.win.chrome-default.is-focused, .cz-spec)::before {
   animation: cz-film 14s linear infinite;
 }
-/* At night the pastel film turns into a pale ring; keep it as a faint sheen instead. */
+/* At night the rim stays muted so it reads as a sheen, not a bright ring. */
 :root[data-theme='dark'][data-finish='paper'] :is(.win.chrome-default, .cz-spec)::before {
-  opacity: 0.28;
+  opacity: 0.4;
 }
 :root[data-theme='dark'][data-finish='paper'] :is(.win.chrome-default.is-focused, .cz-spec)::before {
-  opacity: 0.45;
+  opacity: 0.6;
 }
 @property --film {
   syntax: '<angle>';
@@ -1518,7 +1533,7 @@
   border: 1.5px solid transparent;
   background:
     linear-gradient(var(--surface), var(--surface)) padding-box,
-    conic-gradient(#8fd3b4, #f5c27a, #d9a6ef, #8fbff0, #8fd3b4) border-box;
+    conic-gradient(var(--camo-1), var(--camo-2), var(--camo-3), var(--camo-4), var(--camo-1)) border-box;
 }
 .cz-thumb[data-finish='paper'] .cz-thumb-bar {
   border-bottom-style: dashed;
