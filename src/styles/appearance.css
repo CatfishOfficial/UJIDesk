@@ -1453,6 +1453,17 @@
     radial-gradient(circle, color-mix(in srgb, #fff 70%, var(--accent)) 0 0.7px, transparent 0.9px),
     linear-gradient(32deg, transparent 30%, color-mix(in srgb, var(--accent) 40%, var(--board)) 48%, color-mix(in srgb, var(--pop) 30%, var(--board)) 52%, transparent 70%);
 }
+/* Night sky by day: twilight, as the desk draws it. */
+:root:not([data-theme='dark']) .cz-thumb[data-bg='stars'][data-palette='night'] {
+  background-color: #6f5fc4;
+  background-image:
+    radial-gradient(circle, #fff 0 0.9px, transparent 1.1px),
+    radial-gradient(circle, #e6dcff 0 0.7px, transparent 0.9px),
+    linear-gradient(32deg, transparent 30%, rgba(236, 228, 255, 0.4) 48%, rgba(255, 159, 207, 0.3) 52%, transparent 70%),
+    linear-gradient(to top, #f5b5c8, #c493d4 35%, #6f5fc4 85%);
+  background-size: 23px 19px, 13px 17px, 100% 100%, 100% 100%;
+  background-position: 4px 3px, 9px 11px, 0 0, 0 0;
+}
 .cz-thumb[data-bg='echo'] {
   background-image:
     radial-gradient(circle at 50% 160%, transparent 30%, color-mix(in srgb, var(--pop) 45%, var(--board)) 31%, transparent 42%),

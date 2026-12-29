@@ -8,6 +8,8 @@ import { useEffect, useRef } from 'react';
  * brighten near the cursor, and now and then one shoots across.
  *
  * By day it's the same sky as a star chart: ink stars on the board's colour.
+ * Or, given a horizon colour, it's twilight: the sky deepens upward from a
+ * warm glow, and the stars come out above it.
  */
 
 export interface MilkyWayColors {
@@ -24,6 +26,8 @@ export interface MilkyWayColors {
   cool: string;
   /** Glowing nebula patches in the band. */
   nebula: string;
+  /** Twilight: the glow along the bottom. Leave out for an even sky. */
+  horizon?: string;
 }
 
 interface Props {
@@ -42,7 +46,8 @@ uniform vec2 uRes;
 uniform float uTime;
 uniform vec2 uMouse;
 uniform vec3 uSky, uBand, uCore, uStar, uTint, uCool, uNebula;
-uniform float uDark;
+uniform vec3 uHorizon;
+uniform float uDark, uDusk;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
@@ -137,7 +142,10 @@ void main() {
   float qCore = floor(clamp(core, 0.0, 1.0) * 4.0 + dither) / 4.0;
   float qNeb = floor(clamp(nebula * 1.4, 0.0, 1.0) * 3.0 + dither) / 3.0;
   float qWash = floor(wash * 3.0 + dither) / 3.0;
-  vec3 col = mix(uSky, uTint, qWash * 0.85);
+  // Twilight: the sky deepens upward from the glow along the bottom, in steps like the rest.
+  float up = pix.y / uRes.y;
+  float qUp = floor(smoothstep(0.0, 0.9, up) * 6.0 + dither) / 6.0;
+  vec3 col = mix(mix(uHorizon, uSky, mix(1.0, qUp, uDusk)), uTint, qWash * 0.85 * mix(1.0, qUp, uDusk));
   col = mix(col, mix(uBand, uCool, cool), qGlow * mix(0.75, 0.66, uDark));
   col = mix(col, uNebula, qNeb * 0.6);
   col = mix(col, uCore, qCore * 0.55);
@@ -148,6 +156,8 @@ void main() {
   vec4 big = starLayer(sp, pix, back, pole, 13.0, 0.22, band * 0.4, true);
   dim.a *= mix(0.55, 1.0, uDark);
   vec4 st = big.a > dim.a ? big : dim;
+  // At twilight the stars only come out above the glow.
+  st.a *= mix(1.0, smoothstep(0.12, 0.6, up), uDusk);
   col = mix(col, st.rgb, clamp(st.a, 0.0, 1.0));
 
   // A shooting star every so often: a short pixel streak, there and gone in under a second.
@@ -214,7 +224,7 @@ export default function MilkyWay({ colors, still = false, pixel = 3 }: Props) {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const u = (n: string) => gl.getUniformLocation(prog, n);
-    const uRes = u('uRes'), uTime = u('uTime'), uMouse = u('uMouse'), uDark = u('uDark');
+    const uRes = u('uRes'), uTime = u('uTime'), uMouse = u('uMouse'), uDark = u('uDark'), uDusk = u('uDusk'), uHorizon = u('uHorizon');
     const uCols = { sky: u('uSky'), band: u('uBand'), core: u('uCore'), star: u('uStar'), tint: u('uTint'), cool: u('uCool'), nebula: u('uNebula') };
 
     let w = 1;
@@ -227,8 +237,11 @@ export default function MilkyWay({ colors, still = false, pixel = 3 }: Props) {
       gl.uniform2f(uRes, w, h);
       gl.uniform1f(uTime, (performance.now() - start) / 1000);
       gl.uniform2f(uMouse, mouse[0], mouse[1]);
-      gl.uniform1f(uDark, luma(c.sky) < 0.4 ? 1 : 0);
+      // Twilight's stars shine as they do at night, though its sky is lighter.
+      gl.uniform1f(uDark, c.horizon || luma(c.sky) < 0.4 ? 1 : 0);
       for (const k of Object.keys(uCols) as (keyof typeof uCols)[]) gl.uniform3fv(uCols[k], rgb(c[k]));
+      gl.uniform1f(uDusk, c.horizon ? 1 : 0);
+      gl.uniform3fv(uHorizon, rgb(c.horizon ?? c.sky));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     paint.current = draw;

@@ -58,7 +58,7 @@ function paletteVars(id: PaletteId, mode: 'light' | 'dark', accent = ''): CSSPro
 /** A tiny desk in any combination of palette, background, finish and title font. */
 function Thumb({ palette, bg, finish, tfont, accent = '', theme, label }: { palette: PaletteId; bg: BackgroundId; finish: FinishId; tfont: TitleFontId; accent?: string; theme: 'light' | 'dark'; label?: string }) {
   return (
-    <span className="cz-thumb" data-bg={bg} data-finish={finish} style={paletteVars(palette, theme, accent)} aria-hidden="true">
+    <span className="cz-thumb" data-bg={bg} data-palette={palette} data-finish={finish} style={paletteVars(palette, theme, accent)} aria-hidden="true">
       <span className="cz-thumb-win cz-thumb-win-a">
         <span className="cz-thumb-bar">
           <span className="cz-tf" data-tfont={tfont}>

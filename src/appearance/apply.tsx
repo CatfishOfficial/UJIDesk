@@ -69,10 +69,20 @@ const mixHex = (a: string, b: string, t: number) => {
 /** Radial Echo's colours at night, per palette (by day the board wash does the work). */
 const ECHO_DARK: Record<string, 'amethyst' | 'guava' | 'cobalt' | 'aurora' | 'ember'> = { uji: 'amethyst', sorbet: 'guava', arcade: 'cobalt', field: 'aurora', bubble: 'amethyst', ember: 'ember', night: 'amethyst' };
 
-/** The Stars sky for Night sky: the blue Milky Way, whatever colour the windows are. */
+/** The Stars sky for Night sky at night: the blue Milky Way, whatever colour the windows are. */
 const NIGHT_SKY = {
   dark: { board: '#070a1c', accent: '#8fa2ff', pop: '#ff8fbf', ink: '#eef0ff' },
-  light: { board: '#eef1fb', accent: '#4656d8', pop: '#e8a33c', ink: '#1b1f3f' },
+};
+/** And by day, twilight: lilac deepening upward from a pink glow, the first stars out above it. */
+const TWILIGHT = {
+  sky: '#6f5fc4',
+  horizon: '#f5b5c8',
+  tint: '#5a4bb0',
+  band: '#ece4ff',
+  cool: '#b4c4ff',
+  core: '#ffbf98',
+  nebula: '#ff9fcf',
+  star: '#ffffff',
 };
 
 /** Writes the picks onto <html>: data attributes for appearance.css, and the palette's colours. */
@@ -125,11 +135,15 @@ export function AppearanceBackdrop() {
   // Stars: a night sky in dark mode, a star chart in ink by day. The palette
   // tints the sky, the band and its cool clouds; the core stays warm and the
   // nebulae stay pink, as they are in the real sky. Night sky's windows are
-  // purple, but its sky keeps the deep blue Milky Way it started with.
-  const k = c.palette === 'night' && !a.accent ? NIGHT_SKY[c.mode] : c;
+  // purple, but its sky keeps the deep blue Milky Way it started with, and by
+  // day turns to twilight instead of a star chart.
+  const night = c.palette === 'night' && !a.accent;
+  const k = night ? NIGHT_SKY.dark : c;
   const sky = useMemo(
     () =>
-      dark
+      night && !dark
+        ? TWILIGHT
+        : dark
         ? {
             sky: k.board,
             band: mixHex('#e4e0ff', k.accent, 0.42),
@@ -148,7 +162,7 @@ export function AppearanceBackdrop() {
             cool: mixHex(mixHex('#6f9cf0', k.accent, 0.5), k.board, 0.5),
             nebula: mixHex(mixHex('#f0709f', k.pop, 0.7), k.board, 0.5),
           },
-    [dark, k.board, k.accent, k.pop, k.ink],
+    [night, dark, k.board, k.accent, k.pop, k.ink],
   );
   if (a.background === 'board') return null;
   return (
