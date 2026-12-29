@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Flag, Loader2 } from 'lucide-react';
 import type { Reading } from '../../../data/reader/reading';
 import { REPORT_NOTE_MAX, REPORT_PHOTO_MAX, reportsReady, sendReport } from '../../../state/readerReports';
@@ -24,6 +24,11 @@ export function ReportMisread({ photo, reading, model, fixed }: Props) {
   const [phase, setPhase] = useState<Phase>('closed');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const thanks = useRef<HTMLParagraphElement>(null);
+  // The send button goes away once it's sent; focus moves to the thanks, so it stays in the window (and Escape still closes it).
+  useEffect(() => {
+    if (phase === 'sent') thanks.current?.focus();
+  }, [phase]);
   if (!reportsReady) return null;
 
   const send = async () => {
@@ -43,7 +48,7 @@ export function ReportMisread({ photo, reading, model, fixed }: Props) {
 
   if (phase === 'sent') {
     return (
-      <p className="small muted report-sent" role="status">
+      <p ref={thanks} className="small muted report-sent" role="status" tabIndex={-1}>
         Sent. Thanks for helping the reader get better!
       </p>
     );

@@ -6457,6 +6457,9 @@ p.problem-error {
 .report-sent {
   margin: 0;
 }
+.report-sent:focus {
+  outline: none;
+}
 
 /* Import: the text box, grown to fit a figure's reading */
 .field.recog-text {
