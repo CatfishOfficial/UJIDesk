@@ -79,6 +79,17 @@
   stroke-dasharray: 1;
   animation: link-draw 420ms var(--ease-out, ease-out) both;
 }
+.link-cords.is-smooth .link-cord.is-from-end .link-cord-line {
+  animation-name: link-draw-back;
+}
+@keyframes link-draw-back {
+  from {
+    stroke-dashoffset: -1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 @keyframes link-draw {
   from {
     stroke-dashoffset: 1;

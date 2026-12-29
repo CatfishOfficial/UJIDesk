@@ -327,7 +327,8 @@ export function LinkLayer({ compact }: { compact: boolean }) {
         </defs>
         <g mask="url(#link-cord-cut)">
           {cords.map((c) => (
-            <g key={c.key} className={`link-cord ${hover === c.key ? 'is-hover' : ''}`}>
+            // A new cord draws itself in from the window it was pulled out of.
+            <g key={c.key} className={`link-cord ${hover === c.key ? 'is-hover' : ''} ${mountOf(c.a, c.b) === c.b ? 'is-from-end' : ''}`}>
               <path className="link-cord-line" d={c.d} pathLength={1} />
               <circle className="link-cord-end" cx={c.p.x} cy={c.p.y} r={3.5} />
               <circle className="link-cord-end" cx={c.q.x} cy={c.q.y} r={3.5} />
