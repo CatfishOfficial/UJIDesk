@@ -49,3 +49,64 @@ the same point twice, vertical lines, all real numbers or no solution,
 dependent systems, a = 0 in the quadratic formula, no real roots, one-number
 statistics, huge geometric n, alpha decay of hydrogen-1, oganesson's
 configuration. Each gets a clear sentence, not a crash.
+
+## 3. The `ai` command
+
+| What | Status | OK? |
+| --- | --- | --- |
+| UJI answers on the device first, with no AI call: arithmetic → calculator, a problem it recognises → its solver, formula lines → the engine. It says "No AI needed: UJI worked this out itself." `ai --ask …` asks the AI anyway. | Done, tested | |
+| The AI can't do math. It can only ask UJI to run a formula (`run_formula`) or open a tool (`open_tool`). The terminal re-runs the formula on the device and prints it under "Worked out by UJI", apart from the AI's words. | Done, tested with a fake model | |
+| **Not tried live** (no key here). Before pushing, try a few `ai` questions on a preview deploy. | Needs a key | |
+
+## 4. The Formula window and saved formulas
+
+| What | Status | OK? |
+| --- | --- | --- |
+| Its own window (Instruments, and Formulas in the math catalog). Type formulas, fill the letters, tick Find, Work it out. Errors point to their line or letter. Every step is shown. | Done | |
+| Library: your saved formulas plus 15 built-in ones (motion, forces, energy, power, momentum, Ohm, density). The formula sheet's runnable formulas got a **Use it** button. | Done | |
+| Every result says: "UJI worked out these formulas exactly as given. Whether they are the right formulas for the problem is a separate question." Wording is yours to change. | Done | |
+| Saved formulas sync to accounts **after you run `supabase/migrations/0005_formulas.sql`**. Until then they stay on the device, and the app says so (like notes before 0002). | Needs the SQL | |
+
+## 5. Kinematics (first physics window)
+
+| What | Status | OK? |
+| --- | --- | --- |
+| Four modes: constant acceleration (any 3 of v₀, v, a, t, d), free fall (g = 9.8, 9.81 or 10), projectile (speed, angle, height), river crossing. Every answer lists its assumptions. | Done, 19 textbook tests | |
+| The projectile path is drawn from the computed numbers, the same scale on both axes. | Done, tested | |
+| Lesson mode: pick the equation (with feedback on wrong picks), then the number. | Done | |
+| Typed problems open it: "dropped from 20 m", "kicked at 15 m/s at 30°", "a boat crosses a 100 m river". | Done, tested | |
+| Fixed today: the "Velocity parts" line showed 17.321 m/s (3 decimals, always m/s). Now 17.3, in the launch speed's unit. | Fixed, tested | |
+| **Left out:** a separate PhysicsShell (ProblemShell plus the new `UnitField` was enough), 1D relative motion, photo reading, Challenge practice. | Your call what's next | |
+
+## 6. Look and feel (new pieces, only in the new windows)
+
+These are design choices, so they need your OK. All of them turn off on Lite
+and with reduced motion, and work in light and dark.
+
+| What | Where | OK? |
+| --- | --- | --- |
+| **Target cursor** (React Bits TargetCursor): Customize → Motion → Cursor → Target. Brackets lock onto buttons. Mouse only. | Everywhere, when picked | |
+| **Rolling digits** (React Bits Counter): answers roll into place. | Formula, Kinematics | |
+| **Spring checkboxes** (React Bits SpringCheck). | Formula's Find column | |
+| **Self-drawing check / cross** (React Bits StatusMark) on "Worked out by UJI" and errors. | Formula | |
+| **Spotlight card** (React Bits SpotlightCard): a soft accent glow follows the pointer over the result. | Formula | |
+| **Ripples behind the formula box** (ReactDrops Fluid Ripples): a ripple at the caret for each key. Loads on first click into the box; still between keys. | Formula | |
+| **Flying ball**: the projectile path draws itself, then a ball flies it at the real pace (steady across, slowing at the top). | Kinematics | |
+| Not used: RubberSegment. UJI's own segmented control already stretches and squashes the same way, and swapping it would make two windows look different from the other 17. | | |
+
+## 7. Checks run
+
+- 975 tests in 100 files pass. Both type checks (`tsc -b`, `tsc -p api`) are clean.
+- `npm run eval:reader -- --dry`: all 90 cases check out.
+- Production build works. The main bundle grew from 1,682 kB to 1,803 kB
+  (+42 kB gzipped). The ripple code loads separately.
+- Headless Chromium: Formula and Kinematics in light and dark, at default
+  and minimum size, on Max and Lite. No console errors.
+
+## 8. What only you can do
+
+1. Run `supabase/migrations/0005_formulas.sql` in the Supabase SQL editor.
+2. With an `OPENAI_API_KEY` (preview deploy or `.env.local` with `vercel dev`):
+   try `ai` with a few physics questions, and run the live reader eval.
+3. Fill in the **OK?** columns above.
+4. Say when to push `formula` (main deploys straight to the live site).

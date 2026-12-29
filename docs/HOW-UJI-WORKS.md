@@ -44,6 +44,7 @@ for unfinished work.
 29. [Tests, builds and tooling](#29-tests-builds-and-tooling)
 30. [Doing common tasks](#30-doing-common-tasks)
 31. [Known gaps and traps](#31-known-gaps-and-traps)
+32. [The formula engine and physics](#32-the-formula-engine-and-physics)
 
 ---
 
@@ -952,6 +953,9 @@ with its engine in `src/math/graph/`. It replaced the graphing calculator.
 - The note's first line becomes its label in the bag.
 
 **Formulas** (`ReferenceTool.tsx`): a searchable cheat sheet by topic.
+Formulas the engine can run have a **Use it** button that opens them in the
+Formula window (section 32). The Physics topic is built from the engine's
+built-in library.
 
 ---
 
@@ -1479,6 +1483,7 @@ UI is the bag's Desks view (`DesksView.tsx`).
 | `0002_notes.sql` | `notes` (saved notes and scripts). Safe to run again; it ends by asking the API to reload its schema |
 | `0003_beta_feedback.sql` | `beta_feedback` (open to everyone, beta only) |
 | `0004_reader_reports.sql` | `reader_reports`: photos the reader misread. Send-only and anonymous; only the dashboard reads them. Capped at 100 an hour and 1,000 in all |
+| `0005_formulas.sql` | `formulas` (saved Formula sheets). Copied from 0002 with notes → formulas. Until it's run, saved formulas stay on the device (`useAccount.formulasBackedUp` false), handled exactly like a missing notes table |
 
 **What that means for tasks:**
 
@@ -1692,7 +1697,25 @@ apply to the whole site.
 ## 24. The AI command
 
 `ai <question>` (`terminal/commands/ai.ts`, client in `terminal/ask.ts`,
-server in `api/ask.ts`) asks a small model.
+server in `api/ask.ts`, the pure parts in `data/ask/`) asks a small model,
+but only when UJI can't answer it itself.
+
+- **Code first, no AI call** (`terminal/aiRoute.ts`): plain arithmetic goes
+  to the calculator; a problem `detectProblem` recognises opens its solver;
+  formula lines ("v = v_0 + a t; v_0 = 3 m/s; …") run in the formula
+  engine. Questions asking why, how or what something means go to the
+  model. `ai --ask …` always asks the model.
+- **The model never does the math.** It has two tools (`data/ask/tools.ts`,
+  checked with zod): `run_formula` (a procedure for the engine) and
+  `open_tool` (a UJI solver and its fields). The loop (`data/ask/loop.ts`)
+  allows 3 tool rounds and 2 corrections when the engine rejects a
+  procedure. Tested with a fake model in `data/ask/ask.test.ts`.
+- **UJI's result is shown apart from the AI's words.** The server streams
+  `{type:'formula'}` and `{type:'tool'}` lines. The terminal re-runs a
+  procedure on the device and prints it under "Worked out by UJI", with the
+  note that UJI computed what was given and didn't judge whether it's the
+  right formula. `formula open` shows every step. Old clients ignore the
+  new lines.
 
 - **Moderation first.** Every question goes through OpenAI's free moderation
   check. If moderation itself fails, the request is refused with a 503.
@@ -1977,9 +2000,9 @@ before pushing.
 
 ## 31. Known gaps and traps
 
-- **Notes sync needs `0002_notes.sql`.** Without it, notes stay on the
-  device. Students are told, and sync picks the table up within 3 minutes
-  of it being added.
+- **Notes sync needs `0002_notes.sql`, and saved formulas need
+  `0005_formulas.sql`.** Without them, they stay on the device. Students
+  are told, and sync picks a table up within 3 minutes of it being added.
 - **The move to desk.uji.website** (2026-12-07): `components/MoveNotice.tsx`
   warns everyone on the old address until they click Got it
   (`localStorage['uji.moveNotice']`). It never shows on the new address.
@@ -2003,3 +2026,83 @@ before pushing.
   or tabs will overwrite each other.
 - **The board is deliberately one screen.** There is no infinite canvas, and
   no multiplayer yet.
+
+---
+
+## 32. The formula engine and physics
+
+**The rule:** the AI (or the student) writes the procedure; UJI runs and
+checks it. Nothing typed is ever run as code.
+
+**The engine** (`math/formula/`, pure TypeScript, `.js` imports so `api/`
+can use it):
+
+- `units.ts`: every quantity is an SI value plus a dimension (m, kg, s, A,
+  K, mol, cd). Prefixes, `m/s^2`, `kg·m/s²`, km/h, N, J, W, Pa, Ω, V, Hz,
+  ° and rad. Temperatures are absolute only.
+- `parse.ts`: a fixed grammar. Numbers, `+ − × ÷ ^`, brackets, √, π, e,
+  sqrt, cbrt, abs, trig and inverse trig, ln, log, exp. `2ad` is 2·a·d,
+  but a declared name like `KE` stays whole (longest declared name first).
+  Limits: 4,000 characters, 60 statements, 800 nodes, depth 40.
+- `evaluate.ts`: works out a tree with units and records each step. Domain
+  and unit errors name the part that failed ("square root of a negative in
+  …", "can't add m to s").
+- `solve.ts`: orders the equations, solves each one for its single
+  unknown. Symbolically when the unknown appears once (the rearranged
+  formula is shown); otherwise numerically, listing every root found and
+  marking it "found numerically". Constraints like `t >= 0` pick between
+  roots. Two unknowns in one equation is reported as a system UJI can't
+  untangle yet.
+- `format.ts`: significant figures (auto = fewest among the givens, or
+  fixed), output units, steps as UJI markup. Exact whole numbers print
+  without padding ("16 m").
+- `procedure.ts`: `runProcedure(proc)` never throws; `procedureFromText`
+  reads typed lines and remembers which line each piece came from.
+- `sheet.ts`: the Formula window's sheet (lines, a value table, what to
+  find, rounding, angle mode) and `runSheet`, which pins each problem to
+  its line or letter.
+- `library.ts`: 15 named formulas (suvat, free fall, projectile, Newton,
+  energy, work, power, momentum, Ohm, density) with meanings, units and
+  assumptions.
+
+**The Formula window** (`components/tools/FormulaTool.tsx`): type formulas,
+fill in the letters, tick Find, press Work it out. Library holds saved and
+built-in formulas. Saved formulas live in `state/formulas.ts`
+(`localStorage['uji.formulas']`) and sync through the `formulas` table.
+Terminal: `formula v = d / t; d = 10 m; t = 2 s`, `formula open`.
+
+**Kinematics** (`components/tools/KinematicsTool.tsx`, maths in
+`physics/kinematics.ts`, lessons in `physics/lesson.ts`): a ProblemShell
+solver like the maths tools, with four modes (constant acceleration, free
+fall, projectile, river crossing). It writes a procedure and lets the
+engine run it, so the steps match the Formula window's. Number boxes take
+a unit from a menu (`UnitField` in `problem/fields.tsx`). The projectile
+figure is sampled from the same numbers as the answer. Typed problems
+("dropped from 20 m", "launched at 15 m/s at 30°", a boat crossing a river)
+are found by `detectKinematics` in `math/detect.ts`.
+
+**Adding a physics subject** (one window per subject):
+
+1. Pure solver in `physics/<subject>.ts` that builds a procedure and calls
+   `runProcedure`. Tests with hand-worked textbook answers next to it.
+2. `buildXLesson` and `guideX` in `physics/lesson.ts` (or a sibling file).
+3. The window, using `ProblemShell` and `UnitField`, like
+   `KinematicsTool.tsx`.
+4. Register it as for a maths tool (section 30): `WindowType`, `TOOLS`,
+   `WindowLayer`, icons, catalog, `SOLVER_TYPES`, terminal names, and
+   `ProblemType` plus a `similar.ts` case.
+5. Typed-problem patterns in `math/detect.ts`, and Khan links in
+   `data/khan.ts` (check each link exists).
+
+**Smooth pieces** (`components/ui/Smooth.tsx`): answers roll in (React Bits
+Counter), Find boxes spring (SpringCheck), results get a self-drawing
+check or cross (StatusMark), the Formula result card glows under the
+pointer (SpotlightCard), and the formula box ripples as you type
+(ReactDrops Fluid Ripples, loaded on first focus). Every one falls back to
+the plain control on Lite or with reduced motion. The sources and changes
+are listed in `src/vendor/SOURCE.md`.
+
+**Known limits:** real roots only, within the scanned range; no
+simultaneous systems (the Systems tool still covers 2×2 linear); no
+calculus; temperatures absolute only. Kinematics has no photo reading or
+Challenge practice yet, and 1D relative motion isn't in.
