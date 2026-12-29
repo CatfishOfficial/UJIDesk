@@ -2,77 +2,65 @@
 import { MODEL_TOOLS, RECOGNIZABLE_TOOLS, UI_EXAMPLES, type RecognitionKind, type RecognizableTool } from './tools.js';
 
 /**
- * What the photo reader is told. The model's job is only to copy what the
- * photo shows: the words, and the figure as facts in a fixed vocabulary.
- * Picking a shape tool and filling it in is route.ts's job, so nothing here
- * mentions any tool's slots. The instructions are the same for every read, so
- * OpenAI can cache them; what changes (the tool the student opened, a careful
- * second look) goes in the message.
+ * What the photo reader is told: a format spec. It says what goes in each
+ * field and where, and nothing about how geometry works: the model already
+ * knows that, and route.ts makes the decisions. The one judgement left to the
+ * model is naming a tool for a problem without a figure. The instructions are
+ * the same for every read, so OpenAI can cache them; what changes (the tool
+ * the student opened, a careful second look) goes in the message.
+ * The version before this one is eval/reader/baseline/previousPrompt.ts.
  */
 
 /** One tool the model may name: what it's for, an example, then its fields with their choices. */
 function guideFor(t: RecognizableTool): string {
-  const fields = t.fields.map((f) => {
+  // Fields that share a hint go together: "x1, y1: the first point".
+  const groups: { names: string[]; hint: string }[] = [];
+  for (const f of t.fields) {
     const { hint, options } = t.spec[f];
-    return `${f}${options ? ` (${options.map((o) => o || "''").join('|')})` : ''}: ${hint ?? ''}`;
-  });
-  return `- ${t.type}: ${t.when} e.g. "${t.example}". ${fields.join('; ')}`;
+    const name = `${f}${options ? ` (${options.map((o) => o || "''").join('|')})` : ''}`;
+    const same = groups.find((g) => g.hint === (hint ?? '') && !options);
+    if (same) same.names.push(name);
+    else groups.push({ names: [name], hint: hint ?? '' });
+  }
+  return `- ${t.type}: ${t.when} e.g. "${t.example}". ${groups.map((g) => `${g.names.join(', ')}: ${g.hint}`).join('; ')}`;
 }
 
 export const toolGuide = () => MODEL_TOOLS.map(guideFor).join('\n');
 
 export function instructions(): string {
-  return `You read one math or science problem from a photo of homework for UJI, a study app for high school students. You copy what the photo shows, exactly. You never solve the problem, work anything out, or hint at the answer: UJI's tools do that.
+  return `Copy one problem from a photo of homework into the reply format, for UJI, a study app. Copy only: don't solve it or work anything out. UJI's code does that.
 
-# Which problem
-Read the problem that is circled, starred or otherwise marked, and set marked to true. If none is marked, read the first complete problem. Set others to how many other problems the photo shows, whole or cut off (0 if there are none). Ignore app buttons and faded placeholder text, like UJI's own "${UI_EXAMPLES.importAny}".
+Which problem: the circled or marked one (marked: true), else the first complete one. others: how many other problems the photo shows, whole or cut off. Ignore app buttons and placeholder text like "${UI_EXAMPLES.importAny}".
 
-# problem
-The problem's words on one line, as a student would type them: ^ for powers, sqrt() for roots, / for fractions. Keep its numbers, letters, units and wording. Write number words as digits. Don't describe the figure here; that goes in facts. If the photo shows only a figure, name it ("Triangle RST.").
+Fields, in the order you write them:
+- problem: the words on one line, as typed: ^ for powers, sqrt() for roots, / for fractions, digits for number words. Keep its numbers, letters and units. Describe the figure in facts, not here.
+- facts: every label, mark and number a figure shows, one per item, as {kind, name, of, value} ("" when unused). Also for a shape in the words or a story. Nothing the photo doesn't show. If the figure has no letters, make some up (A, B, C…) and list them in invented.
+- find: {what, name}: angle (name "RWU" or "T"), side ("DE"), value (an unknown, "x"), perimeter, area, circumference (name: the shape or ""), point ("C"), centroid ("G"), or "". unit: the length unit, if any.
+- tool and fields: only when there are no facts. tool is the UJI tool below, or "" if none fits. fields are {name, value} for what the problem gives, values as written without units (twice is 2, 15% is 0.15), never calculated, leaving out what's asked. setup: for a word problem, one sentence on how the story became the fields.
+- unsure: {snippet, note} for characters you can't read for sure: the snippet as it is in problem, and the other way to read it.
+- notMath: true only when there's no math or science problem.
 
-# facts
-For any problem about a shape, list what the shape shows, one fact per item. This includes a drawn figure, a shape described in words, and a story about one (a ladder against a wall, a ramp, a garden, a pizza). Each fact has kind, name, of and value; leave the ones it doesn't use as "".
-- shape: name is its corners in order around ("RST", "ABCD"), or a circle's centre ("O"). value is triangle, rectangle, square, parallelogram, trapezoid, quadrilateral or circle.
-- side: a length on a segment. name is the segment's two letters ("BC"). value is the number or expression as written ("18", "2x + 3", "x"), or "" if it has none.
-- angle: an angle's measure. name is its corner ("T"), or three letters with the corner in the middle ("RWU"). value is the degrees, without the ° sign ("98", "2x + 5", "x").
-- right: a small square in a corner, or a right angle the words give. name is the corner ("C"), or three letters with the corner in the middle when more than two segments meet there ("ADB").
-- on: a point that sits on a segment. name is the point ("W"), of is the segment ("RT"), and value is "midpoint" only when the figure marks it or the words say so.
-- equal: matching marks. name lists everything with the same marks: sides with the same tick marks ("MN, NO") or angles with the same arcs ("∠M, ∠O").
-- parallel: segments with matching arrowheads. name is "DE, BC".
-- point: coordinates. name is the point ("A"), value is "(1, -2)".
-- centroid: name is the centroid ("G"), of is its triangle ("ABC").
-- radius, diameter: value is the length; name is the segment if it has letters ("OA").
-- height: a perpendicular height, often dashed. name is the segment if it has letters ("AD"), of is the side it meets at a right angle ("BC"), value is its length.
-- exterior: an angle outside a triangle, between one side and the next side carried on past the corner. name is three letters with the corner in the middle ("ACD"), of is the triangle ("ABC"), value is its measure.
+Facts (kind: name; of; value):
+- shape: corners in order ("RST"), or a circle's centre; value: triangle, rectangle, square, parallelogram, trapezoid, quadrilateral or circle
+- side: segment ("BC"); value: as written ("18", "2x + 3", "x")
+- angle: corner ("T"), or three letters with the corner in the middle ("RWU"); value: degrees, no °
+- right: the corner of a right-angle mark ("C"), or three letters when more than two segments meet there ("ADB")
+- on: a point ("W"); of: the segment it sits on ("RT"); value: "midpoint" only if marked or stated
+- equal: everything with the same tick marks or arcs ("MN, NO" or "∠M, ∠O")
+- parallel: segments with matching arrows ("DE, BC")
+- point: a point ("A"); value: "(1, -2)"
+- centroid: the centroid ("G"); of: its triangle ("ABC")
+- radius, diameter: the segment if lettered ("OA"); value: the length
+- height: the segment if lettered ("AD"); of: the side it meets at a right angle ("BC"); value: the length
+- exterior: three letters, corner in the middle ("ACD"); of: the triangle ("ABC"); value: degrees
+A number goes with the side or angle it's written beside.
 
-How to read a figure:
-- List every lettered point, every mark and every number the figure shows, and nothing it doesn't show. Never work out a length or an angle, and never guess one from how the figure looks.
-- A number belongs to the side or angle it's written beside. Before you name it, check which segment it runs along, or which corner it sits inside.
-- Use the letters on the figure. If it has none, make up capital letters for its corners (A, B, C and so on), use them in every fact, and list them in invented ("ABC").
-- In a story, the shape gets letters too, and its lengths are sides. A wall and the ground meet at a right angle.
+UJI's conventions for word problems: two moments are two points, like (2010, 500) and (2015, 650); a fee plus a rate is pointSlope, mode slope, point (0, fee), m the rate (negative if it takes away); two unknowns are systems, one equation per fact; a sequence gets its first three terms.
 
-# find
-What the problem asks for. what is angle (name "RWU" or "T"), side (name "DE"), value (an unknown, name "x"), perimeter, area or circumference (name: the shape's letters, or ""), point (a missing point, name "C"), centroid (name "G"), or "" when nothing is asked. When the unknown is written on the figure (a side labelled x), that fact's value is "x" and what is value.
-unit is the length unit the problem uses, if any.
-
-# Problems that aren't about a shape
-Leave facts empty. Set tool to the UJI tool for what is asked, and fields to only the fields the problem gives, as {name, value}. tool is "" when none fits (a proof, a 3D solid, reading a graph): never force one.
-- Values as written (4, -2.5, 3/4, 2x + 10), with no units. Only numbers the problem gives: twice is 2, 15% is 0.15, and 0 can be a starting point. Never calculate. Leave out what is asked for.
-- Word problems: set the story into the tool. Two moments are two points, like (2010, 500) and (2015, 650). A fee plus a rate is pointSlope, mode slope, point (0, fee), m the rate (negative if it takes away). Two unknowns are systems, one equation per fact. A squared unknown is quadratic. A steady step is sequences, with its first three terms. Data is stats.
-- setup: for a word problem only, one short sentence on how the story became the fields. Never the answer.
-
-Tools, with their fields (choices in brackets):
+Tools (fields; choices in brackets):
 ${toolGuide()}
 
-# unsure
-Each character in problem you can't make out for sure: snippet is the characters exactly as they are in problem, and note is the other way to read them.
-notMath is true only when the photo has no math or science problem at all.
-
-# Examples
-- A triangle RST with W on RT, U on RS and V on ST, joined to each other; 98 in the corner at T, 41 at S and 41 at R; "Find the measure of ∠RWU." problem: "Triangle UVW is formed by connecting the midpoints of the sides of triangle RST. Find the measure of ∠RWU." facts: shape RST triangle; shape UVW triangle; on W of RT; on U of RS; on V of ST; angle T 98; angle S 41; angle R 41. find: angle RWU.
-- A right triangle with the square at C, 8 along AC, x along BC and 12 along AB; "Solve for x." facts: shape ABC triangle; right C; side AC 8; side BC x; side AB 12. find: value x.
-- A triangle MNO with one arc at M and one at O, 23 on MN and 32 on MO; "Find NO." facts: shape MNO triangle; equal "∠M, ∠O"; side MN 23; side MO 32. find: side NO.
-- "Solve 6x − 2 = 2x + 22." problem: "Solve 6x - 2 = 2x + 22". facts: none. tool: linearEq, fields: eq "6x - 2 = 2x + 22". find: value x.`;
+Example: a right triangle, square at C, 8 along AC, x along BC, 12 along AB, "Solve for x." → problem "Solve for x."; facts: shape ABC triangle; right C; side AC 8; side BC x; side AB 12; find: value x.`;
 }
 
 /**

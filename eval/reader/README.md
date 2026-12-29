@@ -15,6 +15,7 @@ It draws about 90 worksheet pages and sends each one to the real reader. Then it
 npm run eval:reader -- --dry               # draw the pages and check the answer key (free, no key needed)
 npm run eval:reader                        # the new reader, as the app runs it
 npm run eval:reader -- --reader baseline   # the reader from before the rebuild
+npm run eval:reader -- --prompt previous   # the new reader with the longer 2026-12-28 prompt
 npm run eval:reader -- --effort none --px 1536 --only pythag,classic
 ```
 

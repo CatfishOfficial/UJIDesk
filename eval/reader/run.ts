@@ -7,6 +7,7 @@ import { factText, findText, type Reading } from '../../src/data/reader/reading'
 import { RECOGNIZABLE_TOOLS } from '../../src/data/reader/tools';
 import { DEFAULT_MODEL, readPhoto, tierSettings, type Effort, type ReadResult } from '../../api/_reader';
 import { readBaseline } from './baseline/read';
+import { previousInstructions } from './baseline/previousPrompt';
 import { GROUPS, makeCases, type Case } from './cases';
 import { OUT, ROOT, dataUrl, renderPage } from './render';
 import { answerFor, sameAnswer } from './score';
@@ -19,6 +20,7 @@ import { answerFor, sameAnswer } from './score';
  *   npm run eval:reader -- --dry               draw the pages and check the answer key (free)
  *   npm run eval:reader                        the new reader, as the app runs it
  *   npm run eval:reader -- --reader baseline   the reader from before the rebuild
+ *   npm run eval:reader -- --prompt previous   the new reader with the longer prompt from 2026-12-28
  *
  * Flags: --model, --effort (none, low, medium, high), --careful-model,
  * --careful-effort, --px (image width: 1024 or 1536), --detail (high, low,
@@ -53,6 +55,7 @@ const quick = tierSettings('quick', {});
 const careful = tierSettings('careful', {});
 const opts = {
   reader: value('reader', 'new') as 'new' | 'baseline',
+  prompt: value('prompt', 'current') as 'current' | 'previous',
   model: value('model', DEFAULT_MODEL),
   effort: effortFlag('effort', quick.effort),
   carefulModel: value('careful-model', value('model', DEFAULT_MODEL)),
@@ -71,6 +74,8 @@ const opts = {
   dry: flag('dry'),
 };
 if (!['new', 'baseline'].includes(opts.reader)) throw new Error('--reader is new or baseline');
+if (!['current', 'previous'].includes(opts.prompt)) throw new Error('--prompt is current or previous');
+const promptOverride = opts.prompt === 'previous' ? previousInstructions() : undefined;
 
 // Dollars per million tokens. Cached input for gpt-6-luna isn't listed, so it's charged in full here (an upper bound).
 const PRICES: Record<string, { input: number; cached: number; output: number }> = {
@@ -214,7 +219,7 @@ async function readCase(c: Case, slot: number): Promise<Outcome> {
     spent = cost(opts.model, b.usage);
     if (b.stopped) stopped.push(b.stopped);
   } else {
-    const q = await readPhoto(client, { image, kind, tier: 'quick', model: opts.model, effort: opts.effort, detail: opts.detail });
+    const q = await readPhoto(client, { image, kind, tier: 'quick', instructions: promptOverride, model: opts.model, effort: opts.effort, detail: opts.detail });
     route = routeReading(q.reading, kind);
     reading = shown(q.reading);
     firstMs = q.firstMs;
@@ -224,7 +229,7 @@ async function readCase(c: Case, slot: number): Promise<Outcome> {
     // As the import window does: a reading that doesn't add up, or fits nothing, gets one careful look.
     if (opts.reread && (!route || route.doubts.length)) {
       reread = true;
-      const k = await readPhoto(client, { image, kind, tier: 'careful', doubts: route?.doubts ?? [], model: opts.carefulModel, effort: opts.carefulEffort, detail: opts.detail });
+      const k = await readPhoto(client, { image, kind, tier: 'careful', instructions: promptOverride, doubts: route?.doubts ?? [], model: opts.carefulModel, effort: opts.carefulEffort, detail: opts.detail });
       const again = routeReading(k.reading, kind);
       tokens = addUsage(tokens, k.usage);
       const more = cost(k.model, k.usage);

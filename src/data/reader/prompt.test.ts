@@ -37,7 +37,8 @@ describe('what the photo reader is told', () => {
   });
 
   it('stays small: every read pays for it', () => {
-    expect(instructions().length).toBeLessThan(10_000);
+    // Cut from 8,228 characters to a format spec on 2026-12-29: keep it that way.
+    expect(instructions().length).toBeLessThan(5_500);
     expect(JSON.stringify(zodTextFormat(ReadingSchema, 'reading').schema).length).toBeLessThan(2_500);
   });
 });

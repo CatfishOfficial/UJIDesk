@@ -64,6 +64,8 @@ export interface ReadOptions {
   model?: string;
   effort?: Effort;
   detail?: 'low' | 'high' | 'auto';
+  /** For the eval only: other instructions to compare against (the app always sends INSTRUCTIONS). */
+  instructions?: string;
   /** Stops the read (the student closed the window). */
   signal?: AbortSignal;
   /** The problem's words so far, as they arrive. */
@@ -105,8 +107,8 @@ export async function readPhoto(client: OpenAI, o: ReadOptions): Promise<ReadRes
       store: false,
       reasoning: { effort },
       max_output_tokens: t.maxTokens,
-      instructions: INSTRUCTIONS,
-      prompt_cache_key: 'uji-reader',
+      instructions: o.instructions ?? INSTRUCTIONS,
+      prompt_cache_key: o.instructions ? 'uji-reader-eval' : 'uji-reader',
       input: [
         {
           role: 'user',
