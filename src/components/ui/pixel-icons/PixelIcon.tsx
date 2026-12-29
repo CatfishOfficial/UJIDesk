@@ -709,14 +709,6 @@ const DRAW = {
     calcBody(c, DARK, 'm');
     for (const x of [4, 6, 8, 10]) c.px(x, 6, 'n');
   },
-  calcExam: (c: Canvas) => {
-    calcBody(c, METAL, 'b');
-    c.disc(12, 12, 3.2, 'g');
-    c.px(11, 12, 'W');
-    c.px(12, 13, 'W');
-    c.px(13, 12, 'W');
-    c.px(14, 11, 'W');
-  },
 
   /* import sources */
   camera: (c: Canvas) => {

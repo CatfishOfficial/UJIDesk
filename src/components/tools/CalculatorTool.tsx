@@ -8,10 +8,8 @@ import { compute } from '../../math/calcCompute';
 import { InventoryGrid } from '../ui/InventoryGrid';
 import { CALCULATOR_MODELS } from '../../data/catalog';
 import { MathView } from '../ui/MathView';
-import { ExamCalc } from './calc/ExamCalc';
 import { useCalcGuide } from './calc/useCalcGuide';
 import { calcModelOf, type CalcModel } from './calc/guide';
-import type { EState } from './calc/examEngine';
 
 interface TapeEntry {
   id: string;
@@ -27,8 +25,6 @@ interface CalcData extends Record<string, unknown> {
   exact?: boolean;
   /** Scientific model: angles in degrees (default) or radians. */
   angle?: AngleMode;
-  /** The exam model keeps its own device state. */
-  e?: EState;
 }
 
 /** Room the tape keeps when a model is chosen: about four lines of history. */
@@ -38,7 +34,6 @@ const TAPE_ROOM = 96;
 const MODEL_SIZE: Record<CalcModel, { w: number; h: number }> = {
   basic: { w: 300, h: 556 },
   scientific: { w: 320, h: 712 },
-  exam: { w: 320, h: 600 },
 };
 
 type Key = { id: string; label: string; insert?: string; act?: 'clear' | 'back' | 'eval' | 'neg' | 'exact' | 'angle' | 'ans'; kind?: 'op' | 'fn' | 'eq' | 'num' | 'sci'; aria?: string; /** keeps going from the last answer, like an operator */ postfix?: boolean };
@@ -134,8 +129,7 @@ export function CalculatorTool({ winId }: { winId: string }) {
     const grow = Math.max(el.scrollHeight - el.clientHeight, tape ? TAPE_ROOM - tape.clientHeight : 0);
     if (grow > 0) setRect(winId, bringOnScreen({ x: now.x, y: now.y, w: now.w, h: now.h + grow }), { silent: true });
   });
-  const deviceAngle = model === 'exam' ? (data.e?.angle ?? 'deg') : angle;
-  const guide = useCalcGuide(winId, model, deviceAngle, chooseModel, model === 'scientific' ? () => update({ angle: 'deg' }) : undefined);
+  const guide = useCalcGuide(winId, model, angle, chooseModel, model === 'scientific' ? () => update({ angle: 'deg' }) : undefined);
 
   const preview = useMemo(() => {
     if (!expr.trim() || data.fresh) return null;
@@ -208,12 +202,8 @@ export function CalculatorTool({ winId }: { winId: string }) {
           {CALCULATOR_MODELS.find((m) => m.id === model)?.name ?? 'Basic'} <ChevronDown size={13} />
         </button>
         <span className="muted small">
-          {model === 'exam' ? 'Two-line, test style' : (
-            <>
-              {scientific && <strong className="calc-angle">{angle.toUpperCase()} · </strong>}
-              {data.exact ? 'exact' : 'decimal'}
-            </>
-          )}
+          {scientific && <strong className="calc-angle">{angle.toUpperCase()} · </strong>}
+          {data.exact ? 'exact' : 'decimal'}
         </span>
       </div>
 
@@ -234,8 +224,6 @@ export function CalculatorTool({ winId }: { winId: string }) {
             }}
           />
         </div>
-      ) : model === 'exam' ? (
-        <ExamCalc winId={winId} guide={guide} />
       ) : (
         <>
           <ol className="calc-tape" aria-label="Calculation history">

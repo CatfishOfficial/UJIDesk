@@ -9,7 +9,7 @@ import { pickWindows } from './desk';
 import type { Command, CommandContext } from '../types';
 
 const STICKY_COLORS = ['sun', 'rose', 'mint', 'lilac'];
-const CALC_MODELS = ['basic', 'scientific', 'exam'];
+const CALC_MODELS = ['basic', 'scientific'];
 
 const fmtSeconds = (s: number) => {
   const m = Math.floor(s / 60);
@@ -40,7 +40,7 @@ export const toolCommands: Command[] = [
       'Functions:  sqrt cbrt abs sin cos tan asin acos atan ln log floor   e.g. calc sqrt(16)',
       'Constants:  pi  e          Angles in degrees ("config angle rad" for radians)',
       'Units:  calc 5 km to mi   calc 98.6 f to c   calc 2 cups in ml   calc 60 mph to km/h',
-      'calc open [basic|scientific|exam] opens a calculator window.',
+      'calc open [basic|scientific] opens a calculator window.',
     ],
     complete: (i) => (i === 0 ? ['open'] : i === 1 ? CALC_MODELS : []),
     run(ctx) {

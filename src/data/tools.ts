@@ -95,7 +95,7 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     tip: 'Does arithmetic. Will not do your taxes.',
     // Every key, plus about four lines of tape (CalculatorTool's MODEL_SIZE matches).
     size: { w: 300, h: 556 },
-    sizeFor: (d) => ({ scientific: { w: 320, h: 712 }, exam: { w: 320, h: 600 } })[d.model as string],
+    sizeFor: (d) => ({ scientific: { w: 320, h: 712 } })[d.model as string],
     min: { w: 240, h: 380 },
     resizable: true,
     initialData: () => ({ model: 'basic', expr: '', tape: [] }),

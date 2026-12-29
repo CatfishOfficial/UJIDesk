@@ -5678,13 +5678,11 @@ p.problem-error {
     transform: translateY(-2px) scale(1.06);
   }
 }
-.calc-key.is-guide,
-.ekey.is-guide {
+.calc-key.is-guide {
   position: relative;
   z-index: 1;
 }
-.calc-key.is-guide::after,
-.ekey.is-guide::after {
+.calc-key.is-guide::after {
   content: '';
   position: absolute;
   inset: -4px;
@@ -5703,7 +5701,7 @@ p.problem-error {
   animation: guide-bob 1.6s var(--spring-soft, ease-in-out) infinite;
 }
 /* Lite and still: a plain solid ring, nothing moving. */
-:root[data-quality='lite'] :is(.calc-key, .ekey).is-guide::after {
+:root[data-quality='lite'] .calc-key.is-guide::after {
   animation: none;
   background: var(--accent);
 }
@@ -5711,211 +5709,19 @@ p.problem-error {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion='full']) :is(.calc-key, .ekey).is-guide::after,
+  :root:not([data-motion='full']) .calc-key.is-guide::after,
   :root:not([data-motion='full']) .calc-guide-keys li.is-next {
     animation: none;
   }
-  :root:not([data-motion='full']) :is(.calc-key, .ekey).is-guide::after {
+  :root:not([data-motion='full']) .calc-key.is-guide::after {
     background: var(--accent);
   }
 }
 :root[data-motion='reduced'] :is(.is-guide, .is-guide::after, .calc-guide-keys li.is-next) {
   animation: none;
 }
-:root[data-motion='reduced'] :is(.calc-key, .ekey).is-guide::after {
+:root[data-motion='reduced'] .calc-key.is-guide::after {
   background: var(--accent);
-}
-
-/* ─── Calculator devices (exam model) ─────────────── */
-.calc:has(.ecalc) {
-  overflow: auto;
-}
-.ecalc {
-  --lcd-bg: #c4ceb2;
-  --lcd-ink: #1f2b1c;
-  --lcd-dim: rgba(31, 43, 28, 0.42);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 10px 12px;
-  border-radius: 16px 16px 26px 26px;
-  background: linear-gradient(to bottom, #3a3f48, #2a2e35 30%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.25);
-  outline: none;
-}
-.ecalc:focus-visible {
-  box-shadow: var(--focus-ring);
-}
-
-@keyframes lcd-blink {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0.15;
-  }
-}
-
-.ecalc .calc-guide {
-  background: color-mix(in srgb, var(--accent) 18%, #2f333b);
-  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-}
-.ecalc .calc-guide-title,
-.ecalc .calc-guide-note {
-  color: #d9dbe2;
-}
-.ecalc .calc-guide-expr {
-  color: #fff;
-}
-.ecalc .calc-guide .btn {
-  color: #d9dbe2;
-}
-.ecalc .calc-guide.is-done {
-  background: color-mix(in srgb, var(--green) 25%, #2f333b);
-}
-.ecalc .ekey.is-guide {
-  box-shadow: 0 0 0 2px #2a2e35, 0 0 0 4px #ffd166;
-  animation: none;
-}
-
-/* ─── Exam calculator ─────────────────────────────── */
-.ecalc {
-  --lcd-bg: #d7dccd;
-  background: linear-gradient(to bottom, #2f4560, #22344a 30%);
-}
-.ecalc-lcd {
-  position: relative;
-  min-height: 96px;
-  padding: 18px 10px 8px;
-  border-radius: 6px;
-  border: 6px solid #182636;
-  background: var(--lcd-bg);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.22);
-  color: var(--lcd-ink);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.ecalc-lcd .math {
-  color: var(--lcd-ink);
-}
-.ecalc-flags {
-  position: absolute;
-  top: 3px;
-  left: 8px;
-  right: 8px;
-  display: flex;
-  gap: 8px;
-  font: 700 9.5px/1 var(--font-ui);
-  color: var(--lcd-dim);
-  letter-spacing: 0.04em;
-}
-.ecalc-flags .is-on {
-  color: var(--lcd-ink);
-}
-.ecalc-entry {
-  display: flex;
-  align-items: center;
-  min-height: 30px;
-  overflow-x: auto;
-  font-size: 18px;
-}
-.ecalc-entry .math {
-  font-size: 19px;
-}
-.ecalc-empty {
-  display: inline-block;
-}
-.ecalc-cursor {
-  display: inline-block;
-  width: 2px;
-  height: 20px;
-  margin-left: 2px;
-  background: var(--lcd-ink);
-  animation: lcd-blink 1s steps(1) infinite;
-}
-.ecalc-answer {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  min-height: 32px;
-  font: 500 22px/1.2 var(--font-math);
-}
-.ecalc-err {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12.5px;
-}
-.ecalc-err strong {
-  font: 700 15px/1.2 var(--font-mono);
-}
-.ecalc-keys {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  grid-auto-rows: 40px;
-  gap: 7px;
-  margin-top: 4px;
-}
-.ekey {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 0 0 2px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #f4f6fa;
-}
-.ekey-cap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 27px;
-  border-radius: 7px;
-  background: #3f5674;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 0 #142131;
-  font: 600 12.5px/1 var(--font-ui);
-}
-.ekey:active .ekey-cap {
-  transform: translateY(1px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 #142131;
-}
-.ekey-2nd {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  font: 700 8.5px/1 var(--font-ui);
-  color: #74d6b5;
-  text-align: center;
-}
-.ekey-num .ekey-cap {
-  background: #f1f3f6;
-  color: #1d2733;
-  font-size: 15px;
-}
-.ekey-op .ekey-cap {
-  background: #c6d0dd;
-  color: #1d2733;
-  font-size: 16px;
-}
-.ekey-enter .ekey-cap,
-.ekey-clear .ekey-cap {
-  background: #c6d0dd;
-  color: #1d2733;
-}
-.ekey-second .ekey-cap {
-  background: #59c3a4;
-  color: #0f2c24;
-}
-.ekey-second.is-on .ekey-cap {
-  background: #9be3cb;
-  box-shadow: 0 0 0 2px #e4fbf3;
 }
 
 /* ─── Lesson teaching: intro, explanations, wrap-up ───── */
@@ -6211,9 +6017,6 @@ p.problem-error {
   font-size: 12px;
   font-weight: 600;
   color: var(--accent-ink);
-}
-.ecalc .calc-guide-show {
-  color: #c5c8ff;
 }
 
 /* "Done" fades out over its last half second, then the strip is removed. */

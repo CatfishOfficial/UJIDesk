@@ -4,10 +4,11 @@
  * including 2nd-function chords and the negative-vs-minus distinction that
  * trips people up on real exam calculators.
  */
-export type CalcModel = 'basic' | 'scientific' | 'exam';
+export type CalcModel = 'basic' | 'scientific';
 
 /** The model a saved calculator uses. The graphing model was retired (the graph paper does that job now), so those open as Scientific. */
-export const calcModelOf = (m: unknown): CalcModel => (m === 'scientific' || m === 'exam' ? m : m === 'graphing' ? 'scientific' : 'basic');
+/** Retired models (graphing, exam) open as Scientific. */
+export const calcModelOf = (m: unknown): CalcModel => (m === 'scientific' || m === 'exam' || m === 'graphing' ? 'scientific' : 'basic');
 
 export interface GuideKey {
   /** Key id on that model's keypad. */
@@ -115,20 +116,9 @@ const MAP: Record<CalcModel, (t: Tok) => GuideKey[] | null> = {
     const L: Record<Fn, string> = { sqrt: '√', sin: 'sin', cos: 'cos', tan: 'tan', asin: 'sin⁻¹', acos: 'cos⁻¹', atan: 'tan⁻¹', ln: 'ln', log: 'log' };
     return [K(t.v, L[t.v])];
   },
-  exam: (t) => {
-    if (t.t === 'num') return [...t.v].map((c) => K(c, c));
-    if (t.t === 'op') return t.v === '^' ? [K('pow', '^')] : [OPS[t.v]];
-    if (t.t === 'neg') return [K('neg', '(−)')];
-    if (t.t === 'paren') return [K(t.v === '(' ? 'lparen' : 'rparen', t.v)];
-    if (t.t === 'sq') return [K('sq', 'x²')];
-    if (t.t === 'pi') return [K('pi', 'π')];
-    if (t.v === 'sqrt') return [K('2nd', '2nd'), K('sq', '√')];
-    if (t.v === 'asin' || t.v === 'acos' || t.v === 'atan') return [K('2nd', '2nd'), K(t.v.slice(1), `${t.v.slice(1)}⁻¹`)];
-    return [K(t.v, t.v)];
-  },
 };
 
-const ENTER: Record<CalcModel, GuideKey> = { basic: K('eq', '='), scientific: K('eq', '='), exam: K('enter', 'enter') };
+const ENTER: Record<CalcModel, GuideKey> = { basic: K('eq', '='), scientific: K('eq', '=') };
 
 export type GuideResult = { ok: true; keys: GuideKey[] } | { ok: false; needs: string };
 

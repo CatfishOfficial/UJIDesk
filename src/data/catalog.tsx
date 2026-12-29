@@ -68,16 +68,6 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
     keywords: ['sin', 'cos', 'tan', 'log', 'trig'],
     action: { kind: 'open', type: 'calculator', data: { model: 'scientific' } },
   },
-  {
-    id: 'examCalc',
-    name: 'Exam calculator',
-    description: 'A two-line scientific like the ones allowed on tests.',
-    tip: 'Approved for use. Not approved for guessing.',
-    icon: X('calcExam', 34),
-    category: 'Instruments',
-    keywords: ['test', 'sat', 'act', 'scientific', 'fraction'],
-    action: { kind: 'open', type: 'calculator', data: { model: 'exam' } },
-  },
   tool('scratchpad', 'Paper'),
   tool('sticky', 'Paper', { badge: '×∞' }),
   tool('reference', 'Paper'),
@@ -137,16 +127,6 @@ export const MATH_CATALOG: CatalogItem[] = [
     category: 'Instruments',
     keywords: ['arithmetic', 'compute'],
     opens: 'calculator',
-  },
-  {
-    id: 'examCalc',
-    name: 'Exam calculator',
-    description: 'A two-line scientific like the ones allowed on standardized tests.',
-    icon: X('calcExam'),
-    category: 'Instruments',
-    keywords: ['test', 'sat', 'act', 'fraction', 'two line'],
-    opens: 'calculator',
-    data: { model: 'exam' },
   },
   {
     id: 'reference',
@@ -344,5 +324,4 @@ export const MATH_CATALOG: CatalogItem[] = [
 export const CALCULATOR_MODELS: InventoryItem[] = [
   { id: 'basic', name: 'Basic', description: 'Four functions, roots, percent, and a tape.', icon: X('calculator'), category: 'Models' },
   { id: 'scientific', name: 'Scientific', description: 'Trig (degrees or radians), inverses, logs, powers, factorials, ×10ⁿ and Ans.', icon: X('calcScientific'), category: 'Models' },
-  { id: 'exam', name: 'Exam practice', description: 'A two-line scientific like the ones allowed on tests: n/d fractions, f◂▸d, and its own (−) key.', icon: X('calcExam'), category: 'Models' },
 ];

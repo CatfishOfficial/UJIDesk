@@ -23,7 +23,7 @@ export interface GuideState {
 /** How long "Done" stays before it fades away. */
 const DONE_FOR_MS = 5000;
 
-const MODEL_NAME: Record<CalcModel, string> = { basic: 'Basic', scientific: 'Scientific', exam: 'Exam' };
+const MODEL_NAME: Record<CalcModel, string> = { basic: 'Basic', scientific: 'Scientific' };
 const TRIG = /sin|cos|tan/;
 
 /**
