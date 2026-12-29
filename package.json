@@ -34,6 +34,7 @@
     "motion": "^12.43.0",
     "openai": "^7.34.0",
     "perfect-freehand": "^1.2.2",
+    "planck": "1.5.1",
     "pyodide": "0.29.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

@@ -1,0 +1,548 @@
+/**
+ * Runs a sandbox setup (model.ts) in Planck, the Box2D physics engine.
+ *
+ * Planck is passed in rather than imported, so the window can load it only
+ * when a sandbox opens (`import('planck')`), and tests can hand it straight in.
+ *
+ * Accuracy, so starters agree with the solvers (see presets.ts):
+ * - Planck moves bodies with semi-implicit Euler, which drifts by a·t·dt/2.
+ *   `prime` fixes that: one trial step measures each body's acceleration, then
+ *   time rewinds and every velocity starts half a step back. Positions are then
+ *   exact whenever the forces hold steady, as they do in free fall, on a ramp
+ *   or across an Atwood machine.
+ * - So the velocity Planck stores is half a step behind. `frame()` reports the
+ *   true one: stored + a·dt/2.
+ * - `lastStep` keeps what each body did in the latest step (where it started,
+ *   its true velocity, its acceleration), so probes.ts can find the exact
+ *   moment something crossed a line inside a step.
+ *
+ * Forces Planck doesn't know about (springs, pushes, air drag, a changed
+ * weight) are added by hand before each step, through `forceOf`, so an edited
+ * law (see `Laws`) changes the one path every run uses.
+ */
+import type * as PlanckNS from 'planck';
+import {
+  isBody,
+  platformEnds,
+  rampCorners,
+  toWorld,
+  PLATFORM_THICK,
+  type BodyEl,
+  type El,
+  type End,
+  type Setup,
+  type SpringEl,
+  type Vec,
+} from './model';
+
+export type Planck = typeof PlanckNS;
+type PBody = PlanckNS.Body;
+type PJoint = PlanckNS.Joint;
+
+/** One law, given its letters, gives a force's size in newtons (or g, for 'world:g'). */
+export type LawFn = (scope: Record<string, number>) => number;
+/**
+ * Laws that replace the usual ones, keyed by element and law:
+ * - `world:g` with { g, t } gives gravity;
+ * - `<body>:W` with { m, g, t, y } gives a body's weight, pulling down;
+ * - `<body>:drag` with { k, v, m, t } gives air drag, against the motion;
+ * - `<spring>:F` with { k, L_0, x, t } gives the pull of a spring, positive when stretched;
+ * - `<push>:F` with { F, t } gives a push's size.
+ */
+export type Laws = Partial<Record<string, LawFn>>;
+
+export interface WorldOptions {
+  /** Seconds per step: 1/240 to play with, 1/960 when a starter acts out a solver. */
+  dt?: number;
+  laws?: Laws;
+  /** The clock at the start (a run rebuilt mid-way keeps its time). */
+  t0?: number;
+}
+
+/** A body's true state at a moment. Angles in radians here. */
+export interface BodyState {
+  x: number;
+  y: number;
+  angle: number;
+  vx: number;
+  vy: number;
+  /** Spin, rad/s. */
+  w: number;
+  ax: number;
+  ay: number;
+}
+
+export interface Frame {
+  t: number;
+  bodies: Record<string, BodyState>;
+  /** Pull in each rope, rod and pulley rope, and each spring's force (N, positive = pulling in). */
+  pull: Record<string, number>;
+  /** Each spring's length now. */
+  length: Record<string, number>;
+}
+
+/** What a body did across the latest step, for finding crossings inside it. */
+export interface StepInfo {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  ax: number;
+  ay: number;
+  /** It touched something new this step, so its path bent: crossings may lie a little past the step. */
+  hit: boolean;
+}
+
+export interface Snapshot {
+  t: number;
+  bodies: Record<string, { x: number; y: number; angle: number; vx: number; vy: number; w: number; ax: number; ay: number; alpha: number }>;
+}
+
+export const DT_PLAY = 1 / 240;
+export const DT_EXACT = 1 / 960;
+const VEL_ITERS = 20;
+const POS_ITERS = 10;
+const GROUND_HALF = 2000;
+
+type Role = { role: 'body'; id: string; mu: number; e: number; cart: boolean } | { role: 'surface'; id: string; mu: number };
+
+/**
+ * Box2D only bounces hits faster than a threshold (1 m/s by default, which
+ * kills small bounces). But a body resting on something seems to hit it at g·dt
+ * every step, since gravity acts before the contact does, so too low a
+ * threshold makes resting bouncy things jiggle. Each step sets it just above
+ * that. The setting is shared by every world, which is fine: steps don't overlap.
+ */
+function bounceThreshold(P: Planck, g: number, dt: number) {
+  P.Settings.velocityThreshold = Math.max(0.02, 2.5 * Math.abs(g) * dt);
+}
+
+/** The contact rule: a surface's own friction against a body; between two bodies, the average. Carts roll, so they feel none. */
+export function contactRule(a: Role, b: Role): { mu: number; e: number } {
+  if (a.role === 'surface' && b.role === 'surface') return { mu: 0, e: 0 };
+  if (a.role === 'body' && b.role === 'body') return { mu: a.cart || b.cart ? 0 : (a.mu + b.mu) / 2, e: (a.e + b.e) / 2 };
+  const body = (a.role === 'body' ? a : b) as Extract<Role, { role: 'body' }>;
+  const surf = a.role === 'surface' ? a : b;
+  return { mu: body.cart ? 0 : surf.mu, e: body.e };
+}
+
+/**
+ * Where a pulley's rope leaves its wheel for one end: the tangent point on the
+ * wheel's outer side, so the rope runs over the top. `left` is true for the end
+ * that's further left.
+ */
+export function pulleyTangent(c: Vec, r: number, p: Vec, left: boolean): Vec {
+  const dx = p.x - c.x;
+  const dy = p.y - c.y;
+  const d = Math.hypot(dx, dy);
+  if (d <= r) return { x: c.x + (left ? -r : r), y: c.y };
+  const phi = Math.atan2(dy, dx);
+  const beta = Math.acos(r / d);
+  const a = left ? phi - beta : phi + beta;
+  return { x: c.x + r * Math.cos(a), y: c.y + r * Math.sin(a) };
+}
+
+const rad = (d: number) => (d * Math.PI) / 180;
+const deg = (r: number) => (r * 180) / Math.PI;
+
+export class SandboxWorld {
+  readonly P: Planck;
+  readonly setup: Setup;
+  readonly dt: number;
+  readonly laws: Laws;
+  t: number;
+  readonly world: PlanckNS.World;
+  private readonly ground: PBody;
+  /** Bodies by element id. */
+  readonly bodies = new Map<string, PBody>();
+  private readonly els = new Map<string, El>();
+  private readonly joints = new Map<string, PJoint>();
+  /** Each moving body's acceleration over the latest step (x, y, spin). */
+  private readonly acc = new Map<string, { x: number; y: number; w: number }>();
+  /**
+   * Pairs of things pushing on each other ("ball1|ground") in the step being
+   * taken, and in the one before. A body is hit when a pair starts pushing that
+   * wasn't: that's a landing or a bump, even inside Planck's thin skin where
+   * the two never stopped "touching".
+   */
+  private pushing = new Set<string>();
+  private pushedBefore = new Set<string>();
+  lastStep = new Map<string, StepInfo>();
+
+  constructor(P: Planck, setup: Setup, opts: WorldOptions = {}) {
+    this.P = P;
+    this.setup = setup;
+    this.dt = opts.dt ?? DT_PLAY;
+    this.laws = opts.laws ?? {};
+    this.t = opts.t0 ?? 0;
+    const w = setup.world;
+    this.world = new P.World({ gravity: { x: 0, y: -w.g }, allowSleep: false });
+    this.ground = this.world.createBody();
+    if (w.ground) {
+      this.ground.createFixture(new P.Edge({ x: -GROUND_HALF, y: 0 }, { x: GROUND_HALF, y: 0 }), { friction: w.groundMu, userData: { role: 'surface', id: 'ground', mu: w.groundMu } satisfies Role });
+    }
+    for (const el of setup.els) this.els.set(el.id, el);
+    for (const el of setup.els) if (isBody(el)) this.addBody(el);
+    for (const el of setup.els) this.addSurfaceOrJoint(el);
+
+    this.world.on('pre-solve', (contact) => {
+      const a = contact.getFixtureA().getUserData() as Role | null;
+      const b = contact.getFixtureB().getUserData() as Role | null;
+      if (!a || !b) return;
+      // A contact can only push. Planck keeps a thin skin round shapes, so a body
+      // leaving a surface is still "touching" for a moment and gets nudged; a
+      // ball thrown from the ground would fly a little wrong. Moving apart: no contact.
+      if (separating(contact)) {
+        contact.setEnabled(false);
+        return;
+      }
+      const r = contactRule(a, b);
+      contact.setFriction(r.mu);
+      contact.setRestitution(r.e);
+    });
+    this.world.on('post-solve', (contact, impulse) => {
+      if (!impulse.normalImpulses.some((x) => x > 1e-12)) return;
+      const a = contact.getFixtureA().getUserData() as Role | null;
+      const b = contact.getFixtureB().getUserData() as Role | null;
+      if (a && b) this.pushing.add(a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`);
+    });
+    this.prime();
+  }
+
+  private addBody(b: BodyEl) {
+    const P = this.P;
+    const body = this.world.createBody({
+      type: b.fixed ? 'static' : 'dynamic',
+      position: { x: b.x, y: b.y },
+      angle: rad(b.angle),
+      bullet: !b.fixed && b.v0 > 20,
+    });
+    const shape = b.kind === 'ball' ? new P.Circle(b.r) : new P.Box(b.w / 2, b.h / 2);
+    const area = b.kind === 'ball' ? Math.PI * b.r * b.r : b.w * b.h;
+    body.createFixture(shape, { density: b.m / area, friction: b.mu, restitution: b.e, userData: { role: 'body', id: b.id, mu: b.mu, e: b.e, cart: b.kind === 'cart' } satisfies Role });
+    if (!b.fixed) {
+      body.setLinearVelocity({ x: b.v0 * Math.cos(rad(b.v0Angle)), y: b.v0 * Math.sin(rad(b.v0Angle)) });
+      body.setAngularVelocity(b.spin);
+      if (this.laws[`${b.id}:W`]) body.setGravityScale(0);
+    }
+    this.bodies.set(b.id, body);
+  }
+
+  /** The Planck body and world point for a connector's end (the ground for a fixed point). */
+  private endOf(end: End): { body: PBody; at: Vec } | null {
+    if ('world' in end) return { body: this.ground, at: end.world };
+    const el = this.els.get(end.body);
+    const body = this.bodies.get(end.body);
+    return el && isBody(el) && body ? { body, at: toWorld(el, end.at) } : null;
+  }
+
+  private addSurfaceOrJoint(el: El) {
+    const P = this.P;
+    switch (el.kind) {
+      case 'ramp': {
+        const body = this.world.createBody();
+        body.createFixture(new P.Polygon(rampCorners(el)), { friction: el.mu, userData: { role: 'surface', id: el.id, mu: el.mu } satisfies Role });
+        break;
+      }
+      case 'platform': {
+        const [a, b] = platformEnds(el);
+        const body = this.world.createBody({ position: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, angle: rad(el.angle) });
+        body.createFixture(new P.Box(el.length / 2, PLATFORM_THICK / 2), { friction: el.mu, userData: { role: 'surface', id: el.id, mu: el.mu } satisfies Role });
+        break;
+      }
+      case 'rope': {
+        const a = this.endOf(el.a);
+        const b = this.endOf(el.b);
+        if (!a || !b || a.body === b.body) break;
+        this.joints.set(
+          el.id,
+          this.world.createJoint(new P.RopeJoint({ bodyA: a.body, bodyB: b.body, localAnchorA: a.body.getLocalPoint(a.at), localAnchorB: b.body.getLocalPoint(b.at), maxLength: Math.max(0.02, el.length) }))!,
+        );
+        break;
+      }
+      case 'rod': {
+        const a = this.endOf(el.a);
+        const b = this.endOf(el.b);
+        if (!a || !b || a.body === b.body) break;
+        this.joints.set(el.id, this.world.createJoint(new P.DistanceJoint({}, a.body, b.body, a.at, b.at))!);
+        break;
+      }
+      case 'pin': {
+        const body = this.bodies.get(el.body);
+        const owner = this.els.get(el.body);
+        if (!body || !owner || !isBody(owner)) break;
+        this.joints.set(el.id, this.world.createJoint(new P.RevoluteJoint({}, this.ground, body, toWorld(owner, el.at)))!);
+        break;
+      }
+      case 'pulley': {
+        const a = this.endOf(el.a);
+        const b = this.endOf(el.b);
+        if (!a || !b || a.body === b.body) break;
+        const c = { x: el.x, y: el.y };
+        const aLeft = a.at.x <= b.at.x;
+        const ga = pulleyTangent(c, el.r, a.at, aLeft);
+        const gb = pulleyTangent(c, el.r, b.at, !aLeft);
+        this.joints.set(el.id, this.world.createJoint(new P.PulleyJoint({}, a.body, b.body, ga, gb, a.at, b.at, 1))!);
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  /** Gravity now, through its law if it's been changed. */
+  gravity(t = this.t): number {
+    const g = this.setup.world.g;
+    const law = this.laws['world:g'];
+    return law ? law({ g, t }) : g;
+  }
+
+  /** A spring's length, stretch rate and ends right now. */
+  private springNow(s: SpringEl) {
+    const a = this.endOf(s.a);
+    const b = this.endOf(s.b);
+    if (!a || !b) return null;
+    // The ends move with their bodies: work them out from the bodies now, not the setup.
+    const qa = 'world' in s.a ? s.a.world : this.bodyPoint(s.a.body, s.a.at);
+    const qb = 'world' in s.b ? s.b.world : this.bodyPoint(s.b.body, s.b.at);
+    const dx = qb.x - qa.x;
+    const dy = qb.y - qa.y;
+    const len = Math.hypot(dx, dy) || 1e-9;
+    const ux = dx / len;
+    const uy = dy / len;
+    const va = this.pointVelocity(a.body, qa);
+    const vb = this.pointVelocity(b.body, qb);
+    const rate = (vb.x - va.x) * ux + (vb.y - va.y) * uy;
+    return { a, b, qa, qb, len, ux, uy, rate };
+  }
+
+  /** A point on a body (in the body's own frame) where it is now. */
+  private bodyPoint(id: string, at: Vec): Vec {
+    const body = this.bodies.get(id)!;
+    const p = body.getWorldPoint(at);
+    return { x: p.x, y: p.y };
+  }
+
+  /** How fast a point on a body moves, using true velocities. */
+  private pointVelocity(body: PBody, p: Vec): Vec {
+    if (!body.isDynamic()) return { x: 0, y: 0 };
+    const v = this.trueVelocity(body);
+    const c = body.getPosition();
+    return { x: v.vx - v.w * (p.y - c.y), y: v.vy + v.w * (p.x - c.x) };
+  }
+
+  private trueVelocity(body: PBody): { vx: number; vy: number; w: number } {
+    const id = this.idOf(body);
+    const v = body.getLinearVelocity();
+    const a = (id && this.acc.get(id)) || { x: 0, y: 0, w: 0 };
+    const h = this.dt / 2;
+    return { vx: v.x + a.x * h, vy: v.y + a.y * h, w: body.getAngularVelocity() + a.w * h };
+  }
+
+  private readonly ids = new Map<PBody, string>();
+  private idOf(body: PBody): string | undefined {
+    if (!this.ids.size) for (const [id, b] of this.bodies) this.ids.set(b, id);
+    return this.ids.get(body);
+  }
+
+  /** A spring's force right now: positive pulls its ends together. */
+  springForce(s: SpringEl, len: number, rate: number, t = this.t): number {
+    const law = this.laws[`${s.id}:F`];
+    const hooke = law ? law({ k: s.k, L_0: s.rest, x: len, t }) : s.k * (len - s.rest);
+    return hooke + s.damping * rate;
+  }
+
+  /** Adds every force Planck doesn't do itself, for the step about to be taken. */
+  private applyForces() {
+    const t = this.t;
+    const g = this.gravity(t);
+    this.world.setGravity({ x: 0, y: -g });
+    const air = this.setup.world.air;
+    for (const el of this.setup.els) {
+      if (isBody(el)) {
+        const body = this.bodies.get(el.id);
+        if (!body || !body.isDynamic()) continue;
+        const wLaw = this.laws[`${el.id}:W`];
+        if (wLaw) body.applyForceToCenter({ x: 0, y: -wLaw({ m: el.m, g, t, y: body.getPosition().y }) }, true);
+        const dLaw = this.laws[`${el.id}:drag`];
+        if (air > 0 || dLaw) {
+          const v = this.trueVelocity(body);
+          const speed = Math.hypot(v.vx, v.vy);
+          if (speed > 1e-9) {
+            const F = dLaw ? dLaw({ k: air, v: speed, m: el.m, t }) : air * speed * speed;
+            body.applyForceToCenter({ x: (-F * v.vx) / speed, y: (-F * v.vy) / speed }, true);
+          }
+        }
+      } else if (el.kind === 'spring') {
+        const s = this.springNow(el);
+        if (!s) continue;
+        const F = this.springForce(el, s.len, s.rate, t);
+        // Positive F pulls a toward b and b toward a.
+        if (s.a.body.isDynamic()) s.a.body.applyForce({ x: F * s.ux, y: F * s.uy }, s.qa, true);
+        if (s.b.body.isDynamic()) s.b.body.applyForce({ x: -F * s.ux, y: -F * s.uy }, s.qb, true);
+      } else if (el.kind === 'push') {
+        const body = this.bodies.get(el.body);
+        if (!body || !body.isDynamic() || !pushOn(el, t, this.dt)) continue;
+        const law = this.laws[`${el.id}:F`];
+        const F = law ? law({ F: el.F, t }) : el.F;
+        body.applyForceToCenter({ x: F * Math.cos(rad(el.angle)), y: F * Math.sin(rad(el.angle)) }, true);
+      }
+    }
+  }
+
+  private dynamicBodies(): [string, PBody][] {
+    return [...this.bodies].filter(([, b]) => b.isDynamic());
+  }
+
+  /**
+   * Starts every velocity half a step back, so positions come out exact (see
+   * the top of this file). Called when the world is built and after any edit.
+   */
+  prime() {
+    const list = this.dynamicBodies();
+    const s0 = list.map(([, b]) => ({ p: b.getPosition().clone(), a: b.getAngle(), v: b.getLinearVelocity().clone(), w: b.getAngularVelocity() }));
+    for (const [id] of list) this.acc.set(id, { x: 0, y: 0, w: 0 });
+    this.pushing = new Set();
+    this.applyForces();
+    bounceThreshold(this.P, this.gravity(), this.dt);
+    this.world.step(this.dt, VEL_ITERS, POS_ITERS);
+    // What was already pushing at the start isn't a hit.
+    this.pushedBefore = this.pushing;
+    const dt = this.dt;
+    list.forEach(([id, b], i) => {
+      const a = { x: (b.getLinearVelocity().x - s0[i].v.x) / dt, y: (b.getLinearVelocity().y - s0[i].v.y) / dt, w: (b.getAngularVelocity() - s0[i].w) / dt };
+      this.acc.set(id, a);
+      b.setTransform(s0[i].p, s0[i].a);
+      b.setLinearVelocity({ x: s0[i].v.x - (a.x * dt) / 2, y: s0[i].v.y - (a.y * dt) / 2 });
+      b.setAngularVelocity(s0[i].w - (a.w * dt) / 2);
+    });
+  }
+
+  /** One step forward. */
+  step() {
+    const dt = this.dt;
+    const list = this.dynamicBodies();
+    const before = list.map(([id, b]) => {
+      const p = b.getPosition();
+      const v = b.getLinearVelocity();
+      return { id, x: p.x, y: p.y, vx: v.x, vy: v.y, w: b.getAngularVelocity(), a: this.acc.get(id) ?? { x: 0, y: 0, w: 0 } };
+    });
+    this.pushing = new Set();
+    this.applyForces();
+    bounceThreshold(this.P, this.gravity(), this.dt);
+    this.world.step(dt, VEL_ITERS, POS_ITERS);
+    this.t += dt;
+    const hits = new Set<string>();
+    for (const pair of this.pushing) if (!this.pushedBefore.has(pair)) for (const id of pair.split('|')) hits.add(id);
+    this.pushedBefore = this.pushing;
+    const info = new Map<string, StepInfo>();
+    list.forEach(([id, b], i) => {
+      const s = before[i];
+      const v = b.getLinearVelocity();
+      const stepA = { x: (v.x - s.vx) / dt, y: (v.y - s.vy) / dt, w: (b.getAngularVelocity() - s.w) / dt };
+      // A new touch bends the path mid-step: keep the last smooth acceleration for it.
+      const hit = hits.has(id);
+      const a = hit ? s.a : stepA;
+      info.set(id, { x: s.x, y: s.y, vx: s.vx + (a.x * dt) / 2, vy: s.vy + (a.y * dt) / 2, ax: a.x, ay: a.y, hit });
+      this.acc.set(id, hit ? { x: s.a.x, y: s.a.y, w: s.a.w } : stepA);
+    });
+    this.lastStep = info;
+  }
+
+  /** Steps until the clock reaches `t` (to the nearest step). */
+  runTo(t: number) {
+    while (this.t < t - this.dt / 2) this.step();
+  }
+
+  /** Everything's true state now. */
+  frame(): Frame {
+    const bodies: Record<string, BodyState> = {};
+    for (const [id, b] of this.bodies) {
+      const p = b.getPosition();
+      const v = b.isDynamic() ? this.trueVelocity(b) : { vx: 0, vy: 0, w: 0 };
+      const a = (b.isDynamic() && this.acc.get(id)) || { x: 0, y: 0 };
+      bodies[id] = { x: p.x, y: p.y, angle: b.getAngle(), vx: v.vx, vy: v.vy, w: v.w, ax: a.x, ay: a.y };
+    }
+    const pull: Record<string, number> = {};
+    const length: Record<string, number> = {};
+    for (const [id, j] of this.joints) {
+      const el = this.els.get(id);
+      if (el?.kind === 'pin') continue;
+      pull[id] = j.getReactionForce(1 / this.dt).length();
+    }
+    for (const el of this.setup.els) {
+      if (el.kind !== 'spring') continue;
+      const s = this.springNow(el);
+      if (!s) continue;
+      length[el.id] = s.len;
+      pull[el.id] = this.springForce(el, s.len, s.rate);
+    }
+    return { t: this.t, bodies, pull, length };
+  }
+
+  snapshot(): Snapshot {
+    const bodies: Snapshot['bodies'] = {};
+    for (const [id, b] of this.bodies) {
+      const p = b.getPosition();
+      const v = b.getLinearVelocity();
+      const a = this.acc.get(id) ?? { x: 0, y: 0, w: 0 };
+      bodies[id] = { x: p.x, y: p.y, angle: b.getAngle(), vx: v.x, vy: v.y, w: b.getAngularVelocity(), ax: a.x, ay: a.y, alpha: a.w };
+    }
+    return { t: this.t, bodies };
+  }
+
+  restore(s: Snapshot) {
+    this.t = s.t;
+    for (const [id, b] of this.bodies) {
+      const q = s.bodies[id];
+      if (!q) continue;
+      b.setTransform({ x: q.x, y: q.y }, q.angle);
+      if (b.isDynamic()) {
+        b.setLinearVelocity({ x: q.vx, y: q.vy });
+        b.setAngularVelocity(q.w);
+        this.acc.set(id, { x: q.ax, y: q.ay, w: q.alpha });
+      }
+    }
+    this.lastStep = new Map();
+    this.pushedBefore = new Set();
+  }
+
+  /**
+   * This moment as a setup: every body where it is now, moving as it is now.
+   * Tinkering mid-run edits this and builds a new world from it (keeping the
+   * clock); "Keep this as the setup" saves it.
+   */
+  momentSetup(): Setup {
+    const f = this.frame();
+    const els = this.setup.els.map((el): El => {
+      if (!isBody(el)) return el;
+      const b = f.bodies[el.id];
+      if (!b || el.fixed) return el;
+      const speed = Math.hypot(b.vx, b.vy);
+      return { ...el, x: b.x, y: b.y, angle: deg(b.angle), v0: speed, v0Angle: speed > 1e-12 ? deg(Math.atan2(b.vy, b.vx)) : el.v0Angle, spin: b.w };
+    });
+    return { ...this.setup, els };
+  }
+}
+
+/** Two bodies in contact moving apart along its normal faster than a slow creep (1 mm/s). */
+function separating(contact: PlanckNS.Contact): boolean {
+  const wm = contact.getWorldManifold(null);
+  if (!wm || !wm.pointCount) return false;
+  const A = contact.getFixtureA().getBody();
+  const B = contact.getFixtureB().getBody();
+  const n = wm.normal;
+  for (let i = 0; i < wm.pointCount; i++) {
+    const p = wm.points[i];
+    const va = A.getLinearVelocityFromWorldPoint(p);
+    const vb = B.getLinearVelocityFromWorldPoint(p);
+    if ((vb.x - va.x) * n.x + (vb.y - va.y) * n.y <= 1e-3) return false;
+  }
+  return true;
+}
+
+/** Whether a push is acting during the step that starts at `t`. */
+export function pushOn(p: { start: number; duration: number }, t: number, dt: number): boolean {
+  const mid = t + dt / 2;
+  return mid >= p.start && (p.duration <= 0 || mid < p.start + p.duration);
+}
