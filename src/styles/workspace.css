@@ -2567,3 +2567,9 @@ button.arcade-card.is-ready:hover {
   padding: 0 4px;
   font-size: 12.5px;
 }
+
+/* Minimizing: stays on screen (and out of the way) while it flies into the backpack. */
+.win[hidden][data-tucking] {
+  display: flex;
+  pointer-events: none;
+}
