@@ -40,6 +40,7 @@ import { StatsTool } from '../tools/StatsTool';
 import { SequencesTool } from '../tools/SequencesTool';
 import { FormulaTool } from '../tools/FormulaTool';
 import { KinematicsTool } from '../tools/KinematicsTool';
+import { PhysicsTopicTool } from '../tools/PhysicsTopicTool';
 import { FeedbackTool } from '../tools/FeedbackTool';
 import { TerminalTool } from '../tools/TerminalTool';
 import { CustomizeTool } from '../tools/CustomizeTool';
@@ -114,6 +115,14 @@ function body(win: Win): ReactNode {
       return <SequencesTool winId={win.id} />;
     case 'kinematics':
       return <KinematicsTool winId={win.id} />;
+    case 'forces':
+    case 'energy':
+    case 'momentum':
+    case 'circular':
+    case 'rotation':
+    case 'oscillations':
+    case 'fluids':
+      return <PhysicsTopicTool winId={win.id} type={win.type} />;
     case 'formula':
       return <FormulaTool winId={win.id} />;
     case 'terminal':

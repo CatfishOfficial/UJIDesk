@@ -2,6 +2,8 @@ import { genSlope, genStandard, rng, type ChallengeTopic } from './challenge';
 import { TOPICS } from './challengeTopics';
 import type { ProblemType } from './detect';
 import { solveKinematics } from '../physics/kinematics';
+import { solveTopic, modeOf, findOf } from '../physics/topic';
+import { TOPIC_DEFS, isTopicType } from '../physics/topics';
 import { PYTHAG_EMPTY, pyMode } from './pythagMulti';
 
 /** Right triangles with whole sides, for multi-step practice where the first step comes out even. */
@@ -203,6 +205,23 @@ export function similarProblem(type: ProblemType, current: Inputs, seed = Math.f
         const [el, a] = list[Math.floor(r() * list.length)];
         return { el, a, type: kind };
       });
+    }
+    default: {
+      if (!isTopicType(type)) return null;
+      // A mechanics topic: the same situation and boxes, each number nudged to a nearby tidy one (same sign, same rough size).
+      const def = TOPIC_DEFS[type];
+      const mode = modeOf(def, current);
+      const find = findOf(mode, current);
+      const filled = mode.fields.filter((f) => f.key !== find && Number.isFinite(Number(current[f.key])) && (current[f.key] ?? '').trim());
+      const nudge = (raw: string) => {
+        const n = Number(raw);
+        if (n === 0) return '0';
+        const v = n * (0.5 + r() * 1.5);
+        const mag = 10 ** (Math.floor(Math.log10(Math.abs(v))) - 1);
+        return String(Number((Math.round(v / mag) * mag).toPrecision(2)));
+      };
+      const make = () => ({ ...current, ...Object.fromEntries(filled.map((f) => [f.key, nudge(current[f.key])])) });
+      return fresh(() => until(make, (next) => solveTopic(def, next).ok));
     }
   }
 }

@@ -4,7 +4,7 @@ import { Rational } from './rational';
  * A tiny math markup used by the engine so that steps stay UI-agnostic.
  *
  *   {num/den}   stacked fraction (nestable)
- *   x_1         subscript
+ *   x_1, v_{bot} subscript (one character, or a {group} of plain letters)
  *   x^2, r^{n-1} superscript (one character, a run of digits, or a {group})
  *   √{50}       square root with a bar over the group
  *   ±           plus-or-minus
@@ -166,6 +166,13 @@ export function toPlain(m: Markup): string {
       out += readGroup();
       continue;
     }
+    if (c === '_' && m[i + 1] === '{' && m.indexOf('}', i) > 0) {
+      // A word as a subscript, like v_{bot}: plain text keeps the underscore.
+      const end = m.indexOf('}', i);
+      out += `_${m.slice(i + 2, end)}`;
+      i = end + 1;
+      continue;
+    }
     if (c === '_' && i + 1 < m.length) {
       out += SUB_DIGITS[m[i + 1]] ?? m[i + 1];
       i += 2;
@@ -256,6 +263,12 @@ export function parseMarkup(m: Markup): MathNode[] {
         const den = parseSeq(false);
         if (m[i] === '}') i++;
         nodes.push({ k: 'frac', num, den });
+        continue;
+      }
+      if (c === '_' && m[i + 1] === '{' && m.indexOf('}', i) > 0 && nodes.length) {
+        const end = m.indexOf('}', i);
+        nodes.push({ k: 'sub', base: nodes.pop()!, sub: m.slice(i + 2, end) });
+        i = end + 1;
         continue;
       }
       if (c === '_' && i + 1 < m.length && nodes.length) {

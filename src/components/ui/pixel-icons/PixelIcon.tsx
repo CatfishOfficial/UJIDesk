@@ -625,6 +625,59 @@ const DRAW = {
     for (const [x, y] of [[2, 11], [4, 7], [6, 5], [9, 5], [11, 7]]) c.px(x, y, 'b');
     c.ball(13, 10, RED);
   },
+  forces: (c: Canvas) => {
+    // A push on a box along the floor.
+    c.hline(0, 15, 13, 'G');
+    c.hline(0, 15, 14, 'g');
+    c.box(8, 6, 14, 12, BLUE);
+    c.hline(1, 6, 9, 'r');
+    c.vline(5, 7, 11, 'r');
+    c.vline(4, 8, 10, 'r');
+  },
+  energy: (c: Canvas) => {
+    // A lightning bolt.
+    c.stamp(['....yyyy', '...yyyY.', '..yyyY..', '.yyyyyyy', '....yyY.', '...yyY..', '..yyY...', '.yyY....', '.yY.....', '.Y......'], 4, 2);
+    c.px(8, 2, 'u');
+    c.px(7, 3, 'u');
+  },
+  momentum: (c: Canvas) => {
+    // Two balls about to meet, with motion lines.
+    c.ball(5, 8, RED);
+    c.ball(11, 8, BLUE);
+    c.hline(0, 1, 7, 'x');
+    c.hline(0, 1, 9, 'x');
+    c.hline(14, 15, 8, 'x');
+  },
+  circular: (c: Canvas) => {
+    // A planet with a moon on its orbit.
+    for (const [x, y] of [[7, 1], [10, 2], [12, 4], [13, 7], [12, 10], [10, 12], [7, 13], [4, 12], [2, 10], [1, 7], [2, 4]]) c.px(x, y, 'x');
+    c.disc(7, 7, 2.6, (x, y) => (x + y < 13 ? 'b' : 'B'));
+    c.px(6, 6, 'l');
+    c.ball(4, 3, YELLOW);
+  },
+  rotation: (c: Canvas) => {
+    // A balanced seesaw.
+    c.hline(1, 14, 8, 'T');
+    c.hline(1, 14, 7, 't');
+    c.box(1, 3, 4, 6, RED);
+    c.box(11, 4, 14, 6, BLUE);
+    c.stamp(['..m..', '.mmm.', 'mmmmM'], 6, 9);
+    c.hline(2, 13, 12, 'M');
+  },
+  oscillations: (c: Canvas) => {
+    // A mass on a spring, hanging from a bar.
+    c.hline(2, 13, 1, 'M');
+    c.vline(7, 2, 2, 'd');
+    for (let i = 0; i < 6; i++) c.hline(i % 2 ? 7 : 6, i % 2 ? 9 : 8, 3 + i, 'd');
+    c.box(4, 9, 11, 14, PURPLE);
+  },
+  fluids: (c: Canvas) => {
+    // A water drop.
+    c.stamp(['...b...', '..bbb..', '..bbb..', '.bbbbb.', 'bbbbbbb', 'bbbbbbB', 'bbbbbbB', '.bbbbB.', '..BBB..'], 4, 3);
+    c.px(6, 8, 'l');
+    c.px(6, 9, 'l');
+    c.px(5, 9, 'W');
+  },
   sums: (c: Canvas) => {
     c.stamp(['VVVVVVVVV', 'VvvvvvvvV', '.Vv......', '..Vv.....', '...Vv....', '..Vv.....', '.Vv......', 'VvvvvvvvV', 'VVVVVVVVV'], 4, 3);
   },

@@ -37,6 +37,13 @@ const TOOL_XP: Record<WindowType, PixelIconName> = {
   sequences: 'sums',
   formula: 'formula',
   kinematics: 'kinematics',
+  forces: 'forces',
+  energy: 'energy',
+  momentum: 'momentum',
+  circular: 'circular',
+  rotation: 'rotation',
+  oscillations: 'oscillations',
+  fluids: 'fluids',
   terminal: 'terminal',
   customize: 'palette',
   feedback: 'feedback', // BETA ONLY

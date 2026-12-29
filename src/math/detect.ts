@@ -25,7 +25,14 @@ export type ProblemType =
   | 'centroid'
   | 'stats'
   | 'sequences'
-  | 'kinematics';
+  | 'kinematics'
+  | 'forces'
+  | 'energy'
+  | 'momentum'
+  | 'circular'
+  | 'rotation'
+  | 'oscillations'
+  | 'fluids';
 
 export interface DetectedProblem {
   type: ProblemType;

@@ -63,6 +63,8 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
   const firstRef = useRef<HTMLInputElement>(null);
   const locked = usePracticeLock();
   const lessonRef = useRef<HTMLDivElement>(null);
+  // Solve again on an answer already showing: nothing to work out, so play its animation again.
+  const [replay, setReplay] = useState(0);
 
   const inputs = data.inputs ?? emptyInputs;
   const solvedView = useMemo(() => (data.solved ? solve(data.solved) : null), [data.solved, solve]);
@@ -105,6 +107,10 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
     }
     setError(null);
     const changed = !sameInputs(data.solved, target);
+    if (!changed && !override) {
+      setReplay((n) => n + 1);
+      return;
+    }
     const entry = { id: uid('h'), inputs: target, label: view.label, answerPlain: view.answerPlain, ts: Date.now() };
     update((d) => ({
       inputs: target,
@@ -200,6 +206,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
       update({ inputs: next, solved: next }, { merge: 'figure-drag' });
       if (error) setError(null);
     },
+    replay,
   };
 
   return (

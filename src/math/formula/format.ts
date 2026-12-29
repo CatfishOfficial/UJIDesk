@@ -25,7 +25,7 @@ export function nameMarkup(name: string): Markup {
   if (!m) return name;
   if (m[2].length === 1) return `${m[1]}_${m[2]}`;
   const subs = [...m[2]].map((c) => SUB_CHARS[c]);
-  return subs.every(Boolean) ? `${m[1]}"${subs.join('')}"` : `${m[1]}"_${m[2]}"`;
+  return subs.every(Boolean) ? `${m[1]}"${subs.join('')}"` : `${m[1]}_{${m[2]}}`;
 }
 
 /** A variable's name as plain text: v₀, v_max. */

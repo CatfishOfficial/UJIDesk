@@ -24,6 +24,39 @@ export const KHAN = {
     K('article', 'Projectile motion', 'https://en.khanacademy.org/science/ap-physics-1/two-dimensional-motion/two-dimensional-projectile-mot/a/what-is-2d-projectile-motion'),
     K('practice', 'Projectile motion', 'https://www.khanacademy.org/science/ap-college-physics-1/xf557a762645cccc5:kinematics/xf557a762645cccc5:motion-in-2d/e/2d-projectile-motion-concepts-quiz'),
   ],
+  forces: [
+    K('article', "What is Newton's second law?", 'https://www.khanacademy.org/science/physics/forces-newtons-laws/newtons-laws-of-motion/a/what-is-newtons-second-law'),
+    K('unit', 'Forces and Newton’s laws', 'https://www.khanacademy.org/science/physics/forces-newtons-laws'),
+  ],
+  inclines: [
+    K('article', 'What are inclines?', 'https://www.khanacademy.org/science/physics/forces-newtons-laws/inclined-planes-friction/a/what-are-inclines'),
+    K('article', 'What is friction?', 'https://www.khanacademy.org/science/physics/forces-newtons-laws/inclined-planes-friction/a/what-is-friction'),
+  ],
+  energy: [
+    K('article', 'What is kinetic energy?', 'https://www.khanacademy.org/science/physics/work-and-energy/work-and-energy-tutorial/a/what-is-kinetic-energy'),
+    K('article', 'What is gravitational potential energy?', 'https://www.khanacademy.org/science/physics/work-and-energy/work-and-energy-tutorial/a/what-is-gravitational-potential-energy'),
+    K('article', 'What is conservation of energy?', 'https://www.khanacademy.org/science/physics/work-and-energy/work-and-energy-tutorial/a/what-is-conservation-of-energy'),
+  ],
+  momentum: [
+    K('article', 'What is momentum?', 'https://www.khanacademy.org/science/physics/linear-momentum/momentum-tutorial/a/what-is-momentum'),
+    K('article', 'Elastic and inelastic collisions', 'https://www.khanacademy.org/science/physics/linear-momentum/elastic-and-inelastic-collisions/a/what-are-elastic-and-inelastic-collisions'),
+  ],
+  circular: [
+    K('article', 'What is centripetal force?', 'https://www.khanacademy.org/science/physics/centripetal-force-and-gravitation/centripetal-forces/a/what-is-centripetal-force'),
+    K('unit', 'Centripetal force and gravitation', 'https://www.khanacademy.org/science/physics/centripetal-force-and-gravitation'),
+  ],
+  rotation: [
+    K('article', 'What is torque?', 'https://www.khanacademy.org/science/physics/torque-angular-momentum/torque-tutorial/a/torque'),
+    K('unit', 'Torque and angular momentum', 'https://www.khanacademy.org/science/physics/torque-angular-momentum'),
+  ],
+  oscillations: [
+    K('unit', 'Simple harmonic motion', 'https://www.khanacademy.org/science/physics/simple-harmonic-motion'),
+  ],
+  fluids: [
+    K('article', 'What is pressure?', 'https://www.khanacademy.org/science/physics/fluids/density-and-pressure/a/what-is-pressure'),
+    K('article', 'Buoyant force and Archimedes’ principle', 'https://www.khanacademy.org/science/physics/fluids/buoyant-force-and-archimedes-principle/a/buoyant-force-and-archimedes-principle-article'),
+    K('article', 'What is Bernoulli’s equation?', 'https://www.khanacademy.org/science/physics/fluids/fluid-dynamics/a/what-is-bernoullis-equation'),
+  ],
   relativeVelocity: [
     K('video', 'Vector word problem: resultant velocity', 'https://www.khanacademy.org/math/precalculus/x9e81a4f98389efdf:vectors/x9e81a4f98389efdf:vec-models/v/vector-word-problem-resultant-velocity'),
   ],

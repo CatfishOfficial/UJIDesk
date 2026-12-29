@@ -1,0 +1,140 @@
+import { KHAN } from '../../data/khan';
+import type { TopicDef } from '../topic';
+import { U, list } from './units';
+
+/** Energy: kinetic and potential energy, work, energy kept through a fall, springs and power. */
+
+const mass = { key: 'm', name: 'm', label: 'Mass m', units: list(U.mass) };
+
+export const ENERGY: TopicDef = {
+  id: 'energy',
+  title: 'Energy',
+  khan: KHAN.energy,
+  modes: [
+    {
+      id: 'ke',
+      label: 'Kinetic',
+      title: 'Kinetic energy: the energy of motion, ½mv²',
+      fields: [{ key: 'KE', name: 'KE', label: 'Kinetic energy KE', units: list(U.energy) }, mass, { key: 'v', name: 'v', label: 'Speed v', units: list(U.speed) }],
+      finds: ['KE', 'v', 'm'],
+      equations: ['KE = 1/2 m v^2'],
+      constraints: ['v >= 0'],
+      assumptions: () => ['Speed, not velocity: kinetic energy is never negative.'],
+      teach: { KE: { teach: 'Kinetic energy grows with the **square** of the speed: twice as fast, four times the energy.', why: '$KE = ½ m v^2$.' }, v: { teach: 'Rearrange: $v = √{2 KE / m}$.', why: 'Take the positive root: it is a speed.' } },
+      guide: () => ({
+        goal: 'Connect kinetic energy, mass and speed.',
+        idea: '**Kinetic energy** is the energy something has because it moves: $KE = ½ m v^2$, in joules.',
+        plan: ['Write $KE = ½ m v^2$.', 'Rearrange for what you want.', 'Masses in kg and speeds in m/s give joules.'],
+        watch: ['Square the speed before multiplying by ½m.'],
+        check: 'Doubling the speed should quadruple the energy.',
+      }),
+    },
+    {
+      id: 'pe',
+      label: 'Potential',
+      title: 'Gravitational potential energy: mgh',
+      fields: [{ key: 'PE', name: 'PE', label: 'Potential energy PE', units: list(U.energy) }, mass, { key: 'h', name: 'h', label: 'Height h', units: list(U.length), signed: true }],
+      finds: ['PE', 'h', 'm'],
+      usesG: true,
+      equations: ['PE = m g h'],
+      assumptions: (c) => [`Height measured from the level you call zero. g = ${c.g} m/s².`],
+      guide: () => ({
+        goal: 'Connect potential energy, mass and height.',
+        idea: 'Lifting something stores energy: **gravitational potential energy** $PE = m g h$, measured from a level you choose as zero.',
+        plan: ['Pick the zero level.', 'Use $PE = m g h$.'],
+        watch: ['Height in metres, mass in kg.'],
+        check: 'Twice as high, twice the energy.',
+      }),
+    },
+    {
+      id: 'work',
+      label: 'Work',
+      title: 'Work done by a force over a distance',
+      fields: [
+        { key: 'W', name: 'W', label: 'Work W', units: list(U.energy), signed: true },
+        { key: 'F', name: 'F', label: 'Force F', units: list(U.force) },
+        { key: 'd', name: 'd', label: 'Distance d', units: list(U.length) },
+        { key: 'angle', name: 'θ', label: 'Angle between them θ', units: list(U.angle), blankMeans: '0', placeholder: '0 (same way)' },
+      ],
+      finds: ['W', 'F', 'd'],
+      equations: ['W = F d cos(θ)'],
+      assumptions: () => ['A steady force; θ is the angle between the force and the way it moves.'],
+      teach: { W: { teach: 'Only the part of the force along the motion does work: $F cos θ$.', why: '$W = F d cos θ$.' } },
+      guide: () => ({
+        goal: 'Find the work done.',
+        idea: '**Work** is energy moved by a force: $W = F d cos θ$. A force along the motion does full work; at right angles, none.',
+        plan: ['Find the angle between force and motion.', '$W = F d cos θ$.'],
+        watch: ['A force against the motion (θ = 180°) does negative work.'],
+        check: 'At θ = 90° the work is 0.',
+      }),
+    },
+    {
+      id: 'drop',
+      label: 'Falls & slides',
+      title: 'Energy kept: speed after dropping (or sliding down) a height',
+      fields: [
+        { key: 'h', name: 'h', label: 'Height dropped h', units: list(U.length) },
+        { key: 'v', name: 'v', label: 'Speed at the bottom v', units: list(U.speed) },
+        { key: 'v0', name: 'v_0', label: 'Starting speed v₀', units: list(U.speed), blankMeans: '0' },
+        { ...mass, optional: true, placeholder: 'optional' },
+      ],
+      finds: ['v', 'h'],
+      usesG: true,
+      equations: (c) => ['1/2 v^2 = 1/2 v_0^2 + g h', ...(c.si('m') !== null ? ['PE = m g h', 'KE = 1/2 m v^2'] : [])],
+      want: (c) => (c.si('m') !== null ? ['PE', 'KE'] : []),
+      constraints: ['v >= 0'],
+      out: { PE: 'J', KE: 'J' },
+      labels: { PE: 'Potential energy at the top', KE: 'Kinetic energy at the bottom' },
+      assumptions: (c) => [`No friction or air resistance, so no energy is lost. The path doesn't matter, only the height. g = ${c.g} m/s².`],
+      teach: { v: { teach: 'Energy at the top = energy at the bottom: $½ m v_0^2 + m g h = ½ m v^2$. The mass cancels.', why: '$v = √{v_0^2 + 2 g h}$.' } },
+      guide: () => ({
+        goal: 'Use conservation of energy to connect the height and the speed.',
+        idea: 'With no friction, energy just changes form: **potential energy** at the top becomes **kinetic energy** at the bottom. The mass cancels, so it doesn’t matter how heavy it is, or which path it takes.',
+        plan: ['Top: $½ m v_0^2 + m g h$.', 'Bottom: $½ m v^2$.', 'Set them equal and solve.'],
+        watch: ['Use the drop in height, not the length of a slope.'],
+        check: 'From rest, $v = √{2 g h}$: 20 m gives about 19.8 m/s.',
+      }),
+    },
+    {
+      id: 'spring',
+      label: 'Spring',
+      title: 'Energy stored in a stretched or squashed spring',
+      fields: [
+        { key: 'PE', name: 'PE', label: 'Spring energy PE', units: list(U.energy) },
+        { key: 'k', name: 'k', label: 'Spring constant k', units: list(U.spring) },
+        { key: 'x', name: 'x', label: 'Stretch x', units: list(U.length) },
+      ],
+      finds: ['PE', 'x', 'k'],
+      equations: ['PE = 1/2 k x^2'],
+      constraints: ['x >= 0'],
+      assumptions: () => ['An ideal spring (Hooke’s law): its force grows evenly with the stretch.'],
+      guide: () => ({
+        goal: 'Connect the spring’s energy, its stiffness and the stretch.',
+        idea: 'A spring stores **elastic potential energy** $½ k x^2$: stiffer springs and bigger stretches store more.',
+        plan: ['Stretch $x$ from its natural length, in metres.', '$PE = ½ k x^2$.'],
+        watch: ['Centimetres to metres before squaring.'],
+        check: 'Twice the stretch, four times the energy.',
+      }),
+    },
+    {
+      id: 'power',
+      label: 'Power',
+      title: 'Power: how fast work gets done',
+      fields: [
+        { key: 'P', name: 'P', label: 'Power P', units: list(U.power) },
+        { key: 'W', name: 'W', label: 'Work (energy) W', units: list(U.energy) },
+        { key: 't', name: 't', label: 'Time t', units: list(U.time) },
+      ],
+      finds: ['P', 'W', 't'],
+      equations: ['P = W / t'],
+      assumptions: () => ['Average power over the time.'],
+      guide: () => ({
+        goal: 'Connect power, energy and time.',
+        idea: '**Power** is energy per second: $P = W / t$, in watts (1 W = 1 J/s).',
+        plan: ['$P = W / t$, rearranged for what you want.'],
+        watch: ['Minutes to seconds.'],
+        check: 'The same work in half the time is twice the power.',
+      }),
+    },
+  ],
+};

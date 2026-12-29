@@ -920,6 +920,13 @@ export const SOLVER_TYPES: WindowType[] = [
   'stats',
   'sequences',
   'kinematics',
+  'forces',
+  'energy',
+  'momentum',
+  'circular',
+  'rotation',
+  'oscillations',
+  'fluids',
   'nuclearDecay',
   'electronConfig',
 ];

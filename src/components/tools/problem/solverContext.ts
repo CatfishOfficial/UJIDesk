@@ -11,6 +11,8 @@ export interface SolverCtx {
   solved: Inputs | null;
   /** Changes some inputs and solves again straight away; a drag folds into one undo step. */
   resolve: (patch: Inputs) => void;
+  /** Goes up each time Solve is pressed again on the same problem: animations play again. */
+  replay: number;
 }
 
 export const SolverContext = createContext<SolverCtx | null>(null);

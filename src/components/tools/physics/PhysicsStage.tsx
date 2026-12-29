@@ -43,6 +43,7 @@ export function PhysicsStage({
   readouts,
   children,
   className = '',
+  loop = false,
 }: {
   /** How long the motion lasts, in seconds. */
   duration: number;
@@ -52,6 +53,8 @@ export function PhysicsStage({
   readouts?: (t: number) => Readout[];
   children: (t: number) => ReactNode;
   className?: string;
+  /** Motion that repeats (a circle, a spring): keeps going round until paused, instead of stopping at the end. */
+  loop?: boolean;
 }) {
   const smooth = useSmooth();
   const solver = useSolver();
@@ -76,21 +79,27 @@ export function PhysicsStage({
     const id = window.setTimeout(() => setPlaying(true), 350);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [replayKey, end, smooth, holding]);
+  }, [replayKey, end, smooth, holding, solver?.replay]);
 
   // The clock.
   useEffect(() => {
     if (!playing) return;
     let last = performance.now();
     let frame = requestAnimationFrame(function tick(now) {
-      const next = Math.min(end, tRef.current + ((now - last) / 1000) * speed);
+      const raw = tRef.current + ((now - last) / 1000) * speed;
       last = now;
+      if (loop) {
+        setT(raw % end);
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      const next = Math.min(end, raw);
       setT(next);
       if (next >= end) setPlaying(false);
       else frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [playing, speed, end]);
+  }, [playing, speed, end, loop]);
 
   // Tell linked windows where the clock is.
   const win = solver?.winId;

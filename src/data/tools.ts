@@ -54,6 +54,17 @@ const problemTool = (type: WindowType, title: string, description: string, tip: 
 });
 
 /**
+ * A mechanics topic window. Its menus (situation, find, g, units, choices like
+ * the shape) are settings; only typed numbers count as content.
+ */
+const physicsTool = (type: WindowType, title: string, description: string, tip: string, inputs: Record<string, string>): ToolMeta => ({
+  ...problemTool(type, title, description, tip, { ...inputs, g: '9.8' }, { w: 460, h: 640 }),
+  hasContent: (d) =>
+    hasArray(d.history) ||
+    Object.entries((d.inputs as Record<string, string>) ?? {}).some(([k, v]) => !['mode', 'find', 'g', 'kind', 'shape'].includes(k) && !k.endsWith('U') && nonEmpty(v)),
+});
+
+/**
  * The Pythagorean tool's boxes: one triangle (a, b, c); two sharing a side
  * (triangle 2 is a2, b2, c2, and link says which of its sides is the shared
  * one); a right trapezoid (h1, h2, w, s). Matches PYTHAG_EMPTY in
@@ -370,6 +381,14 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     // Units, the kind of motion and g are settings; only typed numbers are content. Matches KIN_FIELDS in physics/kinematics.ts.
     hasContent: (d) => hasArray(d.history) || ['v0', 'v', 'a', 't', 'd', 'h', 'angle', 'y0', 'vb', 'vc', 'w'].some((k) => nonEmpty((d.inputs as Record<string, string> | undefined)?.[k])),
   },
+  // The mechanics topics (physics/topics, all drawn by PhysicsTopicTool). Starting inputs match the first mode of each.
+  forces: physicsTool('forces', 'Forces', 'Newton’s laws: net force, friction, ramps, pulleys and elevators, with free-body arrows.', 'Push it and it pushes back. Rude.', { mode: 'newton', find: 'a' }),
+  energy: physicsTool('energy', 'Energy', 'Kinetic and potential energy, work, drops, springs and power, with energy bars.', 'Energy is never lost. It just goes somewhere annoying.', { mode: 'ke', find: 'KE' }),
+  momentum: physicsTool('momentum', 'Momentum', 'Momentum, impulse, collisions (sticky or bouncy), explosions and the centre of mass.', 'What goes bump must add up.', { mode: 'p', find: 'p' }),
+  circular: physicsTool('circular', 'Circular motion', 'Centripetal force, banked curves, loops, Newton’s gravity and orbits.', 'Always falling, never landing.', { mode: 'centripetal', find: 'F' }),
+  rotation: physicsTool('rotation', 'Rotation', 'Torque, balancing a seesaw, moments of inertia, spinning, and rolling races.', 'Use a longer wrench.', { mode: 'torque', find: 'tau' }),
+  oscillations: physicsTool('oscillations', 'Oscillations', 'Springs and pendulums: period, frequency, top speed and energy, bouncing in real time.', 'Back and forth. And back. And forth.', { mode: 'spring', find: 'T' }),
+  fluids: physicsTool('fluids', 'Fluids', 'Density, pressure under water, buoyancy (does it float?), and flow through pipes.', 'Ice floats. You’re welcome.', { mode: 'density', find: 'rho' }),
   stats: problemTool('stats', 'Mean, median, mode', 'Summary statistics for a list of numbers.', 'Three kinds of average walk into a bar. They disagree.', { list: '' }),
   sequences: problemTool('sequences', 'Sequences & series', 'Arithmetic and geometric: next term, nth term, sums.', 'Spot the pattern before it spots you.', { terms: '', n: '' }),
   // A UJI Core command line (src/terminal/). What it shows lives in the session, never in window

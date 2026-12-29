@@ -260,6 +260,9 @@ export function Seg<T extends string>({ value, options, onChange, label, classNa
 }
 
 /** A number with its unit: a box for the number and a menu of units (one unit shows as plain text). */
+/** A unit as it's printed: m/s², kg·m/s, kg/m³. */
+export const showUnit = (u: string) => u.replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/ /g, '·');
+
 export function UnitField({
   label,
   value,
@@ -285,7 +288,7 @@ export function UnitField({
   finding?: boolean;
 }) {
   const id = useId();
-  const show = (u: string) => u.replace('^2', '²');
+  const show = showUnit;
   const [focus, setFocus] = useState(false);
   const offers = offersFor(useOffers(), unit || units[0] || null, typeof label === 'string' ? label : '');
   return (
