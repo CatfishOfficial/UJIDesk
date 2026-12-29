@@ -16,6 +16,7 @@ const RadialEcho = lazy(() => import('../vendor/reactdrops/radial-echo').then((m
 const TopographicFlow = lazy(() => import('../vendor/reactdrops/topographic-flow').then((m) => ({ default: m.TopographicFlow })));
 const Dither = lazy(() => import('../vendor/react-bits/Dither/Dither'));
 const Grainient = lazy(() => import('../vendor/react-bits/Grainient/Grainient'));
+const MilkyWay = lazy(() => import('./effects/MilkyWay'));
 
 export function useAppearance(): Appearance {
   const raw = useWorkspace((s) => s.settings.appearance);
@@ -42,7 +43,7 @@ export function useColors() {
   const accent = a.accent || vars['--accent'];
   // Grain at night: the palette's own colours, sunk into its board so it glows behind the windows instead of shouting.
   const grain = [accent, vars['--pop'], vars['--tint-3'], vars['--tint-1'], vars['--tint-4']].map((c, i) => mixHex(c, vars['--board'], i < 2 ? 0.55 : 0.9));
-  return { mode, palette: a.palette, accent, board: vars['--board'], line: vars['--ink-4'], pop: vars['--pop'], grain };
+  return { mode, palette: a.palette, accent, board: vars['--board'], ink: vars['--ink'], line: vars['--ink-4'], pop: vars['--pop'], grain };
 }
 
 const hexRgb = (hex: string): [number, number, number] => {
@@ -115,10 +116,19 @@ export function AppearanceBackdrop() {
   // Lite and reduced motion: one still frame. Max: drawn at the screen's real sharpness.
   const still = quality === 'lite' || reducedMotion(motionPref);
   const dpr = quality === 'max' ? Math.min(2, window.devicePixelRatio || 1) : 1;
+  // Stars: a night sky in dark mode, a star chart in ink by day.
+  const sky = useMemo(
+    () =>
+      dark
+        ? { sky: c.board, band: mixHex('#ffffff', c.accent, 0.5), core: mixHex('#ffc69a', c.pop, 0.7), star: mixHex(c.ink, '#ffffff', 0.5), hills: mixHex(c.board, '#000000', 0.45) }
+        : { sky: c.board, band: mixHex(c.accent, c.board, 0.5), core: mixHex(mixHex('#e8935a', c.pop, 0.6), c.board, 0.6), star: mixHex(c.ink, c.accent, 0.75), hills: mixHex(c.ink, c.board, 0.14) },
+    [dark, c.board, c.accent, c.pop, c.ink],
+  );
   if (a.background === 'board') return null;
   return (
     <div className={`cz-bg cz-bg-${a.background}`} aria-hidden="true">
       <Suspense fallback={null}>
+        {a.background === 'stars' && <MilkyWay colors={sky} still={still} />}
         {a.background === 'echo' && (
           <RadialEcho colorPreset={dark ? ECHO_DARK[c.palette] : 'sorbet'} compositionPreset="lowerArcs" speed={still ? 0 : 0.02} grain={0.18} height="100%" style={{ position: 'absolute', inset: 0 }} />
         )}

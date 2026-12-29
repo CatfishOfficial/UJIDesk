@@ -7,7 +7,7 @@ import type { UiFont } from '../state/types';
  * main font stay where they were (settings.theme, settings.font).
  */
 export type PaletteId = 'uji' | 'sorbet' | 'arcade' | 'field' | 'bubble' | 'ember';
-export type BackgroundId = 'board' | 'confetti' | 'echo' | 'pixels' | 'contours' | 'gradient';
+export type BackgroundId = 'board' | 'stars' | 'echo' | 'pixels' | 'contours' | 'gradient';
 export type FinishId = 'clean' | 'sticker' | 'arcade' | 'paper' | 'glass' | 'pebble';
 export type ButtonsId = 'classic' | 'jelly' | 'arcade' | 'stamp' | 'soap' | 'pebble';
 export type TitleFontId = 'ui' | 'dreamdrunk' | 'officebent' | 'starfcked' | 'pixel' | 'hand' | 'mono';
@@ -166,7 +166,7 @@ export const ACCENTS = ['#6d74cf', '#ff5a8a', '#7a3cf0', '#1592b5', '#1e9c6e', '
 
 export const BACKGROUNDS: Opt<BackgroundId>[] = [
   { id: 'board', label: 'Whiteboard', hint: 'The classic board' },
-  { id: 'confetti', label: 'Confetti', hint: 'Dots drifting down' },
+  { id: 'stars', label: 'Stars', hint: 'The Milky Way over the hills, in pixels: it turns, twinkles and sparkles under the cursor' },
   { id: 'echo', label: 'Echo', hint: 'Soft colour arcs (ReactDrops Radial Echo)' },
   { id: 'pixels', label: 'Pixel waves', hint: 'Dithered waves that ripple under the cursor (React Bits Dither)' },
   { id: 'contours', label: 'Contours', hint: 'A drifting map (ReactDrops Topographic Flow)' },
@@ -285,7 +285,8 @@ export function appearanceOf(v: unknown): Appearance {
   return {
     palette: pick(a.palette, PALETTES, d.palette),
     accent: isHex(a.accent) ? a.accent.toLowerCase() : '',
-    background: pick(a.background, BACKGROUNDS, d.background),
+    // Confetti became Stars.
+    background: pick(a.background === 'confetti' ? 'stars' : a.background, BACKGROUNDS, d.background),
     finish: pick(a.finish, FINISHES, d.finish),
     buttons: pick(a.buttons, BUTTONS, d.buttons),
     titleFont: pick(a.titleFont, TITLE_FONTS, d.titleFont),

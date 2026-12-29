@@ -85,21 +85,6 @@
 :root:not([data-bg='board']) .has-grid .board {
   background-image: none;
 }
-.cz-bg-confetti {
-  background-image:
-    radial-gradient(circle, var(--pop) 0 3px, transparent 3.5px),
-    radial-gradient(circle, var(--accent) 0 2.5px, transparent 3px),
-    radial-gradient(circle, color-mix(in srgb, var(--ink) 30%, transparent) 0 2px, transparent 2.5px);
-  background-size: 260px 220px, 340px 300px, 190px 170px;
-  background-position: 30px 40px, 140px 180px, 90px 110px;
-  opacity: 0.55;
-  animation: cz-drift 40s linear infinite;
-}
-@keyframes cz-drift {
-  to {
-    background-position: 30px 260px, 140px 480px, 90px 280px;
-  }
-}
 /* A wash of the board colour turns the radial echo into a soft backdrop in any palette. */
 .cz-bg-echo::after {
   content: '';
@@ -724,11 +709,8 @@
   :root:not([data-motion='full']) :is(.win, .backpack-panel, .cz-pop-demo, .cz-spec) {
     animation: none !important;
   }
-  :root:not([data-motion='full']) .cz-bg-confetti {
-    animation: none;
-  }
 }
-:root[data-motion='reduced'] :is(.win, .backpack-panel, .cz-pop-demo, .cz-spec, .cz-bg-confetti) {
+:root[data-motion='reduced'] :is(.win, .backpack-panel, .cz-pop-demo, .cz-spec) {
   animation: none !important;
 }
 
@@ -1393,12 +1375,22 @@
   background-image: radial-gradient(circle at 1px 1px, var(--board-dot) 0.8px, transparent 1.2px);
   background-size: 8px 8px;
 }
-.cz-thumb[data-bg='confetti'] {
+/* Stars: a pinch of pixel stars over a band of glow and a dark hill line. */
+.cz-thumb[data-bg='stars'] {
   background-image:
-    radial-gradient(circle, var(--pop) 0 2px, transparent 2.5px),
-    radial-gradient(circle, var(--accent) 0 1.5px, transparent 2px);
-  background-size: 34px 28px, 46px 38px;
-  background-position: 6px 4px, 20px 16px;
+    linear-gradient(to top, color-mix(in srgb, var(--ink) 16%, var(--board)) 0 9%, transparent 9%),
+    radial-gradient(circle, var(--ink) 0 0.9px, transparent 1.1px),
+    radial-gradient(circle, color-mix(in srgb, var(--ink) 70%, var(--accent)) 0 0.7px, transparent 0.9px),
+    linear-gradient(32deg, transparent 30%, color-mix(in srgb, var(--accent) 30%, var(--board)) 48%, color-mix(in srgb, var(--pop) 22%, var(--board)) 52%, transparent 70%);
+  background-size: 100% 100%, 23px 19px, 13px 17px, 100% 100%;
+  background-position: 0 0, 4px 3px, 9px 11px, 0 0;
+}
+:root[data-theme='dark'] .cz-thumb[data-bg='stars'] {
+  background-image:
+    linear-gradient(to top, color-mix(in srgb, var(--board) 50%, black) 0 9%, transparent 9%),
+    radial-gradient(circle, #fff 0 0.9px, transparent 1.1px),
+    radial-gradient(circle, color-mix(in srgb, #fff 70%, var(--accent)) 0 0.7px, transparent 0.9px),
+    linear-gradient(32deg, transparent 30%, color-mix(in srgb, var(--accent) 40%, var(--board)) 48%, color-mix(in srgb, var(--pop) 30%, var(--board)) 52%, transparent 70%);
 }
 .cz-thumb[data-bg='echo'] {
   background-image:
