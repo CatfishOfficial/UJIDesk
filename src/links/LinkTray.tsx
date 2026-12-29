@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link2 } from 'lucide-react';
 import { useWorkspace } from '../state/store';
@@ -6,12 +6,17 @@ import { useUI } from '../state/ui';
 import { fieldNumber, type Offer } from './offers';
 import { shownValue } from './NameSuggest';
 import type { NamedOffer } from './linkedNames';
+import { useSmooth } from '../components/ui/Smooth';
+
+/** How long the drawer takes to tuck back in (matches link-tray-in in links.css). */
+const TUCK_MS = 200;
 
 /**
  * A little drawer that slides out of the side of the window you're using,
  * with the values linked windows share. Click one to put it in: by name when
  * it has one (so it stays live), else the number. It hangs off the right side
- * (the left, near the screen's edge) and only shows while the window has focus.
+ * (the left, near the screen's edge) and only shows while the window has focus;
+ * clicking away tucks it back in behind the window.
  * On a phone, where a window fills the screen, it sits inside the window instead.
  */
 export function LinkTray({ winId, offers, names, used, onPick }: { winId: string; offers: Offer[]; names: Map<string, NamedOffer>; used?: Set<NamedOffer>; onPick: (text: string, offer: Offer) => void }) {
@@ -19,9 +24,18 @@ export function LinkTray({ winId, offers, names, used, onPick }: { winId: string
   const win = useWorkspace((s) => s.windows[winId]);
   const [host, setHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => setHost(document.querySelector<HTMLElement>(`.window-layer > [data-window-id="${CSS.escape(winId)}"]`)), [winId]);
+  // Out while the window has focus; after it loses focus, a moment to tuck back in.
+  const smooth = useSmooth();
+  const [out, setOut] = useState(focused);
+  useEffect(() => {
+    if (focused || !smooth) return setOut(focused);
+    const t = window.setTimeout(() => setOut(false), TUCK_MS);
+    return () => window.clearTimeout(t);
+  }, [focused, smooth]);
+  const leaving = !focused && out;
   if (!offers.length || !win) return null;
   const inline = !host || host.classList.contains('is-compact') || win.maximized;
-  if (!inline && !focused) return null;
+  if (!inline && !focused && !out) return null;
 
   const desk = document.querySelector<HTMLElement>('.desk');
   const left = !inline && !!desk && win.x + win.w + 190 > desk.offsetWidth && win.x > 190;
@@ -29,7 +43,7 @@ export function LinkTray({ winId, offers, names, used, onPick }: { winId: string
   for (const o of offers) groups.set(o.title, [...(groups.get(o.title) ?? []), o]);
 
   const tray = (
-    <aside className={`link-tray ${inline ? 'is-inline' : left ? 'is-left' : 'is-right'}`} aria-label="Values from linked windows" data-no-drag>
+    <aside className={`link-tray ${inline ? 'is-inline' : left ? 'is-left' : 'is-right'} ${leaving && !inline ? 'is-leaving' : ''}`} aria-label="Values from linked windows" aria-hidden={leaving || undefined} data-no-drag>
       <div className="link-tray-head">
         <Link2 size={12} aria-hidden="true" /> Linked
       </div>

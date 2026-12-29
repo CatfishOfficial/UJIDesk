@@ -572,3 +572,24 @@ html.is-linking * {
 :root:is([data-motion='reduced'], [data-quality='lite']) :is(.win-link.is-pop, .win-link.is-pop::after, .link-drag-tip, .win.is-link-candidate, .link-tray-item) {
   animation: none !important;
 }
+
+/* Clicking away tucks the tray back in behind its window. */
+.link-tray.is-leaving {
+  pointer-events: none;
+  animation: link-tray-tuck 200ms cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+.link-tray.is-leaving .link-tray-item {
+  animation: none;
+}
+@keyframes link-tray-tuck {
+  to {
+    opacity: 0;
+    transform: translateX(var(--tray-from, 0)) scaleX(0.85);
+  }
+}
+.link-tray.is-right {
+  transform-origin: left center;
+}
+.link-tray.is-left {
+  transform-origin: right center;
+}
