@@ -1,0 +1,176 @@
+import type { Node } from './parse.js';
+import type { Value } from './evaluate.js';
+import { formatDim, fromSI, isNone, type Unit } from './units.js';
+
+/**
+ * How the engine writes things down: formulas, values with units, and numbers
+ * rounded for show. Everything comes out in UJI's step markup (math/markup.ts),
+ * so the steps draw exactly like the solvers' steps. Rounding is only ever for
+ * display: the engine keeps every digit until the end.
+ */
+
+export type Markup = string;
+
+export interface Rounding {
+  /** Significant figures; ignored when decimals is set. */
+  sig: number;
+  decimals?: number;
+}
+
+const SUB_CHARS: Record<string, string> = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', a: 'ₐ', e: 'ₑ', h: 'ₕ', i: 'ᵢ', k: 'ₖ', l: 'ₗ', m: 'ₘ', n: 'ₙ', o: 'ₒ', p: 'ₚ', r: 'ᵣ', s: 'ₛ', t: 'ₜ', x: 'ₓ' };
+
+/** A variable's name as markup: v_0 stays v_0; v_max uses subscript letters. */
+export function nameMarkup(name: string): Markup {
+  const m = /^(.+?)_(.+)$/.exec(name);
+  if (!m) return name;
+  if (m[2].length === 1) return `${m[1]}_${m[2]}`;
+  const subs = [...m[2]].map((c) => SUB_CHARS[c]);
+  return subs.every(Boolean) ? `${m[1]}"${subs.join('')}"` : `${m[1]}"_${m[2]}"`;
+}
+
+/** A variable's name as plain text: v₀, v_max. */
+export function namePlain(name: string): string {
+  const m = /^(.+?)_(.+)$/.exec(name);
+  if (!m) return name;
+  const subs = [...m[2]].map((c) => SUB_CHARS[c]);
+  return subs.every(Boolean) ? `${m[1]}${subs.join('')}` : name;
+}
+
+const PREC = { '+': 1, '-': 1, '*': 2, '/': 2, neg: 3, '^': 4, atom: 5 } as const;
+
+/**
+ * A formula as markup. `leaf` can replace a part with something else (a value
+ * with its unit, when substituting); `leafPrec` says how tightly that binds.
+ */
+export function toMarkup(n: Node, leaf?: (n: Node) => { m: Markup; prec: number } | null): Markup {
+  return write(n, leaf).m;
+}
+
+function write(n: Node, leaf?: (n: Node) => { m: Markup; prec: number } | null): { m: Markup; prec: number } {
+  const swapped = leaf?.(n);
+  if (swapped) return swapped;
+  const paren = (x: { m: Markup; prec: number }, min: number) => (x.prec < min ? `(${x.m})` : x.m);
+  switch (n.t) {
+    case 'num':
+      return { m: n.raw.replace(/e([+-]?\d+)$/i, ' × 10^{$1}'), prec: /e/i.test(n.raw) ? PREC['*'] : PREC.atom };
+    case 'const':
+      return { m: n.name, prec: PREC.atom };
+    case 'var':
+      return { m: nameMarkup(n.name), prec: PREC.atom };
+    case 'neg':
+      return { m: `-${paren(write(n.a, leaf), PREC.neg + 1)}`, prec: PREC.neg };
+    case 'fn': {
+      const a = write(n.a, leaf);
+      if (n.name === 'sqrt') return { m: `√{${a.m}}`, prec: PREC.atom };
+      if (n.name === 'abs') return { m: `|${a.m}|`, prec: PREC.atom };
+      if (n.name === 'cbrt') return { m: `∛(${a.m})`, prec: PREC.atom };
+      if (n.name === 'exp') return { m: `e^{${a.m}}`, prec: PREC['^'] };
+      const name = { asin: 'sin^{-1}', acos: 'cos^{-1}', atan: 'tan^{-1}' }[n.name as string] ?? n.name;
+      // sin θ reads fine without brackets; anything longer gets them.
+      return { m: a.prec === PREC.atom && n.a.t !== 'num' && n.a.t !== 'fn' && !leaf?.(n.a) ? `${name} ${a.m}` : `${name}(${a.m})`, prec: PREC['^'] };
+    }
+    case 'bin': {
+      const a = write(n.a, leaf);
+      const b = write(n.b, leaf);
+      switch (n.op) {
+        case '+':
+          return { m: `${a.m} + ${paren(b, PREC['+'])}`, prec: PREC['+'] };
+        case '-':
+          return { m: `${a.m} - ${paren(b, PREC['-'] + 1)}`, prec: PREC['-'] };
+        case '/':
+          // A fraction: no brackets needed above or below the bar.
+          return { m: `{${a.m}/${b.m}}`, prec: PREC.atom };
+        case '^': {
+          const base = paren(a, PREC['^'] + 1);
+          return { m: `${base}^{${b.m}}`, prec: PREC['^'] };
+        }
+        case '*': {
+          const left = paren(a, PREC['*']);
+          const right = paren(b, PREC['*'] + 1);
+          // 2a, 2(a + b) and ½mv² read better without a dot; two values or letters get one.
+          const subbed = !!leaf && (leaf(n.a) !== null || leaf(n.b) !== null);
+          const glue = juxtapose(n.a, n.b, subbed) ? '' : !subbed && n.b.t === 'fn' && (n.a.t === 'var' || n.a.t === 'const') ? ' ' : ' · ';
+          return { m: `${left}${glue}${right}`, prec: PREC['*'] };
+        }
+      }
+    }
+  }
+}
+
+/** Whether a product can be written side by side: a number before a letter, bracket or function. */
+function juxtapose(a: Node, b: Node, substituted: boolean): boolean {
+  if (substituted) return false;
+  const leftOk = a.t === 'num' || (a.t === 'bin' && a.op === '/') || (a.t === 'bin' && a.op === '*' && juxtapose(a.a, a.b, false));
+  const rightOk = b.t === 'var' || b.t === 'const' || b.t === 'fn' || (b.t === 'bin' && b.op === '^' && b.a.t === 'var');
+  return leftOk && rightOk;
+}
+
+const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+
+/** A number rounded for show: 7.07, 1.23 × 10⁵, 0.000450. */
+export function roundNumber(v: number, r: Rounding): { text: string; markup: Markup; exact: boolean } {
+  if (Object.is(v, -0)) v = 0;
+  if (r.decimals !== undefined) {
+    const text = v.toFixed(r.decimals);
+    return { text: text.replace('-', '−'), markup: text, exact: Number(text) === v };
+  }
+  const abs = Math.abs(v);
+  if (abs !== 0 && (abs >= 1e6 || abs < 1e-3)) {
+    const [mant, exp] = v.toExponential(r.sig - 1).split('e');
+    const e = String(Number(exp));
+    return { text: `${mant.replace('-', '−')} × 10${[...e].map((c) => SUP[c]).join('')}`, markup: `${mant} × 10^{${e}}`, exact: Number(v.toExponential(r.sig - 1)) === v };
+  }
+  const text = Number.isInteger(v) && String(Math.abs(v)).replace(/0+$/, '').length <= r.sig ? String(v) : v.toPrecision(r.sig);
+  // toPrecision can still give exponent form for big whole numbers near the edge.
+  const clean = /e/.test(text) ? String(Number(text)) : text;
+  return { text: clean.replace('-', '−'), markup: clean, exact: Number(clean) === v };
+}
+
+/** How a quantity is shown: in its own unit if it has one, else in SI (angles in degrees or radians). */
+export interface Shown {
+  num: number;
+  unit: string;
+}
+
+export function inUnit(q: Value, unit: Unit | null, angle: 'deg' | 'rad'): Shown {
+  if (unit) return { num: fromSI(q, unit), unit: unit.label };
+  if (q.angle && isNone(q.dim)) return angle === 'deg' ? { num: (q.v * 180) / Math.PI, unit: '°' } : { num: q.v, unit: 'rad' };
+  return { num: q.v, unit: formatDim(q.dim) };
+}
+
+/** A unit as upright markup text, or nothing. */
+export const unitMarkup = (u: string): Markup => (!u ? '' : u === '°' ? '°' : ` "${u.replace(/\//g, '∕')}"`);
+
+/**
+ * A value standing in for a letter when substituting: how tightly it binds,
+ * so brackets go only where they're needed ("2 · (−3)", "(5 m/s)²", but
+ * "√{65 m²/s²}").
+ */
+export function leafOf(m: Markup, negative: boolean, hasUnit: boolean): { m: Markup; prec: number } {
+  // A value with a unit is bracketed in a product ("2 · (5 s)") but not in a sum.
+  return { m, prec: hasUnit ? 1.5 : negative ? PREC.neg : PREC.atom };
+}
+
+/** A quantity as markup: 25 "m²/s²", 30°. */
+export function valueMarkup(s: Shown, r: Rounding): { m: Markup; exact: boolean } {
+  const n = roundNumber(s.num, r);
+  return { m: `${n.markup}${unitMarkup(s.unit)}`, exact: n.exact };
+}
+
+/** The same, as plain text. */
+export function valuePlain(s: Shown, r: Rounding): string {
+  const n = roundNumber(s.num, r);
+  return `${n.text}${s.unit ? (s.unit === '°' ? '°' : ` ${s.unit}`) : ''}`;
+}
+
+/** Significant figures in a typed number: "5" has 1, "10" has 1, "10." has 2, "0.050" has 2, "1.20e3" has 3. */
+export function sigFigsOf(raw: string): number {
+  const s = raw.trim().replace(/^[-+]/, '').replace(/[eE].*$/, '').replace(/\s*[×x]\s*10\^.*$/, '');
+  if (!/^\d*\.?\d*$/.test(s) || !/\d/.test(s)) return Infinity;
+  if (s.includes('.')) {
+    const digits = s.replace('.', '').replace(/^0+/, '');
+    return Math.max(1, digits.length);
+  }
+  const t = s.replace(/^0+/, '').replace(/0+$/, '');
+  return Math.max(1, t.length);
+}
