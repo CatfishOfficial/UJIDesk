@@ -81,7 +81,8 @@ export function LinkLayer({ compact }: { compact: boolean }) {
     let frame = 0;
     let until = 0;
     let held = false;
-    let last = '';
+    // null, not '': with no links left the new picture is '' too, and it still has to be drawn (the old cords cleared).
+    let last: string | null = null;
     const tick = () => {
       frame = 0;
       const next = pairsRef.current.length ? measure(pairsRef.current) : [];
