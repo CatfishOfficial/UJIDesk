@@ -99,7 +99,7 @@ and with reduced motion, and work in light and dark.
 - 975 tests in 100 files pass. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.
 - Production build works. The main bundle grew from 1,682 kB to 1,803 kB
-  (+42 kB gzipped). The ripple code loads separately.
+  (+44 kB gzipped). The ripple code loads separately.
 - Headless Chromium: Formula and Kinematics in light and dark, at default
   and minimum size, on Max and Lite. No console errors.
 
