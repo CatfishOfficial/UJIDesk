@@ -24,6 +24,10 @@ import { LinkOffers } from '../../../links/offers';
 import { SolverContext, type SolverCtx } from './solverContext';
 import { Seg } from './fields';
 import { topicOfType } from '../../../data/mathTopics';
+import { mathSheet } from '../../../links/mathSheets';
+import type { FeedSheet } from '../../../links/types';
+
+const sheetFields = (sheet: FeedSheet | null | undefined) => (sheet ? { sheet } : { noSheet: true });
 
 export interface InputRenderArgs {
   inputs: Inputs;
@@ -82,7 +86,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
       quantities: solvedView.quantities ?? quantitiesFromAnswer(solvedView.answerPlain),
       series: solvedView.series ?? [],
       graph: solvedView.graph,
-      ...(solvedView.sheet ? { sheet: solvedView.sheet } : {}),
+      ...sheetFields(solvedView.sheet ?? mathSheet(type, data.solved)),
     });
   }, [solvedView, locked, winId, type]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => useFeed.getState().clear(winId), [winId]);

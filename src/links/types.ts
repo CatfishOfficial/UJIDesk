@@ -67,6 +67,8 @@ export interface Feed {
   graph?: { text: string; points?: [number, number][]; more?: string[]; domain?: { min?: string; max?: string } };
   /** The formulas behind the answer, for a linked Formula window to show and work through. */
   sheet?: FeedSheet;
+  /** Worked out, but with no formulas to share (factoring, or a box with a surd in it): a linked Formula window says so. */
+  noSheet?: boolean;
   /** No problem open (just started, or "Next problem"): linked graphs clear what they drew from it. */
   empty?: boolean;
   /** Bumped on every publish, so readers can tell a new solve from an old one. */

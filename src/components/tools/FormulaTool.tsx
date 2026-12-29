@@ -166,6 +166,11 @@ export function FormulaTool({ winId }: { winId: string }) {
                 Linked to <b>{following.title}</b>: its formulas show here, and a value you change here changes there too.
               </span>
             )}
+            {following.status === 'none' && (
+              <span>
+                Linked to <b>{following.title}</b>. This problem has no formulas to show here yet: it’s worked out another way.
+              </span>
+            )}
             {following.status === 'waiting' && (
               <span>
                 Linked to <b>{following.title}</b>: its formulas show here when it solves.
