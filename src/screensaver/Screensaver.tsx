@@ -116,7 +116,7 @@ function Face({ ss }: { ss: ScreensaverSettings }) {
   const SkyIcon = sky ? (sky.sky === 'clear' && !weather!.day ? Moon : SKY_ICON[sky.sky]) : null;
 
   return (
-    <div className="saver-face">
+    <div className="saver-face" data-title={ss.title}>
       {ss.title === 'ascii' ? (
         <pre className="saver-ascii saver-shine" aria-label="UJI">
           {UJI_LOGO}

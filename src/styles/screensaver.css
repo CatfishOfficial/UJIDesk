@@ -84,6 +84,10 @@
   font-size: 0.52em;
   letter-spacing: 0;
 }
+/* Afterdark is the hollow cut, so the clock goes hollow with it. */
+.saver-face[data-title='afterdark'] .saver-clock {
+  font-family: 'UJI Dreamdrunk Afterdark', var(--font-display);
+}
 .saver-clock {
   display: flex;
   align-items: baseline;

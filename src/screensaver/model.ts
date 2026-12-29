@@ -4,7 +4,7 @@
  * desk back. Settings live in settings.screensaver (synced, like Customize).
  */
 
-export type ScreensaverTitle = 'ascii' | 'dreamdrunk' | 'starfcked' | 'officebent';
+export type ScreensaverTitle = 'ascii' | 'dreamdrunk' | 'afterdark' | 'starfcked' | 'officebent';
 
 export interface ScreensaverSettings {
   /** Minutes without input before it starts; 0 means never. */
@@ -30,6 +30,7 @@ export const WAITS: { id: number; label: string }[] = [
 export const TITLES: { id: ScreensaverTitle; label: string; font?: string }[] = [
   { id: 'ascii', label: 'UJI logo' },
   { id: 'dreamdrunk', label: 'Dreamdrunk', font: "'UJI Dreamdrunk'" },
+  { id: 'afterdark', label: 'Afterdark', font: "'UJI Dreamdrunk Afterdark'" },
   { id: 'starfcked', label: 'Starf*cked', font: "'UJI Starf*cked'" },
   { id: 'officebent', label: 'Officebent', font: "'UJI Officebent'" },
 ];

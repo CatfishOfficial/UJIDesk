@@ -20,6 +20,24 @@
   font-display: swap;
 }
 
+/* Afterdark: Dreamdrunk drawn hollow. A secret cut, never in the font picker,
+   only for big bold moments like the screensaver. The browser fetches it only
+   when something on screen uses it. */
+@font-face {
+  font-family: 'UJI Dreamdrunk Afterdark';
+  src: url('./fonts/UJIDreamdrunkAfterdark-Regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'UJI Dreamdrunk Afterdark';
+  src: url('./fonts/UJIDreamdrunkAfterdark-Bold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'UJI Officebent';
   src: url('./fonts/UJIOfficebent-Variable.woff2') format('woff2');

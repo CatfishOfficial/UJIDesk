@@ -491,7 +491,9 @@ function ScreensaverSection() {
                   UJI <small>Desk</small>
                 </span>
               )}
-              <span className="cz-saver-clock">3:07</span>
+              <span className="cz-saver-clock" style={t.id === 'afterdark' ? { fontFamily: `${t.font}, var(--font-ui)` } : undefined}>
+                3:07
+              </span>
             </span>
             <span className="cz-card-label">{t.label}</span>
           </button>
