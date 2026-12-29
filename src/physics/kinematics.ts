@@ -66,6 +66,23 @@ export const KIN_FINDS: Partial<Record<KinMode, string[]>> = { suvat: ['v0', 'v'
 
 export const G_CHOICES = ['9.8', '9.81', '10'] as const;
 
+/**
+ * g as the solvers use it: one of the menu's choices, or any other positive number
+ * (a linked Formula window can set it to anything, to see what changes). Otherwise 9.8.
+ */
+export function readG(raw: string | undefined): string {
+  const v = (raw ?? '').trim();
+  if ((G_CHOICES as readonly string[]).includes(v)) return v;
+  return /^(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(v) && Number(v) > 0 ? v : '9.8';
+}
+
+/** The g menu: its choices, plus a custom value when one is set. */
+export function gOptions(raw: string | undefined): { id: string; label: string }[] {
+  const g = readG(raw);
+  const base = G_CHOICES.map((x) => ({ id: x as string, label: `${x} m/s²` }));
+  return (G_CHOICES as readonly string[]).includes(g) ? base : [...base, { id: g, label: `${g} m/s² (custom)` }];
+}
+
 export const KIN_EMPTY: Record<string, string> = {
   mode: 'suvat',
   find: 'v',
@@ -158,7 +175,7 @@ export function solveKinematics(inputs: Record<string, string>): KinResult {
       known.add(f.name);
     }
   }
-  const g = (G_CHOICES as readonly string[]).includes(inputs.g) ? inputs.g : '9.8';
+  const g = readG(inputs.g);
   const units: Record<string, string> = {};
   const unitOf = (key: string) => {
     const f = fields.find((x) => x.key === key)!;

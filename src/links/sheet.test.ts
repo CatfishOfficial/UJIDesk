@@ -53,23 +53,45 @@ describe('a solver’s sheet in the Formula window', () => {
 });
 
 describe('following a solver', async () => {
-  const { followKey, followPatch } = await import('./follow');
+  const { followKey, followPatch, pushPatch } = await import('./follow');
   const sheet = { lines: 'p = m v', values: { m: { value: '2', unit: 'kg' }, v: { value: '3', unit: 'm/s' }, p: { value: '', unit: 'kg m/s' } }, find: ['p'] };
-  const feed = { title: 'Momentum', quantities: [], series: [], sheet, at: 1 };
+  const boxes = { m: { key: 'm', units: ['kg', 'g'] }, v: { key: 'v', units: ['m/s', 'km/h', 'mph'] } };
+  const feed = { title: 'Momentum', quantities: [], series: [], sheet: { ...sheet, boxes }, at: 1 };
   it('loads the sheet and runs it, remembering what it loaded', () => {
-    const patch = followPatch('w1', feed, { lines: '', values: {}, find: [] });
+    const patch = followPatch('w1', feed, { lines: '', values: {}, find: [] })!;
     expect(patch.lines).toBe('p = m v');
     expect(patch.ran).toMatchObject({ lines: 'p = m v' });
-    expect(patch.follow).toEqual({ from: 'w1', key: followKey(sheet) });
+    expect(patch.follow).toEqual({ from: 'w1', key: followKey(sheet), values: sheet.values, boxes });
   });
   it('the next problem clears the numbers but keeps the formulas', () => {
-    const patch = followPatch('w1', { ...feed, sheet: undefined, empty: true }, sheet);
+    const patch = followPatch('w1', { ...feed, sheet: undefined, empty: true }, sheet)!;
     expect(patch.lines).toBe('p = m v');
     expect(patch.values).toEqual({});
     expect(patch.ran).toBeNull();
   });
-  it('rounding and angle mode are the student’s, so changing them isn’t an edit', () => {
-    expect(followKey({ ...sheet })).toBe(followKey({ ...sheet, values: { ...sheet.values, extra: { value: '', unit: '' } } }));
+  it('when the solver can’t work it out, the Formula window keeps its values', () => {
+    expect(followPatch('w1', { ...feed, sheet: undefined }, sheet)).toBeNull();
+  });
+  it('only changing the formulas or the finds makes them the student’s own', () => {
+    expect(followKey({ ...sheet })).toBe(followKey({ lines: sheet.lines, find: sheet.find }));
     expect(followKey({ ...sheet, lines: 'p = 2 m v' })).not.toBe(followKey(sheet));
+    expect(followKey({ ...sheet, find: ['m'] })).not.toBe(followKey(sheet));
+  });
+  it('a changed value goes back into the solver’s box, in a unit the box has', () => {
+    const changed = { ...sheet.values, m: { value: '5', unit: 'kg' } };
+    expect(pushPatch(changed, sheet.values, boxes, {})).toEqual({ m: '5', mU: 'kg' });
+    // A unit the box doesn't offer is converted into the box's current unit.
+    expect(pushPatch({ ...sheet.values, v: { value: '1', unit: 'km/s' } }, sheet.values, boxes, { vU: 'm/s' })).toEqual({ v: '1000', vU: 'm/s' });
+    // Half-typed or the wrong kind of unit: nothing yet.
+    expect(pushPatch({ ...sheet.values, m: { value: '-', unit: 'kg' } }, sheet.values, boxes, {})).toBeNull();
+    expect(pushPatch({ ...sheet.values, m: { value: '3', unit: 's' } }, sheet.values, boxes, {})).toBeNull();
+    // Nothing changed, nothing sent.
+    expect(pushPatch(sheet.values, sheet.values, boxes, {})).toBeNull();
+  });
+  it('g can be anything positive, even though the solver offers it from a menu', () => {
+    const g = { g: { key: 'g', units: ['m/s^2'] } };
+    const was = { g: { value: '9.8', unit: 'm/s^2' } };
+    expect(pushPatch({ g: { value: '23480', unit: 'm/s^2' } }, was, g, {})).toEqual({ g: '23480' });
+    expect(pushPatch({ g: { value: '-3', unit: 'm/s^2' } }, was, g, {})).toBeNull();
   });
 });

@@ -50,6 +50,12 @@ export interface FeedSheet {
   find: string[];
   /** What each letter stands for: { v_0: 'Starting velocity' }. */
   meanings?: Record<string, string>;
+  /**
+   * The solver's box for each letter it was given, so a value changed in the
+   * Formula window can go back into the solver (links/follow.ts). `units` are
+   * the box's units; g's box takes any m/s² value.
+   */
+  boxes?: Record<string, { key: string; units: string[] }>;
 }
 
 export interface Feed {

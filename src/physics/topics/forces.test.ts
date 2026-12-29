@@ -70,4 +70,12 @@ describe('Forces', () => {
     expect(q.find((x) => x.key === 'a')).toMatchObject({ unit: 'm/s²' });
     expect(q.find((x) => x.key === 'F')).toMatchObject({ value: 50, unit: 'N' });
   });
+  it('any positive g, as a linked Formula window can set it', () => {
+    // 2 kg on an 89° ramp with g = 23480: N = 2 · 23480 · cos 89°.
+    const r = ok({ mode: 'incline', m: '2', angle: '89', mu: '312', g: '23480' });
+    expect(r.si.N).toBeCloseTo(2 * 23480 * Math.cos((89 * Math.PI) / 180), 6);
+    expect(r.assumptions.join(' ')).toMatch(/g = 23480/);
+    // Nonsense falls back to 9.8.
+    expect(ok({ mode: 'incline', m: '1', angle: '30', g: '-4' }).assumptions.join(' ')).toMatch(/g = 9\.8 /);
+  });
 });

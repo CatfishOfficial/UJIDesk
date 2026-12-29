@@ -10,7 +10,7 @@ import type { KhanLink } from '../data/khan';
 import type { Quantity } from '../links/types';
 import type { RanProcedure } from '../links/sheet';
 import { checkMeasured } from './lesson';
-import { G_CHOICES } from './kinematics';
+import { readG } from './kinematics';
 
 /**
  * A physics subject as data: its modes, each a handful of boxes and the
@@ -176,7 +176,7 @@ export function topicEmpty(t: TopicDef): Inputs {
 export function solveTopic(t: TopicDef, inputs: Inputs): TopicResult {
   const mode = modeOf(t, inputs);
   const find = findOf(mode, inputs);
-  const g = (G_CHOICES as readonly string[]).includes(inputs.g) ? inputs.g : '9.8';
+  const g = readG(inputs.g);
   const read: Record<string, { value: string; unit: string }> = {};
   const given: { name: string; value: string }[] = [];
   const missing: PField[] = [];
@@ -276,6 +276,7 @@ export function topicMeanings(r: TopicOk): Record<string, string> {
     const label = labelOf(r.mode, name);
     out[name] = label.endsWith(` ${sym}`) ? label.slice(0, -sym.length - 1) : label;
   }
+  if ('g' in out && out.g === 'g') out.g = 'Gravity';
   return out;
 }
 

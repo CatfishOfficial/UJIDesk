@@ -14,7 +14,7 @@ export interface RanProcedure {
   constraints?: string[];
 }
 
-export function sheetFromRun(run: RanProcedure, meanings?: Record<string, string>): FeedSheet {
+export function sheetFromRun(run: RanProcedure, meanings?: Record<string, string>, boxes?: FeedSheet['boxes']): FeedSheet {
   const values: FeedSheet['values'] = {};
   for (const g of run.given) {
     const m = /^(\S+)\s*(.*)$/.exec(g.value.trim());
@@ -25,5 +25,13 @@ export function sheetFromRun(run: RanProcedure, meanings?: Record<string, string
   const lines = [...run.equations, ...(run.constraints ?? [])].join('\n');
   const used = Object.keys(values);
   const kept = meanings && Object.fromEntries(Object.entries(meanings).filter(([k]) => used.includes(k)));
-  return { lines, values, find: [...run.find], ...(kept && Object.keys(kept).length ? { meanings: kept } : {}) };
+  const given = boxes && Object.fromEntries(Object.entries(boxes).filter(([k]) => run.given.some((g) => g.name === k)));
+  return { lines, values, find: [...run.find], ...(kept && Object.keys(kept).length ? { meanings: kept } : {}), ...(given && Object.keys(given).length ? { boxes: given } : {}) };
+}
+
+/** A solver's boxes by letter: its fields, and g when it uses gravity. */
+export function boxesOf(fields: { key: string; name: string; units: string[] }[], usesG: boolean): NonNullable<FeedSheet['boxes']> {
+  const out: NonNullable<FeedSheet['boxes']> = Object.fromEntries(fields.map((f) => [f.name, { key: f.key, units: f.units }]));
+  if (usesG) out.g = { key: 'g', units: ['m/s^2'] };
+  return out;
 }

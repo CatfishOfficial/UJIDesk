@@ -163,7 +163,7 @@ export function FormulaTool({ winId }: { winId: string }) {
             <Link2 size={13} aria-hidden />
             {following.status === 'following' && (
               <span>
-                The formulas <b>{following.title}</b> used. They change each time it solves.
+                Linked to <b>{following.title}</b>: its formulas show here, and a value you change here changes there too.
               </span>
             )}
             {following.status === 'waiting' && (

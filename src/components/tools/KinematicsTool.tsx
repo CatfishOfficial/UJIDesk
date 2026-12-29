@@ -5,12 +5,12 @@ import { Select } from '../ui/controls/Select';
 import { MathView } from '../ui/MathView';
 import { RollingValue } from '../ui/Smooth';
 import { FallStage, LineStage, ProjectileStage, RiverStage, type Fmt } from './physics/KinematicsFigures';
-import { eqMarkup, G_CHOICES, KIN_EMPTY, KIN_FIELDS, KIN_FINDS, KIN_MODES, inBoxUnit, solveKinematics, type KinMode } from '../../physics/kinematics';
+import { eqMarkup, gOptions, readG, KIN_EMPTY, KIN_FIELDS, KIN_FINDS, KIN_MODES, inBoxUnit, solveKinematics, type KinMode } from '../../physics/kinematics';
 import { buildKinLesson, guideKinematics } from '../../physics/lesson';
 import { nameMarkup, namePlain } from '../../math/formula/format';
 import { detectProblem } from '../../math/detect';
 import { kinematicsMeanings, kinematicsPath, kinematicsQuantities, kinematicsSeries } from '../../physics/kinematicsFeed';
-import { sheetFromRun } from '../../links/sheet';
+import { boxesOf, sheetFromRun } from '../../links/sheet';
 
 /**
  * Kinematics, built like the math solvers: pick the kind of motion, fill in
@@ -72,7 +72,7 @@ export function solve(inputs: Inputs): SolvedView {
     graph: kinematicsPath(mode, r.si),
     quantities: kinematicsQuantities(mode, r.si),
     series: kinematicsSeries(mode, r.si),
-    sheet: sheetFromRun(r.run, kinematicsMeanings(mode)),
+    sheet: sheetFromRun(r.run, kinematicsMeanings(mode), boxesOf(KIN_FIELDS[mode], mode === 'fall' || mode === 'projectile')),
   };
 }
 
@@ -155,7 +155,7 @@ export function KinematicsTool({ winId }: { winId: string }) {
               {(mode === 'fall' || mode === 'projectile') && (
                 <div className="fig-bar-field">
                   <span className="field-label">g</span>
-                  <Select label="g, in m/s²" value={(G_CHOICES as readonly string[]).includes(inputs.g) ? inputs.g : '9.8'} options={G_CHOICES.map((g) => ({ id: g, label: `${g} m/s²` }))} onChange={(v) => setInput('g', v)} />
+                  <Select label="g, in m/s²" value={readG(inputs.g)} options={gOptions(inputs.g)} onChange={(v) => setInput('g', v)} />
                 </div>
               )}
             </div>
