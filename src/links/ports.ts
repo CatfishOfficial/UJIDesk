@@ -8,6 +8,7 @@ import type { WindowType } from '../state/types';
  * - The graph takes curves and series.
  * - The calculator takes quantities (as values to insert) and gives its answer.
  * - The formula engine gives its results and takes quantities as givens.
+ * - The scratchpad takes quantities: linked names show up as you type notes.
  */
 type Port = { gives: boolean; takes: boolean };
 
@@ -17,6 +18,7 @@ export function portOf(type: WindowType): Port | null {
   if (SOLVER.has(type)) return { gives: true, takes: true };
   switch (type) {
     case 'graph':
+    case 'scratchpad':
       return { gives: false, takes: true };
     case 'calculator':
     case 'formula':
@@ -43,9 +45,9 @@ export function canLink(a: WindowType, b: WindowType): boolean {
 
 /** The helpers a window can open already linked, from its chain menu. */
 export function partnersToOpen(type: WindowType): WindowType[] {
-  if (SOLVER.has(type)) return ['graph', 'calculator', 'formula'];
-  if (type === 'formula') return ['calculator'];
-  if (type === 'calculator') return ['formula'];
+  if (SOLVER.has(type)) return ['graph', 'calculator', 'formula', 'scratchpad'];
+  if (type === 'formula') return ['calculator', 'scratchpad'];
+  if (type === 'calculator') return ['formula', 'scratchpad'];
   if (type === 'graph') return [];
   return [];
 }

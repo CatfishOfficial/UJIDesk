@@ -1,0 +1,128 @@
+import { Fragment, useEffect, useLayoutEffect, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react';
+import { Link2 } from 'lucide-react';
+import { suggestNames, wordAt, type NamedOffer, type Piece, type Suggestion } from './linkedNames';
+import { fieldNumber } from './offers';
+
+/**
+ * Typing a name a linked window shares ("b", "ang", "v") pops up the values
+ * that fit; Tab, Enter or a click puts the name in. Used by the Calculator
+ * and the Scratchpad, on a plain input or textarea.
+ */
+
+type Field = HTMLInputElement | HTMLTextAreaElement;
+
+/** A value the way a student writes it: 105°, 12 m/s, 2.5. */
+export function shownValue(o: Pick<NamedOffer, 'value' | 'unit'>): string {
+  const n = fieldNumber(o.value).replace('-', '−');
+  if (!o.unit) return n;
+  return o.unit === '°' ? `${n}°` : `${n} ${o.unit.replace('^2', '²').replace('^3', '³')}`;
+}
+
+/**
+ * `enterPicks: false` is for notes, where Enter always starts a new line and
+ * ordinary words ("a", "angle") shouldn't turn into names: there, Tab or a click picks.
+ */
+export function useNameSuggest({ value, names, field, onChange, enterPicks = true }: { value: string; names: Map<string, NamedOffer>; field: RefObject<Field>; onChange: (next: string) => void; enterPicks?: boolean }) {
+  const [caret, setCaret] = useState<number | null>(null);
+  const [index, setIndex] = useState(0);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+
+  const track = () => {
+    const el = field.current;
+    setCaret(el && document.activeElement === el && el.selectionStart === el.selectionEnd ? el.selectionStart : null);
+  };
+  // A value set from outside (a key on the keypad, a chip) moves the caret too.
+  useLayoutEffect(track, [value]);
+
+  const at = caret === null ? null : wordAt(value, Math.min(caret, value.length));
+  const key = at ? `${at.start}:${at.word}` : '';
+  const items = useMemo(() => (at && names.size ? suggestNames(at.word, names) : []), [at?.word, names]);
+  const open = items.length > 0 && dismissed !== key;
+  useEffect(() => setIndex(0), [key]);
+
+  const pick = (s: Suggestion) => {
+    if (!at || caret === null) return;
+    const end = at.start + s.name.length;
+    onChange(value.slice(0, at.start) + s.name + value.slice(caret));
+    requestAnimationFrame(() => {
+      field.current?.setSelectionRange(end, end);
+      track();
+    });
+  };
+
+  /** Call first from the field's onKeyDown; true means the key was used here. */
+  const keyDown = (e: KeyboardEvent): boolean => {
+    if (!open) return false;
+    if (e.key === 'ArrowDown') setIndex((i) => (i + 1) % items.length);
+    else if (e.key === 'ArrowUp') setIndex((i) => (i - 1 + items.length) % items.length);
+    else if ((e.key === 'Enter' && enterPicks) || e.key === 'Tab') pick(items[Math.min(index, items.length - 1)]);
+    else if (e.key === 'Escape') setDismissed(key);
+    else return false;
+    e.preventDefault();
+    e.stopPropagation();
+    return true;
+  };
+
+  const bind = { onSelect: track, onFocus: track, onInput: track, onKeyUp: track, onClick: track, onBlur: () => setCaret(null) };
+  const list = open ? <SuggestList items={items} index={index} onPick={pick} onHover={setIndex} /> : null;
+  return { open, caret, keyDown, bind, list };
+}
+
+function SuggestList({ items, index, onPick, onHover }: { items: Suggestion[]; index: number; onPick: (s: Suggestion) => void; onHover: (i: number) => void }) {
+  return (
+    <ul className="name-suggest" role="listbox" aria-label="Values from linked windows">
+      {items.map((s, i) => (
+        <li key={`${s.offer.from}:${s.name}`} role="option" aria-selected={i === index}>
+          <button
+            type="button"
+            tabIndex={-1}
+            // Keep the keyboard in the field.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onPick(s)}
+            onPointerEnter={() => onHover(i)}
+            title={`${s.offer.label}, from ${s.offer.title}`}
+          >
+            <Link2 size={11} aria-hidden="true" />
+            <span className="name-suggest-name">{s.name}</span>
+            <span className="name-suggest-value">= {shownValue(s.offer)}</span>
+            <span className="name-suggest-from">{s.offer.title}</span>
+          </button>
+        </li>
+      ))}
+      <li className="name-suggest-hint" aria-hidden="true">
+        Tab to use
+      </li>
+    </ul>
+  );
+}
+
+/**
+ * A copy of the text drawn over a field whose own text is see-through, so
+ * linked names can wear the accent color. A mark at the caret lets a
+ * suggestion list sit right under the word being typed.
+ */
+export function LinkedText({ pieces, className, style, caret, markRef, divRef }: { pieces: Piece[]; className: string; style?: CSSProperties; caret?: number | null; markRef?: Ref<HTMLSpanElement>; divRef?: Ref<HTMLDivElement> }) {
+  const out: ReactNode[] = [];
+  let pos = 0;
+  pieces.forEach((p, i) => {
+    const end = pos + p.text.length;
+    const wrap = (text: string, k: string) =>
+      p.offer ? (
+        <span key={k} className="linked-name">
+          {text}
+        </span>
+      ) : (
+        <Fragment key={k}>{text}</Fragment>
+      );
+    if (caret != null && caret >= pos && caret < end) {
+      out.push(wrap(p.text.slice(0, caret - pos), `${i}a`), <span key="mark" ref={markRef} className="linked-caret" />, wrap(p.text.slice(caret - pos), `${i}b`));
+    } else out.push(wrap(p.text, String(i)));
+    pos = end;
+  });
+  if (caret != null && caret >= pos) out.push(<span key="mark" ref={markRef} className="linked-caret" />);
+  return (
+    <div className={className} style={style} ref={divRef} aria-hidden="true">
+      {out}
+    </div>
+  );
+}

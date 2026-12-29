@@ -17,13 +17,18 @@ export interface Offer extends Quantity {
 
 const OffersContext = createContext<Offer[]>([]);
 
-export function LinkOffers({ winId, children }: { winId: string; children: ReactNode }) {
+/** Every value the windows linked to this one share right now. */
+export function useLinkOffers(winId: string): Offer[] {
   const partners = useLinksOf(winId);
   const feeds = useFeed((s) => s.feeds);
-  const offers = useMemo(
+  return useMemo(
     () => partners.flatMap((p) => (feeds[p] ? feeds[p].quantities.map((q) => ({ ...q, from: p, title: feeds[p].title })) : [])),
     [partners, feeds],
   );
+}
+
+export function LinkOffers({ winId, children }: { winId: string; children: ReactNode }) {
+  const offers = useLinkOffers(winId);
   return <OffersContext.Provider value={offers}>{children}</OffersContext.Provider>;
 }
 
@@ -91,7 +96,7 @@ export function OfferChips({ items, onPick }: { items: FieldOffer[]; onPick: (te
           <span className="link-chip-name">{i.offer.symbol ?? i.offer.label}</span>
           <span>
             = {i.text.replace('-', '−')}
-            {i.unit ? ` ${i.unit.replace('^2', '²')}` : ''}
+            {i.unit ? `${i.unit === '°' ? '' : ' '}${i.unit.replace('^2', '²')}` : ''}
           </span>
         </button>
       ))}

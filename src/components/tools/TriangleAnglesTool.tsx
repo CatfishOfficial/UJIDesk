@@ -1,5 +1,6 @@
 import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
+import type { Quantity } from '../../links/types';
 import { Seg, figEdit } from './problem/fields';
 import { AngleSumFigure } from './figures';
 import { TRI_ANGLE_EMPTY, buildTriangleAnglesLesson, figureAngles, readMode, solveTriangleAngles, triAngleSummary, triLetters, type TriMode } from '../../math/triangleAngles';
@@ -18,6 +19,15 @@ function given(inputs: Inputs, v: readonly string[]): string {
   return angs.join(', ');
 }
 
+/** Every angle it knows (and x), so linked windows can use any of them, not just the answer. */
+function quantities(r: Extract<ReturnType<typeof solveTriangleAngles>, { kind: 'ok' }>): Quantity[] {
+  const out: Quantity[] = [];
+  if (r.x && r.variable) out.push({ key: r.variable, label: r.variable, symbol: r.variable, value: r.x.toNumber() });
+  r.angles.forEach((a, i) => a && out.push({ key: `angle${r.v[i]}`, label: `Angle ${r.v[i]}`, symbol: `∠${r.v[i]}`, value: a.toNumber(), unit: '°' }));
+  if (r.ext) out.push({ key: 'exterior', label: `Exterior angle at ${r.v[1]}`, symbol: 'ext', value: r.ext.toNumber(), unit: '°' });
+  return out;
+}
+
 function solve(inputs: Inputs): SolvedView {
   const r = solveTriangleAngles(inputs);
   if (r.kind === 'error') return { ok: false, error: r.message, field: r.field };
@@ -33,6 +43,7 @@ function solve(inputs: Inputs): SolvedView {
     details: triAngleSummary(r),
     decisions: () => buildTriangleAnglesLesson(r),
     guide: guideTriangleAngles(r),
+    quantities: quantities(r),
     workHeader: `△${T} (${g}): find ${what}`,
     label: `△${T}, ${g}: ${what}`,
   };

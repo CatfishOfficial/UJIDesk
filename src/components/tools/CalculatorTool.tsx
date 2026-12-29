@@ -11,12 +11,16 @@ import { MathView } from '../ui/MathView';
 import { useCalcGuide } from './calc/useCalcGuide';
 import { calcModelOf, type CalcModel } from './calc/guide';
 import { useFeed } from '../../links/feed';
-import { LinkOffers, OfferChips, fieldNumber, useOffers } from '../../links/offers';
+import { OfferChips, fieldNumber, useLinkOffers, type Offer } from '../../links/offers';
+import { isNameChar, linkedNames, splitLinked, substituteLinked, unknownName, type NamedOffer } from '../../links/linkedNames';
+import { LinkedText, useNameSuggest } from '../../links/NameSuggest';
 
 interface TapeEntry {
   id: string;
   expr: string;
   result: string;
+  /** What was worked out, with linked names swapped for their values then (for the exact form). */
+  calc?: string;
 }
 
 interface CalcData extends Record<string, unknown> {
@@ -133,13 +137,37 @@ export function CalculatorTool({ winId }: { winId: string }) {
   });
   const guide = useCalcGuide(winId, model, angle, chooseModel, model === 'scientific' ? () => update({ angle: 'deg' }) : undefined);
 
+  // Names from linked windows ("∠B", "v₀") stand for their values, live (src/links/linkedNames.ts).
+  const offers = useLinkOffers(winId);
+  const names = useMemo(() => linkedNames(offers), [offers]);
+  const run = (text: string) => {
+    const r = compute(substituteLinked(text, names, angle), angle);
+    const unknown = 'error' in r ? unknownName(text, names) : null;
+    return unknown ? { error: `${unknown} isn't known here. Link a window that has it.` } : r;
+  };
+
   const preview = useMemo(() => {
     if (!expr.trim() || data.fresh) return null;
-    const r = compute(expr, angle);
+    const r = run(expr);
     return 'error' in r ? null : r;
-  }, [expr, data.fresh, angle]);
+  }, [expr, data.fresh, angle, names]);
 
-  const lastExact = useMemo(() => (data.fresh && tape[0] ? compute(tape[0].expr, angle) : null), [data.fresh, tape, angle]);
+  const lastExact = useMemo(() => (data.fresh && tape[0] ? compute(tape[0].calc ?? tape[0].expr, angle) : null), [data.fresh, tape, angle]);
+
+  const pieces = useMemo(() => splitLinked(expr, names), [expr, names]);
+  const hasLinked = !data.fresh && pieces.some((p) => p.offer);
+  const suggest = useNameSuggest({ value: expr, names, field: inputRef, onChange: (next) => setExpr(next) });
+  // The colored copy of the display scrolls with it when the line is long.
+  const mirror = useRef<HTMLDivElement>(null);
+  const syncScroll = () => {
+    if (mirror.current && inputRef.current) mirror.current.scrollLeft = inputRef.current.scrollLeft;
+  };
+  useLayoutEffect(syncScroll);
+  /** Puts text in at the end, starting fresh after "="; a name right after a name gets a × between. */
+  const insert = (text: string) => {
+    if (data.fresh || !expr) return setExpr(text);
+    setExpr(expr + (isNameChar(expr[expr.length - 1]) && isNameChar(text[0]) ? '×' : '') + text);
+  };
 
   // Keys pressed in a quick run undo together; clearing is always a step of its own.
   const setExpr = (next: string, fresh = false, merge?: false) => {
@@ -175,7 +203,7 @@ export function CalculatorTool({ winId }: { winId: string }) {
 
   const evalNow = () => {
     if (!expr.trim()) return;
-    const r = compute(expr, angle);
+    const r = run(expr);
     if ('error' in r) {
       setError(r.error);
       return;
@@ -187,7 +215,7 @@ export function CalculatorTool({ winId }: { winId: string }) {
     update({
       expr: r.value,
       fresh: true,
-      tape: [{ id: uid('t'), expr, result: r.value }, ...tape].slice(0, 30),
+      tape: [{ id: uid('t'), expr, result: r.value, ...(hasLinked ? { calc: substituteLinked(expr, names, angle) } : {}) }, ...tape].slice(0, 30),
     });
     setError(null);
   };
@@ -253,18 +281,20 @@ export function CalculatorTool({ winId }: { winId: string }) {
                 </li>
               ))}
           </ol>
-          <LinkOffers winId={winId}>
-            <CalcOffers onPick={(text) => setExpr(data.fresh || !expr ? text : expr + text)} />
-          </LinkOffers>
+          <CalcOffers offers={offers} names={names} onPick={insert} />
           <div className={`calc-display ${error ? 'has-error' : ''}`}>
+            <div className="calc-line">
             <input
               ref={inputRef}
-              className="calc-input"
+              className={`calc-input ${hasLinked ? 'has-linked' : ''}`}
               style={{ fontSize: expr.length > 16 ? 16 : expr.length > 11 ? 20 : undefined }}
               value={expr}
               placeholder="0"
               onChange={(e) => setExpr(e.target.value)}
+              {...suggest.bind}
+              onScroll={syncScroll}
               onKeyDown={(e) => {
+                if (suggest.keyDown(e)) return;
                 if (e.key === 'Enter' || e.key === '=') {
                   e.preventDefault();
                   evalNow();
@@ -272,7 +302,7 @@ export function CalculatorTool({ winId }: { winId: string }) {
                   e.preventDefault();
                   e.stopPropagation();
                   setExpr('', false, false);
-                } else if (data.fresh && e.key.length === 1 && /[0-9.(]/.test(e.key)) {
+                } else if (data.fresh && e.key.length === 1 && (/[0-9.(]/.test(e.key) || isNameChar(e.key))) {
                   e.preventDefault();
                   setExpr(e.key === '.' ? '0.' : e.key);
                 } else if (data.fresh) {
@@ -286,6 +316,9 @@ export function CalculatorTool({ winId }: { winId: string }) {
               // The display is mostly filled by the keys, which the browser's own undo doesn't know about.
               data-app-undo
             />
+            {hasLinked && <LinkedText pieces={pieces} className="calc-input calc-mirror" style={{ fontSize: expr.length > 16 ? 16 : expr.length > 11 ? 20 : undefined }} divRef={mirror} />}
+            </div>
+            {suggest.list}
             <button type="button" className="calc-back" onClick={() => press({ id: 'back', label: '⌫', act: 'back' })} aria-label="Backspace">
               <Delete size={15} />
             </button>
@@ -342,10 +375,13 @@ export function CalculatorTool({ winId }: { winId: string }) {
   );
 }
 
-/** Values from linked windows, ready to drop into the expression. */
-function CalcOffers({ onPick }: { onPick: (text: string) => void }) {
-  const offers = useOffers();
+/**
+ * Values from linked windows, ready to drop into the expression: by name when
+ * it has one (so it stays live and shows in the accent color), else the number.
+ */
+function CalcOffers({ offers, names, onPick }: { offers: Offer[]; names: Map<string, NamedOffer>; onPick: (text: string) => void }) {
   const items = offers.slice(0, 8).map((o) => ({ offer: o, text: fieldNumber(o.value), unit: o.unit }));
   if (!items.length) return null;
-  return <OfferChips items={items} onPick={(t) => onPick(t.startsWith('-') ? `(${t.replace('-', '−')})` : t)} />;
+  const nameOf = (o: Offer) => (o.symbol && names.get(o.symbol) === o ? o.symbol : null);
+  return <OfferChips items={items} onPick={(t, item) => onPick(nameOf(item.offer) ?? (t.startsWith('-') ? `(${t.replace('-', '−')})` : t))} />;
 }

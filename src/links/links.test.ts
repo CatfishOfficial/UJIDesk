@@ -19,6 +19,15 @@ describe('ports', () => {
     expect(canLink('graph', 'calculator')).toBe(false);
     expect(canLink('calculator', 'calculator')).toBe(false);
     expect(canLink('sticky', 'kinematics')).toBe(false);
+    // The scratchpad takes values for notes, but has none to give.
+    expect(canLink('scratchpad', 'triangleAngles')).toBe(true);
+    expect(canLink('calculator', 'scratchpad')).toBe(true);
+    expect(canLink('scratchpad', 'scratchpad')).toBe(false);
+    expect(canLink('scratchpad', 'graph')).toBe(false);
+  });
+
+  it('shares angles from answers like m∠B = 105°', () => {
+    expect(quantitiesFromAnswer('m∠B = 105°')).toEqual([{ key: '∠B', label: '∠B', symbol: '∠B', value: 105, unit: '°' }]);
   });
 });
 

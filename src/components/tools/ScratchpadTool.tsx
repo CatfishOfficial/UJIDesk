@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Code2, Eraser, FolderOpen, PenLine, Save, Type, Trash2 } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Check, Code2, Eraser, FolderOpen, Link2, PenLine, Save, Type, Trash2 } from 'lucide-react';
+import { useLinkOffers } from '../../links/offers';
+import { isNameChar, linkedNames, splitLinked } from '../../links/linkedNames';
+import { LinkedText, shownValue, useNameSuggest } from '../../links/NameSuggest';
 import { PadCode, PadCodeActions } from './code/PadCode';
 import { useWindowData, useWorkspace, uid } from '../../state/store';
 import { useUI } from '../../state/ui';
@@ -34,6 +37,37 @@ export function ScratchpadTool({ winId }: { winId: string }) {
   const strokes = data.strokes ?? [];
   const text = data.text ?? '';
   const code = data.code ?? '';
+
+  // Names from linked windows: suggested as you type, and shown in the accent color (src/links/NameSuggest.tsx).
+  const offers = useLinkOffers(winId);
+  const names = useMemo(() => linkedNames(offers), [offers]);
+  const pieces = useMemo(() => splitLinked(text, names), [text, names]);
+  const setText = (next: string) => update({ text: next });
+  const suggest = useNameSuggest({ value: text, names, field: textRef, onChange: setText, enterPicks: false });
+  const hasLinked = mode !== 'code' && pieces.some((p) => p.offer);
+  const mirrored = hasLinked || suggest.open;
+  // The suggestions sit just under the word being typed.
+  const mark = useRef<HTMLSpanElement>(null);
+  const [spot, setSpot] = useState<{ top: number; left: number } | null>(null);
+  useLayoutEffect(() => {
+    const m = mark.current;
+    if (!suggest.open || !m) return setSpot(null);
+    const width = surface.current?.clientWidth ?? 380;
+    setSpot({ top: m.offsetTop + 26, left: Math.max(8, Math.min(m.offsetLeft - 16, width - 268)) });
+  }, [suggest.open, suggest.caret, text]);
+  /** Puts a linked name in where the caret is (or at the end), with a space if it would run into a word. */
+  const insertName = (name: string) => {
+    const el = textRef.current;
+    const at = el ? el.selectionEnd : text.length;
+    const from = el ? el.selectionStart : text.length;
+    const gap = isNameChar(text[from - 1]) ? ' ' : '';
+    setText(text.slice(0, from) + gap + name + text.slice(at));
+    const end = from + gap.length + name.length;
+    requestAnimationFrame(() => {
+      el?.focus({ preventScroll: true });
+      el?.setSelectionRange(end, end);
+    });
+  };
 
   // A fresh pad is ready to type in, without the browser scrolling anything to show it.
   useEffect(() => {
@@ -214,15 +248,23 @@ export function ScratchpadTool({ winId }: { winId: string }) {
         <div className="pad-page" data-text={text} style={inkBottom ? { minHeight: `max(100%, ${Math.ceil(inkBottom) + 56}px)` } : undefined}>
           <textarea
             ref={textRef}
-            className="pad-text"
+            className={`pad-text ${mirrored ? 'has-linked' : ''}`}
             value={text}
-            onChange={(e) => update({ text: e.target.value })}
+            onChange={(e) => setText(e.target.value)}
+            {...suggest.bind}
+            onKeyDown={(e) => suggest.keyDown(e)}
             placeholder="Work it out here…"
             aria-label="Scratchpad text"
             spellCheck={false}
             readOnly={mode !== 'type'}
             tabIndex={mode === 'type' ? 0 : -1}
           />
+          {mirrored && <LinkedText pieces={pieces} className="pad-mirror" caret={suggest.open ? suggest.caret : null} markRef={mark} />}
+          {suggest.list && spot && (
+            <div className="pad-suggest" style={spot}>
+              {suggest.list}
+            </div>
+          )}
           <svg className="pad-ink" aria-hidden="true">
             {inked.map((s) => (
               <path key={s.id} d={s.d} fill={s.fill} />
@@ -231,6 +273,23 @@ export function ScratchpadTool({ winId }: { winId: string }) {
           </svg>
         </div>
       </div>
+      {mode !== 'code' && names.size > 0 && (
+        <div className="pad-linked" role="group" aria-label="Values from linked windows">
+          <Link2 size={12} aria-hidden="true" />
+          {[...names].map(([name, o]) => (
+            <button
+              key={`${o.from}:${name}`}
+              type="button"
+              className={`pad-linked-chip ${pieces.some((p) => p.offer === o) ? 'is-used' : ''}`}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => insertName(name)}
+              title={`${o.label}, from ${o.title}. Click to write ${name} on the page.`}
+            >
+              <span className="linked-name">{name}</span> = {shownValue(o)}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

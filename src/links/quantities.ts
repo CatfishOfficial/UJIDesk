@@ -1,7 +1,7 @@
 import type { Quantity } from './types';
 
 const NUM = String.raw`[-−]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?(?:\s*/\s*\d+(?:\.\d*)?)?`;
-const PART = new RegExp(String.raw`^\s*([A-Za-zθα-ω][A-Za-z0-9_₀-₉']{0,5})\s*=\s*(${NUM})\s*([A-Za-z°/²³^·]*)\s*$`);
+const PART = new RegExp(String.raw`^\s*(?:m(?=∠))?(∠[A-Z]{1,3}|[A-Za-zθα-ω][A-Za-z0-9_₀-₉']{0,5})\s*=\s*(${NUM})\s*([A-Za-z°/²³^·]*)\s*$`);
 const BARE = new RegExp(String.raw`^\s*(${NUM})\s*([A-Za-z°/²³^·]*)\s*$`);
 
 const value = (s: string) => {
