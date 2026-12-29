@@ -5661,30 +5661,69 @@ p.problem-error {
 .calc-guide-note.is-miss {
   color: var(--coral);
 }
-@keyframes guide-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+/* The key to press next: a comet runs round its edge (StarBorder idea). Only a small ring
+   repaints, and the key keeps its own button-feel shadow. */
+@property --orbit {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes guide-orbit {
+  to {
+    --orbit: 360deg;
   }
+}
+@keyframes guide-bob {
   50% {
-    box-shadow: 0 0 0 2px var(--surface), 0 0 0 7px color-mix(in srgb, var(--accent) 35%, transparent);
+    transform: translateY(-2px) scale(1.06);
   }
 }
 .calc-key.is-guide,
 .ekey.is-guide {
   position: relative;
   z-index: 1;
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
-  animation: guide-pulse 1.3s ease-in-out infinite;
+}
+.calc-key.is-guide::after,
+.ekey.is-guide::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: calc(var(--radius-sm, 10px) + 4px);
+  padding: 3px;
+  background:
+    conic-gradient(from var(--orbit), transparent 0 50%, var(--accent) 78%, color-mix(in srgb, var(--accent) 45%, white) 92%, transparent 100%),
+    color-mix(in srgb, var(--accent) 55%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: guide-orbit 1.6s linear infinite;
+}
+.calc-guide-keys li.is-next {
+  animation: guide-bob 1.6s var(--spring-soft, ease-in-out) infinite;
+}
+/* Lite and still: a plain solid ring, nothing moving. */
+:root[data-quality='lite'] :is(.calc-key, .ekey).is-guide::after {
+  animation: none;
+  background: var(--accent);
+}
+:root[data-quality='lite'] .calc-guide-keys li.is-next {
+  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion='full']) .calc-key.is-guide,
-  :root:not([data-motion='full']) .ekey.is-guide {
+  :root:not([data-motion='full']) :is(.calc-key, .ekey).is-guide::after,
+  :root:not([data-motion='full']) .calc-guide-keys li.is-next {
     animation: none;
   }
+  :root:not([data-motion='full']) :is(.calc-key, .ekey).is-guide::after {
+    background: var(--accent);
+  }
 }
-:root[data-motion='reduced'] .is-guide {
+:root[data-motion='reduced'] :is(.is-guide, .is-guide::after, .calc-guide-keys li.is-next) {
   animation: none;
+}
+:root[data-motion='reduced'] :is(.calc-key, .ekey).is-guide::after {
+  background: var(--accent);
 }
 
 /* ─── Calculator devices (exam model) ─────────────── */
