@@ -100,12 +100,11 @@
   --bowl-water-2: rgba(108, 178, 228, 0.28);
   --bowl-water-3: rgba(78, 148, 210, 0.3);
   --bowl-surface: rgba(234, 248, 255, 0.85);
-  --bowl-rim-lit: rgba(255, 255, 255, 0.95);
+  --bowl-rim-lit: rgba(176, 213, 240, 0.95);
   --bowl-rim: rgba(122, 174, 210, 0.78);
   --bowl-rim-shade: rgba(66, 116, 162, 0.85);
-  --bowl-inner-rim: rgba(255, 255, 255, 0.5);
-  --bowl-glint: rgba(255, 255, 255, 0.92);
-  --bowl-glint-soft: rgba(255, 255, 255, 0.45);
+  --bowl-inner-rim: rgba(198, 228, 248, 0.75);
+  --bowl-air: rgba(205, 232, 249, 0.32);
   --bowl-gravel-1: #d9ccb2;
   --bowl-gravel-2: #c4b28f;
   --bowl-gravel-3: #e8dfca;
@@ -196,8 +195,7 @@
   --bowl-rim: rgba(72, 112, 152, 0.78);
   --bowl-rim-shade: rgba(14, 26, 44, 0.85);
   --bowl-inner-rim: rgba(160, 200, 240, 0.28);
-  --bowl-glint: rgba(222, 240, 255, 0.78);
-  --bowl-glint-soft: rgba(200, 228, 255, 0.3);
+  --bowl-air: rgba(80, 130, 180, 0.12);
   --bowl-gravel-1: #8a7f6a;
   --bowl-gravel-2: #6f634b;
   --bowl-gravel-3: #9a8f77;

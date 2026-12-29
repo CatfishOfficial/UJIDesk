@@ -9,8 +9,8 @@ import { useQuality } from '../../appearance/quality';
  * renderer): the desk behind the bowl is bent by a displacement map (pulled toward the
  * middle, hardest at the rim, the way a round bowl of water magnifies), with a slight
  * colour split on Max. The bowl itself stays pixel art, but see-through: water in
- * dithered bands, every rim pixel shaded by how it faces the light (lit top left, shade
- * bottom right), and a stepped gleam along the lit side, drawn in front of the fish.
+ * dithered bands, and every rim pixel shaded by how it faces the light (lit top left,
+ * shade bottom right), drawn in front of the fish.
  *
  * Bending what's behind needs `backdrop-filter: url()`, which only Chromium draws; other
  * browsers get a soft frost, and Lite gets none (no backdrop work at all).
@@ -33,6 +33,8 @@ const WATER = grid((x, y) => (inner(x, y) && y > SURFACE ? 'w' : '.'));
 const DEEP = grid((x, y) => (inner(x, y) && (y > 26 || (y === 26 && (x + y) % 2 === 0)) ? 'd' : '.'));
 const DEEPER = grid((x, y) => (inner(x, y) && (y > 38 || (y === 38 && (x + y) % 2 === 0)) ? 'e' : '.'));
 const SURFACE_ROW = grid((x, y) => (inner(x, y) && y === SURFACE ? 's' : '.'));
+/** The air above the water: a faint tint, so the glass still has a shape on a white desk. */
+const AIR = grid((x, y) => (inner(x, y) && y > RIM + 1 && y < SURFACE ? 'a' : '.'));
 
 /** Gravel across the bottom; the glass in front of it covers its outer pixels. */
 export const GRAVEL = (() => {
@@ -43,7 +45,6 @@ export const GRAVEL = (() => {
 /**
  * The glass, drawn over the fish. Rim pixels take the light by their facing (GlassSurface's
  * lightAngle, from the top left): L lit, o plain, D shade. The lip of the opening is lit.
- * h is the sharp gleam, k the soft one round it and the faint catch on the far side.
  */
 const GLASS = (() => {
   const lx = -0.6;
@@ -58,25 +59,6 @@ const GLASS = (() => {
     const f = (nx * lx + ny * ly) / Math.hypot(nx, ny);
     return f > 0.45 ? 'L' : f < -0.5 ? 'D' : 'o';
   }).map((r) => r.split(''));
-  const left = (y: number) => rows[y].findIndex((c) => c !== '.');
-  const right = (y: number) => rows[y].length - 1 - [...rows[y]].reverse().findIndex((c) => c !== '.');
-  const put = (x: number, y: number, c: string) => {
-    if (rows[y]?.[x] === '.' || rows[y]?.[x] === 'r') rows[y][x] = c;
-  };
-  // The gleam follows the curve, two pixels in from the lit side.
-  for (let y = 12; y <= 31; y++) {
-    const x0 = left(y);
-    if (x0 < 0) continue;
-    put(x0 + 2, y, y === 12 || y === 31 ? 'k' : 'h');
-    if (y >= 15 && y <= 27) put(x0 + 3, y, 'k');
-  }
-  // A short dash above it, where the curve turns toward the top.
-  for (let x = 13; x <= 16; x++) put(x, 11, 'k');
-  // The far side catches a little back.
-  for (let y = 33; y <= 43; y++) {
-    const x1 = right(y);
-    if (x1 > 0) put(x1 - 2, y, 'k');
-  }
   return rows.map((r) => r.join(''));
 })();
 
@@ -90,12 +72,11 @@ const PALETTE = {
   o: 'var(--bowl-rim)',
   D: 'var(--bowl-rim-shade)',
   r: 'var(--bowl-inner-rim)',
-  h: 'var(--bowl-glint)',
-  k: 'var(--bowl-glint-soft)',
+  a: 'var(--bowl-air)',
 };
 
 /** Under the fish: shadow and water. Drawn once (the same for every bowl). */
-export const BOWL_BACK = [...pixelPaths(SHADOW, PALETTE, 'sh'), ...pixelPaths(WATER, PALETTE, 'w1'), ...pixelPaths(DEEP, PALETTE, 'w2'), ...pixelPaths(DEEPER, PALETTE, 'w3'), ...pixelPaths(SURFACE_ROW, PALETTE, 'sf')];
+export const BOWL_BACK = [...pixelPaths(SHADOW, PALETTE, 'sh'), ...pixelPaths(WATER, PALETTE, 'w1'), ...pixelPaths(DEEP, PALETTE, 'w2'), ...pixelPaths(DEEPER, PALETTE, 'w3'), ...pixelPaths(SURFACE_ROW, PALETTE, 'sf'), ...pixelPaths(AIR, PALETTE, 'air')];
 /** Over the fish: the glass and its light. */
 export const BOWL_FRONT = pixelPaths(GLASS, PALETTE, 'gl');
 
