@@ -189,16 +189,20 @@ function CentroidInputs({
   return (
     <div className="geo-inputs">
       {bar}
-      <CentroidPlot v={v} g={g} corners={pts.corners} centroid={pts.g} />
-      <div className="fig-bar">
-        <BarInput label="Corners" value={inputs.tri ?? ''} onChange={(val) => setInput('tri', val)} placeholder="ABC" invalid={invalidField === 'tri'} />
-        <BarInput label="Centroid" value={inputs.cen ?? ''} onChange={(val) => setInput('cen', val)} placeholder="G" />
-      </div>
-      <div className="points-grid cen-points">
-        {point('p1', `Corner ${v[0]}`, '₁', firstRef)}
-        {point('p2', `Corner ${v[1]}`, '₂')}
-        {point('p3', `Corner ${v[2]}`, '₃')}
-        {point('g', `Centroid ${g}`, 'ɢ')}
+      <div className="p-split">
+        <CentroidPlot v={v} g={g} corners={pts.corners} centroid={pts.g} />
+        <div className="p-split-fields">
+          <div className="fig-bar">
+            <BarInput label="Corners" value={inputs.tri ?? ''} onChange={(val) => setInput('tri', val)} placeholder="ABC" invalid={invalidField === 'tri'} />
+            <BarInput label="Centroid" value={inputs.cen ?? ''} onChange={(val) => setInput('cen', val)} placeholder="G" />
+          </div>
+          <div className="points-grid cen-points">
+            {point('p1', `Corner ${v[0]}`, '₁', firstRef)}
+            {point('p2', `Corner ${v[1]}`, '₂')}
+            {point('p3', `Corner ${v[2]}`, '₃')}
+            {point('g', `Centroid ${g}`, 'ɢ')}
+          </div>
+        </div>
       </div>
       <p className="muted small geo-hint">Type three of the four points and leave the other blank: all three corners to find the centroid, or two corners and the centroid to find the third corner.</p>
     </div>

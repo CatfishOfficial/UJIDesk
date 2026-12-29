@@ -61,9 +61,11 @@ export function StandardToSlopeTool({ winId }: { winId: string }) {
       renderInputs={({ inputs, setInput, invalidField, firstRef }) => {
         const line = plotLineOf(inputs.eq ?? '');
         return (
-          <div className="geo-inputs">
+          <div className="p-split">
             <LivePlot lines={line ? [line] : []} label={line ? 'Graph of the equation typed so far' : 'An empty graph: type an equation below'} />
-            <EquationField value={inputs.eq ?? ''} onChange={(v) => setInput('eq', v)} invalid={invalidField === 'eq'} inputRef={firstRef} />
+            <div className="p-split-fields">
+              <EquationField value={inputs.eq ?? ''} onChange={(v) => setInput('eq', v)} invalid={invalidField === 'eq'} inputRef={firstRef} />
+            </div>
           </div>
         );
       }}

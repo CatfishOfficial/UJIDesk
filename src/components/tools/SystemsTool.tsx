@@ -81,8 +81,9 @@ function SystemInputs({ inputs, setInput, setInputs, invalidField, firstRef }: {
   const lines = [l1, l2].filter((l): l is PlotLine => !!l);
   const meet = l1 && l2 ? crossing(l1, l2) : null;
   return (
-    <div className="geo-inputs">
+    <div className="p-split">
     <LivePlot lines={lines} points={meet ? [meet] : []} label={lines.length === 2 ? `Graph of both lines${meet ? ', crossing once' : ''}` : lines.length ? 'Graph of the first line typed' : 'An empty graph: type two equations below'} />
+    <div className="p-split-fields">
     <div className="sys-inputs">
       <span className="sys-brace" aria-hidden="true" />
       <div className="sys-fields">
@@ -106,6 +107,7 @@ function SystemInputs({ inputs, setInput, setInputs, invalidField, firstRef }: {
         />
         <ExprField label="Equation 2" value={inputs.eq2 ?? ''} onChange={(v) => setInput('eq2', v)} placeholder="x − y = 1" invalid={invalidField === 'eq2'} preview={p2} hint="y = 2x + 1 style works too." />
       </div>
+    </div>
     </div>
     </div>
   );

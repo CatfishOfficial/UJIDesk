@@ -123,7 +123,6 @@ export function PointSlopeTool({ winId }: { winId: string }) {
         const pts = [p1, p2].filter((p): p is [number, number] => !!p);
         return (
           <div className="ps-inputs">
-            <LivePlot points={pts} lines={line ? [line] : []} label={line ? 'Graph of the line so far' : pts.length ? 'Graph of the point typed so far' : 'An empty graph: type below'} />
             <Seg
               label="What you know"
               value={mode}
@@ -133,6 +132,9 @@ export function PointSlopeTool({ winId }: { winId: string }) {
                 { id: 'points', label: 'Two points' },
               ]}
             />
+            <div className="p-split">
+            <LivePlot points={pts} lines={line ? [line] : []} label={line ? 'Graph of the line so far' : pts.length ? 'Graph of the point typed so far' : 'An empty graph: type below'} />
+            <div className="p-split-fields">
             <div className="points-grid">
               <PointField
                 legend={mode === 'points' ? 'Point 1' : 'Point'}
@@ -160,6 +162,8 @@ export function PointSlopeTool({ winId }: { winId: string }) {
               ) : (
                 <ExprField label="Slope m" size="md" value={inputs.m ?? ''} onChange={(v) => setInput('m', v)} placeholder="4, −2/3, or undefined" invalid={invalidField === 'm'} />
               )}
+            </div>
+            </div>
             </div>
           </div>
         );

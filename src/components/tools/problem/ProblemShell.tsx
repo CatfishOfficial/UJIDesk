@@ -172,6 +172,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
 
   return (
     <div className="problem">
+      <div className="problem-in">
       <div className="problem-top">
         <button
           type="button"
@@ -277,6 +278,10 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
       )}
 
       {solvedView && !solvedView.ok && <p className="problem-error hand">{solvedView.error}</p>}
+      </div>
+
+      {/* The answer side: under the inputs, or beside them in a wide window. */}
+      <div className="problem-out">
 
       {/* Before the first problem: a soft pad that says where the answer will land, so the space below isn't just empty. */}
       {!data.solved && !data.previous && !error && (
@@ -301,8 +306,11 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
           {mode === 'cheat' ? (
             <>
               <div className="result-card">
-                <div className="result-answer">
-                  {solvedView.answerView ?? <MathView m={solvedView.answer} size={solvedView.answerSize ?? 'xl'} wrap />}
+                <div className="result-head">
+                  <div className="result-answer">
+                    {solvedView.answerView ?? <MathView m={solvedView.answer} size={solvedView.answerSize ?? 'xl'} wrap />}
+                  </div>
+                  <ResultTools winId={winId} view={solvedView} />
                 </div>
                 {solvedView.caption && <p className="result-caption">{solvedView.caption}</p>}
                 {solvedView.details && solvedView.details.length > 0 && (
@@ -318,31 +326,6 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
                   </dl>
                 )}
                 {solvedView.figure && <div className="result-figure">{solvedView.figure}</div>}
-                <div className="result-actions">
-                  <button type="button" className="btn btn-sm" onClick={() => copyText(solvedView.answerPlain, 'Answer copied')}>
-                    <Copy size={13} /> Copy answer
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => copyText(stepsToPlain(solvedView.workHeader, solvedView.steps, solvedView.answerPlain), 'Work copied')}
-                  >
-                    <ClipboardList size={13} /> Copy work
-                  </button>
-                  {solvedView.graph && (
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      onClick={() => {
-                        const g = solvedView.graph!;
-                        for (const t of g.more ?? []) sendToGraph(winId, t);
-                        sendToGraph(winId, g.text, g.points);
-                      }}
-                    >
-                      <LineChart size={13} /> Graph it
-                    </button>
-                  )}
-                </div>
               </div>
               <button type="button" className="work-toggle" onClick={() => update({ showWork: !data.showWork })} aria-expanded={data.showWork}>
                 <ChevronDown size={14} style={{ transform: data.showWork ? 'none' : 'rotate(-90deg)' }} /> Show your work
@@ -379,6 +362,8 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
         </div>
       )}
 
+      </div>
+
       {importing && (
         <RecognitionDialog
           kind={recognition}
@@ -407,6 +392,38 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
             return true;
           }}
         />
+      )}
+    </div>
+  );
+}
+
+/** The answer's own small tools, in the corner of the card: copy it, copy the work, graph it. */
+function ResultTools({ winId, view }: { winId: string; view: Extract<SolvedView, { ok: true }> }) {
+  return (
+    <div className="result-tools">
+      <button type="button" className="btn btn-quiet btn-sm" onClick={() => copyText(view.answerPlain, 'Answer copied')} title="Copy answer" aria-label="Copy answer">
+        <Copy size={14} />
+        <span className="rt-label">Copy</span>
+      </button>
+      <button type="button" className="btn btn-quiet btn-sm" onClick={() => copyText(stepsToPlain(view.workHeader, view.steps, view.answerPlain), 'Work copied')} title="Copy work" aria-label="Copy work">
+        <ClipboardList size={14} />
+        <span className="rt-label">Work</span>
+      </button>
+      {view.graph && (
+        <button
+          type="button"
+          className="btn btn-quiet btn-sm"
+          onClick={() => {
+            const g = view.graph!;
+            for (const t of g.more ?? []) sendToGraph(winId, t);
+            sendToGraph(winId, g.text, g.points);
+          }}
+          title="Graph it"
+          aria-label="Graph it"
+        >
+          <LineChart size={14} />
+          <span className="rt-label">Graph</span>
+        </button>
       )}
     </div>
   );
