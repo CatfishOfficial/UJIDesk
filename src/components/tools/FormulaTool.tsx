@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { BookOpen, ChevronDown, ClipboardList, Copy, CornerDownLeft, Save, Trash2, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ClipboardList, Copy, CornerDownLeft, Link2, Save, Trash2, X } from 'lucide-react';
 import { useWindowData } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { useAccount } from '../../state/account';
@@ -18,6 +18,7 @@ import { GlowCard, ResultMark, RollingValue, SmoothCheck } from '../ui/Smooth';
 import { FormulaLines } from './formula/FormulaLines';
 import { useFeed } from '../../links/feed';
 import { LinkOffers, OfferChips, fieldNumber, useOffers } from '../../links/offers';
+import { useFollowSheet, type Follow } from '../../links/follow';
 
 /**
  * The Formula window: type formulas, give the letters values with units, and
@@ -34,6 +35,8 @@ export interface FormulaData extends FormulaSheet, Record<string, unknown> {
   assumptions?: string[];
   /** Run as soon as it opens (from the Terminal's `ai`, or the formula sheet's Use it). */
   runOnOpen?: boolean;
+  /** Linked to a solver: the sheet it loaded from it (links/follow.ts). */
+  follow?: Follow | null;
 }
 
 const sheetOf = (d: FormulaData): FormulaSheet => ({
@@ -76,6 +79,9 @@ export function FormulaTool({ winId }: { winId: string }) {
   const lineProblems = pinned.filter((p) => p.line !== undefined);
   const rowProblem = (name: string) => pinned.find((p) => p.variable === name);
   const looseProblems = pinned.filter((p) => p.line === undefined && p.variable === undefined);
+
+  // Linked to a solver: show the formulas it used, worked through here too.
+  const { state: following, followAgain } = useFollowSheet(winId, sheet, data.follow, update as Parameters<typeof useFollowSheet>[3]);
 
   useEffect(() => {
     if (data.runOnOpen) update({ runOnOpen: false, ran: sheetOf(data) }, { record: false });
@@ -152,6 +158,29 @@ export function FormulaTool({ winId }: { winId: string }) {
           go();
         }}
       >
+        {following && (
+          <div className={`formula-follow is-${following.status}`} role="status">
+            <Link2 size={13} aria-hidden />
+            {following.status === 'following' && (
+              <span>
+                The formulas <b>{following.title}</b> used. They change each time it solves.
+              </span>
+            )}
+            {following.status === 'waiting' && (
+              <span>
+                Linked to <b>{following.title}</b>: its formulas show here when it solves.
+              </span>
+            )}
+            {following.status === 'changed' && (
+              <>
+                <span>You changed these, so they stay put.</span>
+                <button type="button" className="btn btn-quiet btn-sm" onClick={followAgain}>
+                  Use {following.title}’s again
+                </button>
+              </>
+            )}
+          </div>
+        )}
         <div className="eq-field">
           <label className="field-label" htmlFor={linesId}>
             Formulas

@@ -5,7 +5,8 @@ import { Select } from '../ui/controls/Select';
 import { MathView } from '../ui/MathView';
 import { RollingValue } from '../ui/Smooth';
 import { topicFigure } from './physics/TopicFigures';
-import { buildTopicLesson, findOf, guideTopic, labelOf, modeOf, solveTopic, topicEquations, topicQuantities, unitOf, type TopicOk } from '../../physics/topic';
+import { buildTopicLesson, findOf, guideTopic, labelOf, modeOf, solveTopic, topicEquations, topicMeanings, topicQuantities, unitOf, type TopicOk } from '../../physics/topic';
+import { sheetFromRun } from '../../links/sheet';
 import { TOPIC_DEFS, TOPIC_EMPTY, topicExamples, topicSeries, type TopicType } from '../../physics/topics';
 import { G_CHOICES } from '../../physics/kinematics';
 import { nameMarkup, namePlain } from '../../math/formula/format';
@@ -78,6 +79,7 @@ function view(type: TopicType, r: TopicOk): SolvedView & { ok: true } {
     guide: guideTopic(def, r),
     quantities: topicQuantities(r),
     series: topicSeries(r),
+    sheet: sheetFromRun(r.run, topicMeanings(r)),
   };
 }
 

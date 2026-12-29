@@ -9,7 +9,8 @@ import { eqMarkup, G_CHOICES, KIN_EMPTY, KIN_FIELDS, KIN_FINDS, KIN_MODES, inBox
 import { buildKinLesson, guideKinematics } from '../../physics/lesson';
 import { nameMarkup, namePlain } from '../../math/formula/format';
 import { detectProblem } from '../../math/detect';
-import { kinematicsPath, kinematicsQuantities, kinematicsSeries } from '../../physics/kinematicsFeed';
+import { kinematicsMeanings, kinematicsPath, kinematicsQuantities, kinematicsSeries } from '../../physics/kinematicsFeed';
+import { sheetFromRun } from '../../links/sheet';
 
 /**
  * Kinematics, built like the math solvers: pick the kind of motion, fill in
@@ -71,6 +72,7 @@ export function solve(inputs: Inputs): SolvedView {
     graph: kinematicsPath(mode, r.si),
     quantities: kinematicsQuantities(mode, r.si),
     series: kinematicsSeries(mode, r.si),
+    sheet: sheetFromRun(r.run, kinematicsMeanings(mode)),
   };
 }
 

@@ -1,5 +1,6 @@
 import { runProcedure, type Answer, type RunResult } from '../math/formula/procedure';
 import { equationMarkup } from '../math/formula/sheet';
+import type { RanProcedure } from '../links/sheet';
 import { fromSI, parseUnit } from '../math/formula/units';
 import type { Step } from '../math/steps';
 import type { Markup } from '../math/markup';
@@ -121,6 +122,8 @@ export type KinResult =
       choices?: KinEq[];
       checks: string[];
       warnings: string[];
+      /** Exactly what went to the formula engine, for a linked Formula window (links/sheet.ts). */
+      run: RanProcedure;
     }
   | { ok: false; error: string; field?: string };
 
@@ -243,7 +246,7 @@ export function solveKinematics(inputs: Record<string, string>): KinResult {
   const si: Record<string, number> = {};
   for (const [k, a] of Object.entries(result.values)) si[k] = a.value.v;
   const answers = result.answers.map((a) => kinAnswer(a, units[a.name]));
-  return { ok: true, mode, answers, si, steps: result.steps, assumptions, equation, choices, checks: result.checks, warnings: result.warnings };
+  return { ok: true, mode, answers, si, steps: result.steps, assumptions, equation, choices, checks: result.checks, warnings: result.warnings, run: { given, equations, find: want, units, constraints } };
 }
 
 function kinAnswer(a: Answer, unit: string | undefined): KinAnswer {

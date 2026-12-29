@@ -8,6 +8,7 @@ import type { LessonDecision } from '../math/lessons';
 import type { LessonGuide } from '../math/teaching';
 import type { KhanLink } from '../data/khan';
 import type { Quantity } from '../links/types';
+import type { RanProcedure } from '../links/sheet';
 import { checkMeasured } from './lesson';
 import { G_CHOICES } from './kinematics';
 
@@ -120,6 +121,8 @@ export type TopicOk = {
   steps: Step[];
   /** The formulas this problem used (some modes pick them from what's given). */
   equations: string[];
+  /** Exactly what went to the formula engine, for a linked Formula window (links/sheet.ts). */
+  run: RanProcedure;
   assumptions: string[];
   verdict: string | null;
   checks: string[];
@@ -216,12 +219,13 @@ export function solveTopic(t: TopicDef, inputs: Inputs): TopicResult {
     units[name] = box ? unitOf(inputs, box) : u;
   }
   const equations = list(mode.equations, ctx);
+  const constraints = list(mode.constraints, ctx);
   const result: RunResult = runProcedure({
     given,
     equations,
     find: want,
     units,
-    constraints: list(mode.constraints, ctx),
+    constraints,
     options: { sigFigs: 3, angle: 'deg' },
   });
   if (!result.ok || !result.answers.length) {
@@ -248,6 +252,7 @@ export function solveTopic(t: TopicDef, inputs: Inputs): TopicResult {
     dims,
     steps: result.steps,
     equations,
+    run: { given, equations, find: want, units, constraints },
     assumptions: mode.assumptions(ctx),
     verdict: mode.verdict?.(si, ctx) ?? null,
     checks: result.checks,
@@ -261,6 +266,17 @@ function friendlyError(msg: string | undefined): string {
   if (!msg) return 'UJI couldn’t work that out from those values.';
   if (/square root of a negative|negative number under/i.test(msg)) return 'No real answer with those values: something would have to be the square root of a negative. Check the numbers (and their signs).';
   return msg;
+}
+
+/** What each letter stands for, in words, for a linked Formula window: { m: 'Mass' }. */
+export function topicMeanings(r: TopicOk): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const name of Object.keys(r.si)) {
+    const sym = namePlain(name);
+    const label = labelOf(r.mode, name);
+    out[name] = label.endsWith(` ${sym}`) ? label.slice(0, -sym.length - 1) : label;
+  }
+  return out;
 }
 
 /** A found or given letter's label for the answer card. */

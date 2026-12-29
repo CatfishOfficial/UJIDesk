@@ -37,6 +37,21 @@ export interface Series {
   range?: [number, number];
 }
 
+/**
+ * The formulas a solver used, with its givens, as a Formula window can load them
+ * (the same shape as math/formula's FormulaSheet lines, values and find).
+ */
+export interface FeedSheet {
+  /** One formula per line, in the Formula window's syntax. */
+  lines: string;
+  /** Each given letter's value and unit, like { v_0: { value: '20', unit: 'm/s' } }. */
+  values: Record<string, { value: string; unit: string }>;
+  /** The letters the solver found. Their unit in `values` (with no value) is the one to answer in. */
+  find: string[];
+  /** What each letter stands for: { v_0: 'Starting velocity' }. */
+  meanings?: Record<string, string>;
+}
+
 export interface Feed {
   /** The window's short name, for labels like "From Kinematics". */
   title: string;
@@ -44,6 +59,8 @@ export interface Feed {
   series: Series[];
   /** The main curve the tool would send to a graph. */
   graph?: { text: string; points?: [number, number][]; more?: string[]; domain?: { min?: string; max?: string } };
+  /** The formulas behind the answer, for a linked Formula window to show and work through. */
+  sheet?: FeedSheet;
   /** No problem open (just started, or "Next problem"): linked graphs clear what they drew from it. */
   empty?: boolean;
   /** Bumped on every publish, so readers can tell a new solve from an old one. */

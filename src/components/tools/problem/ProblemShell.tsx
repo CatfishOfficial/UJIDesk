@@ -80,6 +80,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
       quantities: solvedView.quantities ?? quantitiesFromAnswer(solvedView.answerPlain),
       series: solvedView.series ?? [],
       graph: solvedView.graph,
+      ...(solvedView.sheet ? { sheet: solvedView.sheet } : {}),
     });
   }, [solvedView, locked, winId, type]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => useFeed.getState().clear(winId), [winId]);

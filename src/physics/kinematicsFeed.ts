@@ -29,6 +29,17 @@ const Q: Record<string, { key: string; label: string; symbol: string; unit: stri
   g: { key: 'g', label: 'Gravity', symbol: 'g', unit: 'm/s^2', dim: 'acceleration' },
 };
 
+/** What each letter stands for, in words, for a linked Formula window. */
+export function kinematicsMeanings(mode: KinMode): Record<string, string> {
+  const out: Record<string, string> = Object.fromEntries(Object.entries(Q).map(([name, q]) => [name, q.label]));
+  out.θ = mode === 'river' ? 'Heading' : 'Launch angle';
+  if (mode === 'river') {
+    out.v = 'Speed over the ground';
+    out.t = 'Time to cross';
+  }
+  return out;
+}
+
 export function kinematicsQuantities(mode: KinMode, si: Record<string, number>): Quantity[] {
   const out: Quantity[] = [];
   for (const [name, value] of Object.entries(si)) {

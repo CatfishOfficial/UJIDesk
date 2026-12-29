@@ -3,7 +3,7 @@ import type { Markup } from '../../../math/markup';
 import type { Step } from '../../../math/steps';
 import type { Accepted, LessonDecision } from '../../../math/lessons';
 import type { LessonGuide } from '../../../math/teaching';
-import type { Quantity, Series } from '../../../links/types';
+import type { FeedSheet, Quantity, Series } from '../../../links/types';
 
 export type Inputs = Record<string, string>;
 
@@ -34,6 +34,8 @@ export type SolvedView =
       quantities?: Quantity[];
       /** Values over time, for "Graph over time" on a linked graph. */
       series?: Series[];
+      /** The formulas used, with the givens, for a linked Formula window. */
+      sheet?: FeedSheet;
     }
   | { ok: false; error: string; field?: string };
 

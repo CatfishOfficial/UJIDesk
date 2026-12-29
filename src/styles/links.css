@@ -235,3 +235,31 @@ html.is-linking * {
     animation: none;
   }
 }
+
+/* A Formula window following a linked solver (links/follow.ts). */
+.formula-follow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.formula-follow svg {
+  flex: none;
+  color: var(--accent);
+}
+.formula-follow b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.formula-follow.is-changed {
+  background: var(--surface-3);
+}
+.formula-follow .btn {
+  margin-left: auto;
+}
