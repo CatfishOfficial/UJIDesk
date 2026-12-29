@@ -47,6 +47,8 @@ export interface LineResult {
   error?: string;
   /** Letters that aren't defined yet: the list offers sliders for them. */
   missing?: string[];
+  /** Letters it uses that come from a linked window (opts.linked). */
+  linked?: string[];
   plots: Plot[];
   /** Shown at the end of the line: "= 5". */
   value?: string;
@@ -148,7 +150,11 @@ const ujiPlots = (): Plot[] =>
     .flatMap((r) => r.plots)
     .map((p): Plot => (p.type === 'fx' ? { type: 'fx', f: (x: number) => ujiSquish(p.f(x)) } : p)));
 
-export function runProgram(lines: LineSpec[], opts: { deg?: boolean } = {}): LineResult[] {
+/**
+ * `linked`: values linked windows share, by graph name (v_0). They work like
+ * constants, but anything the student defines with the same name wins.
+ */
+export function runProgram(lines: LineSpec[], opts: { deg?: boolean; linked?: Record<string, number> } = {}): LineResult[] {
   const results: LineResult[] = lines.map(() => ({ status: 'empty', plots: [] }));
   const kindOf = (l: LineSpec) => l.kind ?? 'expr';
   const fnNames = findFunctionNames(lines.map((l) => (kindOf(l) === 'expr' ? l.text : '')));
@@ -304,9 +310,11 @@ export function runProgram(lines: LineSpec[], opts: { deg?: boolean } = {}): Lin
 
   // ─── Work them out ───
   const env: Env = { consts: new Map(), fns: new Map(), deg: !!opts.deg };
+  const linked = new Map(Object.entries(opts.linked ?? {}).filter(([n, v]) => Number.isFinite(v) && !defs.has(n) && !RESERVED.has(n) && n !== 't' && !(n in CONSTANTS)));
+  for (const [n, v] of linked) env.consts.set(n, num(v));
   const broken = new Set<string>(cyclic);
   const scope = newScope();
-  const known = (v: string) => defs.has(v) || v in CONSTANTS;
+  const known = (v: string) => defs.has(v) || v in CONSTANTS || linked.has(v);
   const fitted = new Set<number>();
 
   /** Throws if a tree uses letters nothing defines (besides the plotting letters it's allowed). */
@@ -729,6 +737,15 @@ export function runProgram(lines: LineSpec[], opts: { deg?: boolean } = {}): Lin
     return plots;
   }
 
+  // Which linked values each line uses, so the list can say where they came from.
+  if (linked.size)
+    parsed.forEach((st, i) => {
+      if (!st) return;
+      const used = new Set<string>();
+      for (const p of st.parts) deepNames(p, used);
+      const from = [...used].filter((n) => linked.has(n));
+      if (from.length) results[i].linked = from;
+    });
   return results;
 }
 

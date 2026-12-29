@@ -73,10 +73,28 @@ export function offersFor(offers: Offer[], unit: string | null, label: string, m
       if (ou && dimEq(ou.dim, fu.dim) && !!ou.angle === !!fu.angle) value = fromSI(toSI(o.value, ou), fu);
     }
     if (value === null || !Number.isFinite(value)) continue;
-    const rank = (o.symbol && label.includes(o.symbol) ? 0 : 2) + (o.unit ? 0 : 1);
+    // Same letter first, then values with a unit; a zero (nothing typed yet, often) goes last.
+    const rank = (o.symbol && label.includes(o.symbol) ? 0 : 2) + (o.unit ? 0 : 1) + (value === 0 ? 4 : 0);
     out.push({ offer: o, text: fieldNumber(value), unit: o.unit ? unit ?? undefined : undefined, rank });
   }
   return out.sort((a, b) => a.rank - b.rank).slice(0, max);
+}
+
+const LENGTH = tryUnit('m')!;
+
+/**
+ * Offers for a value typed on a figure (a shape's side, a triangle's angle).
+ * Angle boxes take angles in degrees. Length boxes have no unit of their own
+ * (the shape's unit is picked separately), so they take plain numbers and
+ * lengths as they're given ("12 m" offers 12).
+ */
+export function figureOffers(offers: Offer[], angle: boolean, label: string, max = 4): FieldOffer[] {
+  if (angle) return offersFor(offers, '°', label, max);
+  const plain = offers.map((o) => {
+    const u = o.unit ? tryUnit(o.unit) : null;
+    return u && !u.angle && dimEq(u.dim, LENGTH.dim) ? { ...o, unit: undefined, label: `${o.label} (${o.unit})` } : o;
+  });
+  return offersFor(plain, null, label, max);
 }
 
 export function OfferChips({ items, onPick }: { items: FieldOffer[]; onPick: (text: string, item: FieldOffer) => void }) {

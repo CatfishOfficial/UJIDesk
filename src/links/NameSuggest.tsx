@@ -6,8 +6,8 @@ import { linkFlow, linkFlowInto } from './fx';
 
 /**
  * Typing a name a linked window shares ("b", "ang", "v") pops up the values
- * that fit; Tab, Enter or a click puts the name in. Used by the Calculator
- * and the Scratchpad, on a plain input or textarea.
+ * that fit; Tab, Enter or a click puts the name in. Used by the Calculator,
+ * the Scratchpad and the Formula window, on a plain input or textarea.
  */
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -23,7 +23,22 @@ export function shownValue(o: Pick<NamedOffer, 'value' | 'unit'>): string {
  * `enterPicks: false` is for notes, where Enter always starts a new line and
  * ordinary words ("a", "angle") shouldn't turn into names: there, Tab or a click picks.
  */
-export function useNameSuggest({ value, names, field, onChange, enterPicks = true }: { value: string; names: Map<string, NamedOffer>; field: RefObject<Field>; onChange: (next: string) => void; enterPicks?: boolean }) {
+export function useNameSuggest({
+  value,
+  names,
+  field,
+  onChange,
+  onPick,
+  enterPicks = true,
+}: {
+  value: string;
+  names: Map<string, NamedOffer>;
+  field: RefObject<Field>;
+  onChange: (next: string) => void;
+  /** Instead of onChange when a suggestion is picked: the new text and what was picked (the Formula window fills in its value too). */
+  onPick?: (next: string, s: Suggestion) => void;
+  enterPicks?: boolean;
+}) {
   const [caret, setCaret] = useState<number | null>(null);
   const [index, setIndex] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -44,7 +59,9 @@ export function useNameSuggest({ value, names, field, onChange, enterPicks = tru
   const pick = (s: Suggestion) => {
     if (!at || caret === null) return;
     const end = at.start + s.name.length;
-    onChange(value.slice(0, at.start) + s.name + value.slice(caret));
+    const next = value.slice(0, at.start) + s.name + value.slice(caret);
+    if (onPick) onPick(next, s);
+    else onChange(next);
     linkFlowInto(field.current, s.offer.from);
     requestAnimationFrame(() => {
       field.current?.setSelectionRange(end, end);

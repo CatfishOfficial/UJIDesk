@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, ClipboardList, Copy, CornerDownLeft, Link2, Save, Trash2, X } from 'lucide-react';
 import { useWindowData } from '../../state/store';
 import { useUI } from '../../state/ui';
@@ -17,7 +17,10 @@ import { copyText } from './bridge';
 import { GlowCard, ResultMark, RollingValue, SmoothCheck } from '../ui/Smooth';
 import { FormulaLines } from './formula/FormulaLines';
 import { useFeed } from '../../links/feed';
-import { LinkOffers, OfferChips, fieldNumber, useOffers } from '../../links/offers';
+import { LinkOffers, OfferChips, fieldNumber, useLinkOffers, useOffers } from '../../links/offers';
+import { linkedNames } from '../../links/linkedNames';
+import { useNameSuggest } from '../../links/NameSuggest';
+import { canonicalName } from '../../math/formula/parse';
 import { useFollowSheet, type Follow } from '../../links/follow';
 
 /**
@@ -79,6 +82,25 @@ export function FormulaTool({ winId }: { winId: string }) {
   const lineProblems = pinned.filter((p) => p.line !== undefined);
   const rowProblem = (name: string) => pinned.find((p) => p.variable === name);
   const looseProblems = pinned.filter((p) => p.line === undefined && p.variable === undefined);
+
+  // Typing a name a linked window shares suggests it; picking one fills in its value too (unless it has one).
+  const linesRef = useRef<HTMLTextAreaElement>(null);
+  const offers = useLinkOffers(winId);
+  const names = useMemo(() => linkedNames(offers), [offers]);
+  const linkedLetters = useMemo(() => new Set([...names.keys()].map((n) => canonicalName(n)).filter(Boolean) as string[]), [names]);
+  const suggest = useNameSuggest({
+    value: sheet.lines,
+    names,
+    field: linesRef,
+    enterPicks: false,
+    onChange: (next) => update({ lines: next }),
+    onPick: (next, s) => {
+      const name = canonicalName(s.name);
+      const have = name ? sheet.values[name] : undefined;
+      const fill = name && !have?.value.trim() ? { values: { ...sheet.values, [name]: { value: fieldNumber(s.offer.value), unit: s.offer.unit ?? '' } } } : {};
+      update({ lines: next, ...fill }, { merge: false });
+    },
+  });
 
   // Linked to a solver: show the formulas it used, worked through here too.
   const { state: following, followAgain } = useFollowSheet(winId, sheet, data.follow, update as Parameters<typeof useFollowSheet>[3]);
@@ -191,12 +213,16 @@ export function FormulaTool({ winId }: { winId: string }) {
             Formulas
           </label>
           <FormulaLines
+            {...suggest.bind}
+            fieldRef={linesRef}
+            below={suggest.list && <div className="formula-suggest">{suggest.list}</div>}
             id={linesId}
             className={`field field-math formula-lines ${lineProblems.length ? 'is-invalid' : ''}`}
             value={sheet.lines}
             rows={Math.min(8, Math.max(2, sheet.lines.split('\n').length + 1))}
             onChange={(e) => update({ lines: e.target.value })}
             onKeyDown={(e) => {
+              if (suggest.keyDown(e)) return;
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                 e.preventDefault();
                 go();
@@ -255,7 +281,7 @@ export function FormulaTool({ winId }: { winId: string }) {
               const meaning = sheet.meanings?.[name];
               return (
                 <div key={name} className={`formula-var ${finding ? 'is-find' : ''}`} role="row">
-                  <span className="formula-var-name" role="cell" title={meaning}>
+                  <span className={`formula-var-name ${linkedLetters.has(name) ? 'is-linked' : ''}`} role="cell" title={linkedLetters.has(name) ? `${meaning ? `${meaning}. ` : ''}A linked window shares this letter.` : meaning}>
                     <MathView m={nameMarkup(name)} />
                     {meaning && <span className="formula-var-meaning">{meaning}</span>}
                   </span>

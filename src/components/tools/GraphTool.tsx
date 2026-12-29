@@ -28,6 +28,9 @@ import { GRAPH_COLORS, type GraphEquation } from "./bridge";
 import { useFeed } from "../../links/feed";
 import type { FitBox } from "../../links/sync";
 import { graphQuantities } from "../../links/quantities";
+import { useLinkOffers } from "../../links/offers";
+import { graphNames, linkedValue } from "../../links/linkedNames";
+import { shownValue } from "../../links/NameSuggest";
 import { GraphCanvas, zoomView, type CanvasApi } from "./graph/GraphCanvas";
 import { ExpressionRow, sliderRange, sliderText } from "./graph/ExpressionRow";
 import { CurveCard } from "./graph/CurveCard";
@@ -116,10 +119,25 @@ export function GraphTool({ winId }: { winId: string }) {
       })),
     [eqs],
   );
-  const results = useMemo(
-    () => runProgram(lines, { deg: settings.deg }),
-    [lines, settings.deg],
+  // Values linked windows share can be used by name (v_0 from Kinematics), unless a row defines the same letter.
+  const offers = useLinkOffers(winId);
+  const linkedOffers = useMemo(() => graphNames(offers), [offers]);
+  const linkedSig = [...linkedOffers].map(([n, o]) => `${n}=${o.value}${o.unit ?? ""}`).join(";");
+  const linked = useMemo(
+    () => Object.fromEntries([...linkedOffers].map(([n, o]) => [n, linkedValue(o, settings.deg ? "deg" : "rad")])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [linkedSig, settings.deg],
   );
+  const results = useMemo(
+    () => runProgram(lines, { deg: settings.deg, linked }),
+    [lines, settings.deg, linked],
+  );
+  /** "v₀ = 12 m/s from Kinematics" for each linked letter a row uses. */
+  const linkedNote = (r?: { linked?: string[] }) =>
+    r?.linked?.map((n) => {
+      const o = linkedOffers.get(n)!;
+      return { name: o.symbol ?? n, text: shownValue(o), from: o.title };
+    });
   const resultOf = useMemo(
     () => new Map(eqs.map((e, i) => [e.id, results[i]])),
     [eqs, results],
@@ -811,6 +829,7 @@ export function GraphTool({ winId }: { winId: string }) {
                   <ExpressionRow
                     eq={e}
                     result={r}
+                    linked={linkedNote(r)}
                     n={idx}
                     selected={selected === e.id}
                     inFolder={!!e.folder}

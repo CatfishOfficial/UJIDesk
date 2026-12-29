@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type Rea
 import { createPortal } from 'react-dom';
 import type { Rational } from '../../math/rational';
 import { round } from '../../math/surd';
+import { OfferChips, figureOffers, useOffers } from '../../links/offers';
 
 /**
  * Small, quiet diagrams for the geometry and data tools. Drawn with theme
@@ -70,11 +71,20 @@ function Fig({ W, H, className = '', label, children }: { W: number; H: number; 
 
 function FigInput({ edit, unknown, x, y, W, H, anchor }: { edit: FigEdit; unknown?: boolean; x: number; y: number; W: number; H: number; anchor: Anchor }) {
   const empty = !edit.value.trim();
+  // Values linked windows share, offered while the box has focus (corner letters take none).
+  const [focus, setFocus] = useState(false);
+  const all = useOffers();
+  const offers = focus && !edit.letter ? figureOffers(all, edit.suffix === '°', edit.ariaLabel ?? '', 3) : [];
   // An empty placeholder leaves a quiet slot to type in, unless this is the one being asked for.
   const placeholder = edit.placeholder === '' ? (unknown ? '?' : '') : (edit.placeholder ?? '?');
   const shown = edit.value || placeholder || '?';
   return (
-    <label className={`fig-in ${empty ? 'is-empty' : ''} ${unknown && empty ? 'is-unknown' : ''} ${edit.optional ? 'is-optional' : ''} ${edit.invalid ? 'is-invalid' : ''}`} style={figPlace(x, y, W, H, anchor)}>
+    <label
+      className={`fig-in ${empty ? 'is-empty' : ''} ${unknown && empty ? 'is-unknown' : ''} ${edit.optional ? 'is-optional' : ''} ${edit.invalid ? 'is-invalid' : ''} ${offers.length ? 'has-offers' : ''}`}
+      style={figPlace(x, y, W, H, anchor)}
+      onFocus={() => setFocus(true)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}
+    >
       {edit.prefix && <span className="fig-in-fix">{edit.prefix}</span>}
       <input
         ref={edit.inputRef}
@@ -91,6 +101,11 @@ function FigInput({ edit, unknown, x, y, W, H, anchor }: { edit: FigEdit; unknow
         style={{ width: `calc(${Math.max(edit.letter ? 1 : 1.5, [...shown].length) + 0.4}ch + 8px)` }}
       />
       {edit.suffix && <span className="fig-in-fix">{edit.suffix}</span>}
+      {offers.length > 0 && (
+        <span className="fig-in-offers">
+          <OfferChips items={offers} onPick={(t) => edit.onChange(t)} />
+        </span>
+      )}
     </label>
   );
 }

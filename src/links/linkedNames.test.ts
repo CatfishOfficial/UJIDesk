@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linkedNames, splitLinked, substituteLinked, suggestNames, unknownName, wordAt, type NamedOffer } from './linkedNames';
+import { linkedNames, splitLinked, substituteLinked, suggestNames, unknownName, wordAt, graphNames, type NamedOffer } from './linkedNames';
 import { compute } from '../math/calcCompute';
 
 const offer = (symbol: string, value: number, unit?: string, label = symbol, key = symbol): NamedOffer => ({ key, label, symbol, value, unit, from: 'w1', title: 'Triangle angles' });
@@ -56,5 +56,26 @@ describe('linked names in a calculation', () => {
     const lL = linkedNames([offer('l', 42), offer('L', 7.5)]);
     expect(suggestNames('L', lL)).toEqual([]); // already a whole name: no l
     expect(suggestNames('ℓ', lL)).toEqual([]);
+  });
+});
+
+describe('linked names on a graph', () => {
+  const offer = (symbol: string, value: number, unit?: string) => ({ key: symbol, label: symbol, symbol, value, unit, from: 'k', title: 'Kinematics' });
+
+  it('spells them the graph way, leaving out names it cannot hold', () => {
+    const names = graphNames([offer('v₀', 12, 'm/s'), offer('vₓ', 3), offer('KE', 5), offer('θ', 30, '°'), offer('A', 2), offer('m∠B', 40)]);
+    expect([...names.keys()]).toEqual(['v_0', 'v_x', 'A']);
+  });
+
+  it('works like a constant, unless a row defines the same letter', async () => {
+    const { runProgram } = await import('../math/graph/program');
+    const [r] = runProgram([{ id: 'a', text: 'y = v_0 x' }], { linked: { v_0: 12 } });
+    expect(r.status).toBe('ok');
+    expect(r.linked).toEqual(['v_0']);
+    const [, own] = runProgram([{ id: 'a', text: 'v_0 = 3' }, { id: 'b', text: 'y = v_0 x' }], { linked: { v_0: 12 } });
+    expect(own.status).toBe('ok');
+    expect(own.linked).toBeUndefined();
+    const [missing] = runProgram([{ id: 'a', text: 'y = v_0 x' }]);
+    expect(missing.missing).toEqual(['v_0']);
   });
 });

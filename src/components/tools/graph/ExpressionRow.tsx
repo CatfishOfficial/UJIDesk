@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, ChevronDown, ChevronRight, Copy, Eye, EyeOff, FolderClosed, GripVertical, Lightbulb, MoreHorizontal, Pause, Play, Plus, Trash2, X } from 'lucide-react';
+import { AlertCircle, Link2, ChevronDown, ChevronRight, Copy, Eye, EyeOff, FolderClosed, GripVertical, Lightbulb, MoreHorizontal, Pause, Play, Plus, Trash2, X } from 'lucide-react';
 import { formatNumber } from '../../../math/expression';
 import type { LineResult } from '../../../math/graph/program';
 import { REG_MODELS, type RegModelId } from '../../../math/graph/regModels';
@@ -46,6 +46,8 @@ interface Props extends RowHandlers {
   liveValue?: number;
   fieldRef: (api: FieldApi | null) => void;
   canExplain: boolean;
+  /** Letters it uses that come from linked windows, with their values. */
+  linked?: { name: string; text: string; from: string }[];
 }
 
 const SUB_DIGITS = '₀₁₂₃₄₅₆₇₈₉';
@@ -184,6 +186,17 @@ export function ExpressionRow(p: Props) {
           </div>
         )}
         {result?.value && status === 'ok' && <div className="gp-value">= {result.value}</div>}
+        {!!p.linked?.length && status === 'ok' && (
+          <div className="gp-linked">
+            <Link2 size={11} aria-hidden="true" />
+            {p.linked.map((l, i) => (
+              <span key={l.name} title={`From ${l.from}`}>
+                {i > 0 && ', '}
+                <b>{l.name}</b> = {l.text} <span className="gp-linked-from">from {l.from}</span>
+              </span>
+            ))}
+          </div>
+        )}
         {result?.regression && <RegressionReadout reg={result.regression} onAddLines={p.onAddLines} />}
       </div>
 

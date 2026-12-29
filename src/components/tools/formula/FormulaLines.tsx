@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState, type TextareaHTMLAttributes } from 'react';
+import { lazy, Suspense, useRef, useState, type ReactNode, type Ref, type TextareaHTMLAttributes } from 'react';
 import type { FluidRipplesHandle } from '../../../vendor/reactdrops/fluid-ripples/fluid-ripples';
 import { useSmooth } from '../../ui/Smooth';
 
@@ -48,7 +48,7 @@ function caretSpot(el: HTMLTextAreaElement): { x: number; y: number } {
  * behind the text where the caret is (ReactDrops Fluid Ripples in typing mode). The
  * water starts on first focus, sits still between keys, and isn't there on Lite.
  */
-export function FormulaLines(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function FormulaLines({ fieldRef, below, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { fieldRef?: Ref<HTMLTextAreaElement>; below?: ReactNode }) {
   const smooth = useSmooth();
   const host = useRef<HTMLDivElement>(null);
   const water = useRef<FluidRipplesHandle>(null);
@@ -64,6 +64,7 @@ export function FormulaLines(props: TextareaHTMLAttributes<HTMLTextAreaElement>)
       )}
       <textarea
         {...props}
+        ref={fieldRef}
         onFocus={(e) => {
           // Re-read the colors each time, so a theme switch is picked up.
           if (smooth && host.current) setColors(themeColors(host.current));
@@ -80,6 +81,7 @@ export function FormulaLines(props: TextareaHTMLAttributes<HTMLTextAreaElement>)
           });
         }}
       />
+      {below}
     </div>
   );
 }

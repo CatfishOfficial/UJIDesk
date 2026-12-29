@@ -35,6 +35,27 @@ export function linkedNames(offers: NamedOffer[]): Map<string, NamedOffer> {
   return out;
 }
 
+const SUBSCRIPT: Record<string, string> = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ₓ': 'x', 'ᵢ': 'i', 'ₙ': 'n', 'ₖ': 'k' };
+/** Letters the graph keeps for itself: what it plots against, and its own constants. */
+const GRAPH_OWN = new Set(['x', 'y', 'r', 'θ', 't', 'π', 'τ', 'e']);
+
+/**
+ * Linked values by the name the graph would read them as: one letter and
+ * an optional subscript (v₀ is v_0, vₓ is v_x). Names the graph can't hold
+ * as one letter (KE, m∠A) and its own letters are left out.
+ */
+export function graphNames(offers: NamedOffer[]): Map<string, NamedOffer> {
+  const out = new Map<string, NamedOffer>();
+  for (const o of offers) {
+    const raw = o.symbol?.trim();
+    if (!raw || !Number.isFinite(o.value)) continue;
+    const name = raw.replace(/[₀₁₂₃₄₅₆₇₈₉ₓᵢₙₖ]+/g, (m) => `_${[...m].map((c) => SUBSCRIPT[c]).join('')}`);
+    if (!/^[A-Za-zα-ωΑ-Ω](?:_[A-Za-z0-9]+)?$/.test(name) || GRAPH_OWN.has(name)) continue;
+    if (!out.has(name)) out.set(name, o);
+  }
+  return out;
+}
+
 export interface Piece {
   text: string;
   offer?: NamedOffer;

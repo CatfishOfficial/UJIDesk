@@ -8200,3 +8200,61 @@ p.problem-error {
   margin: 4px 0 0;
   color: var(--ink-3);
 }
+
+/* Formula window: linked names suggested under the formulas, and linked letters in the accent. */
+.formula-suggest {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 4px);
+  left: 0;
+  width: min(300px, 100%);
+}
+.formula-suggest .name-suggest {
+  max-width: none;
+}
+.formula-var-name.is-linked .math {
+  color: var(--accent);
+}
+
+/* Graph rows that use a value from a linked window. */
+.gp-linked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--ink-2);
+  font-size: 11.5px;
+}
+.gp-linked svg {
+  color: var(--accent);
+}
+.gp-linked b {
+  color: var(--accent);
+  font-weight: 600;
+}
+.gp-linked-from {
+  color: var(--ink-3);
+}
+
+/* Linked values offered under a value typed on a figure. */
+.fig-in.has-offers {
+  z-index: 4;
+}
+.fig-in-offers {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-ui);
+  font-size: 12px;
+}
+.fig-in-offers .link-chips {
+  margin-top: 0;
+  flex-wrap: nowrap;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md, 0 6px 20px rgb(0 0 0 / 0.18));
+}
