@@ -849,24 +849,31 @@
   background: var(--surface-2);
 }
 .cz-main {
+  position: relative;
   min-height: 0;
   overflow: auto;
-  padding: 4px 20px 20px;
+  /* The scrollbar's room is kept, so a page that scrolls is as wide as one that doesn't. */
+  scrollbar-gutter: stable;
+  padding: 0 20px 20px;
   scroll-behavior: auto;
-  animation: cz-page-in 0.22s var(--c-follow, ease-out) both;
+}
+/* Only the page fades in: nothing grows, slides or resizes. */
+.cz-page,
+.cz-head-title,
+.cz-hint {
+  animation: cz-page-in 0.2s ease-out both;
 }
 @keyframes cz-page-in {
   from {
     opacity: 0;
-    translate: 0 6px;
   }
 }
-:root[data-motion='reduced'] .cz-main,
-:root[data-quality='lite'] .cz-main {
+:root[data-motion='reduced'] :is(.cz-page, .cz-head-title, .cz-hint),
+:root[data-quality='lite'] :is(.cz-page, .cz-head-title, .cz-hint) {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion='full']) .cz-main {
+  :root:not([data-motion='full']) :is(.cz-page, .cz-head-title, .cz-hint) {
     animation: none;
   }
 }
@@ -890,49 +897,24 @@
     flex: 1;
     min-width: 0;
   }
-  .cz-section-head .cz-stage {
-    display: none;
-  }
   .cz {
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
   }
   .cz-main {
-    padding: 4px 14px 18px;
+    padding: 0 14px 18px;
   }
+  .cz-head-title {
+    font-size: 16px;
+  }
+
 }
 @container cz (max-width: 420px) {
   .cz-top-label {
     display: none;
   }
 }
-/* The specimen beside a page's title. */
-.cz-section-head.has-preview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 190px;
-  align-items: start;
-  gap: 16px;
-}
-.cz-section-head .cz-stage {
-  padding: 12px 10px 22px;
-}
-.cz-section-head .cz-spec-body {
-  gap: 7px;
-  padding: 8px;
-}
-
-/* The specimen: a little window on a little board. */
-.cz-stage {
-  position: relative;
-  flex-shrink: 0;
-  padding: 18px 14px 26px;
-  border-radius: 14px;
-  background-color: var(--board);
-  background-image: radial-gradient(circle at 1px 1px, var(--board-dot) 1px, transparent 1.4px);
-  background-size: 14px 14px;
-  box-shadow: inset 0 0 0 1px var(--line);
-  overflow: hidden;
-}
+/* The little windows on the desk card: drawn with the live finish, fonts and buttons. */
 .cz-spec {
   position: relative;
   display: flex;
@@ -941,15 +923,6 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   box-shadow: var(--shadow-2);
-  animation: cz-spec-in 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-:root[data-anim='calm'] .cz-spec {
-  animation: none;
-}
-@keyframes cz-spec-in {
-  from {
-    transform: scale(0.94) rotate(-1deg);
-  }
 }
 .cz-spec .win-titlebar {
   position: relative;
@@ -994,20 +967,332 @@
   height: 30px;
   font-size: 14px;
 }
-.cz-stage-tag {
-  position: absolute;
-  left: 50%;
-  bottom: 6px;
-  translate: -50% 0;
-  padding: 1px 8px;
-  border-radius: 999px;
+/* ─── The top of every page: title, the tiny desk (once the card scrolls away), light or dark ─── */
+.cz-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  margin: 0 -20px;
+  padding: 8px 20px 6px;
   background: var(--surface);
-  color: var(--ink-3);
-  font: 600 10px/16px var(--font-fine);
+  transition: box-shadow 0.2s ease-out;
+}
+.cz-head[data-stuck='true'] {
+  box-shadow: 0 1px 0 var(--line);
+}
+.cz-head-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
   white-space: nowrap;
-  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cz-hint {
+  margin: -4px 0 10px;
+}
+.cz-mini {
+  flex-shrink: 0;
+  width: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  opacity: 0;
+  scale: 0.6;
+  translate: 0 6px;
+  pointer-events: none;
+  transition: opacity 0.18s ease-out, scale 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), translate 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cz-mini .cz-thumb {
+  box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-1);
+}
+.cz-head[data-stuck='true'] .cz-mini {
+  opacity: 1;
+  scale: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+.cz-head[data-stuck='true'] .cz-mini:hover {
+  scale: 1.06;
+}
+@container cz (max-width: 600px) {
+  .cz-head {
+    margin: 0 -14px;
+    padding: 6px 14px 4px;
+    min-height: 46px;
+  }
 }
 
+/* Light or dark: a sun and a moon with a disc that rolls between them. */
+.cz-daynight {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.cz-daynight:hover {
+  border-color: var(--line-strong);
+}
+.cz-dn-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px 22px;
+  align-items: center;
+  justify-items: center;
+  width: 48px;
+  height: 24px;
+  padding: 0 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.cz-dn-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--shade) 30%, transparent);
+  transition: translate 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cz-daynight[data-dark='true'] .cz-dn-thumb {
+  translate: 22px 0;
+}
+.cz-dn-sun,
+.cz-dn-moon {
+  position: relative;
+  color: var(--ink-3);
+  transition: color 0.2s, rotate 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cz-daynight[data-dark='false'] .cz-dn-sun,
+.cz-daynight[data-dark='true'] .cz-dn-moon {
+  color: var(--on-accent);
+}
+.cz-daynight[data-dark='true'] .cz-dn-sun {
+  rotate: -90deg;
+}
+.cz-daynight[data-dark='false'] .cz-dn-moon {
+  rotate: 40deg;
+}
+.cz-dn-label {
+  min-width: 30px;
+}
+@container cz (max-width: 420px) {
+  .cz-dn-label {
+    display: none;
+  }
+  .cz-daynight {
+    padding-right: 4px;
+  }
+}
+
+/* ─── The desk card: a little desk that floats, tilts and turns over ─── */
+.cz-hero {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin: 0 -6px 4px;
+  transition: grid-template-rows 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s ease-out, margin 0.32s;
+}
+.cz-hero[data-open='false'] {
+  grid-template-rows: 0fr;
+  margin-bottom: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.cz-hero > .cz-hero-in {
+  min-height: 0;
+  overflow: hidden;
+}
+:root[data-motion='reduced'] .cz-hero {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .cz-hero {
+    transition: none;
+  }
+}
+.cz-dio {
+  position: relative;
+  height: 156px;
+  margin: 4px 6px 12px;
+}
+.cz-dio .tilted-card {
+  --tc-shadow-color: color-mix(in srgb, var(--shade) 55%, transparent);
+  --tc-rim-color: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.cz-dio .tilted-card__caption {
+  background: var(--ink);
+  color: var(--surface);
+  font: 600 11px/16px var(--font-fine);
+  box-shadow: var(--shadow-1);
+}
+.cz-dio-flat {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: none;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.cz-dio-flat > span {
+  position: absolute;
+  inset: 0;
+}
+/* The board reaches past the card's edges, so tilting never shows a gap. */
+.cz-dio-back {
+  inset: -14px !important;
+}
+.cz-thumb.cz-dio-board {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background-size: 14px 14px;
+}
+.cz-dio-board[data-bg='stars'] {
+  background-size: 46px 38px, 26px 34px, 100% 100% !important;
+}
+.cz-dio-win,
+.cz-dio-calc {
+  position: absolute;
+  top: 56%;
+  translate: 0 -50%;
+}
+.cz-dio-win {
+  left: 7%;
+  width: min(48%, 230px);
+}
+.cz-dio-calc {
+  right: 7%;
+  width: min(28%, 132px);
+  translate: 0 -44%;
+}
+.cz-dio :is(.cz-dio-win, .cz-dio-calc) .win-titlebar {
+  height: 26px;
+  padding: 0 9px;
+}
+.cz-dio .win-title {
+  font-size: 12px;
+}
+.cz-dio .cz-spec-body {
+  gap: 7px;
+  padding: 8px 9px 9px;
+}
+.cz-dio .cz-spec-eq {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.cz-dio .cz-spec-row .btn {
+  height: 24px;
+  padding: 0 9px;
+  font-size: 11.5px;
+  pointer-events: none;
+}
+.cz-dio-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 6px;
+}
+.cz-dio-keys .calc-key {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.cz-dio-tag {
+  position: absolute;
+  left: 7%;
+  top: 9px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: 600 10.5px/17px var(--font-fine);
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px var(--line), var(--shadow-1);
+}
+@container cz (max-width: 600px) {
+  .cz-dio {
+    height: 118px;
+  }
+  .cz-dio-win {
+    width: 56%;
+    left: 5%;
+  }
+  .cz-dio .cz-spec-row .btn:last-child {
+    display: none;
+  }
+  .cz-dio-calc {
+    right: 5%;
+    width: 30%;
+  }
+  .cz-dio-tag {
+    display: none;
+  }
+}
+/* A glint across the card each time something about the desk changes. */
+.cz-dio-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, #fff 55%, transparent) 50%, transparent 65%);
+  background-size: 260% 100%;
+  background-position: 120% 0;
+  opacity: 0;
+}
+.cz-dio.is-pulse .cz-dio-sweep {
+  animation: cz-sweep 0.7s cubic-bezier(0.3, 0.6, 0.3, 1);
+}
+@keyframes cz-sweep {
+  0% {
+    opacity: 0;
+    background-position: 120% 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    background-position: -20% 0;
+  }
+}
+.cz-mini.is-pulse .cz-thumb {
+  animation: cz-picked 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+:root[data-motion='reduced'] :is(.cz-dio-sweep, .cz-mini .cz-thumb, .cz-card),
+:root[data-quality='lite'] :is(.cz-dio-sweep, .cz-mini .cz-thumb, .cz-card) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) :is(.cz-dio-sweep, .cz-mini .cz-thumb, .cz-card) {
+    animation: none !important;
+  }
+}
 .cz-nav {
   display: flex;
   flex-direction: column;
@@ -1082,20 +1367,7 @@
 }
 
 .cz-section {
-  padding: 14px 0 16px;
-}
-.cz-section-head {
-  margin-bottom: 12px;
-}
-.cz-section-head h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.cz-section-head p {
-  margin: 3px 0 0;
+  padding: 4px 0 16px;
 }
 .cz-sub {
   margin: 4px 0 8px;
@@ -1212,6 +1484,9 @@
 .cz-card.is-on {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+/* The pop plays when a card is clicked, never when a page opens. */
+.cz-card.is-popping {
   animation: cz-picked 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 @keyframes cz-picked {
@@ -1754,15 +2029,9 @@
     background: none;
   }
 }
-/* Not enough width for the specimen beside the title: the title gets the row. */
-@container cz (max-width: 680px) {
-  .cz-wrap .cz-section-head.has-preview {
-    grid-template-columns: 1fr;
-  }
-  .cz-wrap .cz-section-head .cz-stage {
-    display: none;
-  }
-}
 .cz-tidy + .cz-sub {
+  margin-top: 20px;
+}
+.cz-rows + .cz-sub {
   margin-top: 20px;
 }

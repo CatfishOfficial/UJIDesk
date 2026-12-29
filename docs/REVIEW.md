@@ -86,12 +86,15 @@ and with reduced motion, and work in light and dark.
 
 | What | Where | OK? |
 | --- | --- | --- |
-| **Target cursor** (React Bits TargetCursor): Customize → Motion → Cursor → Target. Brackets lock onto buttons. Mouse only. | Everywhere, when picked | |
+| **Target cursor** (React Bits TargetCursor): Customize → Motion → Cursor → Target. Brackets lock onto buttons, now including right-click menus (they used to freeze it). Mouse only. Your browser's own right-click menu is drawn by the computer, so no web page can put a cursor on it. | Everywhere, when picked | |
 | **Rolling digits** (React Bits Counter): answers roll into place. | Formula, Kinematics | |
 | **Spring checkboxes** (React Bits SpringCheck). | Formula's Find column | |
 | **Self-drawing check / cross** (React Bits StatusMark) on "Worked out by UJI" and errors. | Formula | |
 | **Spotlight card** (React Bits SpotlightCard): a soft accent glow follows the pointer over the result. | Formula | |
 | **Ripples behind the formula box** (ReactDrops Fluid Ripples): a ripple at the caret for each key. Loads on first click into the box; still between keys. | Formula | |
+| **Desk card** (React Bits TiltedCard) at the top of Customize's look pages: a little desk in your live picks that floats, tilts toward the mouse and glints when you change something. Click it to turn it over and swap light and dark. Scroll down and a tiny copy sits in the title bar. Holds still on Lite or with less motion. | Customize | |
+| **Light or dark switch** beside every Customize page title. Settings that matter on more than one page now show on each (corners on Colour and Finish, text size on Fonts, effects on Background and Finish, click effect and shine on Buttons, window motion on Windows, less motion on Motion). | Customize | |
+| **No more page-switch jank** in Customize: picked cards only pop when clicked, pages just fade in, and the scrollbar's room is kept so nothing changes width. | Customize | |
 | **Flying ball**: the projectile path draws itself, then a ball flies it at the real pace (steady across, slowing at the top). | Kinematics | |
 | Not used: RubberSegment. UJI's own segmented control already stretches and squashes the same way, and swapping it would make two windows look different from the other 17. | | |
 

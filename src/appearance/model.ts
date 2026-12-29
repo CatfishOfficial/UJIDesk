@@ -187,10 +187,10 @@ export const ACCENTS = ['#6d74cf', '#ff5a8a', '#7a3cf0', '#1592b5', '#1e9c6e', '
 export const BACKGROUNDS: Opt<BackgroundId>[] = [
   { id: 'board', label: 'Whiteboard', hint: 'The classic board' },
   { id: 'stars', label: 'Stars', hint: 'The Milky Way in pixels: it drifts, twinkles and sparkles under the cursor' },
-  { id: 'echo', label: 'Echo', hint: 'Soft colour arcs (ReactDrops Radial Echo)' },
-  { id: 'pixels', label: 'Pixel waves', hint: 'Dithered waves that ripple under the cursor (React Bits Dither)' },
-  { id: 'contours', label: 'Contours', hint: 'A drifting map (ReactDrops Topographic Flow)' },
-  { id: 'gradient', label: 'Grain', hint: 'A slow grainy gradient (React Bits Grainient)' },
+  { id: 'echo', label: 'Echo', hint: 'Soft colour arcs' },
+  { id: 'pixels', label: 'Pixel waves', hint: 'Dithered waves that ripple under the cursor' },
+  { id: 'contours', label: 'Contours', hint: 'A drifting map' },
+  { id: 'gradient', label: 'Grain', hint: 'A slow grainy gradient' },
 ];
 
 export const FINISHES: Opt<FinishId>[] = [
@@ -230,19 +230,19 @@ export const ANIMS: Opt<AnimId>[] = [
 
 export const CLICK_FX: Opt<ClickFxId>[] = [
   { id: 'none', label: 'None' },
-  { id: 'sparks', label: 'Sparks', hint: 'Little stars where you click (React Bits ClickSpark)' },
+  { id: 'sparks', label: 'Sparks', hint: 'Little stars where you click' },
   { id: 'rings', label: 'Rings', hint: 'A ring where you click' },
 ];
 
 export const CURSORS: Opt<CursorId>[] = [
   { id: 'normal', label: 'Normal' },
-  { id: 'target', label: 'Target', hint: 'A spinning target that locks onto buttons (React Bits TargetCursor). Mouse only.' },
+  { id: 'target', label: 'Target', hint: 'A spinning target that locks onto buttons. Mouse only.' },
 ];
 
 export const TITLE_FX: Opt<TitleFxId>[] = [
   { id: 'none', label: 'None' },
-  { id: 'decode', label: 'Decode', hint: 'Titles scramble in when a window opens or is picked (React Bits DecryptedText)' },
-  { id: 'shine', label: 'Shine', hint: 'A slow sheen of light across the title of the window in use (React Bits ShinyText)' },
+  { id: 'decode', label: 'Decode', hint: 'Titles scramble in when a window opens or is picked' },
+  { id: 'shine', label: 'Shine', hint: 'A slow sheen of light across the title of the window in use' },
 ];
 
 /** A look: a ready-made set of picks, plus the main font that suits it. */
