@@ -96,19 +96,21 @@
 
   /* Pixel-art skins */
   --sticker-edge: #ffffff;
-  --bowl-glass: #7aaed2;
-  --bowl-rim: #e3f3fc;
-  --bowl-air: #f3fbff;
-  --bowl-surface: #e6f6fe;
-  --bowl-water-1: #cde9f8;
-  --bowl-water-2: #b5ddf4;
-  --bowl-water-3: #9ed0ee;
-  --bowl-glint: #ffffff;
+  --bowl-water-1: rgba(160, 214, 242, 0.42);
+  --bowl-water-2: rgba(108, 178, 228, 0.28);
+  --bowl-water-3: rgba(78, 148, 210, 0.3);
+  --bowl-surface: rgba(234, 248, 255, 0.85);
+  --bowl-rim-lit: rgba(255, 255, 255, 0.95);
+  --bowl-rim: rgba(122, 174, 210, 0.78);
+  --bowl-rim-shade: rgba(66, 116, 162, 0.85);
+  --bowl-inner-rim: rgba(255, 255, 255, 0.5);
+  --bowl-glint: rgba(255, 255, 255, 0.92);
+  --bowl-glint-soft: rgba(255, 255, 255, 0.45);
   --bowl-gravel-1: #d9ccb2;
   --bowl-gravel-2: #c4b28f;
   --bowl-gravel-3: #e8dfca;
   --bowl-gravel-4: #a8977a;
-  --bowl-shadow: rgba(40, 36, 52, 0.07);
+  --bowl-shadow: rgba(40, 36, 52, 0.12);
   --bowl-plant-1: #4f9a5e;
   --bowl-plant-2: #7cc289;
   --clock-modern-body: #f6f5f1;
@@ -186,14 +188,16 @@
 
   /* Night skins: dark die-cut edges, and a moonlit bowl with dark glass */
   --sticker-edge: #3a4a72; /* muted night blue, distinct from the greys inside designs */
-  --bowl-glass: #22324a;
-  --bowl-rim: #3b5878;
-  --bowl-air: #1f2a3a;
-  --bowl-surface: #4a7fae;
-  --bowl-water-1: #2f6390;
-  --bowl-water-2: #245380;
-  --bowl-water-3: #1a4169;
-  --bowl-glint: #8fb4d6;
+  --bowl-water-1: rgba(52, 112, 170, 0.42);
+  --bowl-water-2: rgba(30, 80, 140, 0.35);
+  --bowl-water-3: rgba(18, 56, 108, 0.38);
+  --bowl-surface: rgba(112, 172, 222, 0.6);
+  --bowl-rim-lit: rgba(204, 230, 255, 0.78);
+  --bowl-rim: rgba(72, 112, 152, 0.78);
+  --bowl-rim-shade: rgba(14, 26, 44, 0.85);
+  --bowl-inner-rim: rgba(160, 200, 240, 0.28);
+  --bowl-glint: rgba(222, 240, 255, 0.78);
+  --bowl-glint-soft: rgba(200, 228, 255, 0.3);
   --bowl-gravel-1: #8a7f6a;
   --bowl-gravel-2: #6f634b;
   --bowl-gravel-3: #9a8f77;

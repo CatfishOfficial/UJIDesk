@@ -11,6 +11,7 @@ import { FourDSpin } from '../../data/fourD';
 import { BlackHoleSpin } from '../../data/blackHoleArt';
 import { BigFishArt } from '../../data/bigFishArt';
 import { BOWL_H, BOWL_W, insideBowl } from '../../data/bowlShape';
+import { BOWL_BACK, BOWL_FRONT, BowlGlass, GRAVEL } from './BowlGlass';
 import { rng } from '../../math/challenge';
 import { ContextMenu, MenuChip, MenuChips, MenuLabel, MenuSeparator } from '../ui/ContextMenu';
 import { ArmedButton } from '../ui/ArmedButton';
@@ -23,61 +24,18 @@ import { devourDesk } from './blackHole';
 const W = BOWL_W;
 const H = BOWL_H;
 
-/** Every bowl color is a theme token, so the bowl has its own night skin. */
-const BOWL_PALETTE = {
-  o: 'var(--bowl-glass)',
-  r: 'var(--bowl-rim)',
-  a: 'var(--bowl-air)',
-  s: 'var(--bowl-surface)',
-  '1': 'var(--bowl-water-1)',
-  '2': 'var(--bowl-water-2)',
-  '3': 'var(--bowl-water-3)',
-  h: 'var(--bowl-glint)',
+/** The gravel's colours are theme tokens, so the bowl has its own night skin. (The glass and water are in BowlGlass.) */
+const GRAVEL_PALETTE: Record<string, string> = {
   g: 'var(--bowl-gravel-1)',
   G: 'var(--bowl-gravel-2)',
   n: 'var(--bowl-gravel-3)',
   N: 'var(--bowl-gravel-4)',
-  S: 'var(--bowl-shadow)',
 };
-
-/** Generates the bowl pixel by pixel: glass outline, air, banded water, gravel, glint, and a soft shadow. */
-function buildBowl(): string[] {
-  const inside = insideBowl;
-  const shadow = (x: number, y: number) => ((x + 0.5 - 40) / 26) ** 2 + ((y + 0.5 - 56.6) / 1.4) ** 2 <= 1;
-  const r = rng(7);
-  const rows: string[] = [];
-  for (let y = 0; y < H; y++) {
-    let row = '';
-    for (let x = 0; x < W; x++) {
-      if (!inside(x, y)) {
-        row += shadow(x, y) ? 'S' : '.';
-        continue;
-      }
-      const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
-      if (edge || y === 8) row += 'o';
-      else if (y === 9) row += 'r';
-      else if (y < 14) row += 'a';
-      else if (y === 14) row += 's';
-      else if (y >= 47 - ((x * 7) % 3 === 0 ? 1 : 0)) row += 'gGnN'[Math.floor(r() * 4)];
-      else if (y < 26 || (y === 26 && (x + y) % 2 === 0)) row += '1';
-      else if (y < 38 || (y === 38 && (x + y) % 2 === 0)) row += '2';
-      else row += '3';
-    }
-    rows.push(row);
-  }
-  for (let y = 16; y < 34; y++) {
-    const x0 = rows[y].search(/[^.S]/);
-    if (x0 >= 0) rows[y] = rows[y].slice(0, x0 + 2) + 'h' + rows[y].slice(x0 + 3);
-  }
-  return rows;
-}
-
-const BOWL_ROWS = buildBowl();
-/** The water and gravel, pixel for pixel (no glass, rim or air): the part of the bowl that can go dark. */
-const WATER_ROWS = BOWL_ROWS.map((r, y) => (y < 14 ? '' : r.replace(/[oS]/g, '.').replace(/[^.]/g, 'w')));
-/** Everything inside the glass, the air above the water included: the Big Fish's back fin sticks up out of the water. */
-const INSIDE_ROWS = BOWL_ROWS.map((r, y) => (y <= 8 ? '' : r.replace(/[oS]/g, '.').replace(/[^.]/g, 'w')));
-const INSIDE_CLIP = pixelRects(INSIDE_ROWS, { w: '#000' }, 0, 0, 'ic');
+/** Pixel masks, inside the glass: the water (from the surface down), and all of it (the air above included). */
+const isEdge = (x: number, y: number) => !insideBowl(x - 1, y) || !insideBowl(x + 1, y) || !insideBowl(x, y - 1) || !insideBowl(x, y + 1);
+const maskRows = (top: number) => Array.from({ length: H }, (_, y) => (y < top ? '' : Array.from({ length: W }, (_, x) => (insideBowl(x, y) && !isEdge(x, y) ? 'w' : '.')).join('')));
+const WATER_CLIP = pixelRects(maskRows(14), { w: '#000' }, 0, 0, 'wc');
+const INSIDE_CLIP = pixelRects(maskRows(9), { w: '#000' }, 0, 0, 'ic');
 
 /**
  * The Screen Light Anglerfish's dark bowl, in the fish's own coordinates: dark
@@ -307,8 +265,7 @@ export function FishbowlTool({ winId }: { winId: string }) {
   const [jump, setJump] = useState(() => jumpSpot(Math.random));
   const uid = winId.replace(/[^a-z0-9]/gi, '');
 
-  const bowl = useMemo(() => pixelRects(BOWL_ROWS, BOWL_PALETTE, 0, 0, 'bowl'), []);
-  const waterClip = useMemo(() => pixelRects(WATER_ROWS, { w: '#000' }, 0, 0, 'wc'), []);
+  const gravel = useMemo(() => pixelRects(GRAVEL, GRAVEL_PALETTE, 0, 0, 'bowl'), []);
   // The Thrift Fish's outfit: the current one, moved on one for each click since it last changed
   // (a new fish or its next change starts over). It changes by itself every two minutes, in a puff of smoke.
   const slot = useOutfitSlot(!!b.outfits);
@@ -621,11 +578,11 @@ export function FishbowlTool({ winId }: { winId: string }) {
       onPointerUp={cancelPress}
       onPointerCancel={cancelPress}
     >
+      <BowlGlass uid={uid} />
       <svg viewBox={`0 0 ${W} ${H}`} shapeRendering="crispEdges" className="pixel bowl-svg" aria-hidden="true">
         <defs>
-          <clipPath id={`water-${uid}`}>
-            {waterClip}
-          </clipPath>
+          <clipPath id={`water-${uid}`}>{WATER_CLIP}</clipPath>
+          {/* Everything inside the glass, the air above the water included: the Big Fish's back fin sticks up out of the water. */}
           <clipPath id={`inside-${uid}`}>{INSIDE_CLIP}</clipPath>
           <filter id={`neon-${uid}`} x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur in="SourceAlpha" stdDeviation="0.9" result="blur" />
@@ -641,7 +598,8 @@ export function FishbowlTool({ winId }: { winId: string }) {
             <feGaussianBlur stdDeviation="0.7" />
           </filter>
         </defs>
-        {bowl}
+        {BOWL_BACK}
+        {gravel}
         <g className="plant-a">{pixelRects(PLANT_A, PLANT_PAL, 14, 31, 'pa')}</g>
         <g className="plant-b">{pixelRects(PLANT_B, PLANT_PAL, 14, 31, 'pb')}</g>
         <g className="plant-a">{pixelRects(PLANT_A.slice(6), PLANT_PAL, 63, 37, 'qa')}</g>
@@ -792,6 +750,10 @@ export function FishbowlTool({ winId }: { winId: string }) {
           </g>
         )}
         {on('ball') && <rect className="bowl-ball" key={`ball-${fx.ball}`} width={2} height={2} fill="#e6e25a" />}
+        {/* The glass, in front of everything in the bowl. */}
+        <g className="bowl-front" pointerEvents="none">
+          {BOWL_FRONT}
+        </g>
         {smudges.length > 0 && (
           <g clipPath={`url(#water-${uid})`} pointerEvents="none">
             {smudges.map((m, i) => (

@@ -2518,6 +2518,19 @@ p.problem-error {
 .bowl-object:focus-visible .bowl-svg {
   filter: drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 1px var(--accent));
 }
+/* The desk behind the bowl, bent by its glass (BowlGlass.tsx); masked to the bowl's pixels. */
+.bowl-filter {
+  position: absolute;
+}
+.bowl-glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+}
 .bowl-svg {
   position: absolute;
   inset: 0;

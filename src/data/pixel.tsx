@@ -24,6 +24,29 @@ export function pixelRects(rows: string[], palette: Palette, ox = 0, oy = 0, key
   return rects;
 }
 
+/**
+ * Like pixelRects, but one <path> per colour. For see-through colours: separate rects
+ * can leave hairline seams between rows when scaled; a single path can't.
+ */
+export function pixelPaths(rows: string[], palette: Palette, keyPrefix = ''): JSX.Element[] {
+  const d: Record<string, string[]> = {};
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const c = row[x];
+      if (c === '.' || c === ' ' || !palette[c]) continue;
+      let run = 1;
+      while (x + run < row.length && row[x + run] === c) run++;
+      (d[c] ??= []).push(`M${x} ${y}h${run}v1h${-run}z`);
+      x += run - 1;
+    }
+  });
+  return Object.entries(d).map(([c, parts]) => {
+    const color = palette[c];
+    const paint = color.startsWith('var(') ? { style: { fill: color } } : { fill: color };
+    return <path key={`${keyPrefix}${c}`} d={parts.join('')} {...paint} />;
+  });
+}
+
 export function Pixel({ rows, palette, size, title, className }: { rows: string[]; palette: Palette; size: number; title?: string; className?: string }) {
   const h = rows.length;
   const w = Math.max(...rows.map((r) => r.length));

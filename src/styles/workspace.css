@@ -344,7 +344,7 @@
   opacity: 0.32;
   pointer-events: none;
 }
-.bare.is-pulsing .bowl-svg {
+.bare.is-pulsing :is(.bowl-svg, .bowl-glass) {
   animation: bare-pulse 0.9s var(--ease);
 }
 @keyframes bare-pulse {
