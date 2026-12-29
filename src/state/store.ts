@@ -63,6 +63,8 @@ export interface WorkspaceState {
   restore: (id: string) => void;
   toggleMaximize: (id: string) => void;
   updateData: <T extends Record<string, unknown>>(id: string, patch: Partial<T> | ((d: T) => Partial<T>), opts?: DataOpts) => void;
+  /** Switches a topic window to another of its modes (data/mathTopics.ts), keeping each mode's work and the window's links. */
+  switchMode: (id: string, type: WindowType) => void;
   clampAll: () => void;
 
   setMode: (mode: AssistMode) => void;
@@ -554,6 +556,20 @@ export const useWorkspace = create<WorkspaceState>()(
           redo: () => patchData(id, after),
           ok: () => exists(id),
         });
+      },
+
+      switchMode: (id, type) => {
+        const before = get().windows[id];
+        if (!before || before.type === type || !TOOLS[type]) return;
+        const { modes, links, ...rest } = before.data as { modes?: Record<string, Record<string, unknown>>; links?: unknown };
+        const stash: Record<string, Record<string, unknown>> = { ...(modes ?? {}), [before.type]: rest };
+        const next = stash[type] ?? TOOLS[type].initialData();
+        delete stash[type];
+        const after: Win = { ...before, type, data: { ...next, modes: stash, ...(links ? { links } : {}) } };
+        const put = (w: Win) => useWorkspace.setState((s) => (s.windows[id] ? { windows: { ...s.windows, [id]: { ...w, x: s.windows[id].x, y: s.windows[id].y, z: s.windows[id].z } } } : s));
+        put(after);
+        if (isReplaying()) return;
+        record({ lane: `win:${id}`, label: `Switched to ${titleOf(after)}`, undo: () => put(before), redo: () => put(after), ok: () => exists(id) });
       },
 
       clampAll: () =>

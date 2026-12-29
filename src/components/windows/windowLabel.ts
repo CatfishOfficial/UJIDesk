@@ -1,5 +1,6 @@
 import type { Win } from '../../state/types';
 import { TOOLS } from '../../data/tools';
+import { topicOfType } from '../../data/mathTopics';
 
 /** Short label for tray chips and switchers, using content where helpful. */
 export function windowLabel(w: Win): string {
@@ -9,8 +10,9 @@ export function windowLabel(w: Win): string {
     const left = Math.max(0, Math.round((d.endAt - Date.now()) / 1000));
     return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   }
-  if (w.type === 'standardToSlope') return 'Standard → y=mx+b';
-  if (w.type === 'slopeFromPoints') return 'Slope from points';
+  // A math topic window goes by its topic and mode: "Lines · Two points".
+  const topic = topicOfType(w.type);
+  if (topic) return topic.modes.length > 1 ? `${topic.title} · ${topic.modes.find((m) => m.type === w.type)!.label}` : topic.title;
   return TOOLS[w.type].title;
 }
 

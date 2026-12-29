@@ -1,0 +1,65 @@
+import type { WindowType } from '../state/types';
+
+/**
+ * The math solvers, one window per topic. Each mode is still its own solver
+ * (and window type, so saved desks keep working); a window shows its topic's
+ * name and a bar of the topic's modes, and switching keeps each mode's work
+ * (store.switchMode). Import-free apart from types, like data/tools.ts.
+ */
+export interface MathTopic {
+  id: string;
+  title: string;
+  modes: { type: WindowType; label: string; title: string }[];
+}
+
+export const MATH_TOPICS: MathTopic[] = [
+  {
+    id: 'lines',
+    title: 'Lines',
+    modes: [
+      { type: 'standardToSlope', label: 'Standard form', title: 'Ax + By = C to y = mx + b' },
+      { type: 'slopeFromPoints', label: 'Two points', title: 'The slope (and line) through two points' },
+      { type: 'pointSlope', label: 'Point-slope', title: 'A line from a point and a slope' },
+    ],
+  },
+  {
+    id: 'equations',
+    title: 'Equations',
+    modes: [
+      { type: 'linearEq', label: 'Solve for x', title: 'One-variable equations, step by step' },
+      { type: 'systems', label: 'Systems', title: 'Two equations, two unknowns' },
+      { type: 'quadratic', label: 'Quadratics', title: 'ax² + bx + c = 0: roots, vertex and discriminant' },
+      { type: 'factoring', label: 'Factoring', title: 'Factor a polynomial' },
+    ],
+  },
+  {
+    id: 'triangles',
+    title: 'Triangles',
+    modes: [
+      { type: 'pythag', label: 'Pythagorean', title: 'a² + b² = c²' },
+      { type: 'trig', label: 'Trig', title: 'SOH CAH TOA: sides and angles of a right triangle' },
+      { type: 'triangleAngles', label: 'Angles', title: 'Angle sum and exterior angles' },
+      { type: 'isosceles', label: 'Isosceles', title: 'Equal sides, equal base angles' },
+      { type: 'midsegment', label: 'Midsegments', title: 'Half the third side, and parallel to it' },
+      { type: 'centroid', label: 'Centroids', title: 'Where the medians cross' },
+    ],
+  },
+  {
+    id: 'area',
+    title: 'Area',
+    modes: [{ type: 'area', label: 'Area', title: 'Area and perimeter of common shapes' }],
+  },
+  {
+    id: 'data',
+    title: 'Data',
+    modes: [
+      { type: 'stats', label: 'Mean, median, mode', title: 'Summary statistics for a list' },
+      { type: 'sequences', label: 'Sequences', title: 'Arithmetic and geometric sequences and series' },
+    ],
+  },
+];
+
+const BY_TYPE = new Map<WindowType, MathTopic>(MATH_TOPICS.flatMap((t) => t.modes.map((m) => [m.type, t] as const)));
+
+/** The topic a solver belongs to, if it has siblings to switch between (Area alone has none). */
+export const topicOfType = (type: WindowType): MathTopic | undefined => BY_TYPE.get(type);

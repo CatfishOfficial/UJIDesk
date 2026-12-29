@@ -47,10 +47,9 @@ const problemTool = (type: WindowType, title: string, description: string, tip: 
   resizable: true,
   isTask: true,
   initialData: () => ({ inputs: { ...inputs }, solved: null, history: [], showWork: true, lesson: null, previous: null }),
-  // Settings like a chosen shape or unit don't count as content on their own.
-  hasContent: (d) =>
-    hasArray(d.history) ||
-    Object.entries((d.inputs as Record<string, string>) ?? {}).some(([k, v]) => !['shape', 'unit', 'mode', 'link', 'form'].includes(k) && nonEmpty(v)),
+  // Settings like a chosen shape or unit don't count as content on their own. A math topic
+  // window also keeps its other modes' work (store.switchMode), which counts too.
+  hasContent: (d) => hasArray(d.history) || Object.entries((d.inputs as Record<string, string>) ?? {}).some(([k, v]) => !['shape', 'unit', 'mode', 'link', 'form'].includes(k) && nonEmpty(v)),
 });
 
 /**
@@ -449,3 +448,11 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     hasContent: () => false,
   },
 };
+
+// A math topic window keeps its other modes' work under `modes` (store.switchMode): that counts as content too,
+// judged by each mode's own tool.
+for (const meta of Object.values(TOOLS)) {
+  if (!meta.isTask) continue;
+  const own = meta.hasContent;
+  meta.hasContent = (d) => own(d) || Object.entries((d.modes as Record<string, Record<string, unknown>> | undefined) ?? {}).some(([t, md]) => !!TOOLS[t as WindowType]?.hasContent(md));
+}

@@ -22,6 +22,8 @@ import { quantitiesFromAnswer } from '../../../links/quantities';
 import { OverTime } from '../../../links/OverTime';
 import { LinkOffers } from '../../../links/offers';
 import { SolverContext, type SolverCtx } from './solverContext';
+import { Seg } from './fields';
+import { topicOfType } from '../../../data/mathTopics';
 
 export interface InputRenderArgs {
   inputs: Inputs;
@@ -198,6 +200,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
   }, [winId, importing]);
 
   if (locked) return <PracticePause />;
+  const topic = topicOfType(type);
 
   const solverCtx: SolverCtx = {
     winId,
@@ -236,6 +239,16 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
           </button>
         )}
       </div>
+
+      {topic && topic.modes.length > 1 && (
+        <Seg
+          label={`${topic.title}: what kind of problem`}
+          className="seg-grid kin-modes topic-modes"
+          value={type}
+          onChange={(t) => useWorkspace.getState().switchMode(winId, t)}
+          options={topic.modes.map((m) => ({ id: m.type, label: m.label, title: m.title }))}
+        />
+      )}
 
       {photo && photoOpen && <PhotoView photo={photo} fixed={{ type, inputs }} onHide={() => setPhotoOpen(false)} onForget={forgetPhoto} />}
 

@@ -2,6 +2,7 @@ import type { InventoryItem } from '../components/ui/InventoryGrid';
 import { TOOL_ICONS } from '../components/ui/icons';
 import { PixelIcon, type PixelIconName } from '../components/ui/pixel-icons/PixelIcon';
 import { TOOLS } from './tools';
+import { MATH_TOPICS } from './mathTopics';
 import type { WindowType } from '../state/types';
 
 const icon = (t: WindowType, size = 32) => {
@@ -27,26 +28,28 @@ const tool = (type: WindowType, category: string, extra: Partial<BackpackItem> =
   ...extra,
 });
 
+/** A math topic (data/mathTopics.ts) in the backpack: opens on its first mode. */
+const topic = (id: string, first: WindowType, description: string, tip: string, keywords: string[]): BackpackItem => ({
+  id,
+  name: MATH_TOPICS.find((t) => t.id === id)!.title,
+  description,
+  tip,
+  icon: icon(first, 34),
+  category: 'Math',
+  keywords,
+  action: { kind: 'open', type: first },
+});
+
 /** What a student might type when looking for the bonding tool. */
 const BOND_WORDS = ['bond', 'bonding', 'ionic', 'covalent', 'lewis', 'dot diagram', 'lewis structure', 'molecule', 'compound', 'formula', 'polarity', 'polar', 'vsepr', 'shape', 'molar mass', 'ions', 'electron transfer', 'crisscross', 'salt', 'shared electrons', 'molecule shape', 'chemistry'];
 
 export const BACKPACK_ITEMS: BackpackItem[] = [
-  tool('standardToSlope', 'Lines', { name: 'Standard → y = mx + b', keywords: ['lineshift', 'standard form', 'slope intercept'] }),
-  tool('slopeFromPoints', 'Lines', { name: 'Slope from points', keywords: ['riserun', 'rise over run'] }),
-  tool('pointSlope', 'Lines', { keywords: ['point slope', 'equation of a line'] }),
-  tool('systems', 'Lines', { name: 'Systems', keywords: ['simultaneous', 'elimination', 'substitution', 'intersection'] }),
-  tool('quadratic', 'Algebra', { keywords: ['roots', 'zeros', 'discriminant', 'parabola'] }),
-  tool('linearEq', 'Algebra', { keywords: ['solve for x', 'equation', 'variables on both sides', 'multi-step equation', 'linear equation', 'distribute', 'balance'] }),
-  tool('factoring', 'Algebra', { keywords: ['trinomial', 'gcf', 'ac method', 'factorise', 'factorize'] }),
-  tool('sequences', 'Algebra', { name: 'Sequences', keywords: ['arithmetic', 'geometric', 'series', 'nth term'] }),
-  tool('stats', 'Algebra', { name: 'Mean, median, mode', keywords: ['statistics', 'average', 'range', 'data'] }),
-  tool('pythag', 'Geometry', { name: 'Pythagorean', keywords: ['hypotenuse', 'right triangle', 'legs'] }),
-  tool('area', 'Geometry', { keywords: ['perimeter', 'circumference', 'circle', 'rectangle', 'triangle', 'trapezoid'] }),
-  tool('trig', 'Geometry', { name: 'Triangle trig', keywords: ['sohcahtoa', 'sine', 'cosine', 'tangent', 'angle'] }),
-  tool('midsegment', 'Geometry', { name: 'Midsegments', keywords: ['midpoint', 'midsegment', 'medial triangle', 'parallel', 'corresponding angles', 'triangle angles'] }),
-  tool('triangleAngles', 'Geometry', { keywords: ['triangle angle sum', 'angle sum theorem', '180', 'exterior angle', 'remote interior angles', 'missing angle', 'triangle angles'] }),
-  tool('centroid', 'Geometry', { name: 'Centroids', keywords: ['centroid', 'median', 'medians', 'balance point', 'center of mass', 'average of vertices', '2:1', 'two thirds'] }),
-  tool('isosceles', 'Geometry', { name: 'Isosceles', keywords: ['isosceles', 'equilateral', 'base angles', 'legs', 'vertex angle', 'congruent sides', 'congruent angles', 'tick marks'] }),
+  // Math: one window per topic (data/mathTopics.ts); each opens on its first mode and switches inside.
+  topic('lines', 'standardToSlope', 'Slope, slope-intercept and point-slope form: from standard form, two points, or a point and a slope.', 'Every line has a story. Usually it’s y = mx + b.', ['lineshift', 'standard form', 'slope intercept', 'riserun', 'rise over run', 'slope', 'point slope', 'equation of a line', 'y=mx+b', 'intercept']),
+  topic('equations', 'linearEq', 'Solve for x, systems of two equations, quadratics and factoring, step by step.', 'Whatever you do to one side, do to the other.', ['solve for x', 'equation', 'variables on both sides', 'multi-step equation', 'linear equation', 'distribute', 'balance', 'simultaneous', 'elimination', 'substitution', 'intersection', 'systems', 'roots', 'zeros', 'discriminant', 'parabola', 'quadratic', 'trinomial', 'gcf', 'ac method', 'factorise', 'factorize', 'factoring']),
+  topic('triangles', 'pythag', 'Pythagorean theorem, right-triangle trig, angle sums, isosceles triangles, midsegments and centroids.', 'Three sides, three corners, endless homework.', ['hypotenuse', 'right triangle', 'legs', 'pythagorean', 'sohcahtoa', 'sine', 'cosine', 'tangent', 'angle', 'trig', 'midpoint', 'midsegment', 'medial triangle', 'parallel', 'triangle angle sum', 'angle sum theorem', '180', 'exterior angle', 'remote interior angles', 'missing angle', 'triangle angles', 'centroid', 'median', 'medians', 'balance point', '2:1', 'isosceles', 'equilateral', 'base angles', 'vertex angle', 'congruent sides', 'tick marks']),
+  topic('area', 'area', TOOLS.area.description, TOOLS.area.tip, ['perimeter', 'circumference', 'circle', 'rectangle', 'triangle', 'trapezoid', 'area']),
+  topic('data', 'stats', 'Mean, median, mode and range for a list, and arithmetic and geometric sequences and series.', 'Spot the pattern before it spots you.', ['statistics', 'average', 'range', 'data', 'mean', 'median', 'mode', 'arithmetic', 'geometric', 'series', 'nth term', 'sequences']),
   tool('calculator', 'Instruments'),
   tool('formula', 'Instruments', { name: 'Formula', keywords: ['formula', 'plug in', 'solve for', 'units', 'physics', 'variables', 'rearrange', 'equation', 'kinematics', 'sig figs'] }),
   tool('graph', 'Instruments', { name: 'Graph paper', keywords: ['graphing calculator', 'desmos', 'plot', 'circle', 'inequality', 'table', 'slider', 'polar', 'parametric'] }),

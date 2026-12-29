@@ -5,6 +5,7 @@ import { deskBoxes, useWorkspace } from '../../state/store';
 import { gridStep, snapActive, snapMove, snapResize, type Box } from '../../state/snap';
 import { useUI } from '../../state/ui';
 import { TOOLS } from '../../data/tools';
+import { topicOfType } from '../../data/mathTopics';
 import { TOOL_ICONS } from '../ui/icons';
 import { DOCK_SPACE, viewport } from '../../state/placement';
 import { currentScale } from '../../state/scale';
@@ -55,7 +56,7 @@ export function FloatingWindow({ win, title, headerExtra, children, bodyClassNam
   const linkState = useLinkTargetState(win.id);
 
   const free = !compact && !win.maximized;
-  const name = title ?? meta.title;
+  const name = title ?? topicOfType(win.type)?.title ?? meta.title;
   const Icon = TOOL_ICONS[win.type];
 
   const apply = (r: { x: number; y: number; w: number; h: number }) => {
