@@ -119,7 +119,7 @@ function body(win: Win): ReactNode {
     case 'terminal':
       return <TerminalTool winId={win.id} />;
     case 'customize':
-      return <CustomizeTool />;
+      return <CustomizeTool winId={win.id} />;
     // BETA ONLY
     case 'feedback':
       return <FeedbackTool />;

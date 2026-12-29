@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { AppWindow, Check, Dice5, Image, Monitor, MousePointerClick, Palette as PaletteIcon, Play, RotateCcw, Sparkles, Type, Volume2, VolumeX, Wand2 } from 'lucide-react';
-import { useWorkspace } from '../../state/store';
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
+import { Accessibility, AppWindow, Check, Dice5, Image, LayoutGrid, Monitor, MousePointerClick, Palette as PaletteIcon, Play, RotateCcw, Sparkles, Type, Volume2, VolumeX, Wand2 } from 'lucide-react';
+import { useWindowData, useWorkspace } from '../../state/store';
+import { DEFAULT_ARRANGE, type ArrangeSettings } from '../../state/snap';
+import { useUI } from '../../state/ui';
+import { Select } from '../ui/controls/Select';
 import { resolveTheme } from '../../state/theme';
 import { UI_FONTS, uiFontOf } from '../../state/uiFont';
 import type { ThemeChoice } from '../../state/types';
@@ -38,16 +41,46 @@ import {
   type TitleFontId,
 } from '../../appearance/model';
 
-const SECTIONS = [
-  { id: 'looks', label: 'Looks', icon: Sparkles },
-  { id: 'colour', label: 'Colour', icon: PaletteIcon },
-  { id: 'background', label: 'Background', icon: Image },
-  { id: 'fonts', label: 'Fonts', icon: Type },
-  { id: 'finish', label: 'Finish', icon: AppWindow },
-  { id: 'buttons', label: 'Buttons', icon: MousePointerClick },
-  { id: 'motion', label: 'Motion', icon: Wand2 },
-  { id: 'sound', label: 'Sound', icon: Volume2 },
-  { id: 'screensaver', label: 'Screensaver', icon: Monitor },
+/** The pages, grouped in the list on the left. Every look-and-feel option lives on exactly one of them. */
+const GROUPS = [
+  {
+    label: 'Look',
+    items: [
+      { id: 'looks', label: 'Looks', icon: Sparkles },
+      { id: 'colour', label: 'Colour', icon: PaletteIcon },
+      { id: 'background', label: 'Background', icon: Image },
+      { id: 'finish', label: 'Finish', icon: AppWindow },
+    ],
+  },
+  { label: 'Text', items: [{ id: 'fonts', label: 'Fonts', icon: Type }] },
+  {
+    label: 'Feel',
+    items: [
+      { id: 'buttons', label: 'Buttons', icon: MousePointerClick },
+      { id: 'motion', label: 'Motion', icon: Wand2 },
+      { id: 'sound', label: 'Sound', icon: Volume2 },
+    ],
+  },
+  {
+    label: 'Desk',
+    items: [
+      { id: 'windows', label: 'Windows', icon: LayoutGrid },
+      { id: 'screensaver', label: 'Screensaver', icon: Monitor },
+    ],
+  },
+  { label: 'Comfort', items: [{ id: 'comfort', label: 'Size & effects', icon: Accessibility }] },
+] as const;
+
+type SectionId = (typeof GROUPS)[number]['items'][number]['id'];
+const SECTIONS = GROUPS.flatMap((g) => g.items as readonly { id: SectionId; label: string; icon: typeof Sparkles }[]);
+const isSection = (v: unknown): v is SectionId => SECTIONS.some((x) => x.id === v);
+
+/** Settings → Text size: the whole interface scales, so windows grow with their text and nothing clips. */
+const TEXT_SIZES = [
+  { id: 'small', label: 'Small', scale: 0.85 },
+  { id: 'normal', label: 'Normal', scale: 1 },
+  { id: 'big', label: 'Big', scale: 1.25 },
+  { id: 'giant', label: 'Giant', scale: 1.5 },
 ] as const;
 
 function paletteVars(id: PaletteId, mode: 'light' | 'dark', accent = ''): CSSProperties {
@@ -84,23 +117,32 @@ function Thumb({ palette, bg, finish, tfont, accent = '', theme, label }: { pale
 }
 
 function Section({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ReactNode }) {
+  const preview = usePreview();
   return (
     <section className="cz-section" data-section={id} aria-labelledby={`cz-h-${id}`}>
-      <header className="cz-section-head">
-        <h3 id={`cz-h-${id}`}>{title}</h3>
-        {hint && <p className="muted small">{hint}</p>}
+      <header className={`cz-section-head ${preview ? 'has-preview' : ''}`}>
+        <div>
+          <h3 id={`cz-h-${id}`}>{title}</h3>
+          {hint && <p className="muted small">{hint}</p>}
+        </div>
+        {preview}
       </header>
       {children}
     </section>
   );
 }
 
-function Chips<T extends string>({ value, options, onPick, label }: { value: T; options: { id: T; label: string; hint?: string }[]; onPick: (id: T) => void; label: string }) {
+/** The live specimen, beside the title on pages that change how windows look. */
+const PreviewContext = createContext<ReactNode>(null);
+const usePreview = () => useContext(PreviewContext);
+const PREVIEWED: SectionId[] = ['looks', 'colour', 'background', 'finish', 'fonts', 'buttons', 'motion'];
+
+function Chips<T extends string>({ value, options, onPick, label, disabled }: { value: T; options: { id: T; label: string; hint?: string }[]; onPick: (id: T) => void; label: string; disabled?: boolean }) {
   return (
     <div className="seg cz-seg" role="radiogroup" aria-label={label}>
       <SegThumb pick={value} />
       {options.map((o) => (
-        <button key={o.id} type="button" role="radio" aria-checked={value === o.id} aria-pressed={value === o.id} title={o.hint} onClick={() => onPick(o.id)}>
+        <button key={o.id} type="button" role="radio" aria-checked={value === o.id} aria-pressed={value === o.id} title={o.hint} disabled={disabled} onClick={() => onPick(o.id)}>
           {o.label}
         </button>
       ))}
@@ -110,7 +152,7 @@ function Chips<T extends string>({ value, options, onPick, label }: { value: T; 
 
 function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (on: boolean) => void; label: string; hint: string }) {
   return (
-    <button type="button" className="cz-toggle" role="switch" aria-checked={on} onClick={() => onChange(!on)}>
+    <button type="button" className="cz-toggle" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}>
       <span className="cz-toggle-track">
         <span className="cz-toggle-thumb" />
       </span>
@@ -161,14 +203,16 @@ function Specimen({ a, bump }: { a: Appearance; bump: number }) {
   );
 }
 
-export function CustomizeTool() {
+export function CustomizeTool({ winId }: { winId: string }) {
   const a = useAppearance();
   const themeChoice: ThemeChoice = useWorkspace((s) => s.settings.theme) ?? 'light';
   const theme = resolveTheme(themeChoice);
   const font = uiFontOf(useWorkspace((s) => s.settings.font));
   const setSettings = useWorkspace((s) => s.setSettings);
-  const main = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState<string>('looks');
+  const [data, update] = useWindowData<{ section?: string }>(winId);
+  // The page stays put when the window closes and opens again (and Settings can open a page).
+  const section: SectionId = isSection(data.section) ? data.section : 'looks';
+  const go = (id: SectionId) => update({ section: id }, { record: false });
   const [bump, setBump] = useState(0);
   const [rolling, setRolling] = useState(false);
   const look = lookOf(a);
@@ -178,128 +222,77 @@ export function CustomizeTool() {
     setBump((b) => b + 1);
   };
 
-  // Which section is in view, for the list on the left.
-  useEffect(() => {
-    const root = main.current;
-    if (!root) return;
-    const seen = new Map<string, number>();
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) seen.set((e.target as HTMLElement).dataset.section!, e.intersectionRatio);
-        const best = SECTIONS.map((s) => s.id).find((id) => (seen.get(id) ?? 0) > 0.25);
-        if (best) setActive(best);
-      },
-      { root, threshold: [0, 0.25, 0.6, 1] },
-    );
-    root.querySelectorAll('[data-section]').forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
-
-  const jump = (id: string) => {
-    const box = main.current;
-    const el = box?.querySelector<HTMLElement>(`[data-section="${id}"]`);
-    if (el && box) box.scrollTo({ top: el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 4, behavior: 'smooth' });
-    setActive(id);
-  };
-
   // Surprise me: one random desk. The die gives a spin.
   const surprise = () => {
     change((x) => shuffled(x));
     setRolling(true);
     window.setTimeout(() => setRolling(false), 450);
   };
+  const classic = () => {
+    change({ ...DEFAULT_APPEARANCE, sound: a.sound === 'off' ? 'off' : 'candy' });
+    setSettings({ font: 'dreamdrunk' });
+  };
 
-  return (
-    <div className="cz" data-no-sfx>
-      <aside className="cz-side">
-        <Specimen a={a} bump={bump} />
-        <nav className="cz-nav" aria-label="Customize sections">
-          {SECTIONS.map(({ id, label, icon: Icon }) => (
-            <button key={id} type="button" className={`cz-nav-item ${active === id ? 'is-on' : ''}`} aria-current={active === id ? 'true' : undefined} onClick={() => jump(id)}>
-              <Icon size={15} />
-              {label}
+  const pages: Record<SectionId, () => ReactNode> = {
+    looks: () => (
+      <Section id="looks" title="Looks" hint="A whole desk at once. Change any part of it on the other pages.">
+        <div className="cz-grid cz-grid-looks">
+          {LOOKS.map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              className={`cz-card cz-look ${look === l.id ? 'is-on' : ''}`}
+              aria-pressed={look === l.id}
+              onClick={() => {
+                change((x) => applyLook(x, l));
+                setSettings({ font: l.font });
+              }}
+            >
+              <Thumb palette={l.picks.palette} bg={l.picks.background} finish={l.picks.finish} tfont={l.picks.titleFont} theme={theme} />
+              <span className="cz-card-label">
+                {l.label}
+                {look === l.id && <Check size={13} />}
+              </span>
+              <span className="cz-card-hint">{l.blurb}</span>
             </button>
           ))}
-        </nav>
-        <div className="cz-side-foot">
-          <button type="button" className={`btn btn-primary cz-surprise ${rolling ? 'is-rolling' : ''}`} onClick={surprise}>
-            <Dice5 size={16} className="cz-dice" />
-            Surprise me
-          </button>
-          <button
-            type="button"
-            className="btn btn-quiet cz-reset"
-            onClick={() => {
-              change({ ...DEFAULT_APPEARANCE, sound: a.sound === 'off' ? 'off' : 'candy' });
-              setSettings({ font: 'dreamdrunk' });
-            }}
-            title="Everything back to how UJI comes (sound stays as it is)"
-          >
-            <RotateCcw size={14} />
-            Back to classic
-          </button>
         </div>
-      </aside>
-
-      <div className="cz-main" ref={main}>
-        <Section id="looks" title="Looks" hint="A whole desk at once. Change any part of it below.">
-          <div className="cz-grid cz-grid-looks">
-            {LOOKS.map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                className={`cz-card cz-look ${look === l.id ? 'is-on' : ''}`}
-                aria-pressed={look === l.id}
-                onClick={() => {
-                  change((x) => applyLook(x, l));
-                  setSettings({ font: l.font });
-                }}
-              >
-                <Thumb palette={l.picks.palette} bg={l.picks.background} finish={l.picks.finish} tfont={l.picks.titleFont} theme={theme} />
-                <span className="cz-card-label">
-                  {l.label}
-                  {look === l.id && <Check size={13} />}
-                </span>
-                <span className="cz-card-hint">{l.blurb}</span>
-              </button>
-            ))}
-          </div>
-        </Section>
-
-        <Section id="colour" title="Colour">
-          <div className="cz-grid cz-grid-palettes">
-            {PALETTES.map((p) => (
-              <button key={p.id} type="button" className={`cz-card cz-palette ${a.palette === p.id ? 'is-on' : ''}`} aria-pressed={a.palette === p.id} onClick={() => change({ palette: p.id })} title={p.hint}>
-                {/* Both versions: the one showing now on top, the other underneath. */}
-                {[theme, theme === 'light' ? 'dark' : 'light'].map((m) => {
-                  const v = previewVars(p.id, m as 'light' | 'dark');
-                  return (
-                    <span key={m} className={`cz-swatch ${m === theme ? '' : 'cz-swatch-other'}`}>
-                      {[v['--board'], v['--accent'], v['--pop']].map((c, i) => (
-                        <i key={i} style={{ background: c }} />
-                      ))}
-                    </span>
-                  );
-                })}
-                <span className="cz-card-label">{p.label}</span>
-              </button>
-            ))}
-          </div>
-          <div className="cz-row">
-              <span className="cz-row-label">Light or dark</span>
-              <Chips<ThemeChoice>
-                label="Light or dark"
-                value={themeChoice}
-                options={[
-                  { id: 'light', label: 'Light' },
-                  { id: 'dark', label: 'Dark' },
-                  { id: 'dynamic', label: 'By the clock', hint: 'Light by day, dark from 7pm to 6am' },
-                ]}
-                onPick={(id) => setSettings({ theme: id })}
-              />
-          </div>
-          <div className="cz-row">
-            <span className="cz-row-label">Accent</span>
+      </Section>
+    ),
+    colour: () => (
+      <Section id="colour" title="Colour" hint="A palette, light or dark, and an accent for buttons and highlights.">
+        <div className="cz-grid cz-grid-palettes">
+          {PALETTES.map((p) => (
+            <button key={p.id} type="button" className={`cz-card cz-palette ${a.palette === p.id ? 'is-on' : ''}`} aria-pressed={a.palette === p.id} onClick={() => change({ palette: p.id })} title={p.hint}>
+              {/* Both versions: the one showing now on top, the other underneath. */}
+              {[theme, theme === 'light' ? 'dark' : 'light'].map((m) => {
+                const v = previewVars(p.id, m as 'light' | 'dark');
+                return (
+                  <span key={m} className={`cz-swatch ${m === theme ? '' : 'cz-swatch-other'}`}>
+                    {[v['--board'], v['--accent'], v['--pop']].map((c, i) => (
+                      <i key={i} style={{ background: c }} />
+                    ))}
+                  </span>
+                );
+              })}
+              <span className="cz-card-label">{p.label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="cz-rows">
+          <Row label="Light or dark">
+            <Chips<ThemeChoice>
+              label="Light or dark"
+              value={themeChoice}
+              options={[
+                { id: 'light', label: 'Light' },
+                { id: 'dark', label: 'Dark' },
+                { id: 'dynamic', label: 'By the clock', hint: 'Light by day, dark from 7pm to 6am' },
+              ]}
+              onPick={(id) => setSettings({ theme: id })}
+            />
+          </Row>
+          <Row label="Accent">
             <div className="cz-accents" role="radiogroup" aria-label="Accent colour">
               <button type="button" role="radio" aria-checked={!a.accent} className={`cz-accent cz-accent-auto ${!a.accent ? 'is-on' : ''}`} onClick={() => change({ accent: '' })} title="The palette’s own">
                 Auto
@@ -311,9 +304,8 @@ export function CustomizeTool() {
                 <input type="color" value={a.accent || '#6d74cf'} onChange={(e) => change({ accent: e.target.value })} aria-label="Any colour" />
               </label>
             </div>
-          </div>
-          <div className="cz-row">
-            <span className="cz-row-label">Corners</span>
+          </Row>
+          <Row label="Corners">
             <div className="cz-corners">
               <span className="cz-corner-demo" style={{ borderRadius: `${a.corners ?? 12}px` }} />
               <Slider min={0} max={28} value={a.corners ?? 12} format={(v) => `${v}px`} onChange={(v) => change({ corners: v })} aria-label="Corner roundness" />
@@ -321,136 +313,293 @@ export function CustomizeTool() {
                 Auto
               </button>
             </div>
-          </div>
-        </Section>
-
-        <Section id="background" title="Background" hint="What sits behind your windows. The moving ones only draw while UJI is on screen.">
-          <div className="cz-grid cz-grid-thumbs">
-            {BACKGROUNDS.map((b) => (
-              <button key={b.id} type="button" className={`cz-card ${a.background === b.id ? 'is-on' : ''}`} aria-pressed={a.background === b.id} onClick={() => change({ background: b.id })} title={b.hint}>
-                <Thumb palette={a.palette} accent={a.accent} bg={b.id} finish={a.finish} tfont={a.titleFont} theme={theme} />
-                <span className="cz-card-label">{b.label}</span>
-              </button>
-            ))}
-          </div>
-          {a.background === 'board' && <DotGridToggle />}
-        </Section>
-
-        <Section id="fonts" title="Fonts">
-          <div className="cz-sub">Main font</div>
-          <div className="cz-grid cz-grid-fonts">
-            {UI_FONTS.map((f) => (
-              <button key={f.id} type="button" className={`cz-card cz-font ${font === f.id ? 'is-on' : ''}`} aria-pressed={font === f.id} onClick={() => setSettings({ font: f.id })} style={{ fontFamily: `${f.family}, var(--font-ui-fallback)` }}>
-                <span className="cz-font-big">Aa</span>
-                <span className="cz-font-line">Solve for x, then graph it</span>
-                <span className="cz-card-label">{f.label}</span>
-              </button>
-            ))}
-          </div>
-          <div className="cz-sub">Window titles</div>
-          <div className="cz-grid cz-grid-tfonts">
-            {TITLE_FONTS.map((f) => (
-              <button key={f.id} type="button" className={`cz-card cz-tfont ${a.titleFont === f.id ? 'is-on' : ''}`} aria-pressed={a.titleFont === f.id} onClick={() => change({ titleFont: f.id })}>
-                <span className="cz-tf" data-tfont={f.id}>
-                  Graph paper
-                </span>
-                <span className="cz-card-hint">{f.label}</span>
-              </button>
-            ))}
-          </div>
-        </Section>
-
-        <Section id="finish" title="Finish" hint="What windows are made of.">
-          <div className="cz-grid cz-grid-thumbs">
-            {FINISHES.map((f) => (
-              <button key={f.id} type="button" className={`cz-card ${a.finish === f.id ? 'is-on' : ''}`} aria-pressed={a.finish === f.id} onClick={() => change({ finish: f.id })} title={f.hint}>
-                <Thumb palette={a.palette} accent={a.accent} bg={a.background} finish={f.id} tfont={a.titleFont} theme={theme} />
-                <span className="cz-card-label">{f.label}</span>
-                <span className="cz-card-hint">{f.hint}</span>
-              </button>
-            ))}
-          </div>
-        </Section>
-
-        <Section id="buttons" title="Buttons" hint="Press them. That’s what they’re here for.">
-          <div className="cz-grid cz-grid-feels">
-            {BUTTONS.map((b) => (
-              <div key={b.id} className={`cz-card cz-feel ${a.buttons === b.id ? 'is-on' : ''}`} onPointerDown={() => a.buttons !== b.id && change({ buttons: b.id })}>
-                <div className="cz-feel-try">
-                  <button type="button" className="btn btn-primary" data-feel={b.id} tabIndex={-1}>
-                    Solve
-                  </button>
-                  <button type="button" className="calc-key key-eq" data-feel={b.id} tabIndex={-1}>
-                    =
-                  </button>
-                  <button type="button" className="calc-key" data-feel={b.id} tabIndex={-1}>
-                    7
-                  </button>
-                </div>
-                <button type="button" className="cz-feel-pick" aria-pressed={a.buttons === b.id} onClick={() => change({ buttons: b.id })}>
-                  <span className="cz-card-label">
-                    {b.label}
-                    {a.buttons === b.id && <Check size={13} />}
-                  </span>
-                  {b.hint && <span className="cz-card-hint">{b.hint}</span>}
+          </Row>
+        </div>
+      </Section>
+    ),
+    background: () => (
+      <Section id="background" title="Background" hint="What sits behind your windows. The moving ones only draw while UJI is on screen.">
+        <div className="cz-grid cz-grid-thumbs">
+          {BACKGROUNDS.map((b) => (
+            <button key={b.id} type="button" className={`cz-card ${a.background === b.id ? 'is-on' : ''}`} aria-pressed={a.background === b.id} onClick={() => change({ background: b.id })} title={b.hint}>
+              <Thumb palette={a.palette} accent={a.accent} bg={b.id} finish={a.finish} tfont={a.titleFont} theme={theme} />
+              <span className="cz-card-label">{b.label}</span>
+            </button>
+          ))}
+        </div>
+        {a.background === 'board' && <DotGridToggle />}
+      </Section>
+    ),
+    finish: () => (
+      <Section id="finish" title="Finish" hint="What windows are made of.">
+        <div className="cz-grid cz-grid-thumbs">
+          {FINISHES.map((f) => (
+            <button key={f.id} type="button" className={`cz-card ${a.finish === f.id ? 'is-on' : ''}`} aria-pressed={a.finish === f.id} onClick={() => change({ finish: f.id })} title={f.hint}>
+              <Thumb palette={a.palette} accent={a.accent} bg={a.background} finish={f.id} tfont={a.titleFont} theme={theme} />
+              <span className="cz-card-label">{f.label}</span>
+              <span className="cz-card-hint">{f.hint}</span>
+            </button>
+          ))}
+        </div>
+      </Section>
+    ),
+    fonts: () => (
+      <Section id="fonts" title="Fonts" hint="Math always uses its own font, so numbers stay easy to read.">
+        <div className="cz-sub">Main font</div>
+        <div className="cz-grid cz-grid-fonts">
+          {UI_FONTS.map((f) => (
+            <button key={f.id} type="button" className={`cz-card cz-font ${font === f.id ? 'is-on' : ''}`} aria-pressed={font === f.id} onClick={() => setSettings({ font: f.id })} style={{ fontFamily: `${f.family}, var(--font-ui-fallback)` }}>
+              <span className="cz-font-big">Aa</span>
+              <span className="cz-font-line">Solve for x, then graph it</span>
+              <span className="cz-card-label">{f.label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="cz-sub">Window titles</div>
+        <div className="cz-grid cz-grid-tfonts">
+          {TITLE_FONTS.map((f) => (
+            <button key={f.id} type="button" className={`cz-card cz-tfont ${a.titleFont === f.id ? 'is-on' : ''}`} aria-pressed={a.titleFont === f.id} onClick={() => change({ titleFont: f.id })}>
+              <span className="cz-tf" data-tfont={f.id}>
+                Graph paper
+              </span>
+              <span className="cz-card-hint">{f.label}</span>
+            </button>
+          ))}
+        </div>
+        <p className="muted small cz-note">
+          Text size is under{' '}
+          <button type="button" className="cz-inline-link" onClick={() => go('comfort')}>
+            Size &amp; effects
+          </button>
+          .
+        </p>
+      </Section>
+    ),
+    buttons: () => (
+      <Section id="buttons" title="Buttons" hint="Press them. That’s what they’re here for.">
+        <div className="cz-grid cz-grid-feels">
+          {BUTTONS.map((b) => (
+            <div key={b.id} className={`cz-card cz-feel ${a.buttons === b.id ? 'is-on' : ''}`} onPointerDown={() => a.buttons !== b.id && change({ buttons: b.id })}>
+              <div className="cz-feel-try">
+                <button type="button" className="btn btn-primary" data-feel={b.id} tabIndex={-1}>
+                  Solve
+                </button>
+                <button type="button" className="calc-key key-eq" data-feel={b.id} tabIndex={-1}>
+                  =
+                </button>
+                <button type="button" className="calc-key" data-feel={b.id} tabIndex={-1}>
+                  7
                 </button>
               </div>
-            ))}
-          </div>
-        </Section>
-
-        <Section id="motion" title="Motion">
-          <div className="cz-row">
-            <span className="cz-row-label">Windows</span>
+              <button type="button" className="cz-feel-pick" aria-pressed={a.buttons === b.id} onClick={() => change({ buttons: b.id })}>
+                <span className="cz-card-label">
+                  {b.label}
+                  {a.buttons === b.id && <Check size={13} />}
+                </span>
+                {b.hint && <span className="cz-card-hint">{b.hint}</span>}
+              </button>
+            </div>
+          ))}
+        </div>
+      </Section>
+    ),
+    motion: () => (
+      <Section id="motion" title="Motion" hint="How things move when you use them.">
+        <div className="cz-rows">
+          <Row label="Windows">
             <Chips label="How windows move" value={a.anim} options={ANIMS} onPick={(id) => change({ anim: id })} />
             <span className="cz-pop-demo" key={`${a.anim}-${bump}`} data-anim-demo={a.anim} aria-hidden="true" />
-          </div>
-          <div className="cz-row">
-            <span className="cz-row-label">Clicks</span>
+          </Row>
+          <Row label="Clicks">
             <Chips label="Click effect" value={a.clickFx} options={CLICK_FX} onPick={(id) => change({ clickFx: id })} />
-          </div>
-          <div className="cz-row">
-            <span className="cz-row-label">Cursor</span>
+          </Row>
+          <Row label="Cursor">
             <Chips label="Cursor" value={a.cursor} options={CURSORS} onPick={(id) => change({ cursor: id })} />
-          </div>
-          <div className="cz-row">
-            <span className="cz-row-label">Titles</span>
+          </Row>
+          <Row label="Titles">
             <Chips label="Title effect" value={a.titleFx} options={TITLE_FX} onPick={(id) => change({ titleFx: id })} />
-          </div>
-          <div className="cz-row">
-            <span className="cz-row-label">Effects</span>
-            <QualityPicker />
-          </div>
-          <div className="cz-toggles">
-            <Toggle on={a.glare} onChange={(v) => change({ glare: v })} label="Shine" hint="A streak of light across buttons as you point at them" />
-          </div>
-          <p className="muted small cz-note">Effects quality is saved on this computer only. Lite keeps backgrounds still and skips blur, for slower computers. Settings → Reduce motion still wins over everything here.</p>
-        </Section>
+          </Row>
+        </div>
+        <div className="cz-toggles">
+          <Toggle on={a.glare} onChange={(v) => change({ glare: v })} label="Shine" hint="A streak of light across buttons as you point at them" />
+        </div>
+        <p className="muted small cz-note">
+          Less motion, and how much eye candy this computer gets, are under{' '}
+          <button type="button" className="cz-inline-link" onClick={() => go('comfort')}>
+            Size &amp; effects
+          </button>
+          . They win over everything here.
+        </p>
+      </Section>
+    ),
+    sound: () => (
+      <Section id="sound" title="Sound" hint="Little sounds when you press buttons and keys. Click one to hear it.">
+        <div className="cz-grid cz-grid-sounds">
+          {SOUNDS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={`cz-card cz-sound ${a.sound === s.id ? 'is-on' : ''}`}
+              aria-pressed={a.sound === s.id}
+              onClick={() => {
+                change({ sound: s.id });
+                previewPack(s.id);
+              }}
+            >
+              <span className="cz-sound-icon">{s.id === 'off' ? <VolumeX size={16} /> : <Play size={14} />}</span>
+              <span className="cz-card-label">{s.label}</span>
+              {s.hint && <span className="cz-card-hint">{s.hint}</span>}
+            </button>
+          ))}
+        </div>
+      </Section>
+    ),
+    windows: () => <WindowsSection />,
+    screensaver: () => <ScreensaverSection />,
+    comfort: () => <ComfortSection />,
+  };
 
-        <Section id="sound" title="Sound" hint="Little sounds when you press buttons and keys. Click one to hear it.">
-          <div className="cz-grid cz-grid-sounds">
-            {SOUNDS.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className={`cz-card cz-sound ${a.sound === s.id ? 'is-on' : ''}`}
-                aria-pressed={a.sound === s.id}
-                onClick={() => {
-                  change({ sound: s.id });
-                  previewPack(s.id);
-                }}
-              >
-                <span className="cz-sound-icon">{s.id === 'off' ? <VolumeX size={16} /> : <Play size={14} />}</span>
-                <span className="cz-card-label">{s.label}</span>
-                {s.hint && <span className="cz-card-hint">{s.hint}</span>}
-              </button>
-            ))}
-          </div>
-        </Section>
-        <ScreensaverSection />
+  return (
+    <div className="cz-wrap">
+    <div className="cz" data-no-sfx>
+      <aside className="cz-side">
+        <nav className="cz-nav" aria-label="Customize pages">
+          {GROUPS.map((g) => (
+            <div key={g.label} className="cz-nav-group" role="group" aria-label={g.label}>
+              <div className="cz-nav-head" aria-hidden="true">
+                {g.label}
+              </div>
+              {g.items.map(({ id, label, icon: Icon }) => (
+                <button key={id} type="button" className={`cz-nav-item ${section === id ? 'is-on' : ''}`} aria-current={section === id ? 'page' : undefined} onClick={() => go(id)}>
+                  <Icon size={15} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="cz-side-foot">
+          <button type="button" className={`btn btn-primary cz-surprise ${rolling ? 'is-rolling' : ''}`} onClick={surprise}>
+            <Dice5 size={16} className="cz-dice" />
+            Surprise me
+          </button>
+          <button type="button" className="btn btn-quiet cz-reset" onClick={classic} title="Colours, background, finish, fonts, buttons and motion back to how UJI comes. Sound, size and the rest stay.">
+            <RotateCcw size={14} />
+            Back to classic
+          </button>
+        </div>
+      </aside>
+
+      {/* Narrow windows: the pages in a menu, and the two buttons beside it. */}
+      <div className="cz-top">
+        <Select<SectionId>
+          label="Customize page"
+          value={section}
+          options={GROUPS.flatMap((g) => g.items.map((i) => ({ id: i.id as SectionId, label: `${g.label} · ${i.label}`, text: i.label })))}
+          onChange={go}
+        />
+        <button type="button" className={`btn btn-primary btn-sm cz-surprise ${rolling ? 'is-rolling' : ''}`} onClick={surprise} title="Surprise me: one random desk">
+          <Dice5 size={15} className="cz-dice" />
+          <span className="cz-top-label">Surprise me</span>
+        </button>
+        <button type="button" className="btn btn-quiet btn-sm btn-icon" onClick={classic} aria-label="Back to classic" title="Back to classic">
+          <RotateCcw size={14} />
+        </button>
+      </div>
+
+      <div className="cz-main" key={section}>
+        <PreviewContext.Provider value={PREVIEWED.includes(section) ? <Specimen a={a} bump={bump} /> : null}>{pages[section]()}</PreviewContext.Provider>
         <p className="muted small cz-end">Saved as you go. Signed in, your desk looks like this on every device.</p>
       </div>
     </div>
+    </div>
+  );
+}
+
+/** A labelled line of controls. */
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="cz-row">
+      <span className="cz-row-label">{label}</span>
+      <div className="cz-row-body">{children}</div>
+    </div>
+  );
+}
+
+/** Desk → Windows: snapping and guides (all off until switched on), tidy up, and the tip when UJI opens. */
+function WindowsSection() {
+  const arrange = useWorkspace((s) => s.settings.arrange ?? DEFAULT_ARRANGE);
+  const tips = useWorkspace((s) => s.settings.tips !== false);
+  const setSettings = useWorkspace((s) => s.setSettings);
+  const tidyUp = useWorkspace((s) => s.tidyUp);
+  const set = (patch: Partial<ArrangeSettings>) => setSettings({ arrange: { ...arrange, ...patch } });
+  return (
+    <Section id="windows" title="Windows" hint="Where windows land when you drag them. Hold Alt while dragging to place one freely.">
+      <div className="cz-toggles">
+        <Toggle on={arrange.grid} onChange={(v) => set({ grid: v })} label="Snap to a grid" hint="Windows land on an invisible grid" />
+      </div>
+      <div className={`cz-rows cz-indent ${arrange.grid ? '' : 'is-off'}`}>
+        <Row label="Grid size">
+          <Chips<string> label="Grid size" value={String(arrange.gridSize)} options={[12, 24, 48].map((g) => ({ id: String(g), label: `${g}px` }))} onPick={(v) => set({ gridSize: Number(v) as ArrangeSettings['gridSize'] })} disabled={!arrange.grid} />
+        </Row>
+      </div>
+      <div className="cz-toggles">
+        <Toggle on={arrange.windows} onChange={(v) => set({ windows: v })} label="Snap to other windows" hint="Lines up edges and keeps an even gap" />
+        <Toggle on={arrange.guides} onChange={(v) => set({ guides: v })} label="Alignment guides" hint="Lines that show up while you drag" />
+      </div>
+      <button
+        type="button"
+        className="btn btn-sm cz-tidy"
+        onClick={() => {
+          useUI.getState().setBackpack(false);
+          tidyUp();
+        }}
+      >
+        <LayoutGrid size={13} /> Tidy up windows now
+      </button>
+      <div className="cz-sub">When UJI opens</div>
+      <div className="cz-toggles">
+        <Toggle on={tips} onChange={(v) => setSettings({ tips: v })} label="Show a tip" hint="One tip along the bottom of the screen" />
+      </div>
+    </Section>
+  );
+}
+
+/** Comfort → Size & effects: text size, motion, and effects quality. These win over the looks. */
+function ComfortSection() {
+  const scale = useWorkspace((s) => s.settings.uiScale) ?? 1;
+  const motion = useWorkspace((s) => s.settings.motion) ?? 'system';
+  const setSettings = useWorkspace((s) => s.setSettings);
+  const size = TEXT_SIZES.find((p) => Math.abs(p.scale - scale) < 0.02)?.id ?? '';
+  return (
+    <Section id="comfort" title="Size & effects" hint="Make UJI easier to read, calmer, or quicker on an older computer. These win over every other page.">
+      <div className="cz-rows">
+        <Row label="Text size">
+          <Chips<string> label="Text size" value={size} options={TEXT_SIZES.map((p) => ({ id: p.id, label: p.label }))} onPick={(id) => setSettings({ uiScale: TEXT_SIZES.find((p) => p.id === id)!.scale })} />
+          {/* An exact size from the Terminal (scale 110%): shown, so no preset looks wrongly unpicked. */}
+          {!size && <span className="muted small">{Math.round(scale * 1000) / 10}%</span>}
+        </Row>
+        <Row label="Motion">
+          <Chips<'system' | 'reduced' | 'full'>
+            label="Motion"
+            value={motion}
+            options={[
+              { id: 'system', label: 'Like this computer', hint: 'Less motion if this computer asks for it' },
+              { id: 'reduced', label: 'Less', hint: 'Nothing slides, bounces or spins' },
+              { id: 'full', label: 'Always', hint: 'Animate even if this computer asks for less motion' },
+            ]}
+            onPick={(id) => setSettings({ motion: id })}
+          />
+        </Row>
+        <Row label="Effects">
+          <QualityPicker />
+        </Row>
+      </div>
+      <ul className="cz-explain muted small">
+        <li>Text size grows windows with their text, so nothing ends up clipped.</li>
+        <li>Lite effects are for slower computers: still backgrounds, no blur, quick fades. Effects are saved on this computer only.</li>
+      </ul>
+    </Section>
   );
 }
 
@@ -504,9 +653,10 @@ function ScreensaverSection() {
           </button>
         ))}
       </div>
-      <div className="cz-row">
-        <span className="cz-row-label">Starts after</span>
+      <div className="cz-rows">
+      <Row label="Starts after">
         <Chips value={String(ss.wait)} options={WAITS.map((w) => ({ id: String(w.id), label: w.id ? w.label.replace(' min', 'm') : w.label, hint: w.id ? `After ${w.label} with no mouse or keys` : 'Never start by itself' }))} onPick={(v) => set({ wait: Number(v) })} label="Starts after" />
+      </Row>
       </div>
       <div className="cz-toggles">
         <Toggle on={ss.weather} onChange={(v) => void weather(v)} label="Local weather" hint="Asks for your location once, rounded to about a kilometre. From Open-Meteo." />

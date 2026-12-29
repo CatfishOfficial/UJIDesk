@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ChevronRight, Clock, Contrast, Droplets, LayoutGrid, MessageSquareText, Sparkles, Undo2 } from 'lucide-react';
+import { ChevronRight, Contrast, Droplets, MessageSquareText, Sparkles, Undo2 } from 'lucide-react';
 import { SOLVER_TYPES, useWorkspace, usePracticeLock } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { MATH_CATALOG, BACKPACK_ITEMS, type BackpackItem } from '../../data/catalog';
@@ -20,15 +20,9 @@ import { HandUnderline } from '../ui/HandDrawn';
 import { Pixel } from '../../data/pixel';
 import { windowLabel } from '../windows/windowLabel';
 import { QuickProblem } from './QuickProblem';
-import { DEFAULT_ARRANGE, type ArrangeSettings } from '../../state/snap';
 import { localPoint, windowAt } from '../StickerLayer';
 import { undoEntry } from '../../state/history';
-import { DEFAULT_UI_FONT, UI_FONTS, uiFontOf } from '../../state/uiFont';
-import { SegThumb } from '../ui/controls/SegThumb';
 import { RollingNumber } from '../ui/controls/RollingNumber';
-import { QualityPicker } from '../ui/QualityPicker';
-import { Select } from '../ui/controls/Select';
-import { screensaverOf, WAITS } from '../../screensaver/model';
 
 const PROBLEM_TYPES = new Set<string>([...SOLVER_TYPES, 'challenge']);
 const pausedDuringPractice = (id: string) => (SOLVER_TYPES as string[]).includes(id);
@@ -389,8 +383,6 @@ export function StuffView() {
 /* ── Settings ───────────────────────────────────── */
 
 export function SettingsView() {
-  const settings = useWorkspace((s) => s.settings);
-  const setSettings = useWorkspace((s) => s.setSettings);
   const reset = useWorkspace((s) => s.reset);
   const addTokens = useWorkspace((s) => s.addTokens);
   const toast = useUI((s) => s.toast);
@@ -400,68 +392,7 @@ export function SettingsView() {
     <div className="bag-view">
       <h3 className="bag-h3">Settings</h3>
       <AccountSection />
-      <div className="setting-row">
-        <span>Appearance</span>
-        <div className="seg" role="radiogroup" aria-label="Appearance">
-          <SegThumb pick={settings.theme} />
-          {(
-            [
-              ['light', 'Light', 'sun'],
-              ['dark', 'Dark', 'moon'],
-              ['dynamic', 'Dynamic', 'clock'],
-            ] as const
-          ).map(([id, label, icon]) => (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={(settings.theme ?? 'light') === id}
-              aria-pressed={(settings.theme ?? 'light') === id}
-              onClick={() => setSettings({ theme: id })}
-              title={id === 'dynamic' ? 'Light by day, dark from 7pm to 6am' : undefined}
-            >
-              {icon === 'clock' ? <Clock size={13} /> : <PixelIcon name={icon} size={16} />} {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      {settings.theme === 'dynamic' && <p className="muted small">Light by day, dark from 7pm to 6am, on your own clock.</p>}
-      <FontPicker />
       <CustomizeLink />
-      <label className="setting">
-        <input type="checkbox" role="switch" checked={settings.grid} onChange={(e) => setSettings({ grid: e.target.checked })} />
-        <span>Dot grid on the whiteboard</span>
-      </label>
-      <label className="setting">
-        <input type="checkbox" role="switch" checked={settings.motion === 'reduced'} onChange={(e) => setSettings({ motion: e.target.checked ? 'reduced' : 'system' })} />
-        <span>Reduce motion (also follows your system setting)</span>
-      </label>
-      {settings.motion === 'full' && <p className="muted small">Animating even if this computer asks for less motion (the Terminal's <code>motion full</code>).</p>}
-      <label className="setting">
-        <input type="checkbox" role="switch" checked={settings.tips !== false} onChange={(e) => setSettings({ tips: e.target.checked })} />
-        <span>Show a tip when UJI opens</span>
-      </label>
-      <div className="setting-row">
-        <span>Screensaver</span>
-        <Select
-          value={String(screensaverOf(settings.screensaver).wait)}
-          options={WAITS.map((w) => ({ id: String(w.id), label: w.id ? `After ${w.label}` : 'Never' }))}
-          onChange={(v) => setSettings({ screensaver: { ...settings.screensaver, wait: Number(v) } })}
-          label="Start the screensaver"
-        />
-      </div>
-
-      <div className="inv-group-name">Accessibility</div>
-      <TextSizePresets />
-      <div className="setting-row">
-        <span>Effects</span>
-        <QualityPicker />
-      </div>
-      <p className="muted small">Lite for slower computers: still backgrounds, no blur. Saved on this computer only.</p>
-      <p className="muted small">Windows and menus resize to match, so nothing ends up clipped.</p>
-
-      <div className="inv-group-name">Workspace</div>
-      <WindowArrangement />
 
       <div className="inv-group-name">Clear &amp; reset</div>
       <p className="muted small">Each of these asks twice. Nothing else gets touched.</p>
@@ -549,40 +480,7 @@ export function StickersView({ compact }: { compact: boolean }) {
   );
 }
 
-/**
- * Settings → Accessibility → Text size. Presets for the overall UI scale
- * (settings.uiScale), so text, windows, and everything in them grow together — a window sized for Normal text can't end up clipping Giant
- * text, since the window grows by exactly the same factor.
- */
-const TEXT_SIZE_PRESETS = [
-  { id: 'small', label: 'Small', scale: 0.85 },
-  { id: 'normal', label: 'Normal', scale: 1 },
-  { id: 'big', label: 'Big', scale: 1.25 },
-  { id: 'giant', label: 'Giant', scale: 1.5 },
-] as const;
-
-function TextSizePresets() {
-  const scale = useWorkspace((s) => s.settings.uiScale) ?? 1;
-  const setSettings = useWorkspace((s) => s.setSettings);
-  const active = TEXT_SIZE_PRESETS.find((p) => Math.abs(p.scale - scale) < 0.02)?.id;
-  return (
-    <div className="setting-row">
-      <span>Text size</span>
-      <div className="seg" role="radiogroup" aria-label="Text size">
-        <SegThumb pick={active} />
-        {TEXT_SIZE_PRESETS.map((p) => (
-          <button key={p.id} type="button" role="radio" aria-checked={active === p.id} aria-pressed={active === p.id} onClick={() => setSettings({ uiScale: p.scale })}>
-            {p.label}
-          </button>
-        ))}
-      </div>
-      {/* An exact size from the Terminal (scale 110%, sudoconfig scale 87.5): shown, so no preset looks wrongly unpicked. */}
-      {!active && <span className="muted small">{Math.round(scale * 1000) / 10}%</span>}
-    </div>
-  );
-}
-
-/** Settings → Customize: everything else about how the desk looks, in its own window. */
+/** Settings → Customize: every look-and-feel option lives in the Customize window. */
 function CustomizeLink() {
   const openWindow = useWorkspace((s) => s.openWindow);
   const setBackpack = useUI((s) => s.setBackpack);
@@ -598,87 +496,10 @@ function CustomizeLink() {
       <PixelIcon name="palette" size={22} />
       <span className="bag-resume-text">
         <span className="bag-updates-label">Customize the desk</span>
-        <span className="muted small">Colours, backgrounds, fonts, buttons, motion, sound</span>
+        <span className="muted small">Light or dark, colours, fonts, text size, motion, sound, windows, screensaver</span>
       </span>
       <ChevronRight size={15} />
     </button>
   );
 }
 
-/** Settings → Font: the main interface font, each choice shown in itself. */
-function FontPicker() {
-  const font = uiFontOf(useWorkspace((s) => s.settings.font));
-  const setSettings = useWorkspace((s) => s.setSettings);
-  return (
-    <div className="setting-row font-row">
-      <span>Font</span>
-      <div className="seg font-seg" role="radiogroup" aria-label="Font">
-        <SegThumb pick={font} />
-        {UI_FONTS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            role="radio"
-            aria-checked={font === f.id}
-            aria-pressed={font === f.id}
-            onClick={() => setSettings({ font: f.id })}
-            style={{ fontFamily: `${f.family}, var(--font-ui-fallback)` }}
-            title={f.id === DEFAULT_UI_FONT ? 'UJI’s own font' : undefined}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Settings → Workspace → Window arrangement. Everything here is off until switched on. */
-function WindowArrangement() {
-  const arrange = useWorkspace((s) => s.settings.arrange ?? DEFAULT_ARRANGE);
-  const setSettings = useWorkspace((s) => s.setSettings);
-  const tidyUp = useWorkspace((s) => s.tidyUp);
-  const setBackpack = useUI((s) => s.setBackpack);
-  const set = (patch: Partial<ArrangeSettings>) => setSettings({ arrange: { ...arrange, ...patch } });
-  return (
-    <section className="arrange" aria-labelledby="arrange-title">
-      <div className="arrange-title" id="arrange-title">
-        Window arrangement
-      </div>
-      <label className="setting">
-        <input type="checkbox" role="switch" checked={arrange.grid} onChange={(e) => set({ grid: e.target.checked })} />
-        <span>Snap to grid</span>
-      </label>
-      <div className={`setting-row arrange-sub ${arrange.grid ? '' : 'is-off'}`}>
-        <span className="muted small">Grid size</span>
-        <div className="seg" role="radiogroup" aria-label="Grid size">
-          <SegThumb pick={arrange.gridSize} />
-          {([12, 24, 48] as const).map((g) => (
-            <button key={g} type="button" role="radio" aria-checked={arrange.gridSize === g} aria-pressed={arrange.gridSize === g} disabled={!arrange.grid} onClick={() => set({ gridSize: g })}>
-              {g}px
-            </button>
-          ))}
-        </div>
-      </div>
-      <label className="setting">
-        <input type="checkbox" role="switch" checked={arrange.windows} onChange={(e) => set({ windows: e.target.checked })} />
-        <span>Snap to other windows (lines up edges, keeps an even gap)</span>
-      </label>
-      <label className="setting">
-        <input type="checkbox" role="switch" checked={arrange.guides} onChange={(e) => set({ guides: e.target.checked })} />
-        <span>Alignment guides while dragging</span>
-      </label>
-      <p className="muted small arrange-hint">Hold Alt while dragging to place a window freely. Right-click the whiteboard to tidy up.</p>
-      <button
-        type="button"
-        className="btn btn-sm"
-        onClick={() => {
-          setBackpack(false);
-          tidyUp();
-        }}
-      >
-        <LayoutGrid size={13} /> Tidy up windows
-      </button>
-    </section>
-  );
-}

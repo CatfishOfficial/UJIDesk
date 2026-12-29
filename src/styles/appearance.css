@@ -825,45 +825,100 @@
 /* ═══════════════════════════════════════════════
    The Customize window
    ═══════════════════════════════════════════════ */
-.cz {
-  display: grid;
-  grid-template-columns: 236px 1fr;
+.cz-wrap {
+  /* A size container around the layout: it follows the window, not the screen. */
+  container: cz / size;
   height: 100%;
   min-height: 0;
 }
-@container (max-width: 600px) {
-  .cz {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-  }
-  .cz-side {
-    border-right: 0 !important;
-    border-bottom: 1px solid var(--line);
-  }
-  .cz-stage,
-  .cz-side-foot {
-    display: none !important;
-  }
-  .cz-nav {
-    flex-direction: row !important;
-    overflow-x: auto;
-  }
-}
-.cz-side {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.cz {
+  display: grid;
+  grid-template-columns: 224px 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
   min-height: 0;
-  padding: 14px 12px;
+}
+/* The sidebar: the page list (which scrolls on its own) and the two buttons always in reach. */
+.cz-side {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+  min-height: 0;
+  padding: 12px 10px;
   border-right: 1px solid var(--line);
   background: var(--surface-2);
-  overflow: auto;
 }
 .cz-main {
   min-height: 0;
   overflow: auto;
-  padding: 6px 18px 24px;
+  padding: 4px 20px 20px;
   scroll-behavior: auto;
+  animation: cz-page-in 0.22s var(--c-follow, ease-out) both;
+}
+@keyframes cz-page-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+:root[data-motion='reduced'] .cz-main,
+:root[data-quality='lite'] .cz-main {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .cz-main {
+    animation: none;
+  }
+}
+/* Narrow windows only: the pages in a menu at the top. */
+.cz-top {
+  display: none;
+}
+@container cz (max-width: 600px) {
+  .cz-side {
+    display: none;
+  }
+  .cz-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  .cz-top > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .cz-section-head .cz-stage {
+    display: none;
+  }
+  .cz {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .cz-main {
+    padding: 4px 14px 18px;
+  }
+}
+@container cz (max-width: 420px) {
+  .cz-top-label {
+    display: none;
+  }
+}
+/* The specimen beside a page's title. */
+.cz-section-head.has-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  align-items: start;
+  gap: 16px;
+}
+.cz-section-head .cz-stage {
+  padding: 12px 10px 22px;
+}
+.cz-section-head .cz-spec-body {
+  gap: 7px;
+  padding: 8px;
 }
 
 /* The specimen: a little window on a little board. */
@@ -956,13 +1011,31 @@
 .cz-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+.cz-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.cz-nav-head {
+  padding: 0 10px 2px;
+  font: 600 10.5px/1.4 var(--font-fine);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 .cz-nav-item {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 9px;
-  height: 32px;
+  height: 30px;
   padding: 0 10px;
   border: 0;
   border-radius: 9px;
@@ -988,8 +1061,9 @@
 }
 .cz-side-foot {
   display: grid;
-  gap: 6px;
-  margin-top: auto;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
 }
 .cz-surprise {
   height: 38px;
@@ -1008,11 +1082,7 @@
 }
 
 .cz-section {
-  padding: 16px 0 18px;
-  border-bottom: 1px dashed var(--line);
-}
-.cz-section:last-of-type {
-  border-bottom: 0;
+  padding: 14px 0 16px;
 }
 .cz-section-head {
   margin-bottom: 12px;
@@ -1192,15 +1262,61 @@
   border-radius: 8px 8px 0 0;
 }
 
+.cz-rows {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
 .cz-row {
+  /* Label on the left, its controls in their own column, so every row lines up. */
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 14px;
+}
+.cz-row-body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  margin-top: 14px;
+  gap: 8px 12px;
+  min-width: 0;
+}
+@container cz (max-width: 460px) {
+  .cz-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+.cz-indent {
+  margin-top: 8px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+}
+.cz-indent.is-off {
+  opacity: 0.5;
+}
+.cz-tidy {
+  margin-top: 12px;
+}
+.cz-inline-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.cz-explain {
+  margin: 14px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
 }
 .cz-row-label {
-  min-width: 86px;
+  min-width: 0;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-2);
@@ -1655,4 +1771,16 @@
     color: var(--ink);
     background: none;
   }
+}
+/* Not enough width for the specimen beside the title: the title gets the row. */
+@container cz (max-width: 680px) {
+  .cz-wrap .cz-section-head.has-preview {
+    grid-template-columns: 1fr;
+  }
+  .cz-wrap .cz-section-head .cz-stage {
+    display: none;
+  }
+}
+.cz-tidy + .cz-sub {
+  margin-top: 20px;
 }

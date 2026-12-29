@@ -14,12 +14,12 @@ export const TIPS: string[] = [
   'Lesson mode walks through a problem one step at a time. Switch with the Cheat / Lesson pill.',
   'Every worked step has a “why?” link that jumps to that step in Lesson mode.',
   'Focus a window’s title bar, then use the arrow keys to move it and Shift+arrows to resize it.',
-  'Turn on grid snapping and alignment guides in Settings → Window arrangement. Hold Alt to place freely.',
+  'Turn on grid snapping and alignment guides in Customize → Windows. Hold Alt to place freely.',
   'Right-click the whiteboard to tidy up all your windows at once.',
   'Save your board as a desk in the backpack, one for each class, and switch between them anytime.',
   'Drop a sticker onto a window and it sticks there, moving and minimizing along with it.',
-  'Settings → Text size makes everything bigger, windows included, so nothing gets cut off.',
-  'Pick Dynamic under Settings → Appearance, and UJI goes dark at 7pm and light again at 6am.',
+  'Customize → Size & effects → Text size makes everything bigger, windows included, so nothing gets cut off.',
+  'Pick By the clock under Customize → Colour, and UJI goes dark at 7pm and light again at 6am.',
   'Sign in from Settings → Account to keep your tokens, fish and desks on every device.',
 ];
 
