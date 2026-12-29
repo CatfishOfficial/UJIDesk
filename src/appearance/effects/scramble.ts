@@ -1,9 +1,6 @@
 // Customize → Title effect → Decode, after React Bits DecryptedText (sequential reveal
 // from the start, random glyphs ahead of the cursor). A window's title scrambles and
 // resolves whenever that window takes focus or opens.
-import { playSound } from '../../vendor/react-bits/sounds/react-bits-sound';
-import scrambleSound from '../../vendor/react-bits/sounds/scramble';
-import { sfxOn } from './sound';
 
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*+=<>?';
 const STEP = 34; // ms per revealed character
@@ -37,7 +34,6 @@ function decode(title: Element) {
     }
   };
   running.set(node, requestAnimationFrame(frame));
-  if (sfxOn()) void playSound(scrambleSound, { volume: -16 }).catch(() => {});
 }
 
 export function installTitleDecode() {

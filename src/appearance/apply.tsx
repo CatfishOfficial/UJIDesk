@@ -6,7 +6,6 @@ import { appearanceOf, PALETTES, previewVars, type Appearance } from './model';
 import { installSmoothScroll } from './effects/smoothScroll';
 import { installGlare } from './effects/glare';
 import { installTitleDecode } from './effects/scramble';
-import { useSoundPack } from './effects/sound';
 import { useFrameWatcher, useQuality, type Quality } from './quality';
 import { reducedMotion } from '../state/motion';
 import { useUI } from '../state/ui';
@@ -228,7 +227,7 @@ export function AppearanceBackdrop() {
   );
 }
 
-/** Customize → Motion and Sound: the effects that sit on top of the whole page. */
+/** Customize → Motion: the effects that sit on top of the whole page. */
 export function AppearanceFx() {
   const a = useAppearance();
   const c = useColors();
@@ -237,7 +236,6 @@ export function AppearanceFx() {
   // Lite keeps the cheap effects: rings instead of sparks, and no shine.
   const glare = a.glare && quality !== 'lite';
   const clickFx = a.clickFx === 'sparks' && quality === 'lite' ? 'rings' : a.clickFx;
-  useSoundPack(a.sound);
   // Smooth scrolling is always on (it still steps aside for reduced motion).
   useEffect(() => installSmoothScroll(), []);
   useEffect(() => (glare ? installGlare('.btn, .calc-key', '#ffffff', c.mode === 'dark' ? 0.35 : 0.6) : undefined), [glare, c.mode]);

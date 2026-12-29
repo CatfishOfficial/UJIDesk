@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
-import { Accessibility, AppWindow, Check, Dice5, Image, LayoutGrid, Monitor, MousePointerClick, Palette as PaletteIcon, Play, RotateCcw, Sparkles, Type, Volume2, VolumeX, Wand2 } from 'lucide-react';
+import { Accessibility, AppWindow, Check, Dice5, Image, LayoutGrid, Monitor, MousePointerClick, Palette as PaletteIcon, Play, RotateCcw, Sparkles, Type, Wand2 } from 'lucide-react';
 import { useWindowData, useWorkspace } from '../../state/store';
 import { DEFAULT_ARRANGE, type ArrangeSettings } from '../../state/snap';
 import { useUI } from '../../state/ui';
@@ -8,7 +8,6 @@ import { resolveTheme } from '../../state/theme';
 import { UI_FONTS, uiFontOf } from '../../state/uiFont';
 import type { ThemeChoice } from '../../state/types';
 import { setAppearance, useAppearance } from '../../appearance/apply';
-import { previewPack } from '../../appearance/effects/sound';
 import { SegThumb } from '../ui/controls/SegThumb';
 import { Slider } from '../ui/controls/Slider';
 import { QualityPicker } from '../ui/QualityPicker';
@@ -31,7 +30,6 @@ import {
   PALETTES,
   previewVars,
   shuffled,
-  SOUNDS,
   TITLE_FONTS,
   TITLE_FX,
   type Appearance,
@@ -58,7 +56,6 @@ const GROUPS = [
     items: [
       { id: 'buttons', label: 'Buttons', icon: MousePointerClick },
       { id: 'motion', label: 'Motion', icon: Wand2 },
-      { id: 'sound', label: 'Sound', icon: Volume2 },
     ],
   },
   {
@@ -229,7 +226,7 @@ export function CustomizeTool({ winId }: { winId: string }) {
     window.setTimeout(() => setRolling(false), 450);
   };
   const classic = () => {
-    change({ ...DEFAULT_APPEARANCE, sound: a.sound === 'off' ? 'off' : 'candy' });
+    change(DEFAULT_APPEARANCE);
     setSettings({ font: 'dreamdrunk' });
   };
 
@@ -432,28 +429,6 @@ export function CustomizeTool({ winId }: { winId: string }) {
         </p>
       </Section>
     ),
-    sound: () => (
-      <Section id="sound" title="Sound" hint="Little sounds when you press buttons and keys. Click one to hear it.">
-        <div className="cz-grid cz-grid-sounds">
-          {SOUNDS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              className={`cz-card cz-sound ${a.sound === s.id ? 'is-on' : ''}`}
-              aria-pressed={a.sound === s.id}
-              onClick={() => {
-                change({ sound: s.id });
-                previewPack(s.id);
-              }}
-            >
-              <span className="cz-sound-icon">{s.id === 'off' ? <VolumeX size={16} /> : <Play size={14} />}</span>
-              <span className="cz-card-label">{s.label}</span>
-              {s.hint && <span className="cz-card-hint">{s.hint}</span>}
-            </button>
-          ))}
-        </div>
-      </Section>
-    ),
     windows: () => <WindowsSection />,
     screensaver: () => <ScreensaverSection />,
     comfort: () => <ComfortSection />,
@@ -461,7 +436,7 @@ export function CustomizeTool({ winId }: { winId: string }) {
 
   return (
     <div className="cz-wrap">
-    <div className="cz" data-no-sfx>
+    <div className="cz">
       <aside className="cz-side">
         <nav className="cz-nav" aria-label="Customize pages">
           {GROUPS.map((g) => (
@@ -483,7 +458,7 @@ export function CustomizeTool({ winId }: { winId: string }) {
             <Dice5 size={16} className="cz-dice" />
             Surprise me
           </button>
-          <button type="button" className="btn btn-quiet cz-reset" onClick={classic} title="Colours, background, finish, fonts, buttons and motion back to how UJI comes. Sound, size and the rest stay.">
+          <button type="button" className="btn btn-quiet cz-reset" onClick={classic} title="Colours, background, finish, fonts, buttons and motion back to how UJI comes. Size and the rest stay.">
             <RotateCcw size={14} />
             Back to classic
           </button>

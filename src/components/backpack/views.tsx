@@ -496,7 +496,7 @@ function CustomizeLink() {
       <PixelIcon name="palette" size={22} />
       <span className="bag-resume-text">
         <span className="bag-updates-label">Customize the desk</span>
-        <span className="muted small">Light or dark, colours, fonts, text size, motion, sound, windows, screensaver</span>
+        <span className="muted small">Light or dark, colours, fonts, text size, motion, windows, screensaver</span>
       </span>
       <ChevronRight size={15} />
     </button>

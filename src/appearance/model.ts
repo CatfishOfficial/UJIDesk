@@ -15,7 +15,6 @@ export type AnimId = 'calm' | 'normal' | 'bouncy';
 export type ClickFxId = 'none' | 'sparks' | 'rings';
 export type TitleFxId = 'none' | 'decode' | 'shine';
 export type CursorId = 'normal' | 'target';
-export type SoundId = 'off' | 'candy' | 'arcade' | 'paper' | 'bubble' | 'night';
 export type LookId = 'classic' | 'sorbet' | 'arcade' | 'field' | 'bubble' | 'stargazer';
 
 export interface Appearance {
@@ -35,7 +34,6 @@ export interface Appearance {
   glare: boolean;
   /** The pointer itself: the system arrow, or a spinning target that locks onto buttons. */
   cursor: CursorId;
-  sound: SoundId;
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
@@ -51,7 +49,6 @@ export const DEFAULT_APPEARANCE: Appearance = {
   titleFx: 'none',
   glare: false,
   cursor: 'normal',
-  sound: 'off',
 };
 
 type Opt<T extends string> = { id: T; label: string; hint?: string };
@@ -248,22 +245,13 @@ export const TITLE_FX: Opt<TitleFxId>[] = [
   { id: 'shine', label: 'Shine', hint: 'A slow sheen of light across the title of the window in use (React Bits ShinyText)' },
 ];
 
-export const SOUNDS: Opt<SoundId>[] = [
-  { id: 'off', label: 'Off' },
-  { id: 'candy', label: 'Candy', hint: 'Confetti, boop, blop' },
-  { id: 'arcade', label: 'Arcade', hint: 'Coin, pixel, bit flip' },
-  { id: 'paper', label: 'Paper', hint: 'Stamp, nib, pebble' },
-  { id: 'bubble', label: 'Bubble', hint: 'Glint, bubble, dew' },
-  { id: 'night', label: 'Night', hint: 'Halo, tink, wink' },
-];
-
 /** A look: a ready-made set of picks, plus the main font that suits it. */
 export interface Look {
   id: LookId;
   label: string;
   blurb: string;
   font: UiFont;
-  picks: Omit<Appearance, 'sound' | 'accent' | 'corners' | 'cursor'> & { sound: Exclude<SoundId, 'off'> };
+  picks: Omit<Appearance, 'accent' | 'corners' | 'cursor'>;
 }
 
 export const LOOKS: Look[] = [
@@ -272,41 +260,41 @@ export const LOOKS: Look[] = [
     label: 'Classic',
     blurb: 'UJI as it comes',
     font: 'dreamdrunk',
-    picks: { palette: 'uji', background: 'board', finish: 'clean', buttons: 'classic', titleFont: 'ui', anim: 'normal', clickFx: 'none', titleFx: 'none', glare: false, sound: 'candy' },
+    picks: { palette: 'uji', background: 'board', finish: 'clean', buttons: 'classic', titleFont: 'ui', anim: 'normal', clickFx: 'none', titleFx: 'none', glare: false },
   },
   {
     id: 'sorbet',
     label: 'Sorbet Pop',
     blurb: 'Candy daylight and sticker windows',
     font: 'dreamdrunk',
-    picks: { palette: 'sorbet', background: 'echo', finish: 'sticker', buttons: 'jelly', titleFont: 'dreamdrunk', anim: 'bouncy', clickFx: 'sparks', titleFx: 'none', glare: false, sound: 'candy' },
+    picks: { palette: 'sorbet', background: 'echo', finish: 'sticker', buttons: 'jelly', titleFont: 'dreamdrunk', anim: 'bouncy', clickFx: 'sparks', titleFx: 'none', glare: false },
   },
   {
     id: 'arcade',
     label: 'Arcade',
     blurb: 'Pixel waves, neon and a blinking cursor',
     font: 'officebent',
-    picks: { palette: 'arcade', background: 'pixels', finish: 'arcade', buttons: 'arcade', titleFont: 'pixel', anim: 'normal', clickFx: 'none', titleFx: 'decode', glare: false, sound: 'arcade' },
+    picks: { palette: 'arcade', background: 'pixels', finish: 'arcade', buttons: 'arcade', titleFont: 'pixel', anim: 'normal', clickFx: 'none', titleFx: 'decode', glare: false },
   },
   {
     id: 'field',
     label: 'Field Notes',
     blurb: 'A surveyor’s notebook',
     font: 'officebent',
-    picks: { palette: 'field', background: 'contours', finish: 'paper', buttons: 'stamp', titleFont: 'hand', anim: 'calm', clickFx: 'none', titleFx: 'none', glare: false, sound: 'paper' },
+    picks: { palette: 'field', background: 'contours', finish: 'paper', buttons: 'stamp', titleFont: 'hand', anim: 'calm', clickFx: 'none', titleFx: 'none', glare: false },
   },
   {
     id: 'bubble',
     label: 'Bubble Glass',
     blurb: 'Soft glass over a grainy glow',
     font: 'dreamdrunk',
-    picks: { palette: 'bubble', background: 'gradient', finish: 'glass', buttons: 'soap', titleFont: 'dreamdrunk', anim: 'bouncy', clickFx: 'none', titleFx: 'none', glare: true, sound: 'bubble' },
+    picks: { palette: 'bubble', background: 'gradient', finish: 'glass', buttons: 'soap', titleFont: 'dreamdrunk', anim: 'bouncy', clickFx: 'none', titleFx: 'none', glare: true },
   },  {
     id: 'stargazer',
     label: 'Stargazer',
     blurb: 'The Milky Way behind glass windows, and starlit buttons',
     font: 'dreamdrunk',
-    picks: { palette: 'night', background: 'stars', finish: 'glass', buttons: 'star', titleFont: 'dreamdrunk', anim: 'normal', clickFx: 'sparks', titleFx: 'shine', glare: false, sound: 'night' },
+    picks: { palette: 'night', background: 'stars', finish: 'glass', buttons: 'star', titleFont: 'dreamdrunk', anim: 'normal', clickFx: 'sparks', titleFx: 'shine', glare: false },
   },
 ];
 
@@ -333,20 +321,18 @@ export function appearanceOf(v: unknown): Appearance {
     titleFx: pick(a.titleFx, TITLE_FX, d.titleFx),
     glare: typeof a.glare === 'boolean' ? a.glare : d.glare,
     cursor: pick(a.cursor, CURSORS, d.cursor),
-    sound: pick(a.sound, SOUNDS, d.sound),
   };
 }
 
-/** The picks a look makes. Sound stays as it was unless it's on (then it takes the look's pack). */
+/** The picks a look makes. */
 export function applyLook(current: Appearance, look: Look): Appearance {
-  const { sound, ...picks } = look.picks;
-  return { ...current, ...picks, accent: '', corners: null, sound: current.sound === 'off' ? 'off' : sound };
+  return { ...current, ...look.picks, accent: '', corners: null };
 }
 
 /** Which look the picks match exactly, if any. */
 export function lookOf(a: Appearance): LookId | null {
   const match = LOOKS.find((l) => {
-    const { sound: _s, ...picks } = l.picks;
+    const picks = l.picks;
     return !a.accent && a.corners == null && (Object.keys(picks) as (keyof typeof picks)[]).every((k) => a[k] === picks[k]);
   });
   return match?.id ?? null;

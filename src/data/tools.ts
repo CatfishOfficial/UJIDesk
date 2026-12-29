@@ -403,7 +403,7 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
   customize: {
     type: 'customize',
     title: 'Customize',
-    description: 'Colours, backgrounds, fonts, window finish, buttons, motion and sound.',
+    description: 'Colours, backgrounds, fonts, text size, buttons, motion, windows and the screensaver.',
     tip: 'Make the desk yours. The math stays the same.',
     size: { w: 780, h: 640 },
     min: { w: 520, h: 420 },

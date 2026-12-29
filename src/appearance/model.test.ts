@@ -39,12 +39,6 @@ describe('looks', () => {
     expect(lookOf({ ...a, accent: '#123456' })).toBeNull();
   });
 
-  it('only turns sound to the look’s pack when sound is on', () => {
-    const quiet = applyLook(DEFAULT_APPEARANCE, look('arcade'));
-    expect(quiet.sound).toBe('off');
-    expect(applyLook({ ...DEFAULT_APPEARANCE, sound: 'candy' }, look('arcade')).sound).toBe('arcade');
-  });
-
   it('clears a custom accent and corners', () => {
     const a = applyLook({ ...DEFAULT_APPEARANCE, accent: '#123456', corners: 4 }, look('bubble'));
     expect(a.accent).toBe('');
@@ -53,13 +47,12 @@ describe('looks', () => {
 });
 
 describe('shuffled', () => {
-  it('always gives a valid set and keeps sound', () => {
+  it('always gives a valid set', () => {
     let seed = 1;
     const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
     for (let i = 0; i < 50; i++) {
-      const s = shuffled({ ...DEFAULT_APPEARANCE, sound: 'paper' }, rand);
+      const s = shuffled(DEFAULT_APPEARANCE, rand);
       expect(appearanceOf(s)).toEqual(s);
-      expect(s.sound).toBe('paper');
     }
   });
 });

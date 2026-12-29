@@ -1137,9 +1137,6 @@
 .cz-grid-feels {
   grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
 }
-.cz-grid-sounds {
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-}
 /* Screensaver titles: a little dimmed desk with the title and a clock, as it will show. */
 .cz-grid-saver {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -1521,21 +1518,6 @@
   --sw-w: 40px;
   --sw-h: 24px;
   --sw-pad: 3px;
-}
-
-/* Sound */
-.cz-sound-icon {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-}
-.cz-sound.is-on .cz-sound-icon {
-  background: var(--accent);
-  color: var(--on-accent);
 }
 
 /* ─── Thumbnails: a tiny desk in any palette, background and finish ─── */

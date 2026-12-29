@@ -52,7 +52,7 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('graph', 'Instruments', { name: 'Graph paper', keywords: ['graphing calculator', 'desmos', 'plot', 'circle', 'inequality', 'table', 'slider', 'polar', 'parametric'] }),
   tool('ruler', 'Instruments'),
   tool('timer', 'Instruments'),
-  tool('customize', 'Instruments', { keywords: ['theme', 'themes', 'look', 'style', 'skin', 'colour', 'color', 'dark mode', 'font', 'background', 'wallpaper', 'sound', 'personalize', 'customise'] }),
+  tool('customize', 'Instruments', { keywords: ['theme', 'themes', 'look', 'style', 'skin', 'colour', 'color', 'dark mode', 'font', 'background', 'wallpaper', 'text size', 'motion', 'personalize', 'customise'] }),
   tool('terminal', 'Instruments', { keywords: ['console', 'command line', 'shell', 'cli', 'uji core', 'python', 'code'] }),
   tool('periodicTable', 'Science', { keywords: ['chemistry', 'elements', 'electron configuration'] }),
   tool('nuclearDecay', 'Science', { keywords: ['alpha', 'beta', 'positron', 'radioactive', 'physics', 'chemistry'] }),
