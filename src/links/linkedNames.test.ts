@@ -53,5 +53,8 @@ describe('linked names in a calculation', () => {
     const v = linkedNames([offer('v', 3), offer('v₀', 1)]);
     expect(suggestNames('v', v).map((s) => s.name)).toEqual(['v', 'v₀']);
     expect(suggestNames('q', tri)).toEqual([]);
+    const lL = linkedNames([offer('l', 42), offer('L', 7.5)]);
+    expect(suggestNames('L', lL)).toEqual([]); // already a whole name: no l
+    expect(suggestNames('ℓ', lL)).toEqual([]);
   });
 });

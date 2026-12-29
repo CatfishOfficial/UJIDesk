@@ -3,7 +3,7 @@ import { canLink } from './ports';
 import { cordPath } from './LinkLayer';
 import { applyFeed, fitSeries } from './sync';
 import { makeSeries, num, poly } from './series';
-import { quantitiesFromAnswer } from './quantities';
+import { graphQuantities, quantitiesFromAnswer, quantitiesFromNotes, quantitiesFromView } from './quantities';
 import { offersFor, type Offer } from './offers';
 import { kinematicsPath, kinematicsQuantities, kinematicsSeries, suvatAll } from '../physics/kinematicsFeed';
 import type { Feed } from './types';
@@ -16,14 +16,37 @@ describe('ports', () => {
     expect(canLink('kinematics', 'calculator')).toBe(true);
     expect(canLink('formula', 'calculator')).toBe(true);
     expect(canLink('graph', 'graph')).toBe(false);
-    expect(canLink('graph', 'calculator')).toBe(false);
+    expect(canLink('graph', 'calculator')).toBe(true); // its sliders and fitted values
     expect(canLink('calculator', 'calculator')).toBe(false);
     expect(canLink('sticky', 'kinematics')).toBe(false);
-    // The scratchpad takes values for notes, but has none to give.
+    // The scratchpad takes values for notes and shares the ones written on it.
     expect(canLink('scratchpad', 'triangleAngles')).toBe(true);
     expect(canLink('calculator', 'scratchpad')).toBe(true);
-    expect(canLink('scratchpad', 'scratchpad')).toBe(false);
-    expect(canLink('scratchpad', 'graph')).toBe(false);
+    expect(canLink('scratchpad', 'scratchpad')).toBe(true);
+    expect(canLink('scratchpad', 'graph')).toBe(true);
+  });
+
+  it('shares a solved problem by its names: the answer, the details and the typed numbers', () => {
+    const q = quantitiesFromView({ answer: 'A = 504', answerPlain: '504', details: [{ label: 'Perimeter', value: 'P = 108' }] }, { shape: 'rectangle', unit: '', l: '42', w: '12', b1: '4', s: '' });
+    expect(q.map((x) => [x.symbol, x.value])).toEqual([['A', 504], ['P', 108], ['l', 42], ['w', 12], ['b₁', 4]]);
+    expect(quantitiesFromView({ answer: 'A = 9π "m²" ≈ 28.27 "m²"', answerPlain: 'Area 9π m² ≈ 28.27 m², circumference 6π m ≈ 18.85 m' }).map((x) => [x.symbol, x.value])).toEqual([['A', 28.27]]);
+    // A detail with no name is shared by its label.
+    expect(quantitiesFromView({ answer: 'x = 2', answerPlain: 'x = 2', details: [{ label: 'Check', value: '7' }] }).map((x) => x.label)).toEqual(['x', 'Check']);
+  });
+
+  it('reads values off a scratchpad: the last one written for a name wins', () => {
+    const q = quantitiesFromNotes('radius r = 5 cm\nso m = 2.5, b1 = −3\nr = 6 cm\nx + 2 = 7');
+    expect(q.map((x) => [x.symbol, x.value, x.unit])).toEqual([['r', 6, 'cm'], ['m', 2.5, undefined], ['b₁', -3, undefined]]);
+  });
+
+  it('shares a graph’s sliders, fitted values and named numbers', () => {
+    const q = graphQuantities([
+      { status: 'ok', slider: { name: 'a', value: 2 }, defines: 'a' },
+      { status: 'ok', regression: { params: [{ name: 'm', value: 1.5 }, { name: 'b', value: -1 }] } },
+      { status: 'ok', defines: 'k', value: '= 6' },
+      { status: 'error', slider: { name: 'z', value: 1 } },
+    ]);
+    expect(q.map((x) => [x.symbol, x.value])).toEqual([['a', 2], ['m', 1.5], ['b', -1], ['k', 6]]);
   });
 
   it('shares angles from answers like m∠B = 105°', () => {

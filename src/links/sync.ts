@@ -3,6 +3,7 @@ import { useWorkspace, uid } from '../state/store';
 import { useUI } from '../state/ui';
 import { GRAPH_COLORS, type GraphEquation } from '../components/tools/bridge';
 import { useFeed } from './feed';
+import { isSolver } from './ports';
 import { linkWindows, linksOf } from './links';
 import type { Feed, Series } from './types';
 import { num } from './series';
@@ -122,6 +123,8 @@ export function syncGraphs() {
     let eqs = data.equations ?? [];
     const before = eqs;
     for (const p of linksOf(g.id, ws.windows)) {
+      // Only solvers draw on a graph; a calculator or scratchpad linked to it just shares values.
+      if (!ws.windows[p] || !isSolver(ws.windows[p].type)) continue;
       const f = feeds[p];
       const k = `${g.id}~${p}`;
       live.add(k);

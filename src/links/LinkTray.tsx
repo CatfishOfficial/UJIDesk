@@ -1,0 +1,61 @@
+import { useLayoutEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Link2 } from 'lucide-react';
+import { useWorkspace } from '../state/store';
+import { useUI } from '../state/ui';
+import { fieldNumber, type Offer } from './offers';
+import { shownValue } from './NameSuggest';
+import type { NamedOffer } from './linkedNames';
+
+/**
+ * A little drawer that slides out of the side of the window you're using,
+ * with the values linked windows share. Click one to put it in: by name when
+ * it has one (so it stays live), else the number. It hangs off the right side
+ * (the left, near the screen's edge) and only shows while the window has focus.
+ * On a phone, where a window fills the screen, it sits inside the window instead.
+ */
+export function LinkTray({ winId, offers, names, used, onPick }: { winId: string; offers: Offer[]; names: Map<string, NamedOffer>; used?: Set<NamedOffer>; onPick: (text: string, offer: Offer) => void }) {
+  const focused = useUI((s) => s.focusedId === winId);
+  const win = useWorkspace((s) => s.windows[winId]);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => setHost(document.querySelector<HTMLElement>(`.window-layer > [data-window-id="${CSS.escape(winId)}"]`)), [winId]);
+  if (!offers.length || !win) return null;
+  const inline = !host || host.classList.contains('is-compact') || win.maximized;
+  if (!inline && !focused) return null;
+
+  const desk = document.querySelector<HTMLElement>('.desk');
+  const left = !inline && !!desk && win.x + win.w + 190 > desk.offsetWidth && win.x > 190;
+  const groups = new Map<string, Offer[]>();
+  for (const o of offers) groups.set(o.title, [...(groups.get(o.title) ?? []), o]);
+
+  const tray = (
+    <aside className={`link-tray ${inline ? 'is-inline' : left ? 'is-left' : 'is-right'}`} aria-label="Values from linked windows" data-no-drag>
+      <div className="link-tray-head">
+        <Link2 size={12} aria-hidden="true" /> Linked
+      </div>
+      {[...groups].map(([title, list]) => (
+        <div key={title} className="link-tray-group">
+          {groups.size > 1 && <div className="link-tray-from">{title}</div>}
+          {list.map((o) => {
+            const name = o.symbol && names.get(o.symbol) === o ? o.symbol : null;
+            return (
+              <button
+                key={`${o.from}:${o.key}`}
+                type="button"
+                className={`link-tray-item ${used?.has(o as NamedOffer) ? 'is-used' : ''}`}
+                // Keep the keyboard where it was typing.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => onPick(name ?? fieldNumber(o.value), o)}
+                title={`${o.label}, from ${o.title}${name ? `. Puts in ${name}, which stays up to date.` : ''}`}
+              >
+                <span className={name ? 'linked-name' : 'link-tray-label'}>{name ?? o.label}</span>
+                <span className="link-tray-value">{shownValue(o)}</span>
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </aside>
+  );
+  return inline ? tray : createPortal(tray, host!);
+}

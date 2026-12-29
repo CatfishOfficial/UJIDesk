@@ -332,3 +332,141 @@ html.is-linking * {
   font-size: 10.5px;
   text-align: right;
 }
+
+/*
+ * The linked-values drawer (src/links/LinkTray.tsx): it slides out of the side
+ * of the window in use, like a tab pulled from behind it.
+ */
+.link-tray {
+  position: absolute;
+  top: 54px;
+  width: 168px;
+  max-height: calc(100% - 78px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line-strong, var(--line)));
+  box-shadow: var(--shadow-1);
+  font-size: 12.5px;
+  pointer-events: auto;
+  animation: link-tray-out 260ms var(--ease-out, ease-out) both;
+  scrollbar-width: thin;
+}
+.link-tray.is-right {
+  left: calc(100% - 1px);
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+  --tray-from: -14px;
+}
+.link-tray.is-left {
+  right: calc(100% - 1px);
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  --tray-from: 14px;
+}
+.link-tray.is-inline {
+  position: static;
+  width: auto;
+  max-height: 96px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  border-radius: 10px;
+  box-shadow: none;
+  animation: none;
+}
+@keyframes link-tray-out {
+  from {
+    opacity: 0;
+    transform: translateX(var(--tray-from, 0));
+  }
+}
+.link-tray-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 4px 5px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.link-tray.is-inline .link-tray-head {
+  padding: 0 4px;
+}
+.link-tray-group {
+  display: grid;
+  gap: 2px;
+}
+.link-tray.is-inline .link-tray-group {
+  display: contents;
+}
+.link-tray-group + .link-tray-group {
+  margin-top: 6px;
+}
+.link-tray-from {
+  padding: 2px 4px;
+  color: var(--ink-3);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.link-tray-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast);
+}
+.link-tray.is-inline .link-tray-item {
+  width: auto;
+  border-color: var(--line);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.link-tray-item:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  transform: translateX(2px);
+}
+.link-tray-item.is-used {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.link-tray-item .linked-name {
+  font-weight: 700;
+  padding: 0 3px;
+}
+.link-tray-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.link-tray-value {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .link-tray {
+    animation: none;
+  }
+  .link-tray-item:hover {
+    transform: none;
+  }
+}
+:root[data-motion='reduced'] .link-tray {
+  animation: none;
+}

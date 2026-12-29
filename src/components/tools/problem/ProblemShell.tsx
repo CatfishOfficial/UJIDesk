@@ -18,7 +18,7 @@ import { KhanLinks } from './KhanLinks';
 import { dropPhoto, keepPhoto, useImportedPhoto } from '../../../state/importPhoto';
 import { TOOLS } from '../../../data/tools';
 import { useFeed } from '../../../links/feed';
-import { quantitiesFromAnswer } from '../../../links/quantities';
+import { quantitiesFromView } from '../../../links/quantities';
 import { OverTime } from '../../../links/OverTime';
 import { LinkOffers } from '../../../links/offers';
 import { SolverContext, type SolverCtx } from './solverContext';
@@ -83,7 +83,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
     }
     useFeed.getState().publish(winId, {
       title,
-      quantities: solvedView.quantities ?? quantitiesFromAnswer(solvedView.answerPlain),
+      quantities: solvedView.quantities ?? quantitiesFromView(solvedView, data.solved ?? {}),
       series: solvedView.series ?? [],
       graph: solvedView.graph,
       ...sheetFields(solvedView.sheet ?? mathSheet(type, data.solved)),

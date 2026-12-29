@@ -1,8 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Check, Code2, Eraser, FolderOpen, Link2, PenLine, Save, Type, Trash2 } from 'lucide-react';
+import { Check, Code2, Eraser, FolderOpen, PenLine, Save, Type, Trash2 } from 'lucide-react';
 import { useLinkOffers } from '../../links/offers';
-import { isNameChar, linkedNames, splitLinked } from '../../links/linkedNames';
-import { LinkedText, shownValue, useNameSuggest } from '../../links/NameSuggest';
+import { LinkTray } from '../../links/LinkTray';
+import { useFeed } from '../../links/feed';
+import { quantitiesFromNotes } from '../../links/quantities';
+import { isNameChar, linkedNames, splitLinked, type NamedOffer } from '../../links/linkedNames';
+import { LinkedText, useNameSuggest } from '../../links/NameSuggest';
 import { PadCode, PadCodeActions } from './code/PadCode';
 import { useWindowData, useWorkspace, uid } from '../../state/store';
 import { useUI } from '../../state/ui';
@@ -68,6 +71,14 @@ export function ScratchpadTool({ winId }: { winId: string }) {
       el?.setSelectionRange(end, end);
     });
   };
+
+  // Values written on the page ("r = 5 cm") are shared with linked windows.
+  const mine = useMemo(() => quantitiesFromNotes(text), [text]);
+  const padTitle = note?.name ?? 'Scratchpad';
+  useEffect(() => {
+    useFeed.getState().publish(winId, { title: padTitle, quantities: mine, series: [] });
+  }, [mine, padTitle, winId]);
+  useEffect(() => () => useFeed.getState().clear(winId), [winId]);
 
   // A fresh pad is ready to type in, without the browser scrolling anything to show it.
   useEffect(() => {
@@ -273,23 +284,7 @@ export function ScratchpadTool({ winId }: { winId: string }) {
           </svg>
         </div>
       </div>
-      {mode !== 'code' && names.size > 0 && (
-        <div className="pad-linked" role="group" aria-label="Values from linked windows">
-          <Link2 size={12} aria-hidden="true" />
-          {[...names].map(([name, o]) => (
-            <button
-              key={`${o.from}:${name}`}
-              type="button"
-              className={`pad-linked-chip ${pieces.some((p) => p.offer === o) ? 'is-used' : ''}`}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => insertName(name)}
-              title={`${o.label}, from ${o.title}. Click to write ${name} on the page.`}
-            >
-              <span className="linked-name">{name}</span> = {shownValue(o)}
-            </button>
-          ))}
-        </div>
-      )}
+      {mode !== 'code' && <LinkTray winId={winId} offers={offers} names={names} used={new Set(pieces.flatMap((p) => (p.offer ? [p.offer as NamedOffer] : [])))} onPick={insertName} />}
     </div>
   );
 }

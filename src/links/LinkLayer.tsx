@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Unlink } from 'lucide-react';
 import { useWorkspace } from '../state/store';
+import { useUI } from '../state/ui';
+import { useFeed } from './feed';
 import { useLinkPairs, unlinkWindows, type LinkPair } from './links';
-import { useLinkDrag, windowRect, type Rect } from './drag';
+import { toDesk, useLinkDrag, windowRect, type Rect } from './drag';
 import { useGraphSync } from './sync';
 import { useSmooth } from '../components/ui/Smooth';
 
@@ -62,6 +64,13 @@ function measureHoles(): Hole[] {
     const r = windowRect(el.dataset.windowId!);
     if (!r) continue;
     out.push({ ...r, r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 });
+  }
+  // The linked-values drawer sticks out of its window: cords go behind it too.
+  for (const el of document.querySelectorAll<HTMLElement>('.window-layer .link-tray:not(.is-inline)')) {
+    const b = el.getBoundingClientRect();
+    const p = toDesk(b.left, b.top);
+    const q = toDesk(b.right, b.bottom);
+    out.push({ x: p.x, y: p.y, w: q.x - p.x, h: q.y - p.y, r: 10 });
   }
   return out;
 }
@@ -130,6 +139,9 @@ export function LinkLayer({ compact }: { compact: boolean }) {
     };
     const resized = () => kick();
     const offWs = useWorkspace.subscribe((s, prev) => s.windows !== prev.windows && kick());
+    // A window gaining focus slides its linked-values drawer out, and new values can grow it.
+    const offFocus = useUI.subscribe((s, prev) => s.focusedId !== prev.focusedId && kick(600));
+    const offFeed = useFeed.subscribe(() => kick(400));
     window.addEventListener('pointerdown', down, true);
     window.addEventListener('pointerup', up, true);
     window.addEventListener('pointercancel', up, true);
@@ -137,6 +149,8 @@ export function LinkLayer({ compact }: { compact: boolean }) {
     kick();
     return () => {
       offWs();
+      offFocus();
+      offFeed();
       window.removeEventListener('pointerdown', down, true);
       window.removeEventListener('pointerup', up, true);
       window.removeEventListener('pointercancel', up, true);

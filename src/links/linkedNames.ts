@@ -150,6 +150,10 @@ export function suggestNames(word: string, names: Map<string, NamedOffer>, max =
     if (score >= 0) scored.push({ name, offer, score });
   }
   scored.sort((a, b) => a.score - b.score || a.name.length - b.name.length || a.name.localeCompare(b.name));
-  if (scored.length === 1 && scored[0].name === word) return [];
-  return scored.slice(0, max).map(({ name, offer }) => ({ name, offer }));
+  // Typed a whole name already: only longer names are worth offering (v → v₀), not the same letter in another case.
+  const exact = scored.some((x) => x.name === word);
+  const rest = exact ? scored.filter((x) => x.name !== word && x.name.replace(/^∠/, '').toLowerCase() !== w) : scored;
+  if (exact && !rest.length) return [];
+  return (exact ? scored.filter((x) => x.name === word || rest.includes(x)) : scored)
+    .slice(0, max).map(({ name, offer }) => ({ name, offer }));
 }

@@ -11,7 +11,8 @@ import { MathView } from '../ui/MathView';
 import { useCalcGuide } from './calc/useCalcGuide';
 import { calcModelOf, type CalcModel } from './calc/guide';
 import { useFeed } from '../../links/feed';
-import { OfferChips, fieldNumber, useLinkOffers, type Offer } from '../../links/offers';
+import { useLinkOffers } from '../../links/offers';
+import { LinkTray } from '../../links/LinkTray';
 import { isNameChar, linkedNames, splitLinked, substituteLinked, unknownName, type NamedOffer } from '../../links/linkedNames';
 import { LinkedText, useNameSuggest } from '../../links/NameSuggest';
 
@@ -281,7 +282,13 @@ export function CalculatorTool({ winId }: { winId: string }) {
                 </li>
               ))}
           </ol>
-          <CalcOffers offers={offers} names={names} onPick={insert} />
+          <LinkTray
+            winId={winId}
+            offers={offers}
+            names={names}
+            used={new Set(pieces.flatMap((p) => (p.offer ? [p.offer as NamedOffer] : [])))}
+            onPick={(t) => insert(t.startsWith('-') ? `(${t.replace('-', '−')})` : t)}
+          />
           <div className={`calc-display ${error ? 'has-error' : ''}`}>
             <div className="calc-line">
             <input
@@ -375,13 +382,4 @@ export function CalculatorTool({ winId }: { winId: string }) {
   );
 }
 
-/**
- * Values from linked windows, ready to drop into the expression: by name when
- * it has one (so it stays live and shows in the accent color), else the number.
- */
-function CalcOffers({ offers, names, onPick }: { offers: Offer[]; names: Map<string, NamedOffer>; onPick: (text: string) => void }) {
-  const items = offers.slice(0, 8).map((o) => ({ offer: o, text: fieldNumber(o.value), unit: o.unit }));
-  if (!items.length) return null;
-  const nameOf = (o: Offer) => (o.symbol && names.get(o.symbol) === o ? o.symbol : null);
-  return <OfferChips items={items} onPick={(t, item) => onPick(nameOf(item.offer) ?? (t.startsWith('-') ? `(${t.replace('-', '−')})` : t))} />;
-}
+

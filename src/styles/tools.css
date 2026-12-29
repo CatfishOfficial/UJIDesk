@@ -7848,28 +7848,3 @@ p.problem-error {
 .pad-suggest .name-suggest {
   max-width: none;
 }
-.pad-linked {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  padding: 5px 8px;
-  border-top: 1px solid var(--line);
-  color: var(--accent);
-  font-size: 12px;
-}
-.pad-linked-chip {
-  padding: 1px 7px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-2);
-  font: inherit;
-  cursor: pointer;
-}
-.pad-linked-chip.is-used {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-}
-.pad-linked-chip:hover {
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-}

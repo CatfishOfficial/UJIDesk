@@ -27,6 +27,7 @@ import { findFunctionNames } from "../../math/graph/parse";
 import { GRAPH_COLORS, type GraphEquation } from "./bridge";
 import { useFeed } from "../../links/feed";
 import type { FitBox } from "../../links/sync";
+import { graphQuantities } from "../../links/quantities";
 import { GraphCanvas, zoomView, type CanvasApi } from "./graph/GraphCanvas";
 import { ExpressionRow, sliderRange, sliderText } from "./graph/ExpressionRow";
 import { CurveCard } from "./graph/CurveCard";
@@ -123,6 +124,12 @@ export function GraphTool({ winId }: { winId: string }) {
     () => new Map(eqs.map((e, i) => [e.id, results[i]])),
     [eqs, results],
   );
+  // Share the sliders, fitted values and named numbers with linked windows (src/links).
+  const shared = useMemo(() => graphQuantities(results), [results]);
+  useEffect(() => {
+    useFeed.getState().publish(winId, { title: "Graph", quantities: shared, series: [] });
+  }, [shared, winId]);
+  useEffect(() => () => useFeed.getState().clear(winId), [winId]);
   const folders = useMemo(
     () => new Map(eqs.filter((e) => e.kind === "folder").map((f) => [f.id, f])),
     [eqs],

@@ -5,10 +5,11 @@ import type { WindowType } from '../state/types';
  * Which windows can link, and what flows each way.
  *
  * - Solvers give their quantities, series and curve, and take quantities.
- * - The graph takes curves and series.
+ * - The graph takes curves and series from solvers, and gives its sliders and fitted values.
  * - The calculator takes quantities (as values to insert) and gives its answer.
  * - The formula engine gives its results and takes quantities as givens.
- * - The scratchpad takes quantities: linked names show up as you type notes.
+ * - The scratchpad takes quantities (linked names show up as you type notes)
+ *   and gives the values written on it, like "r = 5 cm".
  */
 type Port = { gives: boolean; takes: boolean };
 
@@ -19,7 +20,6 @@ export function portOf(type: WindowType): Port | null {
   switch (type) {
     case 'graph':
     case 'scratchpad':
-      return { gives: false, takes: true };
     case 'calculator':
     case 'formula':
       return { gives: true, takes: true };
@@ -36,8 +36,8 @@ export function canLink(a: WindowType, b: WindowType): boolean {
   const pa = portOf(a);
   const pb = portOf(b);
   if (!pa || !pb) return false;
-  // A graph only has something to draw from a solver.
-  if (a === 'graph' || b === 'graph') return SOLVER.has(a === 'graph' ? b : a);
+  // Graphs draw from solvers and share values with the windows that use them, not with each other.
+  if (a === 'graph' && b === 'graph') return false;
   // Two calculators have nothing to say to each other.
   if (a === 'calculator' && b === 'calculator') return false;
   return (pa.gives && pb.takes) || (pb.gives && pa.takes);
@@ -48,6 +48,7 @@ export function partnersToOpen(type: WindowType): WindowType[] {
   if (SOLVER.has(type)) return ['graph', 'calculator', 'formula', 'scratchpad'];
   if (type === 'formula') return ['calculator', 'scratchpad'];
   if (type === 'calculator') return ['formula', 'scratchpad'];
-  if (type === 'graph') return [];
+  if (type === 'scratchpad') return ['calculator'];
+  if (type === 'graph') return ['calculator', 'scratchpad'];
   return [];
 }
