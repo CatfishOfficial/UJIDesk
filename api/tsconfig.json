@@ -11,5 +11,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["**/*.ts", "../src/data/ai.ts", "../src/data/reader/tools.ts", "../src/data/reader/check.ts", "../src/data/reader/reading.ts", "../src/data/reader/schema.ts", "../src/data/reader/prompt.ts", "../src/data/reader/stream.ts", "../src/data/tools.ts", "../src/state/types.ts"]
+  "include": ["**/*.ts", "../src/data/ai.ts", "../src/data/ask/*.ts", "../src/math/formula/*.ts", "../src/math/steps.ts", "../src/math/markup.ts", "../src/math/rational.ts", "../src/data/reader/tools.ts", "../src/data/reader/check.ts", "../src/data/reader/reading.ts", "../src/data/reader/schema.ts", "../src/data/reader/prompt.ts", "../src/data/reader/stream.ts", "../src/data/tools.ts", "../src/state/types.ts"]
 }

@@ -3,6 +3,9 @@ import OpenAI from 'openai';
 // .js endings: Vercel runs these files as plain ES modules (see api/recognize.ts).
 import { SIGN_IN_HINT, caller, limiter, originAllowed, overLimit, type Limits } from './_lib.js';
 import { ASK_MAX_CHARS, ASK_MODEL, type AskLine } from '../src/data/ai.js';
+import { askInstructions } from '../src/data/ask/prompt.js';
+import { askTools } from '../src/data/ask/tools.js';
+import { askLoop, type ModelTurn } from '../src/data/ask/loop.js';
 
 /**
  * The Terminal's `ai` command: one question in, a short plain-text answer
@@ -10,6 +13,11 @@ import { ASK_MAX_CHARS, ASK_MODEL, type AskLine } from '../src/data/ai.js';
  * reasoning, with a capped reply. Every question goes through OpenAI's
  * (free) moderation check first, since students type whatever they like.
  * Nothing is kept on OpenAI's side (store: false), and nothing is logged here.
+ *
+ * The model never does the math: it can call run_formula (UJI's formula
+ * engine) or open_tool (one of UJI's solvers). src/data/ask/loop.ts runs that
+ * conversation; each tool result is also streamed to the browser, which
+ * re-runs it and shows UJI's own working beside the AI's words.
  */
 
 let client: OpenAI | null = null;
@@ -36,11 +44,9 @@ const LIMITS: Limits = {
 
 const MAX_TOKENS = 900;
 
-const INSTRUCTIONS = `You are the AI in the terminal of UJI Desk, a study desk app used by high school students.
-Answer the question directly and briefly: a few short paragraphs at most, unless asked for more.
-Your answer is shown as plain text in a terminal: no Markdown (no **bold**, # headings, tables or LaTeX). Write math inline in plain characters, like x^2 + 3x = 10 or sqrt(2). A short list can use "- " at the start of lines. Code goes as plain lines, indented by 4 spaces.
-Keep it school-appropriate. If asked about something harmful, decline briefly and suggest a trusted adult or resource when it's about safety.
-If asked what you are: the AI in UJI Desk's terminal (a small GPT model from OpenAI).`;
+// Built once: the same on every question, so OpenAI caches them.
+const INSTRUCTIONS = askInstructions();
+const TOOLS = askTools();
 
 export const config = { supportsResponseStreaming: true };
 
@@ -94,35 +100,61 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('X-Accel-Buffering', 'no');
   const send = (line: AskLine) => res.write(`${JSON.stringify(line)}\n`);
 
-  const stream = openai().responses.stream({
-    model: ASK_MODEL,
-    store: false,
-    // gpt-6 models take 'none', not 'minimal'.
-    reasoning: { effort: 'none' },
-    max_output_tokens: MAX_TOKENS,
-    instructions: INSTRUCTIONS,
-    input: question,
-  });
-  // Ctrl+C in the terminal stops paying for the rest of the answer.
+  // The stream in flight: Ctrl+C or the deadline stops it.
+  let current: { abort: () => void } | null = null;
+  let stopped = false;
   res.on('close', () => {
-    if (!res.writableEnded) stream.abort();
+    if (!res.writableEnded) {
+      stopped = true;
+      current?.abort();
+    }
   });
   // The moderation check above already took some of the 30 seconds.
   let late = false;
   let said = false;
   const deadline = setTimeout(() => {
     late = true;
-    stream.abort();
+    stopped = true;
+    current?.abort();
   }, Math.max(5_000, DEADLINE - (Date.now() - started)));
-  stream.on('response.output_text.delta', (e) => {
-    said = true;
-    send({ type: 'text', text: e.delta });
-  });
+
+  const callModel = async (input: unknown[], final: boolean): Promise<ModelTurn> => {
+    if (stopped) throw new Error('stopped');
+    const stream = openai().responses.stream({
+      model: ASK_MODEL,
+      store: false,
+      // gpt-6 models take 'none', not 'minimal'.
+      reasoning: { effort: 'none' },
+      max_output_tokens: MAX_TOKENS,
+      instructions: INSTRUCTIONS,
+      prompt_cache_key: 'uji-ask',
+      tools: TOOLS,
+      tool_choice: final ? 'none' : 'auto',
+      parallel_tool_calls: false,
+      input: input as never,
+    });
+    current = stream;
+    stream.on('response.output_text.delta', (e) => {
+      said = true;
+      send({ type: 'text', text: e.delta });
+    });
+    const response = await stream.finalResponse();
+    const calls = response.output.flatMap((i) => (i.type === 'function_call' ? [{ call_id: i.call_id, name: i.name, arguments: i.arguments }] : []));
+    // With store: false, OpenAI hasn't kept this turn, so it goes back as plain items (no ids).
+    const items = response.output.flatMap((i): unknown[] =>
+      i.type === 'function_call'
+        ? [{ type: 'function_call', call_id: i.call_id, name: i.name, arguments: i.arguments }]
+        : i.type === 'message'
+          ? [{ role: 'assistant', content: i.content.flatMap((c) => (c.type === 'output_text' ? [c.text] : [])).join('') }]
+          : [],
+    );
+    return { calls, items, incomplete: response.status === 'incomplete' };
+  };
 
   try {
-    const final = await stream.finalResponse();
+    const r = await askLoop({ question, callModel, onTool: (line) => send(line) });
     clearTimeout(deadline);
-    send({ type: 'done', cut: final.status === 'incomplete' });
+    send({ type: 'done', cut: r.incomplete });
     res.end();
   } catch (err) {
     clearTimeout(deadline);
