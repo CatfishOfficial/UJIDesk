@@ -57,8 +57,8 @@ describe('free fall', () => {
   it('times a drop from 20 m', () => {
     // t = √(2·20 / 9.8) = 2.02 s
     expect(text(solve({ mode: 'fall', find: 't', h: '20' }), 't')).toBe('2.02 s');
-    // At g = 10: t = √4 = 2 s (worked out in floating point, so shown to 3 figures)
-    expect(text(solve({ mode: 'fall', find: 't', h: '20', g: '10' }), 't')).toBe('2.00 s');
+    // At g = 10: t = √4 = 2 s exactly, so it prints whole like other exact answers
+    expect(text(solve({ mode: 'fall', find: 't', h: '20', g: '10' }), 't')).toBe('2 s');
   });
 
   it('finds the landing speed and the height', () => {

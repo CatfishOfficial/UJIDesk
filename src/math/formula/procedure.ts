@@ -3,6 +3,7 @@ import { FormulaSyntaxError, canonicalName, countVar, normalize, parseExpr, vars
 import { FormulaError, evaluate, fmt, type AngleMode, type EvalContext, type Op, type Value } from './evaluate.js';
 import { rearrange } from './rearrange.js';
 import { NONE, UnitError, dimEq, formatDim, isNone, isUnitName, parseUnit, toSI, type Dim, type Unit } from './units.js';
+import { naturalUnit } from './natural.js';
 import { inUnit, leafOf, nameMarkup, namePlain, roundNumber, sigFigsOf, toMarkup, unitMarkup, valueMarkup, valuePlain, type Markup, type Rounding } from './format.js';
 
 /**
@@ -687,7 +688,12 @@ function runInner(proc: Procedure): RunResult {
   }
 
   function answerFor(name: string, q: Value, method: Answer['method'], from: number | null): Answer {
-    const unit = outUnits.get(name) ?? (given.get(name)?.unit && method === 'given' ? given.get(name)!.unit : null);
+    let unit = outUnits.get(name) ?? (given.get(name)?.unit && method === 'given' ? given.get(name)!.unit : null);
+    // Nothing asked for: the units the givens were typed in, when they agree (natural.ts).
+    if (!unit && method !== 'given') {
+      unit = naturalUnit(q.dim, [...given.values()].flatMap((g) => (g.unit ? [g.unit] : [])));
+      if (unit) outUnits.set(name, unit);
+    }
     let shown = inUnit(q, null, angle);
     if (unit) {
       try {

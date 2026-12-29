@@ -145,9 +145,20 @@ export interface Shown {
 }
 
 export function inUnit(q: Value, unit: Unit | null, angle: 'deg' | 'rad'): Shown {
-  if (unit) return { num: fromSI(q, unit), unit: unit.label };
-  if (q.angle && isNone(q.dim)) return angle === 'deg' ? { num: (q.v * 180) / Math.PI, unit: '°' } : { num: q.v, unit: 'rad' };
-  return { num: q.v, unit: formatDim(q.dim) };
+  if (unit) return { num: undust(fromSI(q, unit)), unit: unit.label };
+  if (q.angle && isNone(q.dim)) return angle === 'deg' ? { num: undust((q.v * 180) / Math.PI), unit: '°' } : { num: undust(q.v), unit: 'rad' };
+  return { num: undust(q.v), unit: formatDim(q.dim) };
+}
+
+/**
+ * Float dust off a result: 74.99999999999999 → 75, 2.0000000000000004 → 2, so a
+ * whole answer prints as one. Only differences in the last couple of bits are
+ * removed; real digits (8.062257748298549) are kept.
+ */
+export function undust(n: number): number {
+  if (!Number.isFinite(n) || n === 0) return n;
+  const snapped = Number(n.toPrecision(12));
+  return Math.abs(snapped - n) <= Math.abs(n) * 1e-14 ? snapped : n;
 }
 
 /** A unit as upright markup text, or nothing. */
