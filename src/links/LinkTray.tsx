@@ -33,16 +33,17 @@ export function LinkTray({ winId, offers, names, used, onPick }: { winId: string
       <div className="link-tray-head">
         <Link2 size={12} aria-hidden="true" /> Linked
       </div>
-      {[...groups].map(([title, list]) => (
+      {[...groups].map(([title, list], g) => (
         <div key={title} className="link-tray-group">
           {groups.size > 1 && <div className="link-tray-from">{title}</div>}
-          {list.map((o) => {
+          {list.map((o, i) => {
             const name = o.symbol && names.get(o.symbol) === o ? o.symbol : null;
             return (
               <button
                 key={`${o.from}:${o.key}`}
                 type="button"
                 className={`link-tray-item ${used?.has(o as NamedOffer) ? 'is-used' : ''}`}
+                style={{ '--i': g * 2 + i } as React.CSSProperties}
                 // Keep the keyboard where it was typing.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onPick(name ?? fieldNumber(o.value), o)}

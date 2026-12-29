@@ -7,6 +7,7 @@ import { useLinkPairs, unlinkWindows, type LinkPair } from './links';
 import { toDesk, useLinkDrag, windowRect, type Rect } from './drag';
 import { useGraphSync } from './sync';
 import { useSmooth } from '../components/ui/Smooth';
+import { linkBurstAt, popChains } from './fx';
 
 /**
  * The cords between linked windows, from edge to edge with a little sag.
@@ -15,6 +16,11 @@ import { useSmooth } from '../components/ui/Smooth';
  * Its hover target stays behind the windows, so it never steals a click.
  * Hovering a cord offers to unlink. While a chain is being dragged, the loose
  * cord follows the pointer above everything.
+ *
+ * The fun parts (off for Lite and reduced motion): a new cord wobbles like a
+ * plucked string while a comet of light runs along it, with stars at both
+ * ends; a dot runs along a cord each time the values it carries change; an
+ * unlinked cord snaps in the middle and its halves drop away.
  */
 
 type Pt = { x: number; y: number };
@@ -25,6 +31,8 @@ interface Cord {
   d: string;
   p: Pt;
   q: Pt;
+  c1: Pt;
+  c2: Pt;
   mid: Pt;
 }
 
@@ -42,15 +50,55 @@ function edgeToward(r: Rect, to: Pt): Pt {
   return { x: c.x + dx * s, y: c.y + dy * s };
 }
 
-/** A hanging cord from p to q: both handles pulled down, more for longer cords. */
-export function cordPath(p: Pt, q: Pt): { d: string; mid: Pt } {
+/** A hanging cord from p to q: both handles pulled down, more for longer cords. `pluck` scales the sag (a wobbling new cord). */
+export function cordPath(p: Pt, q: Pt, pluck = 1): { d: string; mid: Pt; c1: Pt; c2: Pt } {
   const dist = Math.hypot(q.x - p.x, q.y - p.y);
-  const sag = Math.min(90, Math.max(14, dist * 0.2));
+  const sag = Math.min(90, Math.max(14, dist * 0.2)) * pluck;
   const c1 = { x: p.x + (q.x - p.x) / 3, y: p.y + (q.y - p.y) / 3 + sag };
   const c2 = { x: p.x + ((q.x - p.x) * 2) / 3, y: p.y + ((q.y - p.y) * 2) / 3 + sag };
   const mid = { x: 0.125 * p.x + 0.375 * c1.x + 0.375 * c2.x + 0.125 * q.x, y: 0.125 * p.y + 0.375 * c1.y + 0.375 * c2.y + 0.125 * q.y };
   const f = (n: number) => n.toFixed(1);
-  return { d: `M${f(p.x)} ${f(p.y)} C${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(q.x)} ${f(q.y)}`, mid };
+  return { d: `M${f(p.x)} ${f(p.y)} C${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(q.x)} ${f(q.y)}`, mid, c1, c2 };
+}
+
+/** The point a fraction u of the way along a cord. */
+function along(c: Pick<Cord, 'p' | 'q' | 'c1' | 'c2'>, u: number): Pt {
+  const v = 1 - u;
+  const a = v * v * v;
+  const b = 3 * v * v * u;
+  const d = 3 * v * u * u;
+  const e = u * u * u;
+  return { x: a * c.p.x + b * c.c1.x + d * c.c2.x + e * c.q.x, y: a * c.p.y + b * c.c1.y + d * c.c2.y + e * c.q.y };
+}
+
+/** A cord cut in the middle: two halves, each still hanging from its own end. */
+function halves(c: Cord): { left: string; right: string; m: Pt } {
+  const mid = (a: Pt, b: Pt) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  const ab = mid(c.p, c.c1);
+  const bc = mid(c.c1, c.c2);
+  const cd = mid(c.c2, c.q);
+  const abc = mid(ab, bc);
+  const bcd = mid(bc, cd);
+  const m = mid(abc, bcd);
+  const f = (n: number) => n.toFixed(1);
+  const seg = (s: Pt, k1: Pt, k2: Pt) => `M${f(s.x)} ${f(s.y)} C${f(k1.x)} ${f(k1.y)} ${f(k2.x)} ${f(k2.y)} ${f(m.x)} ${f(m.y)}`;
+  return { left: seg(c.p, ab, abc), right: seg(c.q, cd, bcd), m };
+}
+
+/** How long a new cord wobbles, and how long a dot takes to run along a cord. */
+const PLUCK_MS = 1100;
+const RUN_MS = 620;
+
+/** A new cord's sag over time: overshoots, then rings down like a plucked string. */
+const pluckAt = (t: number) => 1 + 1.25 * Math.exp(-t / 260) * Math.cos(t / 62);
+
+interface Run {
+  key: string;
+  /** Runs from end a to end b (else b to a). */
+  fromA: boolean;
+  start: number;
+  /** The comet of a new link: bigger, with stars when it lands. */
+  comet?: boolean;
 }
 
 interface Hole extends Rect {
@@ -75,7 +123,7 @@ function measureHoles(): Hole[] {
   return out;
 }
 
-function measure(pairs: LinkPair[]): Cord[] {
+function measure(pairs: LinkPair[], born?: Map<string, number>, now = 0): Cord[] {
   const out: Cord[] = [];
   for (const l of pairs) {
     const ra = windowRect(l.a);
@@ -83,7 +131,8 @@ function measure(pairs: LinkPair[]): Cord[] {
     if (!ra || !rb) continue;
     const p = edgeToward(ra, center(rb));
     const q = edgeToward(rb, center(ra));
-    out.push({ ...l, p, q, ...cordPath(p, q) });
+    const t = born?.has(l.key) ? now - born.get(l.key)! : Infinity;
+    out.push({ ...l, p, q, ...cordPath(p, q, t < PLUCK_MS ? pluckAt(t) : 1) });
   }
   return out;
 }
@@ -98,6 +147,44 @@ export function LinkLayer({ compact }: { compact: boolean }) {
   const smooth = useSmooth();
   const pairsRef = useRef(pairs);
   pairsRef.current = pairs;
+  // The fun parts: when each new cord was made, the dots running along cords, and cords snapping apart.
+  const born = useRef(new Map<string, number>());
+  const runs = useRef<Run[]>([]);
+  const [dots, setDots] = useState<{ id: string; x: number; y: number; comet?: boolean }[]>([]);
+  const [snaps, setSnaps] = useState<{ id: string; left: string; right: string; p: Pt; q: Pt; swingL: number; swingR: number }[]>([]);
+  const shown = useRef<Cord[]>([]);
+  shown.current = cords;
+  const smoothRef = useRef(smooth);
+  smoothRef.current = smooth;
+
+  // A link made: wobble, comet and stars. A link undone: the cord snaps.
+  const before = useRef<LinkPair[] | null>(null);
+  useEffect(() => {
+    const prev = before.current;
+    before.current = pairs;
+    // Nothing to celebrate on the first look (links restored with the desk), on a phone, or with motion turned down.
+    if (!prev || compact || !smooth) return;
+    const now = performance.now();
+    for (const l of pairs) {
+      if (prev.some((o) => o.key === l.key)) continue;
+      born.current.set(l.key, now);
+      runs.current.push({ key: l.key, fromA: true, start: now + 60, comet: true });
+      popChains(l.a, l.b);
+      const c = measure([l])[0];
+      if (c) linkBurstAt(c.p);
+    }
+    for (const l of prev) {
+      if (pairs.some((o) => o.key === l.key)) continue;
+      const c = shown.current.find((x) => x.key === l.key);
+      if (!c) continue;
+      const h = halves(c);
+      const id = `${l.key}:${now}`;
+      // Each half swings down around the end it still hangs from.
+      setSnaps((s) => [...s, { id, left: h.left, right: h.right, p: c.p, q: c.q, swingL: h.m.x >= c.p.x ? 38 : -38, swingR: h.m.x >= c.q.x ? 38 : -38 }]);
+      window.setTimeout(() => setSnaps((s) => s.filter((x) => x.id !== id)), 760);
+    }
+    // The frame loop (below) restarts with the new pairs and keeps going while anything is moving.
+  }, [pairs, compact, smooth]);
 
   // Re-measure every frame while something might be moving (a drag, a resize,
   // a maximize settling), and stop once things are still.
@@ -112,9 +199,12 @@ export function LinkLayer({ compact }: { compact: boolean }) {
     let held = false;
     // null, not '': with no links left the new picture is '' too, and it still has to be drawn (the old cords cleared).
     let last: string | null = null;
+    let hadDots = false;
     const tick = () => {
       frame = 0;
-      const next = pairsRef.current.length ? measure(pairsRef.current) : [];
+      const now = performance.now();
+      for (const [k, t] of born.current) if (now - t > PLUCK_MS) born.current.delete(k);
+      const next = pairsRef.current.length ? measure(pairsRef.current, born.current, now) : [];
       const cut = next.length ? measureHoles() : [];
       const f = (n: number) => n.toFixed(1);
       const sig = `${next.map((c) => c.d).join('|')}#${cut.map((h) => `${f(h.x)},${f(h.y)},${f(h.w)},${f(h.h)}`).join('|')}`;
@@ -123,7 +213,25 @@ export function LinkLayer({ compact }: { compact: boolean }) {
         setCords(next);
         setHoles(cut);
       }
-      if (held || performance.now() < until) frame = requestAnimationFrame(tick);
+      // Dots running along the cords; a comet lands in a burst of stars.
+      const live: { id: string; x: number; y: number; comet?: boolean }[] = [];
+      runs.current = runs.current.filter((r) => {
+        const c = next.find((x) => x.key === r.key);
+        if (!c) return false;
+        const u = (now - r.start) / (r.comet ? RUN_MS * 1.15 : RUN_MS);
+        if (u < 0) return true;
+        if (u >= 1) {
+          if (r.comet) linkBurstAt(r.fromA ? c.q : c.p);
+          return false;
+        }
+        const e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+        live.push({ id: `${r.key}:${r.start}`, comet: r.comet, ...along(c, r.fromA ? e : 1 - e) });
+        return true;
+      });
+      if (live.length || hadDots) setDots(live);
+      hadDots = live.length > 0;
+      const busy = born.current.size > 0 || runs.current.length > 0;
+      if (held || busy || now < until) frame = requestAnimationFrame(tick);
     };
     const kick = (ms = 450) => {
       until = Math.max(until, performance.now() + ms);
@@ -141,7 +249,25 @@ export function LinkLayer({ compact }: { compact: boolean }) {
     const offWs = useWorkspace.subscribe((s, prev) => s.windows !== prev.windows && kick());
     // A window gaining focus slides its linked-values drawer out, and new values can grow it.
     const offFocus = useUI.subscribe((s, prev) => s.focusedId !== prev.focusedId && kick(600));
-    const offFeed = useFeed.subscribe(() => kick(400));
+    // Values a window shares changed: a dot runs out along each of its cords (one at a time per cord).
+    const seen = new Map<string, string>();
+    const quietUntil = performance.now() + 1500;
+    const offFeed = useFeed.subscribe((st) => {
+      kick(400);
+      for (const [id, f] of Object.entries(st.feeds)) {
+        const sig = JSON.stringify([f.quantities.map((q) => [q.key, q.value]), f.series.map((x) => x.expr)]);
+        const old = seen.get(id);
+        seen.set(id, sig);
+        if (old === undefined || old === sig || !smoothRef.current || performance.now() < quietUntil || f.empty) continue;
+        for (const l of pairsRef.current) {
+          if (l.a !== id && l.b !== id) continue;
+          if (runs.current.some((r) => r.key === l.key && (!r.comet || performance.now() - r.start < RUN_MS))) continue;
+          runs.current.push({ key: l.key, fromA: l.a === id, start: performance.now() });
+        }
+      }
+    });
+    for (const [id, f] of Object.entries(useFeed.getState().feeds)) seen.set(id, JSON.stringify([f.quantities.map((q) => [q.key, q.value]), f.series.map((x) => x.expr)]));
+
     window.addEventListener('pointerdown', down, true);
     window.addEventListener('pointerup', up, true);
     window.addEventListener('pointercancel', up, true);
@@ -177,6 +303,12 @@ export function LinkLayer({ compact }: { compact: boolean }) {
         ))}
       </svg>
       <svg className={`link-cords ${smooth ? 'is-smooth' : ''}`} aria-hidden="true">
+        {snaps.map((s) => (
+          <g key={s.id} className="link-snap">
+            <path className="link-cord-line link-snap-half" d={s.left} style={{ transformOrigin: `${s.p.x}px ${s.p.y}px`, '--swing': `${s.swingL}deg` } as React.CSSProperties} />
+            <path className="link-cord-line link-snap-half" d={s.right} style={{ transformOrigin: `${s.q.x}px ${s.q.y}px`, '--swing': `${s.swingR}deg` } as React.CSSProperties} />
+          </g>
+        ))}
         <defs>
           <mask id="link-cord-cut" maskUnits="userSpaceOnUse" x={-1e5} y={-1e5} width={2e5} height={2e5}>
             <rect x={-1e5} y={-1e5} width={2e5} height={2e5} fill="#fff" />
@@ -191,6 +323,13 @@ export function LinkLayer({ compact }: { compact: boolean }) {
               <path className="link-cord-line" d={c.d} pathLength={1} />
               <circle className="link-cord-end" cx={c.p.x} cy={c.p.y} r={3.5} />
               <circle className="link-cord-end" cx={c.q.x} cy={c.q.y} r={3.5} />
+            </g>
+          ))}
+          {/* Inside the cut-outs too: a dot slips behind a window like the cord does. */}
+          {dots.map((d) => (
+            <g key={d.id} className={`link-dot ${d.comet ? 'is-comet' : ''}`} transform={`translate(${d.x.toFixed(1)} ${d.y.toFixed(1)})`}>
+              <circle className="link-dot-glow" r={d.comet ? 9 : 6} />
+              <circle className="link-dot-core" r={d.comet ? 3.6 : 2.6} />
             </g>
           ))}
         </g>

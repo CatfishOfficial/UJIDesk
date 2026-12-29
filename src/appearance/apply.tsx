@@ -9,6 +9,7 @@ import { installTitleDecode } from './effects/scramble';
 import { useFrameWatcher, useQuality, type Quality } from './quality';
 import { reducedMotion } from '../state/motion';
 import { useUI } from '../state/ui';
+import { setLinkBurst } from '../links/fx';
 
 // The animated backgrounds load only when picked.
 const RadialEcho = lazy(() => import('../vendor/reactdrops/radial-echo').then((m) => ({ default: m.RadialEcho })));
@@ -232,7 +233,16 @@ export function AppearanceFx() {
   const a = useAppearance();
   const c = useColors();
   const spark = useRef<ClickSparkHandle>(null);
+  const linkSpark = useRef<ClickSparkHandle>(null);
   const quality = useQuality();
+  const motion = useWorkspace((s) => s.settings.motion);
+  // Stars where two windows link (src/links/fx.ts): not on Lite or with motion turned down.
+  const linkStars = quality !== 'lite' && !reducedMotion(motion);
+  useEffect(() => {
+    if (!linkStars) return;
+    setLinkBurst((x, y) => linkSpark.current?.spark(x, y));
+    return () => setLinkBurst(null);
+  }, [linkStars]);
   // Lite keeps the cheap effects: rings instead of sparks, and no shine.
   const glare = a.glare && quality !== 'lite';
   const clickFx = a.clickFx === 'sparks' && quality === 'lite' ? 'rings' : a.clickFx;
@@ -252,6 +262,11 @@ export function AppearanceFx() {
   }, [clickFx]);
   return (
     <>
+      {linkStars && (
+        <div className="cz-sparks" aria-hidden="true">
+          <ClickSpark ref={linkSpark} sparkColor={[c.accent, c.pop, c.accent, '#ffd166']} shape="star" sparkCount={11} sparkSize={12} sparkRadius={40} duration={640} easing="spring" randomness={0.4} ring />
+        </div>
+      )}
       {clickFx === 'sparks' && (
         <div className="cz-sparks" aria-hidden="true">
           <ClickSpark ref={spark} sparkColor={[c.accent, c.pop, '#1ec9a0', '#ff5a8a']} shape="star" sparkCount={9} sparkSize={11} sparkRadius={34} duration={520} easing="spring" randomness={0.35} />
