@@ -5,6 +5,7 @@ import { useWorkspace } from '../state/store';
 import { useUI } from '../state/ui';
 import { fieldNumber, type Offer } from './offers';
 import { shownValue } from './NameSuggest';
+import { linkFlow } from './fx';
 import type { NamedOffer } from './linkedNames';
 import { useSmooth } from '../components/ui/Smooth';
 
@@ -60,7 +61,10 @@ export function LinkTray({ winId, offers, names, used, onPick }: { winId: string
                 style={{ '--i': g * 2 + i } as React.CSSProperties}
                 // Keep the keyboard where it was typing.
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => onPick(name ?? fieldNumber(o.value), o)}
+                onClick={() => {
+                  onPick(name ?? fieldNumber(o.value), o);
+                  linkFlow(o.from, winId);
+                }}
                 title={`${o.label}, from ${o.title}${name ? `. Puts in ${name}, which stays up to date.` : ''}`}
               >
                 <span className={name ? 'linked-name' : 'link-tray-label'}>{name ?? o.label}</span>

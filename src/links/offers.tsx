@@ -4,6 +4,7 @@ import { fromSI, parseUnit, toSI, dimEq, type Unit } from '../math/formula/units
 import { useFeed } from './feed';
 import { useLinksOf } from './links';
 import type { Quantity } from './types';
+import { linkFlowInto } from './fx';
 
 /**
  * Values linked windows offer to this one's fields: "v₀ = 12 m/s from
@@ -89,7 +90,10 @@ export function OfferChips({ items, onPick }: { items: FieldOffer[]; onPick: (te
           className="link-chip"
           // Keep focus in the field, so the chips stay put after a click.
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => onPick(i.text, i)}
+          onClick={(e) => {
+            onPick(i.text, i);
+            linkFlowInto(e.currentTarget, i.offer.from);
+          }}
           title={`${i.offer.label}, from ${i.offer.title}`}
         >
           <Link2 size={11} aria-hidden="true" />

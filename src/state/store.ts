@@ -561,11 +561,11 @@ export const useWorkspace = create<WorkspaceState>()(
       switchMode: (id, type) => {
         const before = get().windows[id];
         if (!before || before.type === type || !TOOLS[type]) return;
-        const { modes, links, ...rest } = before.data as { modes?: Record<string, Record<string, unknown>>; links?: unknown };
+        const { modes, links, linksMade, ...rest } = before.data as { modes?: Record<string, Record<string, unknown>>; links?: unknown; linksMade?: unknown };
         const stash: Record<string, Record<string, unknown>> = { ...(modes ?? {}), [before.type]: rest };
         const next = stash[type] ?? TOOLS[type].initialData();
         delete stash[type];
-        const after: Win = { ...before, type, data: { ...next, modes: stash, ...(links ? { links } : {}) } };
+        const after: Win = { ...before, type, data: { ...next, modes: stash, ...(links ? { links } : {}), ...(linksMade ? { linksMade } : {}) } };
         const put = (w: Win) => useWorkspace.setState((s) => (s.windows[id] ? { windows: { ...s.windows, [id]: { ...w, x: s.windows[id].x, y: s.windows[id].y, z: s.windows[id].z } } } : s));
         put(after);
         if (isReplaying()) return;

@@ -3,11 +3,11 @@ import { Unlink } from 'lucide-react';
 import { useWorkspace } from '../state/store';
 import { useUI } from '../state/ui';
 import { useFeed } from './feed';
-import { useLinkPairs, unlinkWindows, type LinkPair } from './links';
+import { mountOf, useLinkPairs, unlinkWindows, type LinkPair } from './links';
 import { toDesk, useLinkDrag, windowRect, type Rect } from './drag';
 import { useGraphSync } from './sync';
 import { useSmooth } from '../components/ui/Smooth';
-import { linkBurstAt, popChains } from './fx';
+import { linkBurstAt, onLinkFlow, popChains } from './fx';
 
 /**
  * The cords between linked windows, from edge to edge with a little sag.
@@ -18,9 +18,11 @@ import { linkBurstAt, popChains } from './fx';
  * cord follows the pointer above everything.
  *
  * The fun parts (off for Lite and reduced motion): a new cord wobbles like a
- * plucked string while a comet of light runs along it, with stars at both
- * ends; a dot runs along a cord each time the values it carries change; an
- * unlinked cord snaps in the middle and its halves drop away.
+ * plucked string while a comet of light runs along it from the window it was
+ * pulled out of, with stars at both ends; a dot runs along a cord the way
+ * values travel each time they're pulled or pushed (fx.ts linkFlow); an
+ * unlinked cord lets go of one end and swings down from the window it's
+ * mounted on, fading as it falls.
  */
 
 type Pt = { x: number; y: number };
@@ -71,18 +73,19 @@ function along(c: Pick<Cord, 'p' | 'q' | 'c1' | 'c2'>, u: number): Pt {
   return { x: a * c.p.x + b * c.c1.x + d * c.c2.x + e * c.q.x, y: a * c.p.y + b * c.c1.y + d * c.c2.y + e * c.q.y };
 }
 
-/** A cord cut in the middle: two halves, each still hanging from its own end. */
-function halves(c: Cord): { left: string; right: string; m: Pt } {
-  const mid = (a: Pt, b: Pt) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-  const ab = mid(c.p, c.c1);
-  const bc = mid(c.c1, c.c2);
-  const cd = mid(c.c2, c.q);
-  const abc = mid(ab, bc);
-  const bcd = mid(bc, cd);
-  const m = mid(abc, bcd);
-  const f = (n: number) => n.toFixed(1);
-  const seg = (s: Pt, k1: Pt, k2: Pt) => `M${f(s.x)} ${f(s.y)} C${f(k1.x)} ${f(k1.y)} ${f(k2.x)} ${f(k2.y)} ${f(m.x)} ${f(m.y)}`;
-  return { left: seg(c.p, ab, abc), right: seg(c.q, cd, bcd), m };
+/** A broken cord: hangs from its mount, its loose end swinging down like a pendulum that settles. */
+const FALL_MS = 1300;
+function fallAt(anchor: Pt, loose: Pt, t: number): { d: string; end: Pt; opacity: number } {
+  let a0 = Math.atan2(loose.y - anchor.y, loose.x - anchor.x);
+  if (a0 < -Math.PI / 2) a0 += 2 * Math.PI; // swing the short way round to straight down
+  const down = Math.PI / 2;
+  // Lets go slowly at first (gravity takes a moment), then swings past and settles.
+  const ease = Math.min(1, t / 260);
+  const a = down + (a0 - down) * (1 - ease * ease * (1 - Math.exp(-t / 700) * Math.cos(t / 230)));
+  const len = Math.hypot(loose.x - anchor.x, loose.y - anchor.y) * (1 + 0.08 * (t / FALL_MS));
+  const end = { x: anchor.x + len * Math.cos(a), y: anchor.y + len * Math.sin(a) };
+  const u = t / FALL_MS;
+  return { d: cordPath(anchor, end, 0.5 * Math.abs(Math.cos(a))).d, end, opacity: u < 0.55 ? 1 : Math.max(0, 1 - (u - 0.55) / 0.45) };
 }
 
 /** How long a new cord wobbles, and how long a dot takes to run along a cord. */
@@ -151,7 +154,11 @@ export function LinkLayer({ compact }: { compact: boolean }) {
   const born = useRef(new Map<string, number>());
   const runs = useRef<Run[]>([]);
   const [dots, setDots] = useState<{ id: string; x: number; y: number; comet?: boolean }[]>([]);
-  const [snaps, setSnaps] = useState<{ id: string; left: string; right: string; p: Pt; q: Pt; swingL: number; swingR: number }[]>([]);
+  // Broken cords falling: which end each hangs from, and how it's drawn this frame.
+  const falls = useRef<{ id: string; anchor: Pt; loose: Pt; start: number }[]>([]);
+  const [fallen, setFallen] = useState<{ id: string; d: string; anchor: Pt; end: Pt; opacity: number }[]>([]);
+  // Which end each cord is mounted on, remembered while it's linked (unlinking forgets it).
+  const mounts = useRef(new Map<string, string>());
   const shown = useRef<Cord[]>([]);
   shown.current = cords;
   const smoothRef = useRef(smooth);
@@ -162,27 +169,30 @@ export function LinkLayer({ compact }: { compact: boolean }) {
   useEffect(() => {
     const prev = before.current;
     before.current = pairs;
-    // Nothing to celebrate on the first look (links restored with the desk), on a phone, or with motion turned down.
-    if (!prev || compact || !smooth) return;
+    const animate = !!prev && !compact && smooth;
     const now = performance.now();
-    for (const l of pairs) {
-      if (prev.some((o) => o.key === l.key)) continue;
-      born.current.set(l.key, now);
-      runs.current.push({ key: l.key, fromA: true, start: now + 60, comet: true });
-      popChains(l.a, l.b);
-      const c = measure([l])[0];
-      if (c) linkBurstAt(c.p);
+    if (animate) {
+      for (const l of pairs) {
+        if (prev.some((o) => o.key === l.key)) continue;
+        // The comet leaves from the window the cord was pulled out of.
+        const fromA = mountOf(l.a, l.b) === l.a;
+        born.current.set(l.key, now);
+        runs.current.push({ key: l.key, fromA, start: now + 60, comet: true });
+        popChains(l.a, l.b);
+        const c = measure([l])[0];
+        if (c) linkBurstAt(fromA ? c.p : c.q);
+      }
+      for (const l of prev) {
+        if (pairs.some((o) => o.key === l.key)) continue;
+        const c = shown.current.find((x) => x.key === l.key);
+        if (!c) continue;
+        // It lets go of the far end and hangs from its mount.
+        const fromA = (mounts.current.get(l.key) ?? l.a) === l.a;
+        falls.current.push({ id: `${l.key}:${now}`, anchor: fromA ? c.p : c.q, loose: fromA ? c.q : c.p, start: now });
+      }
     }
-    for (const l of prev) {
-      if (pairs.some((o) => o.key === l.key)) continue;
-      const c = shown.current.find((x) => x.key === l.key);
-      if (!c) continue;
-      const h = halves(c);
-      const id = `${l.key}:${now}`;
-      // Each half swings down around the end it still hangs from.
-      setSnaps((s) => [...s, { id, left: h.left, right: h.right, p: c.p, q: c.q, swingL: h.m.x >= c.p.x ? 38 : -38, swingR: h.m.x >= c.q.x ? 38 : -38 }]);
-      window.setTimeout(() => setSnaps((s) => s.filter((x) => x.id !== id)), 760);
-    }
+    // (Nothing to celebrate on the first look, with links restored with the desk, on a phone, or with motion turned down.)
+    mounts.current = new Map(pairs.map((l) => [l.key, mountOf(l.a, l.b)]));
     // The frame loop (below) restarts with the new pairs and keeps going while anything is moving.
   }, [pairs, compact, smooth]);
 
@@ -200,12 +210,14 @@ export function LinkLayer({ compact }: { compact: boolean }) {
     // null, not '': with no links left the new picture is '' too, and it still has to be drawn (the old cords cleared).
     let last: string | null = null;
     let hadDots = false;
+    let hadFalls = false;
     const tick = () => {
       frame = 0;
       const now = performance.now();
       for (const [k, t] of born.current) if (now - t > PLUCK_MS) born.current.delete(k);
       const next = pairsRef.current.length ? measure(pairsRef.current, born.current, now) : [];
-      const cut = next.length ? measureHoles() : [];
+      // (A falling cord still needs the windows cut out, even with no links left.)
+      const cut = next.length || falls.current.length ? measureHoles() : [];
       const f = (n: number) => n.toFixed(1);
       const sig = `${next.map((c) => c.d).join('|')}#${cut.map((h) => `${f(h.x)},${f(h.y)},${f(h.w)},${f(h.h)}`).join('|')}`;
       if (sig !== last) {
@@ -230,7 +242,12 @@ export function LinkLayer({ compact }: { compact: boolean }) {
       });
       if (live.length || hadDots) setDots(live);
       hadDots = live.length > 0;
-      const busy = born.current.size > 0 || runs.current.length > 0;
+      // Broken cords swinging down from their mounts.
+      falls.current = falls.current.filter((f) => now - f.start < FALL_MS);
+      const drop = falls.current.map((f) => ({ id: f.id, anchor: f.anchor, ...fallAt(f.anchor, f.loose, now - f.start) }));
+      if (drop.length || hadFalls) setFallen(drop);
+      hadFalls = drop.length > 0;
+      const busy = born.current.size > 0 || runs.current.length > 0 || falls.current.length > 0;
       if (held || busy || now < until) frame = requestAnimationFrame(tick);
     };
     const kick = (ms = 450) => {
@@ -249,25 +266,20 @@ export function LinkLayer({ compact }: { compact: boolean }) {
     const offWs = useWorkspace.subscribe((s, prev) => s.windows !== prev.windows && kick());
     // A window gaining focus slides its linked-values drawer out, and new values can grow it.
     const offFocus = useUI.subscribe((s, prev) => s.focusedId !== prev.focusedId && kick(600));
-    // Values a window shares changed: a dot runs out along each of its cords (one at a time per cord).
-    const seen = new Map<string, string>();
+    const offFeed = useFeed.subscribe(() => kick(400));
+    // Values pulled or pushed between two windows: a dot runs along their cord the way they went.
+    // (Quiet for a moment at the start, while restored windows share their work for the first time.)
     const quietUntil = performance.now() + 1500;
-    const offFeed = useFeed.subscribe((st) => {
-      kick(400);
-      for (const [id, f] of Object.entries(st.feeds)) {
-        const sig = JSON.stringify([f.quantities.map((q) => [q.key, q.value]), f.series.map((x) => x.expr)]);
-        const old = seen.get(id);
-        seen.set(id, sig);
-        if (old === undefined || old === sig || !smoothRef.current || performance.now() < quietUntil || f.empty) continue;
-        for (const l of pairsRef.current) {
-          if (l.a !== id && l.b !== id) continue;
-          if (runs.current.some((r) => r.key === l.key && (!r.comet || performance.now() - r.start < RUN_MS))) continue;
-          runs.current.push({ key: l.key, fromA: l.a === id, start: performance.now() });
-        }
-      }
+    const offFlow = onLinkFlow((from, to) => {
+      if (!smoothRef.current || performance.now() < quietUntil) return;
+      const l = pairsRef.current.find((x) => (x.a === from && x.b === to) || (x.a === to && x.b === from));
+      if (!l) return;
+      const fromA = l.a === from;
+      // One dot at a time each way along a cord.
+      if (runs.current.some((r) => r.key === l.key && r.fromA === fromA && !r.comet)) return;
+      runs.current.push({ key: l.key, fromA, start: performance.now() });
+      kick(RUN_MS + 100);
     });
-    for (const [id, f] of Object.entries(useFeed.getState().feeds)) seen.set(id, JSON.stringify([f.quantities.map((q) => [q.key, q.value]), f.series.map((x) => x.expr)]));
-
     window.addEventListener('pointerdown', down, true);
     window.addEventListener('pointerup', up, true);
     window.addEventListener('pointercancel', up, true);
@@ -277,6 +289,7 @@ export function LinkLayer({ compact }: { compact: boolean }) {
       offWs();
       offFocus();
       offFeed();
+      offFlow();
       window.removeEventListener('pointerdown', down, true);
       window.removeEventListener('pointerup', up, true);
       window.removeEventListener('pointercancel', up, true);
@@ -303,12 +316,7 @@ export function LinkLayer({ compact }: { compact: boolean }) {
         ))}
       </svg>
       <svg className={`link-cords ${smooth ? 'is-smooth' : ''}`} aria-hidden="true">
-        {snaps.map((s) => (
-          <g key={s.id} className="link-snap">
-            <path className="link-cord-line link-snap-half" d={s.left} style={{ transformOrigin: `${s.p.x}px ${s.p.y}px`, '--swing': `${s.swingL}deg` } as React.CSSProperties} />
-            <path className="link-cord-line link-snap-half" d={s.right} style={{ transformOrigin: `${s.q.x}px ${s.q.y}px`, '--swing': `${s.swingR}deg` } as React.CSSProperties} />
-          </g>
-        ))}
+
         <defs>
           <mask id="link-cord-cut" maskUnits="userSpaceOnUse" x={-1e5} y={-1e5} width={2e5} height={2e5}>
             <rect x={-1e5} y={-1e5} width={2e5} height={2e5} fill="#fff" />
@@ -323,6 +331,14 @@ export function LinkLayer({ compact }: { compact: boolean }) {
               <path className="link-cord-line" d={c.d} pathLength={1} />
               <circle className="link-cord-end" cx={c.p.x} cy={c.p.y} r={3.5} />
               <circle className="link-cord-end" cx={c.q.x} cy={c.q.y} r={3.5} />
+            </g>
+          ))}
+          {/* A broken cord hangs behind the windows too. */}
+          {fallen.map((f) => (
+            <g key={f.id} className="link-fall" style={{ opacity: f.opacity }}>
+              <path className="link-cord-line" d={f.d} />
+              <circle className="link-cord-end" cx={f.anchor.x} cy={f.anchor.y} r={3.5} />
+              <circle className="link-fall-plug" cx={f.end.x} cy={f.end.y} r={3} />
             </g>
           ))}
           {/* Inside the cut-outs too: a dot slips behind a window like the cord does. */}

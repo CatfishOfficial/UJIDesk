@@ -4,6 +4,7 @@ import { useUI } from '../state/ui';
 import { GRAPH_COLORS, type GraphEquation } from '../components/tools/bridge';
 import { useFeed } from './feed';
 import { isSolver } from './ports';
+import { linkFlow } from './fx';
 import { linkWindows, linksOf } from './links';
 import type { Feed, Series } from './types';
 import { num } from './series';
@@ -130,7 +131,10 @@ export function syncGraphs() {
       live.add(k);
       if (!f || synced.get(k) === f.at) continue;
       synced.set(k, f.at);
-      eqs = applyFeed(eqs, p, f);
+      const drawn = applyFeed(eqs, p, f);
+      // The solver's work just went onto the graph.
+      if (drawn !== eqs) linkFlow(p, g.id);
+      eqs = drawn;
     }
     if (eqs !== before) {
       // Nothing over time left on it: drop the axis names too.

@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import { Link2 } from 'lucide-react';
 import { suggestNames, wordAt, type NamedOffer, type Piece, type Suggestion } from './linkedNames';
 import { fieldNumber } from './offers';
+import { linkFlow, linkFlowInto } from './fx';
 
 /**
  * Typing a name a linked window shares ("b", "ang", "v") pops up the values
@@ -44,6 +45,7 @@ export function useNameSuggest({ value, names, field, onChange, enterPicks = tru
     if (!at || caret === null) return;
     const end = at.start + s.name.length;
     onChange(value.slice(0, at.start) + s.name + value.slice(caret));
+    linkFlowInto(field.current, s.offer.from);
     requestAnimationFrame(() => {
       field.current?.setSelectionRange(end, end);
       track();
@@ -125,4 +127,33 @@ export function LinkedText({ pieces, className, style, caret, markRef, divRef }:
       {out}
     </div>
   );
+}
+
+/**
+ * Names in use whose values just changed (the solver solved again): a dot runs
+ * from where each came from into this window, so the update can be seen arriving.
+ */
+export function useLiveFlow(winId: string, pieces: Piece[]) {
+  const sig = pieces
+    .filter((p) => p.offer)
+    .map((p) => `${p.offer!.from}|${p.text}|${p.offer!.value}`)
+    .sort()
+    .join(';');
+  const last = useRef<Map<string, number> | null>(null);
+  useEffect(() => {
+    const now = new Map<string, number>();
+    const from = new Map<string, string>();
+    for (const p of pieces) if (p.offer) {
+      now.set(`${p.offer.from}|${p.text}`, p.offer.value);
+      from.set(`${p.offer.from}|${p.text}`, p.offer.from);
+    }
+    const prev = last.current;
+    last.current = now;
+    if (!prev) return;
+    // One dot per window it came from, only for names that were there before with another value.
+    const moved = new Set<string>();
+    for (const [k, v] of now) if (prev.has(k) && prev.get(k) !== v) moved.add(from.get(k)!);
+    for (const f of moved) linkFlow(f, winId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig, winId]);
 }

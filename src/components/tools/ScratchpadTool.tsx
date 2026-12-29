@@ -5,7 +5,7 @@ import { LinkTray } from '../../links/LinkTray';
 import { useFeed } from '../../links/feed';
 import { quantitiesFromNotes } from '../../links/quantities';
 import { isNameChar, linkedNames, splitLinked, type NamedOffer } from '../../links/linkedNames';
-import { LinkedText, useNameSuggest } from '../../links/NameSuggest';
+import { LinkedText, useLiveFlow, useNameSuggest } from '../../links/NameSuggest';
 import { PadCode, PadCodeActions } from './code/PadCode';
 import { useWindowData, useWorkspace, uid } from '../../state/store';
 import { useUI } from '../../state/ui';
@@ -48,6 +48,7 @@ export function ScratchpadTool({ winId }: { winId: string }) {
   const setText = (next: string) => update({ text: next });
   const suggest = useNameSuggest({ value: text, names, field: textRef, onChange: setText, enterPicks: false });
   const hasLinked = mode !== 'code' && pieces.some((p) => p.offer);
+  useLiveFlow(winId, pieces);
   const mirrored = hasLinked || suggest.open;
   // The suggestions sit just under the word being typed.
   const mark = useRef<HTMLSpanElement>(null);

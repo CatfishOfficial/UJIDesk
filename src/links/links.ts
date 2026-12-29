@@ -8,6 +8,9 @@ import { canLink } from './ports';
  * Links live in both windows' data as `links: string[]` (the partner ids), so
  * they save, sync and come back with desks like everything else in a window.
  * A link to a window that's gone is ignored, and returns if the window does.
+ * The window a link was made from also lists it in `linksMade`: the cord is
+ * mounted there (it comes out of that window's chain, and hangs from it when
+ * the link breaks).
  */
 
 const raw = (w: Win | undefined): string[] => (Array.isArray(w?.data.links) ? (w!.data.links as string[]) : []);
@@ -21,21 +24,32 @@ export function areLinked(a: string, b: string, windows: Record<string, Win> = u
   return linksOf(a, windows).includes(b);
 }
 
-function setLinks(id: string, links: string[]) {
-  useWorkspace.getState().updateData(id, { links }, { record: false });
+const made = (w: Win | undefined): string[] => (Array.isArray(w?.data.linksMade) ? (w!.data.linksMade as string[]) : []);
+
+function setLinks(id: string, links: string[], linksMade?: string[]) {
+  const patch: Record<string, unknown> = linksMade ? { links, linksMade } : { links };
+  useWorkspace.getState().updateData(id, patch, { record: false });
 }
 
+/** Links a to b, made from a. */
 function join(a: string, b: string) {
   const ws = useWorkspace.getState().windows;
   if (!ws[a] || !ws[b]) return;
-  setLinks(a, [...raw(ws[a]).filter((x) => x !== b), b]);
-  setLinks(b, [...raw(ws[b]).filter((x) => x !== a), a]);
+  setLinks(a, [...raw(ws[a]).filter((x) => x !== b), b], [...made(ws[a]).filter((x) => x !== b), b]);
+  setLinks(b, [...raw(ws[b]).filter((x) => x !== a), a], made(ws[b]).filter((x) => x !== a));
 }
 
 function part(a: string, b: string) {
   const ws = useWorkspace.getState().windows;
-  if (ws[a]) setLinks(a, raw(ws[a]).filter((x) => x !== b));
-  if (ws[b]) setLinks(b, raw(ws[b]).filter((x) => x !== a));
+  if (ws[a]) setLinks(a, raw(ws[a]).filter((x) => x !== b), made(ws[a]).filter((x) => x !== b));
+  if (ws[b]) setLinks(b, raw(ws[b]).filter((x) => x !== a), made(ws[b]).filter((x) => x !== a));
+}
+
+/** The window a link was made from (its cord is mounted there). Older links don't know: the solver end, else either. */
+export function mountOf(a: string, b: string, windows: Record<string, Win> = useWorkspace.getState().windows): string {
+  if (made(windows[a]).includes(b)) return a;
+  if (made(windows[b]).includes(a)) return b;
+  return windows[b] && !windows[a] ? b : a;
 }
 
 const both = (a: string, b: string) => () => {
@@ -43,7 +57,7 @@ const both = (a: string, b: string) => () => {
   return !!ws[a] && !!ws[b];
 };
 
-/** Links two windows (one undo step). Returns false when they can't link. */
+/** Links two windows (one undo step), made from a. Returns false when they can't link. */
 export function linkWindows(a: string, b: string, opts: { record?: boolean } = {}): boolean {
   const ws = useWorkspace.getState().windows;
   if (a === b || !ws[a] || !ws[b] || !canLink(ws[a].type, ws[b].type)) return false;
@@ -55,8 +69,11 @@ export function linkWindows(a: string, b: string, opts: { record?: boolean } = {
 
 export function unlinkWindows(a: string, b: string) {
   if (!areLinked(a, b)) return;
+  // Undo puts the cord back on the window it was mounted on.
+  const from = mountOf(a, b);
+  const to = from === a ? b : a;
   part(a, b);
-  record({ lane: 'desk', about: a, label: 'Unlinked windows', undo: () => join(a, b), redo: () => part(a, b), ok: both(a, b) });
+  record({ lane: 'desk', about: a, label: 'Unlinked windows', undo: () => join(from, to), redo: () => part(from, to), ok: both(a, b) });
 }
 
 export interface LinkPair {

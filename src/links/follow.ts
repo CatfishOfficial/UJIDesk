@@ -3,6 +3,7 @@ import { useWorkspace } from '../state/store';
 import { useFeed } from './feed';
 import { useLinksOf } from './links';
 import { isSolver } from './ports';
+import { linkFlow } from './fx';
 import type { Feed, FeedSheet } from './types';
 import { dimEq, fromSI, parseUnit } from '../math/formula/units';
 
@@ -123,12 +124,15 @@ export function useFollowSheet(winId: string, sheet: SheetLike & { sigFigs: numb
   const changed = !!linkedTo && followKey(sheet) !== linkedTo.key;
   const settings = { sigFigs: sheet.sigFigs, angle: sheet.angle };
 
+  // A push makes the solver solve again, which comes back here as a pull: that echo isn't news.
+  const pushedAt = useRef(0);
   const pull = (record: boolean) => {
     if (!giver || !feed) return;
     const patch = followPatch(giver, feed, sheet);
     if (!patch) return;
     if (patch.ran) patch.ran = { ...(patch.ran as object), ...settings };
     update(patch, record ? { merge: false } : { record: false });
+    if (performance.now() - pushedAt.current > 900) linkFlow(giver, winId);
   };
 
   // Solver → Formula.
@@ -159,6 +163,8 @@ export function useFollowSheet(winId: string, sheet: SheetLike & { sigFigs: numb
       // Work it out here too straight away, so a value the solver can't use still shows its result.
       update({ ran: { ...latest.current, ...settings } }, { record: false });
       ws.updateData(giver, (s: typeof d) => ({ inputs: { ...(s.inputs ?? {}), ...patch }, solved: { ...(s.solved ?? s.inputs ?? {}), ...patch } }), { merge: `formula-push:${winId}` });
+      pushedAt.current = performance.now();
+      linkFlow(winId, giver);
     }, 300);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps

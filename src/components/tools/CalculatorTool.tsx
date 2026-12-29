@@ -14,7 +14,7 @@ import { useFeed } from '../../links/feed';
 import { useLinkOffers } from '../../links/offers';
 import { LinkTray } from '../../links/LinkTray';
 import { isNameChar, linkedNames, splitLinked, substituteLinked, unknownName, type NamedOffer } from '../../links/linkedNames';
-import { LinkedText, useNameSuggest } from '../../links/NameSuggest';
+import { LinkedText, useLiveFlow, useNameSuggest } from '../../links/NameSuggest';
 
 interface TapeEntry {
   id: string;
@@ -157,6 +157,7 @@ export function CalculatorTool({ winId }: { winId: string }) {
 
   const pieces = useMemo(() => splitLinked(expr, names), [expr, names]);
   const hasLinked = !data.fresh && pieces.some((p) => p.offer);
+  useLiveFlow(winId, data.fresh ? [] : pieces);
   const suggest = useNameSuggest({ value: expr, names, field: inputRef, onChange: (next) => setExpr(next) });
   // The colored copy of the display scrolls with it when the line is long.
   const mirror = useRef<HTMLDivElement>(null);

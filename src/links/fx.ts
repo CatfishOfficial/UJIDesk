@@ -31,3 +31,29 @@ export function popChains(...ids: string[]) {
     window.setTimeout(() => btn.classList.remove('is-pop'), 700);
   }
 }
+
+type FlowListener = (from: string, to: string) => void;
+const flowListeners = new Set<FlowListener>();
+
+/** Listens for values moving between linked windows (the cord layer draws a dot for each). */
+export function onLinkFlow(fn: FlowListener): () => void {
+  flowListeners.add(fn);
+  return () => flowListeners.delete(fn);
+}
+
+/**
+ * Values just moved from one linked window to another: a pull (a value picked
+ * from the tray, a chip, a suggestion; a graph or Formula window taking a
+ * solver's work; a live name updating) or a push (Formula changing a solver).
+ * A dot runs along their cord, from → to.
+ */
+export function linkFlow(from: string, to: string) {
+  if (from === to) return;
+  for (const fn of flowListeners) fn(from, to);
+}
+
+/** The same, for a pull into whichever window holds this element. */
+export function linkFlowInto(el: Element | null | undefined, from: string) {
+  const to = el?.closest<HTMLElement>('[data-window-id]')?.dataset.windowId;
+  if (to) linkFlow(from, to);
+}
