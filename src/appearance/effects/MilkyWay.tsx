@@ -18,6 +18,12 @@ export interface MilkyWayColors {
   /** The warm core, low on the left. */
   core: string;
   star: string;
+  /** A deeper colour washed across the empty sky in big soft patches. */
+  tint: string;
+  /** Cool clouds that drift through the band. */
+  cool: string;
+  /** Glowing nebula patches in the band. */
+  nebula: string;
 }
 
 interface Props {
@@ -35,7 +41,7 @@ const FRAG = `precision highp float;
 uniform vec2 uRes;
 uniform float uTime;
 uniform vec2 uMouse;
-uniform vec3 uSky, uBand, uCore, uStar;
+uniform vec3 uSky, uBand, uCore, uStar, uTint, uCool, uNebula;
 uniform float uDark;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -55,10 +61,11 @@ float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 
 mat2 rot(float t) { float c = cos(t), s = sin(t); return mat2(c, -s, s, c); }
 
-// One layer of stars, each a point in the turning sky. Returns brightness.
+// One layer of stars, each a point in the turning sky. Returns its colour and brightness.
 // cell: sky pixels per cell; chance: how many cells have one; cross: bright ones get arms.
-float starLayer(vec2 sp, vec2 pix, mat2 back, vec2 pole, float cell, float chance, float band, bool cross) {
+vec4 starLayer(vec2 sp, vec2 pix, mat2 back, vec2 pole, float cell, float chance, float band, bool cross) {
   float lit = 0.0;
+  vec3 hue = uStar;
   vec2 c0 = floor(sp / cell);
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     vec2 c = c0 + vec2(float(i), float(j));
@@ -72,10 +79,18 @@ float starLayer(vec2 sp, vec2 pix, mat2 back, vec2 pole, float cell, float chanc
     float tw = 0.6 + 0.4 * sin(uTime * (0.8 + 2.5 * hash(c + 2.2)) + hash(c + 4.4) * 6.283);
     float near = 1.0 - smoothstep(10.0, 40.0, length(at - uMouse));
     float s = (0.35 + 0.65 * b) * mix(1.0, tw, 0.4 + 0.6 * b) + near * (0.6 + 0.6 * tw);
-    if (d.x + d.y < 0.5) lit = max(lit, s);
-    else if (cross && d.x + d.y < 1.5 && b > 0.35) lit = max(lit, s * 0.42);
+    float k = d.x + d.y < 0.5 ? s : cross && d.x + d.y < 1.5 && b > 0.35 ? s * 0.42 : 0.0;
+    if (k > lit) {
+      lit = k;
+      // Stars come in colours, as real ones do: blue-white, white, gold, orange.
+      float tone = hash(c + 7.7);
+      vec3 warm = mix(vec3(1.0, 0.82, 0.55), vec3(1.0, 0.62, 0.42), step(0.93, tone));
+      vec3 tint = tone < 0.32 ? vec3(0.62, 0.76, 1.0) : tone > 0.8 ? warm : vec3(1.0);
+      // By day the stars are ink, so their colours go deep instead of bright.
+      hue = mix(uStar * tint, mix(uStar, tint * 0.45, 0.5), 1.0 - uDark);
+    }
   }
-  return lit;
+  return vec4(hue, lit);
 }
 
 void main() {
@@ -109,24 +124,31 @@ void main() {
   // The bright, warm core, low on the left where the band comes up from the bottom.
   float core = exp(-((along + 0.5) * (along + 0.5) / 0.05 + across * across / 0.018)) * (0.6 + 0.6 * cloud);
 
-  // Lighter toward the bottom (the glow of the air near the horizon), screen-fixed.
-  float y = pix.y / uRes.y;
-  float air = exp(-max(y, 0.0) * 7.0);
+  // Glowing nebulae: patches in the band, kept off the dust.
+  float nebula = band * smoothstep(0.58, 0.78, fbm(uv * 2.4 + 40.0)) * (1.0 - lane);
+  // The band's own colour drifts between its glow and cooler clouds.
+  float cool = smoothstep(0.38, 0.72, fbm(uv * 1.3 + 21.0));
+  // The empty sky isn't flat black: big soft patches of a deeper colour.
+  float wash = clamp(0.2 + 0.9 * (fbm(uv * 0.9 + 50.0) - 0.3), 0.0, 1.0);
 
   float levels = 5.0;
   float dither = bayer4(pix);
-  float qGlow = floor(clamp(glow * 0.85 + air * 0.12, 0.0, 1.0) * levels + dither) / levels;
+  float qGlow = floor(clamp(glow * 0.85, 0.0, 1.0) * levels + dither) / levels;
   float qCore = floor(clamp(core, 0.0, 1.0) * 4.0 + dither) / 4.0;
-  vec3 col = uSky;
-  col = mix(col, uBand, qGlow * mix(0.75, 0.62, uDark));
+  float qNeb = floor(clamp(nebula * 1.4, 0.0, 1.0) * 3.0 + dither) / 3.0;
+  float qWash = floor(wash * 3.0 + dither) / 3.0;
+  vec3 col = mix(uSky, uTint, qWash * 0.85);
+  col = mix(col, mix(uBand, uCool, cool), qGlow * mix(0.75, 0.66, uDark));
+  col = mix(col, uNebula, qNeb * 0.6);
   col = mix(col, uCore, qCore * 0.55);
 
-  // Stars: thick in the band, thinning into the haze at the bottom.
-  float fade = smoothstep(0.0, 0.14, y);
-  // By day (a star chart in ink) the faint ones are lighter, so they don't read as dust.
-  float s = starLayer(sp, pix, back, pole, 3.0, 0.16, band, false) * mix(0.55, 1.0, uDark);
-  s = max(s, starLayer(sp, pix, back, pole, 13.0, 0.22, band * 0.4, true));
-  col = mix(col, uStar, clamp(s * fade, 0.0, 1.0));
+  // Stars: thick in the band. By day (a star chart in ink) the faint ones are
+  // lighter, so they don't read as dust.
+  vec4 dim = starLayer(sp, pix, back, pole, 3.0, 0.16, band, false);
+  vec4 big = starLayer(sp, pix, back, pole, 13.0, 0.22, band * 0.4, true);
+  dim.a *= mix(0.55, 1.0, uDark);
+  vec4 st = big.a > dim.a ? big : dim;
+  col = mix(col, st.rgb, clamp(st.a, 0.0, 1.0));
 
   // A shooting star every so often: a short pixel streak, there and gone in under a second.
   float slot = floor(uTime / 7.0);
@@ -193,7 +215,7 @@ export default function MilkyWay({ colors, still = false, pixel = 3 }: Props) {
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const u = (n: string) => gl.getUniformLocation(prog, n);
     const uRes = u('uRes'), uTime = u('uTime'), uMouse = u('uMouse'), uDark = u('uDark');
-    const uCols = { sky: u('uSky'), band: u('uBand'), core: u('uCore'), star: u('uStar') };
+    const uCols = { sky: u('uSky'), band: u('uBand'), core: u('uCore'), star: u('uStar'), tint: u('uTint'), cool: u('uCool'), nebula: u('uNebula') };
 
     let w = 1;
     let h = 1;
