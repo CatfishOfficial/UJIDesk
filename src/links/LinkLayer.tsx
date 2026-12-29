@@ -7,9 +7,12 @@ import { useGraphSync } from './sync';
 import { useSmooth } from '../components/ui/Smooth';
 
 /**
- * The cords between linked windows, drawn behind them from edge to edge with
- * a little sag. Hovering a cord offers to unlink. While a chain is being
- * dragged, the loose cord follows the pointer above everything.
+ * The cords between linked windows, from edge to edge with a little sag.
+ * A cord is drawn above the windows (so their shadows don't dim it) with every
+ * window's body cut out of it, so it still looks like it runs behind them.
+ * Its hover target stays behind the windows, so it never steals a click.
+ * Hovering a cord offers to unlink. While a chain is being dragged, the loose
+ * cord follows the pointer above everything.
  */
 
 type Pt = { x: number; y: number };
@@ -48,6 +51,21 @@ export function cordPath(p: Pt, q: Pt): { d: string; mid: Pt } {
   return { d: `M${f(p.x)} ${f(p.y)} C${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(q.x)} ${f(q.y)}`, mid };
 }
 
+interface Hole extends Rect {
+  r: number;
+}
+
+/** Every window's body on the desk, to cut out of the cords. */
+function measureHoles(): Hole[] {
+  const out: Hole[] = [];
+  for (const el of document.querySelectorAll<HTMLElement>('.window-layer > [data-window-id]')) {
+    const r = windowRect(el.dataset.windowId!);
+    if (!r) continue;
+    out.push({ ...r, r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 });
+  }
+  return out;
+}
+
 function measure(pairs: LinkPair[]): Cord[] {
   const out: Cord[] = [];
   for (const l of pairs) {
@@ -65,6 +83,7 @@ export function LinkLayer({ compact }: { compact: boolean }) {
   useGraphSync();
   const pairs = useLinkPairs();
   const [cords, setCords] = useState<Cord[]>([]);
+  const [holes, setHoles] = useState<Hole[]>([]);
   const [hover, setHover] = useState<string | null>(null);
   const leave = useRef(0);
   const smooth = useSmooth();
@@ -76,6 +95,7 @@ export function LinkLayer({ compact }: { compact: boolean }) {
   useEffect(() => {
     if (compact) {
       setCords([]);
+      setHoles([]);
       return;
     }
     let frame = 0;
@@ -86,10 +106,13 @@ export function LinkLayer({ compact }: { compact: boolean }) {
     const tick = () => {
       frame = 0;
       const next = pairsRef.current.length ? measure(pairsRef.current) : [];
-      const sig = next.map((c) => c.d).join('|');
+      const cut = next.length ? measureHoles() : [];
+      const f = (n: number) => n.toFixed(1);
+      const sig = `${next.map((c) => c.d).join('|')}#${cut.map((h) => `${f(h.x)},${f(h.y)},${f(h.w)},${f(h.h)}`).join('|')}`;
       if (sig !== last) {
         last = sig;
         setCords(next);
+        setHoles(cut);
       }
       if (held || performance.now() < until) frame = requestAnimationFrame(tick);
     };
@@ -134,15 +157,29 @@ export function LinkLayer({ compact }: { compact: boolean }) {
 
   return (
     <>
-      <svg className={`link-cords ${smooth ? 'is-smooth' : ''}`} aria-hidden="true">
+      <svg className="link-cords-hits" aria-hidden="true">
         {cords.map((c) => (
-          <g key={c.key} className={`link-cord ${hover === c.key ? 'is-hover' : ''}`}>
-            <path className="link-cord-line" d={c.d} pathLength={1} />
-            <path className="link-cord-hit" d={c.d} onPointerEnter={() => enter(c.key)} onPointerLeave={out} />
-            <circle className="link-cord-end" cx={c.p.x} cy={c.p.y} r={3.5} />
-            <circle className="link-cord-end" cx={c.q.x} cy={c.q.y} r={3.5} />
-          </g>
+          <path key={c.key} className="link-cord-hit" d={c.d} onPointerEnter={() => enter(c.key)} onPointerLeave={out} />
         ))}
+      </svg>
+      <svg className={`link-cords ${smooth ? 'is-smooth' : ''}`} aria-hidden="true">
+        <defs>
+          <mask id="link-cord-cut" maskUnits="userSpaceOnUse" x={-1e5} y={-1e5} width={2e5} height={2e5}>
+            <rect x={-1e5} y={-1e5} width={2e5} height={2e5} fill="#fff" />
+            {holes.map((h, i) => (
+              <rect key={i} x={h.x} y={h.y} width={h.w} height={h.h} rx={h.r} fill="#000" />
+            ))}
+          </mask>
+        </defs>
+        <g mask="url(#link-cord-cut)">
+          {cords.map((c) => (
+            <g key={c.key} className={`link-cord ${hover === c.key ? 'is-hover' : ''}`}>
+              <path className="link-cord-line" d={c.d} pathLength={1} />
+              <circle className="link-cord-end" cx={c.p.x} cy={c.p.y} r={3.5} />
+              <circle className="link-cord-end" cx={c.q.x} cy={c.q.y} r={3.5} />
+            </g>
+          ))}
+        </g>
       </svg>
       {hovered && (
         <button

@@ -29,8 +29,10 @@
   pointer-events: none;
 }
 
-/* Cords hang behind the windows, from edge to edge. */
+/* Cords hang between the windows, from edge to edge: drawn above them (and
+   their shadows) with the window bodies cut out; the hover targets sit behind. */
 .link-cords,
+.link-cords-hits,
 .link-drag {
   position: absolute;
   inset: 0;
@@ -39,8 +41,11 @@
   overflow: visible;
   pointer-events: none;
 }
-.link-cords {
+.link-cords-hits {
   z-index: 0;
+}
+.link-cords {
+  z-index: 2;
 }
 .link-drag {
   z-index: 100000;
@@ -99,7 +104,7 @@
 
 .link-unlink {
   position: absolute;
-  z-index: 1;
+  z-index: 3;
   transform: translate(-50%, -50%);
   pointer-events: auto;
   display: inline-flex;

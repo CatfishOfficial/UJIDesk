@@ -90,6 +90,8 @@
 .window-layer {
   position: absolute;
   inset: 0;
+  /* Its own layer, so link cords (links.css) can sit just above every window. */
+  z-index: 1;
 }
 
 .draw-surface {
