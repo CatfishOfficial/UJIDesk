@@ -5,7 +5,8 @@ import { similarProblem } from './similar';
 import { detectProblem } from './detect';
 import { TOPICS } from './challengeTopics';
 import { rng } from './challenge';
-import { checkGuess, RECOGNIZABLE_TOOLS, withFigure } from '../data/recognitionSchema';
+import { checkGuess } from '../data/reader/check';
+import { RECOGNIZABLE_TOOLS } from '../data/reader/tools';
 import type { LessonDecision } from './lessons';
 
 /** Every lesson step must accept its own canonical answer, and teach before and after. */
@@ -259,7 +260,8 @@ describe('the photo reader’s isosceles guide', () => {
   });
 
   it('keeps a guess read off the figure, and drops numbers it made up', () => {
-    const reading = withFigure('Find the measure of NO.', 'MN = 23. MO = 32. ∠M ≅ ∠O.');
+    // The words with the figure's facts after them, as describe() writes a reading.
+    const reading = 'Find the measure of NO. MN = 23. MO = 32. ∠M ≅ ∠O.';
     const guess = { marked: 'angles', tri: 'MNO', same: '∠M, ∠O', ang1: '', ang2: '', ang3: '', side1: '', side2: '32', side3: '23', find: 'NO' };
     expect(checkGuess('isosceles', guess, reading)?.inputs).toMatchObject({ side2: '32', side3: '23', same: '∠M, ∠O' });
     // A side the reader worked out (NO = 23) instead of reading goes.

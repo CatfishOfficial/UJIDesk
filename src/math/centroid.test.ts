@@ -3,7 +3,7 @@ import { CENTROID_EMPTY, buildCentroidLesson, centroidSummary, solveCentroid, ty
 import type { LessonDecision } from './lessons';
 import { toPlain } from './markup';
 import { detectProblem } from './detect';
-import { checkGuess } from '../data/recognitionSchema';
+import { checkGuess } from '../data/reader/check';
 
 const E = CENTROID_EMPTY;
 const coords = (inputs: Record<string, string>) => {

@@ -580,65 +580,114 @@ You can also pick a tool yourself. `launchProblem(type, inputs)` in
 it if tucked away) or opens one, and solves it. The Terminal's `solve` uses
 the same function.
 
-**The photo reader:**
+**The photo reader** copies a problem off a photo. Code, not the model, picks
+the tool. The pieces live in `data/reader/` (plain data and functions, no
+React, shared with `api/`), `api/_reader.ts`, `api/recognize.ts` and
+`components/tools/problem/RecognitionDialog.tsx`.
 
 - **Ways in:** the camera, a file, clipboard paste (the button, or Ctrl+V in
   any problem tool), or typed text.
 - **Where it goes:** the browser sends the image to `api/recognize.ts`, never
   to OpenAI directly, so the API key stays on the server.
-- **What the reader does:** it only **transcribes**. It marks characters it's
-  unsure of, rewrites word problems into the tool's form (with a short "setup"
-  line), and may guess a tool and fill its fields. Values marked only on a
-  figure come back as their own field.
-- **The model's choices are limited.** The model can only name real tools,
-  fields and choices, because its response schema is built from
-  `data/recognitionSchema.ts`, which reads field names from `TOOLS`. Choices
-  match whatever their case or quotes.
-- **Its guess is checked twice.** `checkGuess` re-checks it on the server and
-  the client. A wrong tool is dropped, and so is any number it worked out or
-  made up.
-- **Models:**
-  - Every photo goes to a quick reader first: `gpt-6.1-terra` at low effort.
-    (It took over from `gpt-5-mini`, which OpenAI shut down on 2026-12-11.)
-  - **Not right? Read it more carefully** re-reads the same photo with
-    `gpt-6.1-terra` at medium effort, with a tighter limit.
-- **Answers within 30 seconds.** Each read has a deadline (about 27 s quick,
-  28 s careful), with no SDK retries and a 30 s watchdog in the browser. A
-  read that's cut off hands back what it had read so far, and its tool and
-  fields when those were written (`partialGuess`), with a note to check them.
-  If the careful read runs out of time, the quick reading stays on screen.
-- **The prompt is small and the same every time.** It lives in
-  `data/recognitionPrompt.ts`: one field guide generated from the tool specs,
-  plus worked examples that fixed real misreads. The tool the student opened
-  goes in the message, not the instructions, so the prompt can be cached.
-  `recognitionPrompt.test.ts` keeps it under a size budget. The reader names a
-  tool and lists only the fields the problem gives (`{ name, value }` pairs);
-  `guessFromFields` maps them back. **Making it quicker and cheaper is
-  ongoing work**, so check with the owner before changing it.
-- **Pythagorean readings** are filed by what the reading says: a value
-  across from the right angle goes to c, values at the right angle go to the
-  legs.
-- **One log line per read** on Vercel: time to first text, total time, and
-  tokens (cached, reasoning, output).
-- **Streaming:** the reply arrives as one JSON object per line
-  (`problem/readReply.ts`): what it's thinking, the reading as it's written,
-  then the result.
-- **When nothing is in doubt,** the tool opens solved, with what it read in
-  its fields. Otherwise the dialog (`RecognitionDialog.tsx`) shows its guess
-  with "Open in <tool>", or "Fix it by hand instead". That plain-text reading
-  then goes through the same `detect.ts` router a typed problem does.
-- **Limits:** 20 reads per 10 minutes per IP, plus 6 careful reads per 10
-  minutes. These only apply once Redis is connected; without it they're
-  skipped.
+- **What the model does:** it only **copies** (`data/reader/reading.ts`):
+  - the problem's words, on one line;
+  - the figure as a list of facts in a fixed vocabulary: shapes, side
+    lengths, angle values, right angles, points on segments, equal marks,
+    parallel sides, coordinates, centroids, heights and exterior angles;
+  - what's asked (`find`), letters it made up for an unlabelled figure, and
+    how many other problems the photo shows (and whether this one was
+    circled);
+  - for problems with no figure, which of the 11 "named" tools it is, with
+    the fields the problem gives (`tool` and `fields`);
+  - characters it isn't sure of.
 
-To make a new tool readable from photos, add it to `BASE` in
-`recognitionSchema.ts`:
+  It never solves anything and never picks a shape tool.
+- **Routing** (`data/reader/route.ts`, `routeReading`). The first match wins:
+  1. **Figure:** `figure.ts` rebuilds the figure from the facts, and code that
+     knows each shape tool's conventions fills it in: which side is the
+     hypotenuse, which midpoint is which, the apex of an isosceles triangle.
+     The seven shape tools are pythag, trig, area, midsegment, isosceles,
+     triangle angles and centroid.
+  2. **Tool:** the model's tool and fields, checked against the real tool
+     by `checkGuess` (`check.ts`).
+  3. **Text:** `describe(reading)` writes the reading as plain sentences, and
+     they go through the same `detect.ts` router a typed problem does.
+- **Checks:** `checkFigure` flags what doesn't add up (angles past 180°, a
+  hypotenuse that isn't the longest side, a point on no shape). Numbers the
+  problem never shows are thrown away, and a shape tool's inputs are solved
+  to make sure they work. Anything off is a **doubt**. A route with no doubts
+  is **sure**.
+- **Models** (`tierSettings` in `api/_reader.ts`): the quick read is
+  `gpt-6.1-terra` at low effort, and the careful read is the same model at
+  medium. `RECOGNIZE_MODEL`, `RECOGNIZE_EFFORT` and their `_CAREFUL` twins
+  swap them. Effort is `none`, `low`, `medium` or `high`; an old `minimal`
+  counts as `none`. (The gpt-5 models these replaced were shut down on
+  2026-12-11.)
+- **The prompt** (`data/reader/prompt.ts`) is the same on every read, so
+  OpenAI caches it. The tool the student opened, and a careful read's
+  doubts, go in the message.
+- **Streaming:** the reply is one JSON object per line
+  (`problem/readReply.ts`): the words as they're written
+  (`{ type: 'partial' }`), then `{ type: 'done', reading, text }`. `text` is
+  `describe()`'s sentences, for app versions cached from before readings.
+- **Answers within 30 seconds:** about 20 s for a quick read and 28 s for a
+  careful one, with no retries and a 30 s watchdog in the browser. A read
+  cut short keeps the words it had.
+- **The import window** (`RecognitionDialog.tsx`, one `useReducer`; the
+  decisions are plain functions in `data/reader/client.ts`):
+  - A **sure** reading opens the tool solved.
+  - A reading with **doubts**, or a figure that fits no tool, gets one
+    careful read on its own ("Taking a closer look…"). The student can skip
+    it. If the careful read is out of limit or fails, the quick reading
+    shows with its doubts.
+  - **Worksheets:** when the photo shows other problems and none is circled,
+    the student confirms it's the right one, or uses **Crop to one problem**
+    to drag a box. Crops come from the full-size photo.
+  - The review shows the words, the facts as short lines and the doubts,
+    with **Open in ‹tool›**, a tool picker, **Not right? Read it more
+    carefully**, and fixing it by hand.
+- **The photo stays with the tool** (`state/importPhoto.ts`, in memory only,
+  never saved or synced). A "From your photo" chip in the tool's top bar
+  shows it, with what UJI read. **Next problem**, closing the window or a
+  new import forgets it.
+- **Misread reports:** "Wrong? Send this photo to help fix the reader" sits
+  in the review and in the photo chip (`ReportMisread.tsx`,
+  `state/readerReports.ts`).
+  - It sends the photo, what UJI read and the student's note. Sent from the
+    chip, it also sends the tool's inputs as the student fixed them.
+  - Reports go to `reader_reports` (`supabase/migrations/0004_reader_reports.sql`).
+    The table is send-only and anonymous, and only the dashboard can read
+    it. It takes at most 100 reports an hour and 1,000 in all.
+  - Until that migration has been run, sending says "Sending photos isn't
+    switched on yet". In a build with no accounts, the button doesn't show.
+  - `eval/reader/import-reports.ts` turns a CSV export of the table into
+    eval cases (see `eval/reader/README.md`).
+- **Limits** (once Redis is connected; without it they're skipped):
+  - Signed in: 30 reads per 10 minutes and 200 a day per student, plus 10
+    careful reads per 10 minutes. A network backstop of 300 reads per 10
+    minutes also applies, because sign-up needs no email confirmation.
+  - Signed out: 20 reads and 6 careful reads per 10 minutes per IP.
+  - The browser sends the student's token (`authHeaders()` in
+    `state/supabase.ts`); `caller()` in `api/_lib.ts` checks it.
+- **One log line per read** on Vercel: model, effort, time to first text,
+  total time and tokens.
+- **The eval** (`eval/reader/`, `npm run eval:reader`) draws about 90
+  worksheet pages from the practice generators, reads them with the real
+  reader, and checks that the tool opens with the right answer. Its
+  `--dry` run is free and checks the answer key. Change the prompt or the
+  router only with the eval's numbers in hand.
 
-- a `when` line saying which problems it's for;
-- a one-line guide for each field;
-- `options` for any choice field.
+**To make a tool readable from photos:**
 
-`recognitionSchema.test.ts` fails until every field has a guide.
+- **A tool with no figure:** add it to `BASE` in `data/reader/tools.ts` with
+  `named: true`, a `when` line (which problems it's for), an example, and a
+  `hint` for every field (`options` for a choice field). `tools.test.ts`
+  fails until every field has a hint, and checks that the example routes to
+  the same tool through `detect.ts`.
+- **A shape tool:** add it to `BASE` without `named`, then teach
+  `route.ts` how its facts fill the tool. Add round-trip cases in
+  `fixtures.ts` (perfect readings of practice problems, in shuffled names
+  and orders) and a drawing in `eval/reader/cases.ts`.
 
 ---
 
@@ -1429,6 +1478,7 @@ UI is the bag's Desks view (`DesksView.tsx`).
 | `0001_accounts.sql` | `user_state` (progress, settings, board, flags, rev), `desks`, row-level security (each student reaches only their own rows), `delete_my_account()` |
 | `0002_notes.sql` | `notes` (saved notes and scripts). Safe to run again; it ends by asking the API to reload its schema |
 | `0003_beta_feedback.sql` | `beta_feedback` (open to everyone, beta only) |
+| `0004_reader_reports.sql` | `reader_reports`: photos the reader misread. Send-only and anonymous; only the dashboard reads them. Capped at 100 an hour and 1,000 in all |
 
 **What that means for tasks:**
 
@@ -1652,9 +1702,10 @@ server in `api/ask.ts`) asks a small model.
 - **Nothing is kept:** `store: false`, and nothing is logged.
 - **A 30 s deadline** on the server keeps what was said so far, marked as
   cut short; the browser has a 32 s backstop.
-- **Limits:** questions are capped at 2,000 characters. Each IP gets 15
-  questions per 10 minutes and 100 a day once Redis is connected (otherwise
-  no limit).
+- **Limits:** questions are capped at 2,000 characters. Once Redis is
+  connected, each student (signed in) or IP (signed out) gets 15 questions
+  per 10 minutes and 100 a day, and a network gets 200 per 10 minutes. With
+  no Redis, there's no limit.
 - **Paused during practice.**
 
 ---
@@ -1676,7 +1727,7 @@ There are two Vercel functions in `api/`; `api/_lib.ts` holds shared helpers
 | `RECOGNIZE_MODEL`, `RECOGNIZE_EFFORT`, `…_CAREFUL` | Vercel | Swap the reader's models and efforts |
 | `KV_REST_API_URL`/`TOKEN` or `UPSTASH_REDIS_REST_URL`/`TOKEN` | Vercel (Storage tab) | Turns rate limits on |
 | `ALLOWED_ORIGIN` | Vercel | Rejects calls from other sites |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Vercel and `.env.local` | Accounts. Baked in at build time, so redeploy after changing them |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Vercel and `.env.local` | Accounts. Baked into the page at build time, so redeploy after changing them. The functions also read them to give signed-in students limits of their own |
 
 `vercel.json` gives the functions 60 s and caches `/pyodide/*` forever
 (the path is versioned).
@@ -1836,7 +1887,8 @@ and push only when the owner says so.
    - a practice `TopicDef` in `challengeTopics.ts`, which gives it a
      Challenge topic and "Another like this" for free;
    - detection in `detect.ts`;
-   - a `BASE` entry in `recognitionSchema.ts`.
+   - a `BASE` entry in `data/reader/tools.ts` (and, for a shape tool, its
+     route in `route.ts`; see §10).
 3. Write `components/tools/<Tool>Tool.tsx` using `ProblemShell`. If it has
    a figure, put the inputs on it (labels with `edit`) rather than in a grid
    below, like the shape solvers.
@@ -1908,11 +1960,12 @@ Sync handles it field by field automatically.
 **Touch the AI or photo reader:**
 
 - Server code is in `api/`, with `.js` import endings.
-- Shared data is in `data/ai.ts`, `data/recognitionSchema.ts` and
-  `data/recognitionPrompt.ts`, with no React imports.
-- Keep the prompt identical on every read (it's cached) and under the
-  budget its test sets. Prompt and token optimisation is ongoing work, so
-  check with the owner first.
+- Shared data is in `data/ai.ts` and `data/reader/`, with no React
+  imports. Add any new file from `data/reader/` that `api/` reaches to the
+  `include` list in `api/tsconfig.json`.
+- Keep the prompt identical on every read (it's cached). Before changing
+  the prompt, the router or the models, run the eval (`npm run eval:reader`)
+  and compare against the last numbers in HANDOFF.
 - Test on a deploy, and read the one log line per read for timings and
   tokens.
 

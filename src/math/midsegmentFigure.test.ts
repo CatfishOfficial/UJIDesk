@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { detectProblem } from './detect';
 import { solveMidsegment } from './midsegment';
-import { checkGuess } from '../data/recognitionSchema';
+import { checkGuess } from '../data/reader/check';
 
 /**
  * A photo of the figure alone (no question, no word "midpoint"). The reader is

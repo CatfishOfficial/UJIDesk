@@ -6,6 +6,13 @@ Read the README's **Terminal**, **Python** and **Scratchpad Code mode** rows (un
 
 ---
 
+## 2026-12-28
+
+- **Photo reader rebuilt** (branch `reader-redo`, merged into `customize`): the model only copies a photo's words and its figure as facts in a fixed vocabulary, and `src/data/reader/route.ts` picks and fills the tool. It adds an automatic careful second read when the checks catch something, cropping for worksheets, the photo kept beside the tool, per-student limits, and misread reports. HOW-UJI-WORKS §10 has how it fits together. The old `recognitionSchema.ts` and `recognitionPrompt.ts` are gone; `eval/reader/baseline/` keeps a copy of them so the eval can compare.
+- **Eval** (`eval/reader/`): `npm run eval:reader -- --dry` passes (90 pages; every answer key solves and every perfect reading routes to it). **No live numbers yet:** there was no `OPENAI_API_KEY` in `.env.local`. With a key, run the baseline and the new reader (`--reader baseline`, then the default), terra at `none` vs `low`, and 1024 vs 1536 px, and record the numbers here. Targets: geometry answer-right at 90% or more, quick-read p50 ≤ 4 s and p90 ≤ 8 s.
+- **Misread reports:** checked in headless Chromium with the reader and Supabase faked (sent from the review, sent from the tool's photo chip with the student's fix, and the not-switched-on message). `0004_reader_reports.sql` still has to be run in the Supabase SQL editor. `npm run eval:reader:import` turns the table's CSV export into eval cases; the photos stay out of git.
+- **Still for the owner on a real deploy:** real photos, especially the old misreads; signed-in vs signed-out limits; and on Vercel, that no `RECOGNIZE_*` variable still names a gpt-5 model or `minimal`.
+
 ## 2026-12-21
 
 - **Retired OpenAI models replaced:** OpenAI shut down `gpt-5`, `gpt-5-mini` and `gpt-5-nano` on 2026-12-11. The photo reader now defaults to `gpt-6.1-terra` (quick at low effort, careful at medium) and the Terminal's `ai` uses `gpt-6-luna` at effort `none`. The gpt-6 models don't take `minimal`, so an old `RECOGNIZE_EFFORT=minimal` now counts as `none`. On Vercel, any `RECOGNIZE_MODEL*` value that still names a gpt-5 model has to be changed or cleared.
@@ -23,7 +30,7 @@ Read the README's **Terminal**, **Python** and **Scratchpad Code mode** rows (un
 - **Notes sync** (`2afdf1c`): a missing notes table no longer switches notes off for the whole session. Sync asks again every 3 minutes and before sign-out, and students are told while notes are only on their device. `0002_notes.sql` is now safe to re-run. The owner ran it on the live project the same day and confirmed notes sync across devices.
 - **Browser checks:** the owner has tried everything in the "Checked in headless Chromium" lists below, and the "Still to verify" list.
 - **`docs/HOW-UJI-WORKS.md`** is the whole-app explainer, now covering everything through `07dc5c4`.
-- **Prompt and token optimisation** for the photo reader and `ai` is the owner's ongoing work (`data/recognitionPrompt.ts`, `api/`). Check with them before changing it.
+- **Prompt and token optimisation** for the photo reader and `ai` is the owner's ongoing work (now `data/reader/prompt.ts` and `api/`; see 2026-12-28). Check with them, and run the eval, before changing it.
 - **Beta feedback, same day** (`c4424ab`, `c39935c`, then the easter egg commit): Lewis dots in the periodic table's element facts; the backpack slam easter egg (5 slams → the secret Squished Fish, plus Invert colours and Black & white buttons at the bottom of Home). The egg is the one deliberate exception to "only practice and da Ship grant things", at the owner's request. The owner found it far too easy, so it now counts only a hard drag of the scroll bar itself (no wheel, trackpad or touch), measured in thumb pixels. Checked in headless Chrome with real input: hard wheel spins and normal drags never count, ~2 px/ms drags rarely do, ~4.5 px/ms yanks always did; the owner then asked for a little harder, then a touch more, so it's now 4.5 px/ms over 140px (was 3 over 90, then 4 over 120). If it still needs tuning, it's `speed` and `travel` in `SLAM_DEFAULTS` (`state/slam.ts`).
 - **Terminal log download is back:** the engine's built-in `export` (scrollback as .txt) had been replaced by `export <window>` of the same name. It's now `log`, and `export log` runs it.
 
