@@ -4,8 +4,8 @@ import { Seg, UnitField } from './problem/fields';
 import { Select } from '../ui/controls/Select';
 import { MathView } from '../ui/MathView';
 import { RollingValue } from '../ui/Smooth';
-import { ProjectileFigure, RiverFigure } from './physics/KinematicsFigures';
-import { eqMarkup, G_CHOICES, KIN_EMPTY, KIN_FIELDS, KIN_FINDS, KIN_MODES, inBoxUnit, projectilePath, solveKinematics, type KinMode } from '../../physics/kinematics';
+import { FallStage, LineStage, ProjectileStage, RiverStage, type Fmt } from './physics/KinematicsFigures';
+import { eqMarkup, G_CHOICES, KIN_EMPTY, KIN_FIELDS, KIN_FINDS, KIN_MODES, inBoxUnit, solveKinematics, type KinMode } from '../../physics/kinematics';
 import { buildKinLesson, guideKinematics } from '../../physics/lesson';
 import { nameMarkup, namePlain } from '../../math/formula/format';
 import { detectProblem } from '../../math/detect';
@@ -29,7 +29,6 @@ export function solve(inputs: Inputs): SolvedView {
     .join(', ');
   const title = KIN_MODES.find((m) => m.id === mode)!.label;
   const answerPlain = main.map((a) => `${namePlain(a.name)} = ${a.text}${a.others?.length ? ` or ${a.others.join(' or ')}` : ''}`).join(', ');
-  const yUnit = inputs.y0U || 'm';
   return {
     ok: true,
     answer: main.map((a) => `${nameMarkup(a.name)} = ${a.markup}${a.others?.length ? `  "or"  ${a.others.map(valueText).join('  "or"  ')}` : ''}`).join(',  '),
@@ -56,10 +55,14 @@ export function solve(inputs: Inputs): SolvedView {
     ],
     figure:
       mode === 'projectile' ? (
-        <ProjectileFigure path={projectilePath(r.si)} range={show('R')} top={show('H')} unit={yUnit} toUnit={(si) => inBoxUnit(si, yUnit)} />
+        <ProjectileStage si={r.si} fmt={fmtFor(inputs, 'y0', 'v0')} range={show('R')} top={show('H')} />
       ) : mode === 'river' ? (
-        <RiverFigure width={r.si.w} drift={r.si.x} labels={{ across: `${fmtIn(inputs, 'w')}`, down: show('x'), speed: show('v'), angle: `θ = ${show('θ')}` }} />
-      ) : undefined,
+        <RiverStage si={r.si} fmt={fmtFor(inputs, 'w', 'vb')} labels={{ across: `${fmtIn(inputs, 'w')}`, down: show('x'), speed: show('v'), angle: `θ = ${show('θ')}` }} />
+      ) : mode === 'fall' ? (
+        <FallStage si={r.si} fmt={fmtFor(inputs, 'h', 'v')} />
+      ) : (
+        <LineStage si={r.si} fmt={fmtFor(inputs, 'd', 'v')} />
+      ),
     steps: r.steps,
     workHeader: `${title}: ${given}`,
     label: `${title}: ${given}`.replace(/-/g, '−'),
@@ -85,6 +88,21 @@ const speedIn = (si: number | undefined, unit = 'm/s') => {
   // cos 90° comes out as 6e-17, not 0.
   const v = Math.abs(si) < 1e-9 ? 0 : Number(inBoxUnit(si, unit || 'm/s').toPrecision(3));
   return `${v} "${unit || 'm/s'}"`;
+};
+/** Lengths and speeds for a figure, in the units the student picked for those boxes. */
+const fmtFor = (inputs: Inputs, lenKey: string, spdKey: string): Fmt => {
+  const lu = inputs[`${lenKey}U`] || 'm';
+  const su = inputs[`${spdKey}U`] || 'm/s';
+  const show = (n: number) => {
+    const v = Math.abs(n) < 1e-9 ? 0 : Number(n.toPrecision(3));
+    return String(v).replace('-', '−');
+  };
+  return {
+    unit: lu,
+    toUnit: (si) => inBoxUnit(si, lu),
+    len: (si) => `${show(inBoxUnit(si, lu))} ${lu}`,
+    spd: (si) => `${show(inBoxUnit(si, su))} ${su}`,
+  };
 };
 const fmtIn = (inputs: Inputs, key: string) => `${inputs[key]} ${inputs[`${key}U`] || 'm'}`;
 

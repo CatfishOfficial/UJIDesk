@@ -7565,3 +7565,197 @@ p.problem-error {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
 }
+
+/* ─── Physics stage: figures that move (tools/physics/PhysicsStage.tsx) ─── */
+.pstage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 330px;
+}
+.pstage > .fig {
+  max-width: none;
+  touch-action: none;
+}
+.pstage-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pstage-scrub {
+  flex: 1;
+  min-width: 60px;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.pstage-scrub::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--line-strong) var(--p, 0%));
+}
+.pstage-scrub::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+.pstage-scrub::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.pstage-scrub::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+  -webkit-appearance: none;
+}
+.pstage-scrub::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.pstage-scrub:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.pstage-time {
+  min-width: 62px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pstage-time i {
+  font-family: var(--font-math);
+}
+.select-btn.pstage-speed {
+  height: 26px;
+  padding-inline: 8px;
+  font-size: 12px;
+}
+.pstage-readouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 4px;
+  margin: 0;
+}
+.pstage-readout {
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: var(--surface-3);
+}
+.pstage-readout dt {
+  color: var(--ink-3);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.pstage-readout dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pstage-future {
+  stroke-dasharray: 3 4;
+  opacity: 0.4;
+}
+.pstage-vec {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.pstage-vec.is-dash {
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+.pstage-vec.is-v,
+.pstage-head.is-v {
+  stroke: var(--accent);
+  fill: var(--accent);
+}
+.pstage-vec.is-vx,
+.pstage-head.is-vx {
+  stroke: var(--green);
+  fill: var(--green);
+}
+.pstage-vec.is-vy,
+.pstage-head.is-vy {
+  stroke: var(--coral);
+  fill: var(--coral);
+}
+.pstage-vec.is-a,
+.pstage-head.is-a {
+  stroke: #b0883a;
+  fill: #b0883a;
+}
+.pstage-head {
+  stroke: none !important;
+}
+.pstage-ghost {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  opacity: 0.55;
+}
+.pstage-ghost.is-past {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+}
+.pstage-cart {
+  fill: var(--accent);
+}
+.pstage-wheel {
+  fill: var(--ink-2);
+}
+.pstage-ledge {
+  fill: var(--surface-3);
+  stroke: var(--line-strong);
+}
+.pstage-boat {
+  fill: var(--coral);
+  stroke: var(--surface);
+  stroke-width: 1;
+}
+.pstage-launch {
+  stroke: var(--ink-2);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+}
+.pstage-handle-dot {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  cursor: grab;
+  outline: none;
+}
+.pstage-handle-halo {
+  fill: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast);
+}
+.pstage-handle:hover .pstage-handle-halo,
+.pstage-handle.is-active .pstage-handle-halo,
+.pstage-handle:has(:focus-visible) .pstage-handle-halo {
+  opacity: 0.22;
+}
+.pstage-handle.is-active .pstage-handle-dot {
+  cursor: grabbing;
+  fill: var(--accent);
+}
+.pstage-readout dt sub {
+  font-size: 0.85em;
+  line-height: 0;
+}

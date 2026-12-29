@@ -89,8 +89,8 @@ export function kinematicsSeries(mode: KinMode, si: Record<string, number>): Ser
     return [
       makeSeries({ key: 'x', label: 'Across x', expr: poly(0, vx), tmin: 0, tmax: T, unit: 'm' }, (s) => vx * s),
       makeSeries({ key: 'y', label: 'Height y', expr: poly(y0, vy, -g / 2), tmin: 0, tmax: T, unit: 'm', first: true }, (s) => y0 + vy * s - (g / 2) * s * s),
-      makeSeries({ key: 'vx', label: 'Sideways velocity vₓ', expr: num(vx), tmin: 0, tmax: T, unit: 'm/s' }, () => vx),
-      makeSeries({ key: 'vy', label: 'Upward velocity v_y', expr: vyT, tmin: 0, tmax: T, unit: 'm/s', first: true }, (s) => vy - g * s),
+      makeSeries({ key: 'vx', label: 'Sideways velocity', expr: num(vx), tmin: 0, tmax: T, unit: 'm/s' }, () => vx),
+      makeSeries({ key: 'vy', label: 'Upward velocity', expr: vyT, tmin: 0, tmax: T, unit: 'm/s', first: true }, (s) => vy - g * s),
       makeSeries({ key: 'speed', label: 'Speed', expr: `sqrt(${num(vx * vx)} + (${vyT})^2)`, tmin: 0, tmax: T, unit: 'm/s' }, (s) => Math.hypot(vx, vy - g * s)),
     ];
   }

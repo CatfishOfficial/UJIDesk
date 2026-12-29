@@ -59,7 +59,6 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('atomModel', 'Science', { keywords: ['atom', 'bohr', 'bohr model', 'electron shells', 'orbit', 'nucleus', 'protons', 'neutrons', 'chemistry', 'periodic table'] }),
   tool('electronConfig', 'Science', { name: 'Electron config', keywords: ['electron configuration', 'orbitals', 'aufbau', 'noble gas', 'shorthand', 'ions', 'chemistry'] }),
   tool('bonding', 'Science', { keywords: BOND_WORDS }),
-  tool('kinematics', 'Science', { keywords: ['physics', 'motion', 'velocity', 'acceleration', 'free fall', 'projectile', 'suvat', 'kinematic equations', 'dropped', 'thrown', 'launched', 'river', 'relative velocity'] }),
   {
     id: 'sciCalc',
     name: 'Scientific calculator',
@@ -70,6 +69,8 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
     keywords: ['sin', 'cos', 'tan', 'log', 'trig'],
     action: { kind: 'open', type: 'calculator', data: { model: 'scientific' } },
   },
+  // Physics: every physics solver goes here.
+  tool('kinematics', 'Physics', { keywords: ['physics', 'motion', 'velocity', 'acceleration', 'free fall', 'projectile', 'suvat', 'kinematic equations', 'dropped', 'thrown', 'launched', 'river', 'relative velocity'] }),
   tool('scratchpad', 'Paper'),
   tool('sticky', 'Paper', { badge: '×∞' }),
   tool('reference', 'Paper'),

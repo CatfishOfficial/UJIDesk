@@ -21,6 +21,7 @@ import { useFeed } from '../../../links/feed';
 import { quantitiesFromAnswer } from '../../../links/quantities';
 import { OverTime } from '../../../links/OverTime';
 import { LinkOffers } from '../../../links/offers';
+import { SolverContext, type SolverCtx } from './solverContext';
 
 export interface InputRenderArgs {
   inputs: Inputs;
@@ -191,7 +192,18 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
 
   if (locked) return <PracticePause />;
 
+  const solverCtx: SolverCtx = {
+    winId,
+    solved: data.solved,
+    resolve: (patch) => {
+      const next = { ...(data.solved ?? inputs), ...patch };
+      update({ inputs: next, solved: next }, { merge: 'figure-drag' });
+      if (error) setError(null);
+    },
+  };
+
   return (
+    <SolverContext.Provider value={solverCtx}>
     <div className="problem">
       <div className="problem-in">
       <div className="problem-top">
@@ -417,6 +429,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
         />
       )}
     </div>
+    </SolverContext.Provider>
   );
 }
 
