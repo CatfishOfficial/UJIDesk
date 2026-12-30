@@ -29,7 +29,14 @@ export const useFeed = create<FeedState>()((set) => ({
       delete cursor[id];
       return { feeds, cursor };
     }),
-  setCursor: (id, t) => set((s) => (s.cursor[id] === t ? s : { cursor: { ...s.cursor, [id]: t } })),
+  setCursor: (id, t) =>
+    set((s) => {
+      if ((s.cursor[id] ?? null) === t) return s;
+      const cursor = { ...s.cursor, [id]: t };
+      // Nothing playing any more (or the window closed): nothing to keep.
+      if (t === null) delete cursor[id];
+      return { cursor };
+    }),
 }));
 
 /** Same feed, ignoring when it was made: saves redrawing a graph for an identical solve. */

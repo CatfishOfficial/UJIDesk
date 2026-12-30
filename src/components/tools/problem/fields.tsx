@@ -53,7 +53,7 @@ export function ExprField({
         autoCapitalize="off"
         spellCheck={false}
         aria-invalid={invalid}
-        aria-describedby={`${id}-hint`}
+        aria-describedby={preview !== undefined || hint ? `${id}-hint` : undefined}
       />
       {(preview !== undefined || hint) && (
         <div className="eq-preview" id={`${id}-hint`} aria-live="polite">

@@ -143,7 +143,8 @@ vectors, conics, rational functions and the unit circle.
 
 ## 9. Checks run
 
-- All 3,374 unit tests pass (98 of them feed odd input to every solver), and
+- All 3,558 unit tests pass (98 of them feed odd input to every solver, and
+  about 170 check that steps read tidily and calculator lines work out), and
   the 8 solver-consistency checks. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.
 - Production build works. The main bundle is about 1,790 kB: smaller than
