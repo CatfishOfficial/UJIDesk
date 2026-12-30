@@ -113,14 +113,14 @@ export function WorldShapes({ setup, selected, ghost, scale = 100, t = 0 }: { se
         <g className="sbx-ground">
           <rect x={-5000} y={-500} width={10000} height={500} />
           {/* The line's top edge is the floor. */}
-          <line x1={-5000} y1={-1 / scale} x2={5000} y2={-1 / scale} />
+          {setup.world.map !== 'room' && <line x1={-5000} y1={-1 / scale} x2={5000} y2={-1 / scale} />}
         </g>
       )}
       {setup.world.map === 'room' && !ghost && (
         <path
           className="sbx-walls"
           fillRule="evenodd"
-          d={`M-500 0 V500 H500 V0 H${ROOM.half + 1 / scale} V${ROOM.height + 1 / scale} H${-ROOM.half - 1 / scale} V0 Z`}
+          d={`M-500 -500 V500 H500 V-500 Z M${-ROOM.half - 1 / scale} ${-1 / scale} H${ROOM.half + 1 / scale} V${ROOM.height + 1 / scale} H${-ROOM.half - 1 / scale} Z`}
         />
       )}
       {els.map((el) => {

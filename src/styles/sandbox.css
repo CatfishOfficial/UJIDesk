@@ -8,8 +8,8 @@
 .sbx {
   --sky: var(--surface-2);
   --grid: var(--line);
-  --soil: color-mix(in srgb, var(--green) 14%, var(--surface-2));
-  --soil-edge: color-mix(in srgb, var(--green) 45%, var(--ink-3));
+  --soil: var(--surface-3);
+  --soil-edge: var(--line-strong);
   container: sbx / size;
   position: absolute;
   inset: 0;
@@ -438,9 +438,9 @@
   z-index: 5;
   display: flex;
   flex-direction: column;
-  width: min(332px, calc(100% - 16px));
+  width: min(266px, calc(100% - 16px));
   max-height: calc(100% - 54px);
-  padding: 7px 10px 2px;
+  padding: 6px 8px 0;
   box-shadow: var(--shadow-2);
 }
 .sbx-bag-tip {
@@ -453,23 +453,24 @@
   overflow: auto;
 }
 .sbx-bag .inv-list {
-  gap: 8px;
-}
-.sbx-bag .inv-group-name {
-  margin-bottom: 4px;
-}
-.sbx-bag .inv-slots .inv-items {
-  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
   gap: 5px;
 }
+.sbx-bag .inv-group-name {
+  margin-bottom: 2px;
+  font-size: 10px;
+}
+.sbx-bag .inv-slots .inv-items {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+}
 .sbx-bag .inv-slots .inv-item {
-  gap: 1px;
-  min-height: 54px;
-  padding: 3px;
+  gap: 0;
+  min-height: 48px;
+  padding: 2px 0;
   cursor: grab;
 }
 .sbx-bag .inv-name {
-  font-size: 11.5px;
+  font-size: 10.5px;
 }
 
 /* ─── The stage ─── */
@@ -867,73 +868,11 @@ polygon.sbx-surface.is-selected {
   font-weight: 600;
 }
 
-/* ─── The maps ─── */
-.sbx[data-map='room'] {
-  --soil: var(--surface-3);
-  --soil-edge: var(--line-strong);
-}
-.sbx[data-map='field'] {
-  --sky: color-mix(in srgb, #6fb3e8 13%, var(--surface-2));
-  --grid: color-mix(in srgb, #6fb3e8 12%, var(--line));
-  --soil: color-mix(in srgb, var(--green) 24%, var(--surface-2));
-}
-.sbx[data-map='moon'] {
-  --sky: color-mix(in srgb, var(--ink-3) 12%, var(--surface-2));
-  --grid: color-mix(in srgb, var(--ink-3) 24%, var(--surface-2));
-  --soil: color-mix(in srgb, var(--ink-3) 38%, var(--surface-2));
-  --soil-edge: var(--ink-3);
-}
-.sbx[data-map='space'] {
-  --sky: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
-  --grid: color-mix(in srgb, var(--accent) 21%, var(--surface-2));
-}
-:root[data-theme='dark'] .sbx[data-map='moon'] {
-  --sky: #1a1a1f;
-  --grid: #28282f;
-}
-:root[data-theme='dark'] .sbx[data-map='space'] {
-  --sky: #171624;
-  --grid: #252338;
-}
-.sbx-scenery {
-  pointer-events: none;
-}
-.sbx-stars {
-  fill: color-mix(in srgb, var(--accent) 62%, var(--sky));
-}
-.sbx-stars.is-far {
-  fill: color-mix(in srgb, var(--accent) 34%, var(--sky));
-}
-.sbx[data-map='moon'] .sbx-stars {
-  fill: color-mix(in srgb, var(--ink-3) 65%, var(--sky));
-}
-.sbx[data-map='moon'] .sbx-stars.is-far {
-  fill: color-mix(in srgb, var(--ink-3) 38%, var(--sky));
-}
-.sbx-cloud {
-  fill: color-mix(in srgb, var(--surface) 70%, var(--sky));
-}
-:root[data-theme='dark'] .sbx-cloud {
-  fill: color-mix(in srgb, var(--ink-3) 12%, var(--sky));
-}
-.sbx-grass {
-  fill: color-mix(in srgb, var(--green) 70%, var(--soil));
-}
-.sbx-craters {
-  fill: color-mix(in srgb, var(--ink-3) 22%, var(--soil));
-}
-.sbx[data-map='field'] .sbx-craters {
-  fill: color-mix(in srgb, var(--green) 16%, var(--soil));
-}
-
 /* A small window, or a phone. */
 @container sbx (max-width: 600px) {
   .sbx-top.is-mid {
-    left: 164px;
+    left: 110px;
     transform: none;
-  }
-  .sbx-bag-button span {
-    display: none;
   }
   .sbx-key {
     display: none;

@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { EMPTY_SETUP, type Setup } from '../../../physics/sandbox/model';
 import { setupFromData } from '../../../physics/sandbox/presets';
-import { SandboxSession } from '../../../physics/sandbox/session';
+import { SandboxSession, intoRoom } from '../../../physics/sandbox/session';
 import type { Planck } from '../../../physics/sandbox/world';
 import { onSandboxSave } from '../../../state/sandboxSave';
 import { useWorkspace } from '../../../state/store';
@@ -31,7 +31,11 @@ const dataOf = (winId: string) => useWorkspace.getState().windows[winId]?.data a
 
 /** What's saved, or a new sandbox: an empty Room, running. */
 function savedSetup(d: Record<string, unknown> | undefined): Setup {
-  return d?.setup || d?.scene ? setupFromData(d) : { ...EMPTY_SETUP, world: { ...EMPTY_SETUP.world, map: 'room' } };
+  if (!d?.setup && !d?.scene) return { ...EMPTY_SETUP, world: { ...EMPTY_SETUP.world, map: 'room' } };
+  const s = intoRoom(setupFromData(d));
+  // Left on the Moon or in Space, from when those were maps: back to Earth's gravity.
+  const was = (d.setup as { world?: { map?: string } } | undefined)?.world?.map;
+  return was === 'moon' || was === 'space' ? { ...s, world: { ...s.world, g: EMPTY_SETUP.world.g } } : s;
 }
 const readCam = (v: unknown): Camera | null => {
   const c = v as Camera | null;

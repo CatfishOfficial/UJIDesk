@@ -44,7 +44,7 @@ const topic = (id: string, first: WindowType, description: string, tip: string, 
 const BOND_WORDS = ['bond', 'bonding', 'ionic', 'covalent', 'lewis', 'dot diagram', 'lewis structure', 'molecule', 'compound', 'formula', 'polarity', 'polar', 'vsepr', 'shape', 'molar mass', 'ions', 'electron transfer', 'crisscross', 'salt', 'shared electrons', 'molecule shape', 'chemistry'];
 
 /** What a student might type when looking for the simulation. */
-const SIM_WORDS = ['physics', 'sandbox', 'simulation', 'sim', 'lab', 'experiment', 'projectile', 'ramp', 'incline', 'spring', 'pendulum', 'air resistance', 'drag', 'measure', 'friction', 'energy', 'magnet', 'fan', 'motor', 'balloon', 'conveyor', 'moon', 'space'];
+const SIM_WORDS = ['physics', 'sandbox', 'simulation', 'sim', 'lab', 'experiment', 'projectile', 'ramp', 'incline', 'spring', 'pendulum', 'air resistance', 'drag', 'measure', 'friction', 'energy', 'magnet', 'fan', 'motor', 'balloon', 'conveyor'];
 
 export const BACKPACK_ITEMS: BackpackItem[] = [
   // Math: one window per topic (data/mathTopics.ts); each opens on its first mode and switches inside.
@@ -75,8 +75,8 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
     keywords: ['sin', 'cos', 'tan', 'log', 'trig'],
     action: { kind: 'open', type: 'calculator', data: { model: 'scientific' } },
   },
-  // Physics: the sandbox first, as a wide slot, then every physics solver.
-  tool('simulation', 'Physics', { keywords: SIM_WORDS, wide: true, icon: icon('simulation', 48), description: 'Build experiments and watch them run.' }),
+  // Physics: the sandbox, then every physics solver.
+  tool('simulation', 'Physics', { keywords: SIM_WORDS }),
   tool('kinematics', 'Physics', { keywords: ['physics', 'motion', 'velocity', 'acceleration', 'free fall', 'projectile', 'suvat', 'kinematic equations', 'dropped', 'thrown', 'launched', 'river', 'relative velocity'] }),
   tool('forces', 'Physics', { keywords: ['physics', 'force', 'newton\'s laws', 'f=ma', 'net force', 'friction', 'incline', 'ramp', 'atwood', 'pulley', 'elevator', 'normal force', 'free body'] }),
   tool('energy', 'Physics', { keywords: ['physics', 'energy', 'kinetic energy', 'potential energy', 'work', 'power', 'joules', 'conservation of energy', 'spring energy', 'watts'] }),

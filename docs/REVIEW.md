@@ -109,7 +109,7 @@ and with reduced motion, and work in light and dark.
 | Right-click opens a small card with a thing's numbers. The big side panels are gone. | |
 | New: balloon, conveyor, thruster, motor, fan and magnet, each tested against its formula. | |
 | Wood, Steel, Rubber and Ice for balls and blocks. | |
-| Maps: Room, Open field, Moon and Space. | |
+| One place, the Room: 30 m wide and 15 m high, with walls and a ceiling. | |
 | **Taken out for now:** experiments, a solver's "Try it in the Physics Sandbox", and links to other windows. The code is kept. | |
 
 How it works is in `HOW-UJI-WORKS.md`, section 33.

@@ -9,7 +9,7 @@
  * - `save()` is this moment as plain data; a session opened from it carries on.
  */
 import { lastId, record, type Lane } from '../../state/history';
-import { ROOM, isBody, keptIn, mapOf, isConnector, newId, onBody, MAPS, type El, type End, type MapId, type Setup, type Vec, type WorldSettings } from './model';
+import { ROOM, isBody, keptIn, isConnector, newId, onBody, type El, type End, type Setup, type Vec, type WorldSettings } from './model';
 import { SAMPLE, gateHits, read, type ChannelKey } from './probes';
 import { DT_PLAY, SandboxWorld, attachedTo, type Planck } from './world';
 
@@ -209,22 +209,6 @@ export class SandboxSession {
     this.run(this.settling(p), label, merge);
   }
 
-  /** Goes to another map with everything still here; what would be outside the Room comes in. */
-  setMap(id: MapId) {
-    const m = MAPS.find((x) => x.id === id)!;
-    if (mapOf(this.world.setup.world).id === id) return;
-    const to: Partial<WorldSettings> = { map: id, g: m.g, ground: m.ground };
-    const w = { ...this.world.setup.world, ...to };
-    const moved: Patches = {};
-    for (const el of this.setup.els) {
-      if (!('x' in el)) continue;
-      const p = inside(w, el);
-      const q = keptIn(w, { ...el, ...p } as El) ?? p;
-      if (q.x !== el.x || q.y !== el.y) moved[el.id] = q;
-    }
-    this.run(chain([this.patching(moved), this.settling(to)]), `Went to ${m.name}`);
-  }
-
   /** Copies of elements (as `copyOf` took them), their middle at `at`. Returns the new ids. */
   paste(els: El[], at: Vec, label = 'Pasted'): string[] {
     const made = placed(els, at, this.world.setup.els);
@@ -361,6 +345,17 @@ export function inside(w: WorldSettings, p: Vec): Vec {
   const y = w.ground ? Math.max(0.02, p.y) : p.y;
   if (w.map !== 'room') return { x: p.x, y };
   return { x: Math.min(ROOM.half - 0.05, Math.max(-ROOM.half + 0.05, p.x)), y: Math.min(ROOM.height - 0.05, y) };
+}
+
+/** A saved setup, with everything in the Room: what was outside its walls comes in. */
+export function intoRoom(setup: Setup): Setup {
+  const world: WorldSettings = { ...setup.world, map: 'room', ground: true };
+  const els = setup.els.map((el) => {
+    if (!('x' in el)) return el;
+    const at = { ...el, ...inside(world, el) } as El;
+    return { ...at, ...keptIn(world, at) } as El;
+  });
+  return { ...setup, world, els };
 }
 
 /** An element turned by some degrees, kept to the angles it can have. */

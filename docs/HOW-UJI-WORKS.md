@@ -2149,8 +2149,9 @@ moved, added and changed.
   floor with their wheels.
 - **Materials:** Wood, Steel, Rubber and Ice set a ball's or block's mass
   (from its size and density), bounciness and friction.
-- **Maps:** Room, Open field, Moon and Space. Gravity comes with the map, and
-  right-clicking empty space changes it.
+- **The Room** is the only place: 30 m wide and 15 m high, with walls and a
+  ceiling. Right-clicking empty space changes gravity, air drag and friction.
+  A save from anywhere else opens in it (`intoRoom` in `session.ts`).
 
 **How it's built:**
 
@@ -2161,7 +2162,7 @@ moved, added and changed.
   steps, readings and saving.
 - `components/tools/sandbox/`: `Sandbox.tsx` (keys, picking, the bag's
   things), `Stage.tsx` (drawing and the pointer), `ObjectCard.tsx` (the card),
-  `SandboxBag.tsx` (the bag), `Backdrop.tsx` (how the maps look).
+  `SandboxBag.tsx` (the bag).
 - Its keys only work while its window is the one in use. While it's put away
   or out of sight, time waits.
 - It saves itself every couple of seconds, on freezing, and when its window

@@ -10,13 +10,12 @@
  * It's a window like any other, so its keys only work while it's the one in use.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Keyboard, ScanEye, Shrink } from 'lucide-react';
+import { Keyboard, ScanEye, Shrink } from 'lucide-react';
 import { useUI } from '../../../state/ui';
 import { svgPoint } from '../physics/PhysicsStage';
-import { MAPS, isBody, isPowered, isRound, mapOf, type El, type Kind, type Vec } from '../../../physics/sandbox/model';
+import { isBody, isPowered, isRound, type El, type Kind, type Vec } from '../../../physics/sandbox/model';
 import { withLaw } from '../../../physics/sandbox/laws';
 import { copyOf, inside } from '../../../physics/sandbox/session';
-import { ContextMenu, MenuItem, MenuSeparator } from '../../ui/ContextMenu';
 import { PixelIcon } from '../../ui/pixel-icons/PixelIcon';
 import { anyInView, extent, fitCamera, px, toWorldPt } from './camera';
 import { addOnBody, bodyAt, spawnEl } from './edits';
@@ -60,7 +59,6 @@ export function Sandbox({ winId }: { winId: string }) {
   const [card, setCard] = useState<{ x: number; y: number; left?: number; world?: boolean } | null>(null);
   const [carry, setCarry] = useState<{ kind: Kind; flip: boolean; drag: boolean } | null>(null);
   const [hint, setHint] = useState<string | null>(null);
-  const [maps, setMaps] = useState<{ x: number; y: number } | null>(null);
   const [keys, setKeys] = useState(false);
   const [watch, setWatch] = useState<{ from: number; to: number | null } | null>(null);
   const [bag, setBag] = useState(false);
@@ -338,14 +336,12 @@ export function Sandbox({ winId }: { winId: string }) {
     close: () => setCard(null),
   };
 
-  const map = setup && mapOf(setup.world);
   const toolHint = TOOLS.find((t) => t.id === tool)?.hint;
   const lost = !!setup?.els.length && !!cam && size.w > 0 && !anyInView(setup, cam, size.w, size.h);
 
   return (
     <div
       className={`sbx${session?.frozen ? ' is-frozen' : ''}`}
-      data-map={map?.id}
       ref={root}
       // The mouse never leaves a button focused, so Space and the letters always go to the sandbox.
       onMouseDown={(e) => {
@@ -412,13 +408,8 @@ export function Sandbox({ winId }: { winId: string }) {
 
       <div className="sbx-top is-left">
         <button type="button" className={`btn btn-sm sbx-float sbx-bag-button${bag ? ' is-on' : ''}`} onClick={() => setBag(!bag)} aria-expanded={bag} aria-controls="sbx-bag" aria-label="Things to bring in" title="Things to bring in (Tab)">
-          <PixelIcon name="backpackRed" size={16} /> <span>Things</span>
+          <PixelIcon name="toolbox" size={16} /> <span>Things</span>
         </button>
-        {map && (
-          <button type="button" className="btn btn-sm sbx-float" onClick={(e) => setMaps({ x: e.currentTarget.getBoundingClientRect().left, y: e.currentTarget.getBoundingClientRect().bottom + 6 })} aria-haspopup="menu" title="Where you are">
-            {map.name} <ChevronDown size={13} />
-          </button>
-        )}
       </div>
       {session && (
         <div className="sbx-top is-mid">
@@ -485,28 +476,6 @@ export function Sandbox({ winId }: { winId: string }) {
       )}
 
       {session && setup && frame && card && <ObjectCard key={here.join() || 'world'} at={card} setup={setup} frame={frame} ids={card.world ? [] : here} canPaste={clip.current.length > 0} do={doing} />}
-
-      {maps && session && (
-        <ContextMenu x={maps.x} y={maps.y} label="Maps" onClose={() => setMaps(null)}>
-          {MAPS.map((m) => (
-            <MenuItem
-              key={m.id}
-              checked={m.id === map?.id}
-              hint={m.g ? `${m.g} m/s²` : 'no gravity'}
-              onSelect={() => {
-                setMaps(null);
-                session.setMap(m.id);
-              }}
-            >
-              {m.name}
-            </MenuItem>
-          ))}
-          <MenuSeparator />
-          <MenuItem disabled={!setup?.els.length} onSelect={() => (setMaps(null), clear())}>
-            Clear everything
-          </MenuItem>
-        </ContextMenu>
-      )}
     </div>
   );
 }

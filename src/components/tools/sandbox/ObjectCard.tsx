@@ -5,7 +5,7 @@
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ClipboardPaste, Copy, Lock, LockOpen, Maximize, OctagonX, Power, Trash2, X } from 'lucide-react';
-import { MATERIALS, ROOM, isBody, isPowered, makeEl, massOf, mapOf, type BodyEl, type ChannelKey, type El, type End, type Setup, type WorldSettings } from '../../../physics/sandbox/model';
+import { MATERIALS, ROOM, isBody, isPowered, makeEl, massOf, type BodyEl, type ChannelKey, type El, type End, type Setup, type WorldSettings } from '../../../physics/sandbox/model';
 import { CHANNELS, bottomDrop } from '../../../physics/sandbox/probes';
 import type { Frame } from '../../../physics/sandbox/world';
 import { fmtN } from './draw';
@@ -158,8 +158,8 @@ export function ObjectCard({ at, setup, frame, ids, canPaste, do: act }: Props) 
   if (!els.length) {
     const w = setup.world;
     return shell(
-      mapOf(w).name,
-      w.map === 'room' ? `${ROOM.half * 2} m wide, ${ROOM.height} m high` : null,
+      'Room',
+      `${ROOM.half * 2} m wide, ${ROOM.height} m high`,
       <>
         {canPaste && <Act icon={<ClipboardPaste size={15} />} label="Paste here (V)" onClick={act.paste} />}
         <Act icon={<Maximize size={15} />} label="Show everything" onClick={act.fit} />
@@ -168,7 +168,7 @@ export function ObjectCard({ at, setup, frame, ids, canPaste, do: act }: Props) 
       <div className="sbx-fields">
         <NumField label="Gravity" symbol="g" unit="m/s²" value={w.g} min={0} max={50} onCommit={(v) => act.world({ g: v }, 'g')} />
         <NumField label="Air drag" symbol="k" unit="kg/m" value={w.air} min={0} max={1} onCommit={(v) => act.world({ air: v }, 'air')} title="Every moving thing feels a force k v² against its motion." />
-        {w.ground && <NumField label={w.map === 'room' ? 'Floor friction' : 'Ground friction'} symbol="μ" value={w.groundMu} min={0} max={2} onCommit={(v) => act.world({ groundMu: v }, 'groundMu')} />}
+        <NumField label="Floor friction" symbol="μ" value={w.groundMu} min={0} max={2} onCommit={(v) => act.world({ groundMu: v }, 'groundMu')} />
         <Laws setup={setup} id="world" putBack={act.putBackLaw} />
       </div>,
     );

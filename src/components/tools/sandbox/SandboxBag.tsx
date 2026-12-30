@@ -18,7 +18,7 @@ export function SandboxBag({ touch, onTake }: { touch: boolean; onTake: (k: Kind
   const take = (item: InventoryItem, at?: { x: number; y: number }) => onTake(item.id as Kind, at);
   return (
     <div className="sbx-bag sbx-float" id="sbx-bag" role="dialog" aria-label="Things to bring in">
-      <p className="sbx-bag-tip">{touch ? 'Tap one, then tap where it goes.' : 'Drag one out, or click it and place it.'}</p>
+      {touch && <p className="sbx-bag-tip">Tap one, then tap where it goes.</p>}
       <div className="sbx-bag-body">
         <InventoryGrid items={items} variant="slots" sections label="Things to bring into the sandbox" onActivate={(i) => take(i)} onDragOut={touch ? undefined : take} />
       </div>

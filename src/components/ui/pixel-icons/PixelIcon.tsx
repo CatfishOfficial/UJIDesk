@@ -379,8 +379,24 @@ const DRAW = {
     c.px(11, 12, 'm');
   },
   backpack: (c: Canvas) => bag(c, BLUE, 'y', ['o', 'o', 'O'], 'u'),
-  /** The Physics Sandbox’s own small bag. */
-  backpackRed: (c: Canvas) => bag(c, RED, 'u', YELLOW, 'u'),
+  /** The Physics Sandbox’s things: an open toolbox, a wrench and a screwdriver sticking out. */
+  toolbox: (c: Canvas) => {
+    c.vline(4, 3, 7, 'm');
+    c.px(3, 1, 'm');
+    c.px(5, 1, 'm');
+    c.hline(3, 5, 2, 'm');
+    c.vline(4, 3, 7, 'M');
+    c.rect(11, 1, 12, 4, 'b');
+    c.px(12, 4, 'B');
+    c.vline(12, 1, 3, 'B');
+    c.vline(11, 5, 7, 'm');
+    c.vline(6, 5, 7, 'D');
+    c.vline(9, 5, 7, 'D');
+    c.hline(6, 9, 4, 'D');
+    c.box(1, 8, 14, 14, RED);
+    c.hline(2, 13, 10, 'R');
+    c.rect(7, 9, 8, 11, 'y');
+  },
 
   clock: (c: Canvas) => {
     c.box(1, 4, 14, 12, ['d', 'D', 'D']);

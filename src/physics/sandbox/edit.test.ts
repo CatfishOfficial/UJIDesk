@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as P from 'planck';
-import { EMPTY_SETUP, makeEl, normalizeSetup, restHeight, type BodyEl, type El, type Setup, type WorldSettings } from './model';
+import { EMPTY_SETUP, ROOM, makeEl, normalizeSetup, restHeight, type BodyEl, type El, type Setup, type WorldSettings } from './model';
 import { SandboxWorld } from './world';
 
 const setupOf = (els: El[], world: Partial<WorldSettings> = {}): Setup => normalizeSetup({ v: 1, world: { ...EMPTY_SETUP.world, ...world }, els });
@@ -116,9 +116,9 @@ describe('changing the world while it runs', () => {
     for (let i = 0; i < 1200; i++) {
       w.step();
       const b = w.frame().bodies.ball1;
-      expect(Math.abs(b.x)).toBeLessThan(20);
+      expect(Math.abs(b.x)).toBeLessThan(ROOM.half);
       expect(b.y).toBeGreaterThan(0);
-      expect(b.y).toBeLessThan(20);
+      expect(b.y).toBeLessThan(ROOM.height);
     }
   });
 

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as P from 'planck';
 import { clearHistory, redo, undo } from '../../state/history';
-import { EMPTY_SETUP, makeEl, normalizeSetup, type BodyEl, type El, type Setup, type WorldSettings } from './model';
-import { SandboxSession, copyOf } from './session';
+import { EMPTY_SETUP, ROOM, makeEl, normalizeSetup, type BodyEl, type El, type Setup, type WorldSettings } from './model';
+import { SandboxSession, copyOf, intoRoom } from './session';
 
 const setupOf = (els: El[], world: Partial<WorldSettings> = {}): Setup => normalizeSetup({ v: 1, world: { ...EMPTY_SETUP.world, ...world }, els });
 const ball = (extra: Partial<BodyEl> = {}): BodyEl => ({ ...(makeEl('ball', { x: 0, y: 5 }, []) as BodyEl), ...extra });
@@ -123,17 +123,11 @@ describe('undo', () => {
     expect(s.el('ball1')).toMatchObject({ y: 5 });
   });
 
-  it('the map: things outside the Room come in, and go back out', () => {
-    const s = open([ball({ id: 'ball1', x: 50 })], {}, true);
-    s.setMap('room');
-    expect(s.setup.world).toMatchObject({ map: 'room', ground: true });
-    expect((s.el('ball1') as BodyEl).x).toBeLessThan(20);
-    s.setMap('space');
-    expect(s.setup.world).toMatchObject({ map: 'space', g: 0, ground: false });
-    back();
-    back();
-    expect(s.setup.world.map).toBeUndefined();
-    expect(s.el('ball1')).toMatchObject({ x: 50 });
+  it('a save from somewhere else opens in the Room, with everything inside it', () => {
+    const s = intoRoom(open([ball({ id: 'ball1', x: 50, y: 3 }), ball({ id: 'ball2', x: 1, y: 2 })], { ground: false }, true).setup);
+    expect(s.world).toMatchObject({ map: 'room', ground: true });
+    expect((s.els[0] as BodyEl).x).toBeLessThan(ROOM.half);
+    expect(s.els[1]).toMatchObject({ x: 1, y: 2 });
   });
 
   it('does nothing after the sandbox is closed', () => {

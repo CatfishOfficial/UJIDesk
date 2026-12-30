@@ -11,11 +11,10 @@
  * - Something out of the bag (`carry`) follows the pointer until a click.
  */
 import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
-import { endPoint, isBody, isRound, mapOf, onBody, toLocal, toWorld, type BodyEl, type El, type End, type Setup, type Vec } from '../../../physics/sandbox/model';
+import { endPoint, isBody, isRound, onBody, toLocal, toWorld, type BodyEl, type El, type End, type Setup, type Vec } from '../../../physics/sandbox/model';
 import { inside, type SandboxSession } from '../../../physics/sandbox/session';
 import type { Frame } from '../../../physics/sandbox/world';
 import { svgPoint } from '../physics/PhysicsStage';
-import { Backdrop, GroundFace } from './Backdrop';
 import { extent, gridStep, px, toWorldPt, worldTransform, zoomAt, type Camera } from './camera';
 import { Overlay, WorldShapes, fmtN, lenToPush, pushLen, speedLen } from './draw';
 import { addJoin, addOnBody, addPulley, bodyAt, changeOf, dragHandle, endAt, handlesOf, moveEl, reweigh, setStart, type Handle } from './edits';
@@ -372,7 +371,6 @@ export function Stage(p: Props) {
     endGesture(e.type === 'pointerup', S(e));
   };
 
-  const map = mapOf(setup.world).id;
   const g = gesture.current;
   const only = p.selected.size === 1 ? el([...p.selected][0]) : undefined;
   const busy = g?.k === 'move' || p.tool !== 'hand' || p.carrying;
@@ -407,13 +405,11 @@ export function Stage(p: Props) {
     >
       {w > 0 && (
         <>
-          <Backdrop map={map} {...cam} w={w} h={h} />
           <Grid {...cam} w={w} h={h} />
           <g transform={worldTransform(cam, w, h)}>
             <WorldShapes setup={setup} selected={p.selected} scale={cam.scale} t={session.world.t} />
             {p.carry && at && <WorldShapes setup={{ ...setup, els: [p.carry] }} ghost scale={cam.scale} />}
           </g>
-          <GroundFace map={map} {...cam} w={w} h={h} />
           <Scale scale={cam.scale} w={w} h={h} />
           <Overlay setup={setup} frame={p.frame} cam={cam} w={w} h={h} selected={p.selected} frozen={session.frozen} details={p.details} gates={session.gates} />
           <g className="sbx-handles">

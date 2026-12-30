@@ -55,7 +55,7 @@ describe('resting where it’s drawn', () => {
   });
 
   it('against the Room’s wall and ceiling', () => {
-    const w = worldOf([el('ball', { y: 0.15, v0: 3, mu: 0 }), el('block', { id: 'up', x: 5, y: 19, v0: 6, v0Angle: 90 })], { map: 'room', groundMu: 0, g: 0 });
+    const w = worldOf([el('ball', { y: 0.15, v0: 3, mu: 0 }), el('block', { id: 'up', x: 5, y: ROOM.height - 1, v0: 6, v0Angle: 90 })], { map: 'room', groundMu: 0, g: 0 });
     w.runTo(10);
     const f = w.frame().bodies;
     expect(Math.abs(f.ball1.x + 0.15 - ROOM.half)).toBeLessThan(MM);
@@ -93,8 +93,8 @@ describe('nothing goes under the floor', () => {
   });
 
   it('nor through the Room’s walls', () => {
-    const w = worldOf([el('ball', { x: 19 })], { map: 'room' });
-    w.grab('ball1', { x: 0, y: 0 }, { x: 19, y: 1 });
+    const w = worldOf([el('ball', { x: ROOM.half - 1 })], { map: 'room' });
+    w.grab('ball1', { x: 0, y: 0 }, { x: ROOM.half - 1, y: 1 });
     for (let i = 0; i < 480; i++) {
       w.moveGrab({ x: 40, y: 1 });
       w.step();
