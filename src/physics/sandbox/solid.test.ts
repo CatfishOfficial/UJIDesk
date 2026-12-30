@@ -138,3 +138,36 @@ describe('sliding held things about', () => {
     expect(s.el('q')).toMatchObject({ x: 0, y: 4 });
   });
 });
+
+describe('carts', () => {
+  const cart = (id: string, x: number, y: number, extra: Record<string, unknown> = {}) => el('cart', id, x, y, extra);
+
+  it.each([0, 20, 90])('dropped at %s°, one settles instead of bouncing for ever', (angle) => {
+    const w = worldOf([cart('a', 0, 1.5, { angle })]);
+    run(w, 3);
+    let top = 0;
+    run(w, 1, () => (top = Math.max(top, Math.abs(at(w, 'a').vy))));
+    expect(top).toBeLessThan(0.05);
+  });
+
+  it('nor off a ramp, or the top of another cart', () => {
+    const onRamp = worldOf([el('ramp', 'r', 0, 0, { angle: 30, length: 6 }), cart('a', 3, 3)]);
+    let away = 0;
+    run(onRamp, 0.75);
+    run(onRamp, 0.3, () => (away = Math.max(away, at(onRamp, 'a').vy)));
+    expect(away).toBeLessThan(0.05);
+    const stacked = worldOf([cart('a', 0, 0.1), cart('b', 0, 1)]);
+    run(stacked, 2);
+    expect(Math.abs(at(stacked, 'b').vy)).toBeLessThan(0.05);
+  });
+
+  it('they still bounce off each other and off walls, losing nothing', () => {
+    const w = worldOf([cart('a', -1, 0.1, { v0: 3 }), cart('b', 1, 0.1)]);
+    run(w, 1);
+    expect(at(w, 'a').vx).toBeCloseTo(0, 2);
+    expect(at(w, 'b').vx).toBeCloseTo(3, 2);
+    const wall = worldOf([cart('a', -1, 0.1, { v0: 3 }), el('platform', 'p', 1, 1, { angle: 90, length: 2 })]);
+    run(wall, 1);
+    expect(at(wall, 'a').vx).toBeCloseTo(-3, 2);
+  });
+});

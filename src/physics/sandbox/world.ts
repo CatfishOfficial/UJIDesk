@@ -241,7 +241,7 @@ export class SandboxWorld {
       const r = contactRule(a, b);
       contact.setFriction(r.mu);
       // Squashed things don't bounce: a hair's bounce off the wall would mean the wall isn't holding them.
-      contact.setRestitution(this.isSquashed(a.id) || this.isSquashed(b.id) ? 0 : r.e);
+      contact.setRestitution(this.isSquashed(a.id) || this.isSquashed(b.id) || onWheels(contact, a, b) ? 0 : r.e);
       const belt = (a.role === 'surface' && a.belt) || (b.role === 'surface' && b.belt);
       if (belt) contact.setTangentSpeed(belt);
     });
@@ -1072,6 +1072,25 @@ function rampShape(r: SurfaceEl): Vec[] {
 interface Rounds {
   velocityIterations: number;
   positionIterations: number;
+}
+
+/**
+ * Carts bounce off each other and off walls with their ends, not off a floor
+ * (or another cart's top) with their wheels: otherwise one that's dropped
+ * would bounce for ever, since carts lose nothing when they hit.
+ */
+function onWheels(contact: PlanckNS.Contact, a: Role, b: Role): boolean {
+  const cart = (r: Role) => r.role === 'body' && r.cart;
+  const n = (cart(a) || cart(b)) && contact.getWorldManifold(null)?.normal;
+  if (!n) return false;
+  const under = (r: Role, f: PlanckNS.Fixture) => {
+    if (!cart(r)) return false;
+    const up = f.getBody().getWorldVector({ x: 0, y: 1 });
+    return Math.abs(up.x * n.x + up.y * n.y) > 0.7;
+  };
+  if (cart(a) && cart(b)) return under(a, contact.getFixtureA()) || under(b, contact.getFixtureB());
+  if (a.role === 'body' && b.role === 'body') return false;
+  return Math.abs(n.y) > 0.5 || under(a, contact.getFixtureA()) || under(b, contact.getFixtureB());
 }
 
 const idOf = (b: PBody) => (b.getFixtureList()?.getUserData() as Role | undefined)?.id ?? '';
