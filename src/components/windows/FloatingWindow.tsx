@@ -1,3 +1,4 @@
+import { BagButton } from '../backpack/BackpackButton';
 import { useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { Maximize2, Minimize2, Minus, X } from 'lucide-react';
 import type { Win } from '../../state/types';
@@ -220,6 +221,8 @@ export function FloatingWindow({ win, title, headerExtra, children, bodyClassNam
           {headerExtra}
         </div>
         <div className="win-controls">
+          {/* On a phone the window fills the screen, so the backpack rides in its title bar instead of covering a corner of the work. */}
+          {compact && <BagButton />}
           {linkable(win.type) && !compact && <LinkButton win={win} name={name} />}
           <button type="button" className="win-btn" onClick={() => minimize(win.id)} aria-label={`Minimize ${name}`} title="Minimize">
             {key('min', <Minus size={14} />)}

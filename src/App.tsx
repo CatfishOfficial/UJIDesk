@@ -184,7 +184,7 @@ export default function App() {
         </main>
         {boardMenu && <BoardMenu x={boardMenu.x} y={boardMenu.y} onClose={() => setBoardMenu(null)} />}
         <DrawingSurface />
-        <BackpackButton />
+        <BackpackButton compact={compact} />
         <Boundary on={bagOpen}><BackpackOverlay compact={compact} /></Boundary>
         <AuthDialog />
         <Toasts />

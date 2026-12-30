@@ -57,7 +57,7 @@ const SHORT: Record<string, WindowType> = {
   impulse: 'momentum',
   collision: 'momentum',
   circular: 'circular',
-  circle: 'circular',
+  circle: 'circles',
   orbit: 'circular',
   gravity: 'circular',
   rotation: 'rotation',
@@ -112,7 +112,8 @@ export type ToolMatch = { ok: true; tool: Openable } | { ok: false; error: strin
 export function resolveTool(query: string, openables: Openable[]): ToolMatch {
   const q = norm(query);
   if (!q) return { ok: false, error: 'Which tool? Try "tools" for the list.' };
-  const short = SHORT[q.replace(/ /g, '')];
+  const word = q.replace(/ /g, '');
+  const short = Object.hasOwn(SHORT, word) ? SHORT[word] : undefined;
   if (short) {
     const exact = openables.find((o) => o.type === short && !o.data);
     if (exact) return { ok: true, tool: exact };
@@ -126,6 +127,12 @@ export function resolveTool(query: string, openables: Openable[]): ToolMatch {
   if (kinds.length === 1) return { ok: true, tool: kinds[0] };
   if (kinds.length > 1) return { ok: false, error: `"${query}" could be ${kinds.length} tools:`, options: kinds.map((k) => k.label) };
   return { ok: false, error: `No tool called "${query}". Try "tools" for the list.` };
+}
+
+/** A word that names exactly one tool: "moles" on its own opens it. Not a guess, so a typo is still a typo. */
+export function namesTool(word: string, openables: Openable[]): boolean {
+  const q = norm(word);
+  return !!q && (Object.hasOwn(SHORT, q.replace(/ /g, '')) || openables.some((o) => norm(o.label) === q));
 }
 
 export type WindowMatch = { ok: true; ids: string[] } | { ok: false; error: string; options?: string[] };

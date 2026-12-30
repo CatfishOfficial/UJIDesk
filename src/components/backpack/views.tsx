@@ -256,7 +256,7 @@ export function CatalogView() {
         chips
         autoFocus
         searchPlaceholder="Search, or type a problem"
-        emptyText="Nothing matches that. Try a topic, or type the whole problem."
+        emptyText={practicing ? 'Nothing matches that. Solvers are paused while you practice.' : 'Nothing matches that. Try a topic, or type the whole problem.'}
         lead={practicing ? undefined : quickLead}
         label="Tool library"
         onActivate={(item) => {

@@ -162,7 +162,7 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
     const onDown = (e: PointerEvent) => {
       const t = e.target as HTMLElement;
       // The account dialog opens from Settings; using it shouldn't close the bag behind it.
-      if (panelRef.current?.contains(t) || t.closest('.bp-button, .auth-backdrop, .select-pop')) return;
+      if (panelRef.current?.contains(t) || t.closest('.bp-button, .win-bag, .auth-backdrop, .select-pop')) return;
       setBackpack(false);
     };
     window.addEventListener('pointerdown', onDown);

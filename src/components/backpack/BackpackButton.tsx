@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useWorkspace } from '../../state/store';
 import { useUI } from '../../state/ui';
+import { TOOLS } from '../../data/tools';
 import { currentScale } from '../../state/scale';
 import { PixelIcon } from '../ui/pixel-icons/PixelIcon';
 import { BUTTON, DEFAULT_POS, buttonXY, cornerOf, cornerPos, snapToEdge } from './geometry';
@@ -10,7 +11,7 @@ import { BUTTON, DEFAULT_POS, buttonXY, cornerOf, cornerPos, snapToEdge } from '
  * Click to open; drag it anywhere and it snaps back to the nearest edge
  * (pulling into corners). Arrow keys hop it between corners.
  */
-export function BackpackButton() {
+export function BackpackButton({ compact }: { compact: boolean }) {
   const pos = useWorkspace((s) => s.settings.backpackPos) ?? DEFAULT_POS;
   // Subscribed (not just read via currentScale()) so the button re-renders at its
   // new position the moment Text size changes, not on some later, unrelated
@@ -19,6 +20,7 @@ export function BackpackButton() {
   const setSettings = useWorkspace((s) => s.setSettings);
   const nudge = useWorkspace((s) => s.nudge);
   const minimized = useWorkspace((s) => Object.values(s.windows).filter((w) => w.minimized).length);
+  const inTitleBar = useWorkspace((s) => compact && Object.values(s.windows).some((w) => !w.minimized && TOOLS[w.type].chrome !== 'bare'));
   const open = useUI((s) => s.backpackOpen);
   const setBackpack = useUI((s) => s.setBackpack);
   const [, setViewport] = useState(0);
@@ -34,6 +36,7 @@ export function BackpackButton() {
 
   const home = buttonXY(pos, window.innerWidth / uiScale, window.innerHeight / uiScale);
   const at = drag ?? home;
+  if (inTitleBar) return null;
 
   return (
     <button
@@ -100,6 +103,25 @@ export function BackpackButton() {
       }}
     >
       <PixelIcon name="backpack" size={BUTTON} />
+      {nudge && <span className="bp-dot" aria-hidden="true" />}
+      {!nudge && minimized > 0 && (
+        <span className="bp-count" aria-hidden="true">
+          {minimized}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/** The same backpack in a phone window's title bar. */
+export function BagButton() {
+  const nudge = useWorkspace((s) => s.nudge);
+  const minimized = useWorkspace((s) => Object.values(s.windows).filter((w) => w.minimized).length);
+  const open = useUI((s) => s.backpackOpen);
+  const setBackpack = useUI((s) => s.setBackpack);
+  return (
+    <button type="button" className="win-btn win-bag" aria-label={nudge ? 'Backpack: something new to do' : 'Backpack'} aria-expanded={open} aria-controls="backpack" onClick={() => setBackpack(!open)}>
+      <PixelIcon name="backpack" size={24} />
       {nudge && <span className="bp-dot" aria-hidden="true" />}
       {!nudge && minimized > 0 && (
         <span className="bp-count" aria-hidden="true">

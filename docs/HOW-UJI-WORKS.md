@@ -105,6 +105,7 @@ Text size setting scales as a whole:
 Global keys live in `App.tsx`:
 
 - **Undo and redo:** Ctrl/⌘ Z, Ctrl/⌘ Y and Ctrl/⌘ Shift Z go to `handleUndoKey`.
+- On a phone the backpack rides in the open window's title bar (`BagButton`), so it never covers the work; on an empty desk it's back in its corner.
 - **Ctrl/⌘ K** opens All tools in the bag.
 - **Ctrl/⌘ B** toggles the bag.
 - **Escape** closes the bag, then leaves Draw mode, then deselects a sticker.

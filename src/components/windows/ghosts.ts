@@ -137,7 +137,7 @@ function tuck(el: HTMLElement) {
     opts = { duration: 120, easing: 'ease-out' };
   } else {
     const r = el.getBoundingClientRect();
-    const bag = document.querySelector('.bp-button')?.getBoundingClientRect();
+    const bag = document.querySelector('.bp-button, [data-window-id]:not([hidden]) .win-bag')?.getBoundingClientRect();
     const scale = r.width / (el.offsetWidth || r.width) || 1;
     const dx = bag ? (bag.left + bag.width / 2 - (r.left + r.width / 2)) / scale : 0;
     const dy = bag ? (bag.top + bag.height / 2 - (r.top + r.height / 2)) / scale : 60;
@@ -185,7 +185,7 @@ export function installBagGhost(): () => void {
     if (!el) return;
     const q = currentQuality();
     const r = el.getBoundingClientRect();
-    const bag = document.querySelector('.bp-button')?.getBoundingClientRect();
+    const bag = document.querySelector('.bp-button, [data-window-id]:not([hidden]) .win-bag')?.getBoundingClientRect();
     const { copy, place } = lightCopy(el);
     place();
     const scale = r.width / (el.offsetWidth || r.width) || 1;

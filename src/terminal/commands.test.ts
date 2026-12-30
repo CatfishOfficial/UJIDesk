@@ -34,6 +34,19 @@ describe('naming tools and windows', () => {
   });
 });
 
+describe('typing without a command', () => {
+  it('a tool’s name opens it, a problem gets solved, and a typo is still a typo', async () => {
+    const { eng, desk: d, out } = desk();
+    expect(await eng.run('moles')).toBe(0);
+    expect(d.calls).toContainEqual(expect.arrayContaining(['openWindow', 'moles']));
+    expect(await eng.run('x^2 - 5x + 6 = 0')).toBe(0);
+    expect(d.calls).toContainEqual(['launchProblem', 'quadratic', { eq: 'x^2 - 5x + 6 = 0' }]);
+    expect(await eng.run('moels')).toBe(127);
+    expect(await eng.run('constructor')).toBe(127);
+    expect(out()).toContain('Unknown command: "constructor"');
+  });
+});
+
 describe('desk commands', () => {
   it('open finds the tool and opens it, with a model when asked', async () => {
     const { eng, desk: d } = desk();

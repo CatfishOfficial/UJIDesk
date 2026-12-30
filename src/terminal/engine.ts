@@ -10,6 +10,8 @@
 import { afterFirstWord, firstWord, splitChain, tokenize, type RawMode } from './parse';
 import { Cancelled, GROUP_TITLE, type Command, type CommandContext, type ConfirmTier, type EffectName, type EngineState, type Group, type KV, type OutputLine, type Span, type Style } from './types';
 import type { DeskEnv } from './env';
+import { namesTool } from './address';
+import { detectProblem } from '../math/detect';
 import { APP_SETTINGS, appSetting } from './appSettings';
 
 /** UJI Core's confirmation passphrases: part of its personality, kept exactly. */
@@ -409,8 +411,11 @@ export function createEngine(opts: EngineOptions): Engine {
     const rest = afterFirstWord(text);
     const cmd = lookup(name);
     if (!cmd) {
-      const alias = saved.aliases[name];
+      const alias = Object.hasOwn(saved.aliases, name) ? saved.aliases[name] : undefined;
       if (alias !== undefined) return runLine(rest ? `${alias} ${rest}` : alias, depth + 1, signal);
+      // Not a command, but UJI knows what it is: a tool's name opens it, and a problem gets solved.
+      if (lookup('open') && namesTool(text, env.openables())) return runSegment(`open ${text}`, depth + 1, signal);
+      if (lookup('solve') && /[\d=^√²³]/.test(text) && detectProblem(text)) return runSegment(`solve ${text}`, depth + 1, signal);
       print(`Unknown command: "${name}". Type "help" for a list.`, 'err');
       return 127;
     }
@@ -724,6 +729,8 @@ export function createEngine(opts: EngineOptions): Engine {
           ['sudoseq a ; b', 'run a chain, answering every confirmation'],
           ['!n  !!', 'run history entry n again, or the last command'],
         ]);
+        ctx.print('');
+        ctx.print('A tool’s name on its own opens it (moles), and a problem on its own gets solved (2x + 3 = 7).', 'dim');
       },
     },
     {

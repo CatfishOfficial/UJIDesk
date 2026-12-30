@@ -257,6 +257,22 @@
   color: var(--coral);
 }
 
+.is-compact > .win-titlebar .win-btn {
+  width: 34px;
+  height: 34px;
+}
+.win-bag {
+  position: relative;
+  margin-right: 2px;
+}
+.win-bag .bp-dot,
+.win-bag .bp-count {
+  top: 0;
+  right: 0;
+  scale: 0.75;
+  transform-origin: 100% 0;
+}
+
 .win-body {
   flex: 1;
   min-height: 0;
@@ -563,6 +579,7 @@
   transition: opacity var(--dur-fast);
 }
 .chrome-sticky:hover .win-controls,
+.chrome-sticky.is-compact .win-controls,
 .chrome-sticky:focus-within .win-controls {
   opacity: 1;
 }
