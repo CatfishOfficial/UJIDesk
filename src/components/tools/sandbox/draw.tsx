@@ -110,7 +110,7 @@ export function WorldShapes({ setup, selected, ghost, scale = 100, t = 0 }: { se
   return (
     <g className={ghost ? 'sbx-world is-ghost' : 'sbx-world'}>
       {setup.world.ground && !ghost && (
-        <g className="sbx-ground" {...grab('ground')}>
+        <g className="sbx-ground">
           <rect x={-5000} y={-500} width={10000} height={500} />
           {/* The line's top edge is the floor. */}
           <line x1={-5000} y1={-1 / scale} x2={5000} y2={-1 / scale} />
