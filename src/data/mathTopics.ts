@@ -30,6 +30,8 @@ export const MATH_TOPICS: MathTopic[] = [
       { type: 'systems', label: 'Systems', title: 'Two equations, two unknowns' },
       { type: 'quadratic', label: 'Quadratics', title: 'ax² + bx + c = 0: roots, vertex and discriminant' },
       { type: 'factoring', label: 'Factoring', title: 'Factor a polynomial' },
+      { type: 'inequality', label: 'Inequalities', title: 'Linear, compound and quadratic inequalities' },
+      { type: 'absValue', label: '|x|', title: 'Absolute value: equations and inequalities with |bars|' },
     ],
   },
   {

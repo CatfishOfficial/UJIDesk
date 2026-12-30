@@ -78,6 +78,8 @@ export interface PMode {
   choices?: PChoice[];
   /** The unit for a found letter that isn't a box: a box key (use that box's unit) or a unit. */
   out?: Record<string, string>;
+  /** How answers round, when 3 significant figures isn't right (money to the cent). */
+  round?: { sigFigs?: number; decimals?: number; plain?: boolean };
   /** Labels for found letters that aren't boxes. */
   labels?: Record<string, string>;
   /** Letters shown as the main answer; the rest go under it. Default: the first found. */
@@ -213,10 +215,11 @@ export function solveTopic(t: TopicDef, inputs: Inputs): TopicResult {
   const findField = find ? mode.fields.find((f) => f.key === find) : undefined;
   const want = [...(findField ? [findField.name] : []), ...list(mode.want, ctx).filter((n) => n !== findField?.name)];
   const units: Record<string, string> = {};
-  if (findField) units[findField.name] = unitOf(inputs, findField);
+  if (findField && unitOf(inputs, findField)) units[findField.name] = unitOf(inputs, findField);
   for (const [name, u] of Object.entries(mode.out ?? {})) {
     const box = mode.fields.find((f) => f.key === u);
-    units[name] = box ? unitOf(inputs, box) : u;
+    const unit = box ? unitOf(inputs, box) : u;
+    if (unit) units[name] = unit;
   }
   const equations = list(mode.equations, ctx);
   const constraints = list(mode.constraints, ctx);
@@ -226,7 +229,7 @@ export function solveTopic(t: TopicDef, inputs: Inputs): TopicResult {
     find: want,
     units,
     constraints,
-    options: { sigFigs: 3, angle: 'deg' },
+    options: { sigFigs: 3, angle: 'deg', ...mode.round },
   });
   if (!result.ok || !result.answers.length) {
     return { ok: false, error: friendlyError(result.problems[0]?.message) };

@@ -1,0 +1,36 @@
+import type { KitType } from './meta';
+import { kitSimilar, type Inputs, type KitModule } from './kit';
+
+/**
+ * Loading a kit: each one is its own small file, fetched the first time its
+ * window opens (and kept offline by the installed app like everything else).
+ */
+type Loader = () => Promise<{ default: KitModule }>;
+
+const LOADERS: Record<KitType, Loader> = {
+  inequality: () => import('./math/inequality'),
+  absValue: () => import('./math/absValue'),
+  exponents: () => import('./math/exponents'),
+  polynomials: () => import('./math/polynomials'),
+  expModels: () => import('./math/expModels'),
+  complex: () => import('./math/complex'),
+};
+
+const ready = new Map<KitType, KitModule>();
+
+/** The kit, if it has already loaded. */
+export const kitNow = (type: KitType): KitModule | undefined => ready.get(type);
+
+export async function loadKit(type: KitType): Promise<KitModule> {
+  const hit = ready.get(type);
+  if (hit) return hit;
+  const { default: kit } = await LOADERS[type]();
+  ready.set(type, kit);
+  return kit;
+}
+
+/** "Another like this" for a kit's window. Null until the kit has loaded, which an open window's always has. */
+export function similarInKit(type: string, current: Inputs, seed: number): Inputs | null {
+  const kit = ready.get(type as KitType);
+  return kit ? kitSimilar(kit, current, seed) : null;
+}

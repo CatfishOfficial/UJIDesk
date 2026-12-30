@@ -5,6 +5,8 @@ import { degree, parsePoly } from './poly';
 import { parseNumberList } from './surd';
 import { solveSequence } from './sequences';
 import { readLinearEq } from './linearEq';
+import type { KitType } from '../kits/meta';
+import { detectKit } from '../kits/detect';
 
 export type ProblemType =
   | 'nuclearDecay'
@@ -32,7 +34,8 @@ export type ProblemType =
   | 'circular'
   | 'rotation'
   | 'oscillations'
-  | 'fluids';
+  | 'fluids'
+  | KitType;
 
 export interface DetectedProblem {
   type: ProblemType;
@@ -609,6 +612,10 @@ export function detectProblem(text: string): DetectedProblem | null {
   const t = text.trim();
   if (!t) return null;
   const s = t.toLowerCase();
+
+  // The subjects in src/kits, by words and shapes only they use.
+  const kit = detectKit(t);
+  if (kit) return kit;
 
   // "electron configuration of Fe3+", "Cl noble gas notation", "orbital notation for sulfur"
   if (/electron(ic)?\s+config|\be(lectron)?\.?\s*config\b|orbital (diagram|notation)|noble[- ]gas (notation|configuration|shorthand)/.test(s)) {

@@ -1,0 +1,310 @@
+import type { ReactNode } from 'react';
+import type { SolvedView } from '../components/tools/problem/types';
+import type { LessonDecision } from '../math/lessons';
+import type { LessonGuide } from '../math/teaching';
+import type { Markup } from '../math/markup';
+import type { Step } from '../math/steps';
+import type { KhanLink } from '../data/khan';
+import type { TopicDef, TopicOk } from '../physics/topic';
+import type { Series } from '../links/types';
+import { Rational } from '../math/rational';
+import { checkNumber, readNumber } from '../math/surd';
+import { rng } from '../math/challenge';
+
+/**
+ * A kit: one subject (Logarithms, Matrices, Circles…) as data. Each kit is a
+ * file in kits/math or kits/science listing its modes; every mode says which
+ * boxes it has, how to solve them, some examples and how to make another
+ * problem like it. One component draws them all (KitTool.tsx), and each kit's
+ * file only loads when its window opens (load.ts). Titles, icons and search
+ * words are in meta.ts.
+ *
+ * A subject that's formulas to plug into (circuits, gas laws) is a topic for
+ * the formula engine instead (physics/topic.ts), wrapped as a TopicKit.
+ */
+
+export type Inputs = Record<string, string>;
+export type Rng = () => number;
+
+export type KitField =
+  | { kind: 'expr'; key: string; label: string; placeholder: string; optional?: boolean; hint?: string; /** How it was understood, shown under the box; null while it doesn't read. */ reads?: (v: string) => Markup | null }
+  | { kind: 'num'; key: string; label: string; placeholder?: string; optional?: boolean; suffix?: string }
+  | { kind: 'unit'; key: string; label: string; units: string[]; placeholder?: string }
+  /** A setting. Its key starts with "c_" so it never counts as a problem being typed. */
+  | { kind: 'choice'; key: `c_${string}`; label: string; options: { id: string; label: string; title?: string }[] }
+  /** A grid of numbers, stored as "1 2; 3 4". */
+  | { kind: 'grid'; key: string; label: string; rows: number; cols: number };
+
+export type KitOk = Omit<Extract<SolvedView, { ok: true }>, 'decisions' | 'workHeader' | 'guide'> & {
+  workHeader?: string;
+  asks: LessonDecision[];
+  guide: Omit<LessonGuide, 'khan'>;
+};
+export type KitResult = KitOk | { ok: false; error: string; field?: string };
+
+export interface KitMode {
+  id: string;
+  label: string;
+  title: string;
+  fields: KitField[] | ((i: Inputs) => KitField[]);
+  /** Works out one problem. Throw a KitError for anything the student needs to fix. */
+  solve: (i: Inputs) => KitOk;
+  examples: Inputs[];
+  /** Another problem of the same kind (it gets the current inputs, to keep the same shape). */
+  make: (r: Rng, current: Inputs) => Inputs;
+  khan?: KhanLink[];
+  /** A picture above the boxes while typing. */
+  live?: (i: Inputs) => ReactNode;
+}
+
+export interface KitDef {
+  modes: KitMode[];
+  khan: KhanLink[];
+}
+
+/** A subject the formula engine works out: a physics topic with its own pictures and examples. */
+export interface TopicKit {
+  topic: TopicDef;
+  examples: Inputs[];
+  figure?: (r: TopicOk) => ReactNode;
+  series?: (r: TopicOk) => Series[] | undefined;
+}
+
+export type KitModule = KitDef | TopicKit;
+export const isTopicKit = (k: KitModule): k is TopicKit => 'topic' in k;
+
+/** Something the student can fix, with the box it's about. */
+export class KitError extends Error {
+  constructor(
+    message: string,
+    public field?: string,
+  ) {
+    super(message);
+  }
+}
+export const fail = (message: string, field?: string): never => {
+  throw new KitError(message, field);
+};
+
+export const kitMode = (k: KitDef, i: Inputs) => k.modes.find((m) => m.id === i.mode) ?? k.modes[0];
+export const fieldsOf = (m: KitMode, i: Inputs) => (typeof m.fields === 'function' ? m.fields(i) : m.fields);
+export const choiceOf = (f: Extract<KitField, { kind: 'choice' }>, i: Inputs) => (f.options.some((o) => o.id === i[f.key]) ? i[f.key] : f.options[0].id);
+
+/** Runs a kit's solver on some inputs, turning a KitError into an answer the window can show. Never throws. */
+export function runKit(k: KitDef, i: Inputs): KitResult {
+  const m = kitMode(k, i);
+  // Settings that were never touched stand for their first option.
+  const full: Inputs = { ...i, mode: m.id };
+  for (const f of fieldsOf(m, i)) if (f.kind === 'choice') full[f.key] = choiceOf(f, i);
+  try {
+    const r = m.solve(full);
+    // A step can only point at a question this particular problem asks.
+    const asked = new Set(r.asks.map((a) => a.id));
+    for (const s of r.steps) if (s.lesson && !asked.has(s.lesson)) delete s.lesson;
+    return r;
+  } catch (e) {
+    if (e instanceof KitError) return { ok: false, error: e.message, field: e.field };
+    return { ok: false, error: 'UJI couldn’t work that one out. Check the numbers, or try it a different way.' };
+  }
+}
+
+/** Every box of every mode, empty; every setting at its first option. */
+export function kitEmpty(k: KitDef): Inputs {
+  const out: Inputs = { mode: k.modes[0].id };
+  for (const m of k.modes) for (const f of fieldsOf(m, {})) out[f.key] ??= f.kind === 'choice' ? f.options[0].id : '';
+  return out;
+}
+
+export function kitSettings(k: KitDef): string[] {
+  const out = new Set(['mode']);
+  for (const m of k.modes)
+    for (const f of fieldsOf(m, {})) {
+      if (f.kind === 'choice') out.add(f.key);
+      if (f.kind === 'unit') out.add(`${f.key}U`);
+    }
+  return [...out];
+}
+
+/** "Another one like this" for a kit. */
+export function kitSimilar(k: KitModule, current: Inputs, seed: number): Inputs | null {
+  const r = rng(seed);
+  if (isTopicKit(k)) {
+    const same = k.examples.filter((e) => (e.mode ?? '') === (current.mode ?? '') && JSON.stringify(e) !== JSON.stringify(current));
+    const base = same[Math.floor(r() * same.length)] ?? current;
+    return nudged(base, r);
+  }
+  const m = kitMode(k, current);
+  for (let n = 0; n < 40; n++) {
+    const next = { ...current, ...Object.fromEntries(fieldsOf(m, current).filter((f) => f.kind !== 'choice').map((f) => [f.key, ''])), mode: m.id, ...m.make(r, current) };
+    if (JSON.stringify(next) !== JSON.stringify(current) && runKit(k, next).ok) return next;
+  }
+  return null;
+}
+
+/** The same problem with its plain numbers changed a little (keeping how many digits they have). */
+function nudged(i: Inputs, r: Rng): Inputs {
+  const out = { ...i };
+  for (const [key, v] of Object.entries(i)) {
+    if (key === 'mode' || key === 'find' || key === 'g' || key.endsWith('U') || !/^\d+(\.\d+)?$/.test(v) || Number(v) === 0) continue;
+    const dec = v.split('.')[1]?.length ?? 0;
+    const next = Number((Number(v) * (0.75 + r() * 0.5)).toFixed(dec));
+    out[key] = next > 0 ? next.toFixed(dec) : v;
+  }
+  return out;
+}
+
+// ─── Reading boxes ─────────────────────────────────────────────────────
+
+/** A box as a number: whole, decimal, fraction, √, π all fine. Throws a KitError otherwise. */
+export function num(i: Inputs, key: string, what: string, opts: { min?: number; above?: number; max?: number; int?: boolean } = {}): number {
+  const raw = (i[key] ?? '').trim();
+  if (!raw) fail(`Give ${what} too.`, key);
+  const v = readNumber(raw)?.value;
+  if (v === undefined || !Number.isFinite(v)) return fail(`${cap(what)} should be a number, like 12, 3.5 or 2/3.`, key);
+  if (opts.int && !Number.isInteger(v)) fail(`${cap(what)} has to be a whole number.`, key);
+  if (opts.above !== undefined && v <= opts.above) fail(`${cap(what)} has to be more than ${opts.above}.`, key);
+  if (opts.min !== undefined && v < opts.min) fail(opts.min === 0 ? `${cap(what)} can’t be negative.` : `${cap(what)} has to be at least ${opts.min}.`, key);
+  if (opts.max !== undefined && v > opts.max) fail(`${cap(what)} can be at most ${opts.max} here.`, key);
+  return v;
+}
+/** A box as an exact number (whole, decimal or fraction). */
+export function rat(i: Inputs, key: string, what: string): Rational {
+  const raw = (i[key] ?? '').trim();
+  if (!raw) fail(`Give ${what} too.`, key);
+  return Rational.parse(raw) ?? fail(`${cap(what)} should be a number, like 12, -3.5 or 2/3.`, key);
+}
+export const has = (i: Inputs, key: string) => !!(i[key] ?? '').trim();
+export const text = (i: Inputs, key: string, missing: string) => (i[key] ?? '').trim() || fail(missing, key);
+export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** A grid box ("1 2; 3 4") as exact numbers. */
+export function readGrid(i: Inputs, key: string, rows: number, cols: number, what: string): Rational[][] {
+  const src = i[key] ?? '';
+  const lines = src.split(';').map((l) => l.trim().split(/[\s,]+/));
+  const out: Rational[][] = [];
+  for (let r = 0; r < rows; r++) {
+    out.push([]);
+    for (let c = 0; c < cols; c++) {
+      const cell = lines[r]?.[c] ?? '';
+      if (!cell || cell === '_') fail(`Fill in every number in ${what}.`, key);
+      out[r].push(Rational.parse(cell) ?? fail(`"${cell}" in ${what} isn’t a number UJI can read.`, key));
+    }
+  }
+  return out;
+}
+
+// ─── Writing numbers ───────────────────────────────────────────────────
+
+/** Four significant figures (or the exact number when it's short), as markup: 3, 0.25, 12.57, 6.02 × 10^{23}. */
+export function n(v: number, sig = 4): Markup {
+  if (!Number.isFinite(v)) return v > 0 ? '∞' : v < 0 ? '-∞' : '"undefined"';
+  if (Math.abs(v) < 1e-12) return '0';
+  const near = Math.round(v);
+  if (Math.abs(v - near) < 1e-9 * Math.max(1, Math.abs(v)) && Math.abs(near) < 1e9) return String(near);
+  const a = Math.abs(v);
+  if (a >= 1e7 || a < 1e-4) {
+    const [m, e] = v.toExponential(sig - 1).split('e');
+    return `${trim0(m)} × 10^{${Number(e)}}`;
+  }
+  // Short decimals stay as they are; long ones round.
+  const exact = Number(v.toFixed(4));
+  if (Math.abs(v - exact) < 1e-10) return String(exact);
+  return trim0(a >= 10 ** (sig - 1) ? v.toFixed(1) : v.toPrecision(sig));
+}
+const trim0 = (s: string) => (s.includes('.') ? s.replace(/\.?0+$/, '') : s);
+/** Whether `n` shows it exactly. */
+export const exactly = (v: number) => {
+  const s = n(v);
+  return !/[×∞"]/.test(s) && Math.abs(Number(s) - v) < 1e-9 * Math.max(1, Math.abs(v));
+};
+/** "= 5" or "≈ 3.142". */
+export const eqn = (v: number) => `${exactly(v) ? '=' : '≈'} ${n(v)}`;
+/** The same number as plain text, with a real minus sign and superscripts. */
+export const np = (v: number) => n(v).replace(/ × 10\^\{(-?\d+)\}/, (_, e: string) => ` × 10${[...e].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)] ?? '⁻').join('')}`).replace(/^-/, '−').replace(/"/g, '');
+/** A negative number in brackets, for putting into a formula. */
+export const pn = (v: number) => (v < 0 ? `(${n(v)})` : n(v));
+
+// ─── Steps and lessons ─────────────────────────────────────────────────
+
+/** Steps, numbered as they're added; `lesson` ties one to the question that covers it ("why?"). */
+export function stepList() {
+  const steps: Step[] = [];
+  const add = (title: string, eq: Markup, note?: string, lesson?: string) => {
+    steps.push({ id: `s${steps.length + 1}`, title, eq, ...(note ? { note } : {}), ...(lesson ? { lesson } : {}) });
+  };
+  return { steps, add };
+}
+
+interface AskBase {
+  id: string;
+  teach: string;
+  prompt: string;
+  context?: Markup;
+  why: string;
+  hint?: string;
+  after: Markup;
+}
+
+/** A question with a number for an answer. Rounded answers are fine to `places` decimals (2 by default). */
+export function askNum(a: AskBase & { answer: number; label?: string; places?: number; calc?: string; slip?: [number, string][] }): LessonDecision {
+  const places = a.places ?? (Math.abs(a.answer) < 1 && a.answer !== 0 ? Math.min(6, 2 - Math.floor(Math.log10(Math.abs(a.answer)))) : 2);
+  const shown = np(a.answer);
+  return {
+    id: a.id,
+    teach: a.teach,
+    prompt: a.prompt,
+    context: a.context,
+    why: a.why,
+    input: { kind: 'number', label: a.label ?? 'answer' },
+    helper: 'calculator',
+    calc: a.calc,
+    hints: [a.hint ?? 'Work it out one piece at a time; the calculator is right there.', `It comes out to ${exactly(a.answer) ? '' : 'about '}${shown}.`],
+    after: a.after,
+    answer: exactly(a.answer) ? n(a.answer) : String(Number(a.answer.toPrecision(4))),
+    check: (raw) => {
+      const v = checkNumber(raw, a.answer, { places });
+      if (v === 'invalid') return { ok: false, feedback: 'Type a number, like 4, -3.5 or 2/3.' };
+      const got = readNumber(raw)!.value;
+      // Close enough is close enough: within half a percent of a rounded answer.
+      if (v === 'exact' || v === 'rounded' || (!Number.isInteger(a.answer) && Math.abs(got - a.answer) <= 0.005 * Math.abs(a.answer))) return { ok: true };
+      for (const [wrong, note] of a.slip ?? []) if (Math.abs(got - wrong) <= 0.005 * Math.max(1, Math.abs(wrong))) return { ok: false, feedback: note };
+      if (Math.abs(got + a.answer) <= 0.005 * Math.abs(a.answer)) return { ok: false, feedback: 'Right size, but check the sign.' };
+      if (v === 'roundMore') return { ok: false, feedback: 'Close. Give one more decimal place.' };
+      return { ok: false, feedback: 'Not quite. Check each piece, or ask for a hint.' };
+    },
+  };
+}
+
+/** A multiple-choice question: the first option is the right one (they're shown in a mixed order). */
+export function askPick(a: AskBase & { options: string[]; wrong?: string }): LessonDecision {
+  const right = a.options[0];
+  const unique = [...new Set(a.options)];
+  const seed = [...a.prompt].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const r = rng(seed);
+  const mixed = unique.map((o) => ({ o, k: r() })).sort((x, y) => x.k - y.k).map((x) => x.o);
+  const id = (o: string) => `o${unique.indexOf(o)}`;
+  return {
+    id: a.id,
+    teach: a.teach,
+    prompt: a.prompt,
+    context: a.context,
+    why: a.why,
+    input: { kind: 'choice', options: mixed.map((o) => ({ id: id(o), label: o })) },
+    hints: [a.hint ?? a.teach, `It’s “${right}”.`],
+    after: a.after,
+    answer: id(right),
+    check: (got) => (got === id(right) ? { ok: true } : { ok: false, feedback: a.wrong ?? 'Not that one. Have another look at the idea above.' }),
+  };
+}
+
+// ─── Making problems ───────────────────────────────────────────────────
+
+export const int = (r: Rng, lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
+export const pick = <T,>(r: Rng, xs: readonly T[]): T => xs[Math.floor(r() * xs.length)];
+export const nz = (r: Rng, lo: number, hi: number): number => {
+  for (;;) {
+    const v = int(r, lo, hi);
+    if (v) return v;
+  }
+};
+export const khan = (kind: KhanLink['kind'], title: string, url: string): KhanLink => ({ kind, title, url });

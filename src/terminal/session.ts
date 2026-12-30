@@ -26,6 +26,7 @@ import { redo, undo, undoEntry } from '../state/history';
 import { launchProblem } from '../state/problems';
 import { TOOLS } from '../data/tools';
 import { BACKPACK_ITEMS } from '../data/catalog';
+import { KITS } from '../kits/meta';
 import { byRarity, visibleFish } from '../data/fish';
 import { DECOR } from '../data/decor';
 import { STICKERS } from '../data/stickers';
@@ -57,6 +58,7 @@ const PRIMARY: Partial<Record<WindowType, string>> = {
   reference: 'formulas',
   periodicTable: 'periodic',
   standardToSlope: 'standard',
+  ...Object.fromEntries(KITS.map((k) => [k.type, k.names[0]])),
   slopeFromPoints: 'slope',
   pointSlope: 'pointslope',
   systems: 'systems',

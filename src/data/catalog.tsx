@@ -3,6 +3,7 @@ import { TOOL_ICONS } from '../components/ui/icons';
 import { PixelIcon, type PixelIconName } from '../components/ui/pixel-icons/PixelIcon';
 import { TOOLS } from './tools';
 import { MATH_TOPICS } from './mathTopics';
+import { KITS, type KitShelf } from '../kits/meta';
 import type { WindowType } from '../state/types';
 
 const icon = (t: WindowType, size = 32) => {
@@ -46,13 +47,23 @@ const BOND_WORDS = ['bond', 'bonding', 'ionic', 'covalent', 'lewis', 'dot diagra
 /** What a student might type when looking for the simulation. */
 const SIM_WORDS = ['physics', 'sandbox', 'simulation', 'sim', 'lab', 'experiment', 'projectile', 'ramp', 'incline', 'spring', 'pendulum', 'air resistance', 'drag', 'measure', 'friction', 'energy', 'magnet', 'fan', 'motor', 'balloon', 'conveyor'];
 
+/** Search words of the subjects in src/kits that live inside a math topic. */
+function kitWords(id: string) {
+  return KITS.filter((k) => k.topic === id).flatMap((k) => k.keywords);
+}
+
+/** The subjects in src/kits on one shelf. Ones that share a math topic's window are inside that topic instead. */
+const kitsOn = (shelf: KitShelf) => KITS.filter((k) => k.category === shelf && !k.topic).map((k) => tool(k.type, k.category, { keywords: k.keywords }));
+
 export const BACKPACK_ITEMS: BackpackItem[] = [
   // Math: one window per topic (data/mathTopics.ts); each opens on its first mode and switches inside.
   topic('lines', 'standardToSlope', 'Slope, slope-intercept and point-slope form: from standard form, two points, or a point and a slope.', 'Every line has a story. Usually it’s y = mx + b.', ['lineshift', 'standard form', 'slope intercept', 'riserun', 'rise over run', 'slope', 'point slope', 'equation of a line', 'y=mx+b', 'intercept']),
-  topic('equations', 'linearEq', 'Solve for x, systems of two equations, quadratics and factoring, step by step.', 'Whatever you do to one side, do to the other.', ['solve for x', 'equation', 'variables on both sides', 'multi-step equation', 'linear equation', 'distribute', 'balance', 'simultaneous', 'elimination', 'substitution', 'intersection', 'systems', 'roots', 'zeros', 'discriminant', 'parabola', 'quadratic', 'trinomial', 'gcf', 'ac method', 'factorise', 'factorize', 'factoring']),
+  topic('equations', 'linearEq', 'Solve for x, systems, quadratics, factoring, inequalities and absolute value, step by step.', 'Whatever you do to one side, do to the other.', ['solve for x', 'equation', 'variables on both sides', 'multi-step equation', 'linear equation', 'distribute', 'balance', 'simultaneous', 'elimination', 'substitution', 'intersection', 'systems', 'roots', 'zeros', 'discriminant', 'parabola', 'quadratic', 'trinomial', 'gcf', 'ac method', 'factorise', 'factorize', 'factoring', ...kitWords('equations')]),
   topic('triangles', 'pythag', 'Pythagorean theorem, right-triangle trig, angle sums, isosceles triangles, midsegments and centroids.', 'Three sides, three corners, endless homework.', ['hypotenuse', 'right triangle', 'legs', 'pythagorean', 'sohcahtoa', 'sine', 'cosine', 'tangent', 'angle', 'trig', 'midpoint', 'midsegment', 'medial triangle', 'parallel', 'triangle angle sum', 'angle sum theorem', '180', 'exterior angle', 'remote interior angles', 'missing angle', 'triangle angles', 'centroid', 'median', 'medians', 'balance point', '2:1', 'isosceles', 'equilateral', 'base angles', 'vertex angle', 'congruent sides', 'tick marks']),
   topic('area', 'area', TOOLS.area.description, TOOLS.area.tip, ['perimeter', 'circumference', 'circle', 'rectangle', 'triangle', 'trapezoid', 'area']),
   topic('data', 'stats', 'Mean, median, mode and range for a list, and arithmetic and geometric sequences and series.', 'Spot the pattern before it spots you.', ['statistics', 'average', 'range', 'data', 'mean', 'median', 'mode', 'arithmetic', 'geometric', 'series', 'nth term', 'sequences']),
+  ...kitsOn('Math'),
+  ...kitsOn('Calculus'),
   tool('calculator', 'Instruments'),
   tool('formula', 'Instruments', { name: 'Formula', keywords: ['formula', 'plug in', 'solve for', 'units', 'physics', 'variables', 'rearrange', 'equation', 'kinematics', 'sig figs'] }),
   tool('graph', 'Instruments', { name: 'Graph paper', keywords: ['graphing calculator', 'desmos', 'plot', 'circle', 'inequality', 'table', 'slider', 'polar', 'parametric'] }),
@@ -75,6 +86,8 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
     keywords: ['sin', 'cos', 'tan', 'log', 'trig'],
     action: { kind: 'open', type: 'calculator', data: { model: 'scientific' } },
   },
+  ...kitsOn('Chemistry'),
+  ...kitsOn('Biology & Earth'),
   // Physics: the sandbox, then every physics solver.
   tool('simulation', 'Physics', { keywords: SIM_WORDS }),
   tool('kinematics', 'Physics', { keywords: ['physics', 'motion', 'velocity', 'acceleration', 'free fall', 'projectile', 'suvat', 'kinematic equations', 'dropped', 'thrown', 'launched', 'river', 'relative velocity'] }),
@@ -85,6 +98,7 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('rotation', 'Physics', { keywords: ['physics', 'rotation', 'torque', 'seesaw', 'lever', 'moment of inertia', 'angular velocity', 'angular acceleration', 'rolling', 'rpm'] }),
   tool('oscillations', 'Physics', { keywords: ['physics', 'oscillation', 'spring', 'pendulum', 'period', 'frequency', 'simple harmonic motion', 'shm', 'amplitude', 'hooke'] }),
   tool('fluids', 'Physics', { keywords: ['physics', 'fluids', 'density', 'pressure', 'buoyancy', 'archimedes', 'float', 'sink', 'bernoulli', 'flow', 'continuity'] }),
+  ...kitsOn('Physics'),
   tool('scratchpad', 'Paper'),
   tool('sticky', 'Paper', { badge: '×∞' }),
   tool('reference', 'Paper'),
@@ -109,6 +123,7 @@ export interface CatalogItem extends InventoryItem {
 }
 
 export const MATH_CATALOG: CatalogItem[] = [
+  ...KITS.map((k) => ({ id: k.type, name: k.title, description: k.description, icon: icon(k.type), category: k.shelf ?? k.category, keywords: k.keywords, opens: k.type })),
   {
     id: 'kinematics',
     name: 'Kinematics',

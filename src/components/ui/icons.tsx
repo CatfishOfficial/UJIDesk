@@ -1,5 +1,6 @@
 import type { WindowType } from '../../state/types';
 import { PixelIcon, type PixelIconName } from './pixel-icons/PixelIcon';
+import { KITS, type KitType } from '../../kits/meta';
 
 const TOOL_XP: Record<WindowType, PixelIconName> = {
   standardToSlope: 'standardToSlope',
@@ -21,6 +22,7 @@ const TOOL_XP: Record<WindowType, PixelIconName> = {
   electronConfig: 'orbitals',
   atomModel: 'bohr',
   bonding: 'bond',
+  ...(Object.fromEntries(KITS.map((k) => [k.type, k.type])) as Record<KitType, PixelIconName>),
   pointSlope: 'pointSlope',
   systems: 'systems',
   quadratic: 'quadratic',

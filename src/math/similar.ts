@@ -5,6 +5,8 @@ import { solveKinematics } from '../physics/kinematics';
 import { solveTopic, modeOf, findOf } from '../physics/topic';
 import { TOPIC_DEFS, isTopicType } from '../physics/topics';
 import { PYTHAG_EMPTY, pyMode } from './pythagMulti';
+import { isKitType } from '../kits/meta';
+import { similarInKit } from '../kits/load';
 
 /** Right triangles with whole sides, for multi-step practice where the first step comes out even. */
 const TRIPLES: [number, number, number][] = [
@@ -58,6 +60,7 @@ export const PRACTICE_TOPIC: Partial<Record<ProblemType, ChallengeTopic>> = {
 };
 
 export function similarProblem(type: ProblemType, current: Inputs, seed = Math.floor(Math.random() * 1e9)): Inputs | null {
+  if (isKitType(type)) return similarInKit(type, current, seed);
   const r = rng(seed);
   /** Generate until the problem has the same shape as the current one. */
   const until = <T,>(make: () => T, ok: (t: T) => boolean): T => {

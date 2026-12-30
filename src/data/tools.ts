@@ -1,4 +1,6 @@
 import type { WindowType } from '../state/types';
+// .js on purpose: the photo reader's server code loads this file as a plain ES module.
+import { KITS, type KitMeta, type KitType } from '../kits/meta.js';
 
 export interface ToolMeta {
   type: WindowType;
@@ -67,13 +69,22 @@ const physicsTool = (type: WindowType, title: string, description: string, tip: 
  * The Pythagorean tool's boxes: one triangle (a, b, c); two sharing a side
  * (triangle 2 is a2, b2, c2, and link says which of its sides is the shared
  * one); a right trapezoid (h1, h2, w, s). Matches PYTHAG_EMPTY in
- * math/pythagMulti.ts, written out here so this file stays import-free for api/.
+ * math/pythagMulti.ts, written out here so this file stays free of solver imports for api/.
  */
 const PYTHAG_INPUTS = { mode: 'one', form: '', a: '', b: '', c: '', a2: '', b2: '', c2: '', link: '', h1: '', h2: '', w: '', s: '' };
 /** Matches PYTHAG_SIZE in PythagTool.tsx. */
 const PYTHAG_SIZES: Record<string, { w: number; h: number }> = { two: { w: 440, h: 600 }, trap: { w: 440, h: 580 } };
 
+/** A subject from src/kits. Its settings (mode, menus starting with c_, units) don't count as content. */
+const kitTool = (k: KitMeta): ToolMeta => ({
+  ...problemTool(k.type as KitType, k.title, k.description, k.tip, {}, k.size ?? { w: 470, h: 660 }),
+  hasContent: (d) =>
+    hasArray(d.history) ||
+    Object.entries((d.inputs as Record<string, string>) ?? {}).some(([key, v]) => !['mode', 'find', 'g', 'kind', 'shape'].includes(key) && !key.startsWith('c_') && !key.endsWith('U') && nonEmpty(v)),
+});
+
 export const TOOLS: Record<WindowType, ToolMeta> = {
+  ...(Object.fromEntries(KITS.map((k) => [k.type, kitTool(k)])) as Record<KitType, ToolMeta>),
   standardToSlope: {
     type: 'standardToSlope',
     title: 'Standard → slope-intercept',
@@ -401,7 +412,7 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     min: { w: 340, h: 320 },
     resizable: true,
     isTask: true,
-    // Matches EMPTY_SHEET in math/formula/sheet.ts, written out so this file stays import-free for api/.
+    // Matches EMPTY_SHEET in math/formula/sheet.ts, written out so this file stays free of solver imports for api/.
     initialData: () => ({ lines: '', values: {}, find: [], sigFigs: 3, angle: 'deg', ran: null, showWork: true, formulaId: null }),
     hasContent: (d) => nonEmpty(d.lines),
   },

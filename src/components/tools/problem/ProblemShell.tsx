@@ -23,6 +23,7 @@ import { OverTime } from '../../../links/OverTime';
 import { LinkOffers } from '../../../links/offers';
 import { SolverContext, type SolverCtx } from './solverContext';
 import { Seg } from './fields';
+import { GlowCard } from '../../ui/Smooth';
 import { topicOfType } from '../../../data/mathTopics';
 import { mathSheet } from '../../../links/mathSheets';
 import type { FeedSheet } from '../../../links/types';
@@ -48,6 +49,8 @@ interface Props {
   fromRecognized: (text: string) => Inputs | null;
   /** Settings rather than parts of the problem (a shape, a mode, an answer form): New problem keeps them. */
   keepOnNew?: string[];
+  /** Narrows "Try an example" to the kind of problem that's picked. */
+  exampleFor?: (inputs: Inputs) => Inputs[];
 }
 
 const sameInputs = (a: Inputs | null, b: Inputs) => !!a && Object.keys(b).every((k) => (a[k] ?? '').trim() === (b[k] ?? '').trim());
@@ -56,7 +59,7 @@ const sameInputs = (a: Inputs | null, b: Inputs) => !!a && Object.keys(b).every(
  * Shared shell for reusable problem instruments: input, solve, result, work,
  * lesson, next problem and history. A single window handles problem after problem.
  */
-export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, examples, recognition, fromRecognized, keepOnNew = [] }: Props) {
+export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, examples, recognition, fromRecognized, keepOnNew = [], exampleFor }: Props) {
   const [data, update] = useWindowData<ProblemData>(winId);
   const mode = useWorkspace((s) => s.mode);
   const setMode = useWorkspace((s) => s.setMode);
@@ -94,7 +97,8 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
   const lesson = data.lesson ?? freshLesson();
   const decisions = useMemo(() => (solvedView?.ok ? solvedView.decisions(lesson.accepted) : []), [solvedView, lesson.accepted]);
   const edited = !!data.solved && !sameInputs(data.solved, inputs);
-  const isEmpty = Object.values(inputs).every((v) => !v.trim());
+  // Menus (a mode, a unit) always have something picked; only what's typed counts.
+  const isEmpty = Object.entries(inputs).every(([k, v]) => keepOnNew.includes(k) || !v?.trim());
 
   const setInputs = (next: Inputs) => {
     update({ inputs: next });
@@ -311,7 +315,9 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
                 // An example is for seeing how it's done, so it always walks through the lesson.
                 if (mode !== 'lesson') setMode('lesson');
                 forgetPhoto();
-                submit(examples[Math.floor(Math.random() * examples.length)]);
+                const some = exampleFor?.(inputs) ?? [];
+                const from = some.length ? some : examples;
+                submit(from[Math.floor(Math.random() * from.length)]);
               }}
             >
               <Sparkles size={13} /> Try an example
@@ -365,7 +371,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
 
           {mode === 'cheat' ? (
             <>
-              <div className="result-card">
+              <GlowCard className="result-card">
                 <div className="result-head">
                   <div className="result-answer">
                     {solvedView.answerView ?? <MathView m={solvedView.answer} size={solvedView.answerSize ?? 'xl'} wrap />}
@@ -386,7 +392,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
                   </dl>
                 )}
                 {solvedView.figure && <div className="result-figure">{solvedView.figure}</div>}
-              </div>
+              </GlowCard>
               <button type="button" className="work-toggle" onClick={() => update({ showWork: !data.showWork })} aria-expanded={data.showWork}>
                 <ChevronDown size={14} style={{ transform: data.showWork ? 'none' : 'rotate(-90deg)' }} /> Show your work
               </button>

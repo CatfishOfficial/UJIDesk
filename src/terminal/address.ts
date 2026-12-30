@@ -1,5 +1,6 @@
 import type { Openable, WinInfo } from './env';
 import type { WindowType } from '../state/types';
+import { KITS } from '../kits/meta';
 
 /**
  * Naming tools and windows in commands. A tool is found by any of its names
@@ -10,6 +11,7 @@ import type { WindowType } from '../state/types';
 
 /** Short names students will reach for, beyond each tool's own name and keywords. */
 const SHORT: Record<string, WindowType> = {
+  ...Object.fromEntries(KITS.flatMap((k) => k.names.map((n) => [n, k.type]))),
   calc: 'calculator',
   scratch: 'scratchpad',
   pad: 'scratchpad',

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { installBagGhost, installWindowGhosts } from './ghosts';
 import { useWorkspace } from '../../state/store';
 import type { Win } from '../../state/types';
@@ -45,8 +45,18 @@ import { PhysicsTopicTool } from '../tools/PhysicsTopicTool';
 import { FeedbackTool } from '../tools/FeedbackTool';
 import { TerminalTool } from '../tools/TerminalTool';
 import { CustomizeTool } from '../tools/CustomizeTool';
+import { isKitType } from '../../kits/meta';
+
+/** Every subject in src/kits. Loaded the first time one opens. */
+const KitTool = lazy(() => import('../../kits/KitTool').then((m) => ({ default: m.KitTool })));
 
 function body(win: Win): ReactNode {
+  if (isKitType(win.type))
+    return (
+      <Suspense fallback={null}>
+        <KitTool winId={win.id} type={win.type} />
+      </Suspense>
+    );
   switch (win.type) {
     case 'standardToSlope':
       return <StandardToSlopeTool winId={win.id} />;

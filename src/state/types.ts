@@ -2,7 +2,11 @@ import type { ScreensaverSettings } from '../screensaver/model';
 import type { ArrangeSettings } from './snap';
 import type { Appearance } from '../appearance/model';
 
+import type { KitType } from '../kits/meta';
+
 export type WindowType =
+  // Every subject in src/kits.
+  | KitType
   | 'standardToSlope'
   | 'slopeFromPoints'
   | 'calculator'

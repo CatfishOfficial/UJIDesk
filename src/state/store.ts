@@ -1,3 +1,4 @@
+import { KITS } from '../kits/meta';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { AssistMode, PlacedSticker, Progress, RecentProblem, Settings, Stroke, Win, WindowType } from './types';
@@ -968,6 +969,7 @@ export const SOLVER_TYPES: WindowType[] = [
   'fluids',
   'nuclearDecay',
   'electronConfig',
+  ...KITS.map((k) => k.type),
 ];
 
 /** True while a Challenge set is in progress (even minimized), so the solvers can't be used to cheat. */

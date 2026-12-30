@@ -40,6 +40,8 @@ export interface RunOptions {
   sigFigs?: number | 'auto';
   /** Decimal places instead of significant figures. */
   decimals?: number;
+  /** Plain numbers rather than measurements: no zeros on the end (12, not 12.00), and more digits kept in the working. */
+  plain?: boolean;
   /** How plain numbers in trig are read. Default degrees, like the calculator. */
   angle?: AngleMode;
 }
@@ -270,8 +272,8 @@ function runInner(proc: Procedure): RunResult {
     return Number.isFinite(min) ? Math.max(1, min) : 3;
   };
   const sig = opts.sigFigs === 'auto' ? sigFromGivens() : Math.min(12, Math.max(1, Math.round(opts.sigFigs ?? 3)));
-  const rounding: Rounding = { sig, ...(opts.decimals !== undefined ? { decimals: Math.min(10, Math.max(0, Math.round(opts.decimals))) } : {}) };
-  const middle: Rounding = { sig: Math.max(4, sig + 1) };
+  const rounding: Rounding = { sig, ...(opts.decimals !== undefined ? { decimals: Math.min(10, Math.max(0, Math.round(opts.decimals))) } : {}), ...(opts.plain ? { trim: true } : {}) };
+  const middle: Rounding = opts.plain ? { sig: Math.max(7, sig + 1), trim: true } : { sig: Math.max(4, sig + 1) };
   const result = (): RunResult => ({ ok: problems.length === 0, answers, values, steps, problems, warnings: [...new Set(warnings)], checks: [...new Set(checks)], rounding });
 
   if ((proc.equations ?? []).length + (proc.given ?? []).length > LIMITS.lines) {
@@ -350,7 +352,8 @@ function runInner(proc: Procedure): RunResult {
     const typed = `${nameMarkup(n)} = ${g.raw.replace(/\s+/g, ' ').replace(/(\d)\s*([A-Za-zµμΩ°%])/, '$1 $2')}`;
     const si = inUnit(q, null, angle);
     const needsConvert = !!g.unit && ((!q.angle && Math.abs(g.unit.factor - 1) > 1e-12) || g.unit.offset !== undefined);
-    if (needsConvert) step(`Convert ${namePlain(n)} to SI units`, `${typedMarkup(typed)} = ${valueMarkup(si, middle).m}`, `Every value goes into ${formatDim(q.dim) || 'the base unit'} before the formulas use it.`);
+    if (needsConvert && g.unit!.label === '%') step(`Write ${namePlain(n)} as a decimal`, `${typedMarkup(typed)} = ${String(Number(q.v.toPrecision(10)))}`, 'A percent is out of 100.');
+    else if (needsConvert) step(`Convert ${namePlain(n)} to SI units`, `${typedMarkup(typed)} = ${valueMarkup(si, middle).m}`, `Every value goes into ${formatDim(q.dim) || 'the base unit'} before the formulas use it.`);
     values[n] = answerFor(n, q, 'given', null);
   }
 

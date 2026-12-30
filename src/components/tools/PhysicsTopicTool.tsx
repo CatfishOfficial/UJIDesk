@@ -5,7 +5,10 @@ import { Select } from '../ui/controls/Select';
 import { MathView } from '../ui/MathView';
 import { RollingValue } from '../ui/Smooth';
 import { topicFigure } from './physics/TopicFigures';
-import { buildTopicLesson, findOf, guideTopic, labelOf, modeOf, solveTopic, topicEquations, topicMeanings, topicQuantities, unitOf, type TopicOk } from '../../physics/topic';
+import { buildTopicLesson, findOf, guideTopic, labelOf, modeOf, solveTopic, topicEquations, topicMeanings, topicQuantities, unitOf, type TopicDef, type TopicOk } from '../../physics/topic';
+import type { ReactNode } from 'react';
+import type { WindowType } from '../../state/types';
+import type { Series } from '../../links/types';
 import { boxesOf, sheetFromRun } from '../../links/sheet';
 import { TOPIC_DEFS, TOPIC_EMPTY, topicExamples, topicSeries, type TopicType } from '../../physics/topics';
 import { gOptions, readG } from '../../physics/kinematics';
@@ -19,23 +22,39 @@ import { detectProblem } from '../../math/detect';
  * known with units, and the formula engine does the rest.
  */
 
-const memo = new Map<TopicType, (inputs: Inputs) => SolvedView>();
+/** Everything the window needs to know about a topic. Mechanics' live in physics/topics; kits bring their own (kits/). */
+export interface TopicSource {
+  def: TopicDef;
+  empty: Inputs;
+  examples: Inputs[];
+  figure?: (r: TopicOk) => ReactNode;
+  series?: (r: TopicOk) => Series[] | undefined;
+}
 
-export function topicSolver(type: TopicType): (inputs: Inputs) => SolvedView {
-  const hit = memo.get(type);
+const memo = new WeakMap<TopicSource, (inputs: Inputs) => SolvedView>();
+const mechanics = new Map<TopicType, TopicSource>();
+
+const mechanicsSource = (type: TopicType): TopicSource => {
+  let s = mechanics.get(type);
+  if (!s) mechanics.set(type, (s = { def: TOPIC_DEFS[type], empty: TOPIC_EMPTY[type], examples: topicExamples(type), figure: topicFigure, series: topicSeries }));
+  return s;
+};
+
+export const topicSolver = (type: TopicType) => solverOf(mechanicsSource(type));
+
+export function solverOf(source: TopicSource): (inputs: Inputs) => SolvedView {
+  const hit = memo.get(source);
   if (hit) return hit;
-  const def = TOPIC_DEFS[type];
   const solve = (inputs: Inputs): SolvedView => {
-    const r = solveTopic(def, inputs);
+    const r = solveTopic(source.def, inputs);
     if (!r.ok) return { ok: false, error: r.error, field: r.field };
-    return view(type, r);
+    return view(source, r);
   };
-  memo.set(type, solve);
+  memo.set(source, solve);
   return solve;
 }
 
-function view(type: TopicType, r: TopicOk): SolvedView & { ok: true } {
-  const def = TOPIC_DEFS[type];
+function view({ def, figure, series }: TopicSource, r: TopicOk): SolvedView & { ok: true } {
   const { mode, inputs } = r;
   const main = r.main;
   const rest = r.answers.filter((a) => !main.includes(a));
@@ -71,14 +90,14 @@ function view(type: TopicType, r: TopicOk): SolvedView & { ok: true } {
       ...rest.map((a) => ({ label: detailLabel(labelOf(mode, a.name), a.name), value: `${nameMarkup(a.name)} = ${a.markup}` })),
       ...(eqs.length && eqs.length <= 3 ? [{ label: eqs.length > 1 ? 'Formulas used' : 'Formula used', value: eqs.join(',    ') }] : []),
     ],
-    figure: topicFigure(r),
+    figure: figure?.(r),
     steps: r.steps,
     workHeader: `${title}: ${given}`,
     label: `${def.title}, ${title.toLowerCase()}: ${given}`.replace(/-/g, '−'),
     decisions: () => buildTopicLesson(r),
     guide: guideTopic(def, r),
     quantities: topicQuantities(r),
-    series: topicSeries(r),
+    series: series?.(r),
     sheet: sheetFromRun(r.run, topicMeanings(r), boxesOf(mode.fields, !!mode.usesG)),
   };
 }
@@ -90,15 +109,19 @@ const detailLabel = (label: string, name: string) => {
 };
 
 export function PhysicsTopicTool({ winId, type }: { winId: string; type: TopicType }) {
-  const def = TOPIC_DEFS[type];
-  const empty = TOPIC_EMPTY[type];
+  return <TopicTool winId={winId} type={type} source={mechanicsSource(type)} />;
+}
+
+export function TopicTool({ winId, type, source }: { winId: string; type: WindowType; source: TopicSource }) {
+  const { def, empty, examples } = source;
   return (
     <ProblemShell
       winId={winId}
       type={type}
-      solve={topicSolver(type)}
+      solve={solverOf(source)}
       emptyInputs={empty}
-      examples={topicExamples(type)}
+      examples={examples}
+      exampleFor={(i) => examples.filter((e) => e.mode === modeOf(def, i).id)}
       recognition="any"
       fromRecognized={(text) => {
         const d = detectProblem(text);
@@ -111,7 +134,7 @@ export function PhysicsTopicTool({ winId, type }: { winId: string; type: TopicTy
         const firstOpen = mode.fields.findIndex((f) => f.key !== find);
         return (
           <>
-            <Seg
+            {def.modes.length > 1 && <Seg
               label="Situation"
               className="seg-grid kin-modes"
               value={mode.id}
@@ -120,7 +143,7 @@ export function PhysicsTopicTool({ winId, type }: { winId: string; type: TopicTy
                 setInputs({ ...inputs, mode: v, find: next.finds?.includes(inputs.find) ? inputs.find : (next.finds?.[0] ?? '') });
               }}
               options={def.modes.map((m) => ({ id: m.id, label: m.label, title: m.title }))}
-            />
+            />}
             {(mode.finds || mode.choices?.length || mode.usesG) && (
               <div className="kin-bar">
                 {mode.finds && (

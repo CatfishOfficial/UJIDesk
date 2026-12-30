@@ -567,6 +567,10 @@ p.problem-error {
 .step-eq {
   margin-top: 4px;
   overflow-x: auto;
+  /* Fractions and roots stick out a little: room for them, so no stray up-down scrollbar. */
+  overflow-y: hidden;
+  padding-block: 3px;
+  margin-block: 1px -3px;
 }
 .step-note {
   margin: 4px 0 0;

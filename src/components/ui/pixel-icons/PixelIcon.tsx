@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { pixelRects } from '../../../data/pixel';
+import { KIT_ICONS } from './kitIcons';
 
 /**
  * Pixel-art icon set in the same style as the fish: 16×16 sprites, a dark
@@ -58,7 +59,7 @@ const PURPLE: Ramp = ['i', 'v', 'V'];
 const DARK: Ramp = ['M', 'd', 'D'];
 const WOOD: Ramp = ['c', 't', 'T'];
 
-class Canvas {
+export class Canvas {
   g: string[][] = Array.from({ length: 16 }, () => Array(16).fill('.'));
   px(x: number, y: number, c: string) {
     if (x >= 0 && x < 16 && y >= 0 && y < 16) this.g[y][x] = c;
@@ -258,6 +259,7 @@ const STAR = ['...y...', '..yuy..', 'yyyuyyy', '.yyyyy.', '..yyy..', '.yy.yy.', 
 /* ── Icons ────────────────────────────────────── */
 
 const DRAW = {
+  ...KIT_ICONS,
   menu: (c: Canvas) => {
     c.box(1, 1, 14, 14, PURPLE);
     c.clear([1, 1], [14, 1], [1, 14], [14, 14]);

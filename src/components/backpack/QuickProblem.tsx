@@ -41,6 +41,7 @@ const SHORT: Record<string, string> = {
   stats: 'Mean, median, mode',
   sequences: 'Sequences & series',
 };
+const shortName = (t: ProblemTool) => SHORT[t] ?? TOOLS[t].title;
 
 /**
  * "Just type it": always at the top of the backpack. The problem type is
@@ -191,7 +192,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
               return <I size={16} />;
             })()}
             <span>
-              Enter opens <strong>{SHORT[detected.type]}</strong>
+              Enter opens <strong>{shortName(detected.type)}</strong>
             </span>
           </>
         ) : calc ? (
@@ -283,7 +284,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
           return (
             <button key={t} type="button" className={`quick-tool ${detected?.type === t && !graphText ? 'is-match' : ''}`} disabled={paused} onClick={() => pick(t)} title={TOOLS[t].description}>
               <I size={26} />
-              <span>{SHORT[t]}</span>
+              <span>{shortName(t)}</span>
             </button>
           );
         })}

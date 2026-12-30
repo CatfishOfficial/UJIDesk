@@ -288,10 +288,11 @@ export function parseMarkup(m: Markup): MathNode[] {
         continue;
       }
       if (c === '-') {
-        // Unary minus (start, after "(", "=" or another operator) hugs its number.
+        // Unary minus (start, after "(", "=", another operator, an opening bar, or "or") hugs its number.
         let j = i - 1;
         while (j >= 0 && m[j] === ' ') j--;
-        const unary = j < 0 || '(=+-·×÷±≈,{/^'.includes(m[j]);
+        const before = m.slice(0, j + 1);
+        const unary = j < 0 || '(=+-·×÷±≈≠≤≥<>[,{/^'.includes(m[j]) || (m[j] === '|' && (before.match(/\|/g)!.length % 2 === 1)) || /\b(and|or)\s*"?$/.test(before);
         nodes.push(unary ? { k: 'text', s: '−' } : { k: 'op', s: '−' });
         i++;
         continue;

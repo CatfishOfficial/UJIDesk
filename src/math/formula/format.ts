@@ -15,6 +15,8 @@ export interface Rounding {
   /** Significant figures; ignored when decimals is set. */
   sig: number;
   decimals?: number;
+  /** No zeros on the end: 12 rather than 12.00. */
+  trim?: boolean;
 }
 
 const SUB_CHARS: Record<string, string> = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', a: 'ₐ', e: 'ₑ', h: 'ₕ', i: 'ᵢ', k: 'ₖ', l: 'ₗ', m: 'ₘ', n: 'ₙ', o: 'ₒ', p: 'ₚ', r: 'ᵣ', s: 'ₛ', t: 'ₜ', x: 'ₓ' };
@@ -81,7 +83,8 @@ function write(n: Node, leaf?: (n: Node) => { m: Markup; prec: number } | null):
           // A fraction: no brackets needed above or below the bar.
           return { m: `{${a.m}/${b.m}}`, prec: PREC.atom };
         case '^': {
-          const base = paren(a, PREC['^'] + 1);
+          // A fraction gets brackets here: (1/2)³, not a 3 floating beside its bar.
+          const base = a.m.startsWith('{') ? `(${a.m})` : paren(a, PREC['^'] + 1);
           return { m: `${base}^{${b.m}}`, prec: PREC['^'] };
         }
         case '*': {
@@ -125,6 +128,11 @@ export function roundNumber(v: number, r: Rounding): { text: string; markup: Mar
   if (r.decimals !== undefined) {
     const text = v.toFixed(r.decimals);
     return { text: text.replace('-', '−'), markup: text, exact: Number(text) === v };
+  }
+  if (r.trim) {
+    // Money and plain numbers: 12, not 12.00; 0.05, not 0.05000.
+    const short = Number(v.toPrecision(r.sig));
+    if (short === 0 || (Math.abs(short) < 1e9 && Math.abs(short) >= 1e-4)) return { text: String(short).replace('-', '−'), markup: String(short), exact: short === v };
   }
   const abs = Math.abs(v);
   if (abs !== 0 && (abs >= 1e6 || abs < 1e-3)) {

@@ -1,0 +1,357 @@
+import { useId, useMemo, type ReactNode } from 'react';
+import { niceStep } from '../components/tools/figures';
+import { MathView } from '../components/ui/MathView';
+import { np } from './kit';
+
+/** Pictures shared by the kits. Colours come from the theme, so light, dark and every look work. */
+
+export type Tone = 'accent' | 'coral' | 'green' | 'ink';
+const tick = (v: number) => np(Number(v.toPrecision(10)));
+
+// ─── Number line ───────────────────────────────────────────────────────
+
+export interface NumberLineProps {
+  /** Shaded stretches; null means it goes on forever that way. */
+  spans: { from: number | null; to: number | null }[];
+  dots: { x: number; open?: boolean; label?: string }[];
+  label: string;
+}
+
+/** A number line with shaded stretches and open or filled dots. */
+export function NumberLine({ spans, dots, label }: NumberLineProps) {
+  const W = 320;
+  const H = 74;
+  const xs = [...dots.map((d) => d.x), ...spans.flatMap((s) => [s.from, s.to]).filter((x): x is number => x !== null)];
+  let lo = Math.min(...(xs.length ? xs : [0]));
+  let hi = Math.max(...(xs.length ? xs : [0]));
+  const spread = Math.max(hi - lo, 4);
+  lo -= spread * 0.45;
+  hi += spread * 0.45;
+  if (lo > 0 && lo < spread * 0.6) lo = -spread * 0.1;
+  if (hi < 0 && -hi < spread * 0.6) hi = spread * 0.1;
+  const X = (x: number) => 18 + ((x - lo) / (hi - lo)) * (W - 36);
+  const step = niceStep((hi - lo) / 9);
+  const ticks: number[] = [];
+  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) ticks.push(Math.round(t / step) * step);
+  const y = 36;
+  return (
+    <svg className="fig kit-numline" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+      <line x1={8} y1={y} x2={W - 8} y2={y} className="fig-axis" />
+      <path d={`M14,${y - 4} L7,${y} L14,${y + 4} M${W - 14},${y - 4} L${W - 7},${y} L${W - 14},${y + 4}`} className="fig-axis" fill="none" />
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={X(t)} y1={y - 4} x2={X(t)} y2={y + 4} className="fig-axis" />
+          {!dots.some((d) => Math.abs(X(d.x) - X(t)) < 13 && Math.abs(d.x - t) > 1e-9) && (
+            <text x={X(t)} y={y + 19} textAnchor="middle" className="fig-tick-label kit-numline-tick">
+              {tick(t)}
+            </text>
+          )}
+        </g>
+      ))}
+      {spans.map((s, i) => {
+        const a = s.from === null ? 8 : X(s.from);
+        const b = s.to === null ? W - 8 : X(s.to);
+        return (
+          <g key={i} className="kit-span">
+            <line x1={a} y1={y} x2={b} y2={y} pathLength={1} />
+            {s.from === null && <path d={`M16,${y - 6} L6,${y} L16,${y + 6}`} />}
+            {s.to === null && <path d={`M${W - 16},${y - 6} L${W - 6},${y} L${W - 16},${y + 6}`} />}
+          </g>
+        );
+      })}
+      {dots.map((d, i) => (
+        <g key={`d${i}`} className="kit-pop">
+          <circle cx={X(d.x)} cy={y} r={5.5} className={`kit-dot ${d.open ? 'is-open' : ''}`} />
+          <text x={X(d.x)} y={y - 13} textAnchor="middle" className="fig-label">
+            {d.label ?? tick(d.x)}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+// ─── Plot ──────────────────────────────────────────────────────────────
+
+export interface PlotProps {
+  label: string;
+  x: [number, number];
+  /** Left out: fitted to the curves and points. */
+  y?: [number, number];
+  curves?: { f: (x: number) => number; tone?: Tone; dash?: boolean; faint?: boolean; from?: number; to?: number }[];
+  /** Curves given as points, joined up. */
+  paths?: { pts: [number, number][]; tone?: Tone; dash?: boolean; faint?: boolean; close?: boolean; fill?: boolean }[];
+  points?: { x: number; y: number; label?: string; open?: boolean; tone?: Tone }[];
+  /** Fill between a curve and the x-axis (or a second curve). */
+  shade?: { f: (x: number) => number; g?: (x: number) => number; from: number; to: number; tone?: Tone }[];
+  bars?: { x0: number; x1: number; y: number; base?: number; tone?: Tone }[];
+  vlines?: { x: number; label?: string; tone?: Tone }[];
+  hlines?: { y: number; label?: string; tone?: Tone }[];
+  /** Same scale both ways, so circles look round. */
+  square?: boolean;
+  w?: number;
+  h?: number;
+  xName?: string;
+  yName?: string;
+  /** Anything else, drawn in the plot's coordinates. */
+  children?: (X: (x: number) => number, Y: (y: number) => number) => ReactNode;
+}
+
+const SAMPLES = 220;
+
+/** A graph of curves, points, shaded areas and bars. */
+export function Plot({ label, x, y, curves = [], paths = [], points = [], shade = [], bars = [], vlines = [], hlines = [], square, w = 320, h = 200, xName, yName, children }: PlotProps) {
+  const clip = `kp${useId().replace(/[^\w-]/g, '')}`;
+  const P = 10;
+  let [x0, x1] = x;
+  let [y0, y1] = y ?? fitY();
+
+  function fitY(): [number, number] {
+    const ys: number[] = [...points.map((p) => p.y), ...paths.flatMap((p) => p.pts.map((q) => q[1])), ...bars.flatMap((b) => [b.y, b.base ?? 0]), ...hlines.map((l) => l.y)];
+    const seen: number[] = [];
+    for (const c of curves) for (let i = 0; i <= SAMPLES; i++) {
+      const at = x0 + ((x1 - x0) * i) / SAMPLES;
+      if ((c.from !== undefined && at < c.from) || (c.to !== undefined && at > c.to)) continue;
+      const v = c.f(at);
+      if (Number.isFinite(v)) seen.push(v);
+    }
+    seen.sort((a, b) => a - b);
+    // A curve shooting off (an asymptote, e^x) doesn't get to squash the rest flat.
+    if (seen.length) {
+      const q = (k: number) => seen[Math.min(seen.length - 1, Math.max(0, Math.floor(k * (seen.length - 1))))];
+      const mid = q(0.9) - q(0.1) || 1;
+      ys.push(Math.max(seen[0], q(0.1) - mid * 1.6), Math.min(seen[seen.length - 1], q(0.9) + mid * 1.6));
+    }
+    if (shade.some((s) => !s.g) || bars.length) ys.push(0);
+    let lo = Math.min(...(ys.length ? ys : [-5]));
+    let hi = Math.max(...(ys.length ? ys : [5]));
+    if (hi - lo < 1e-9) {
+      lo -= 1;
+      hi += 1;
+    }
+    const pad = (hi - lo) * 0.12;
+    return [lo - (lo === 0 ? pad * 0.35 : pad), hi + pad];
+  }
+
+  if (square) {
+    const unit = Math.min((w - 2 * P) / (x1 - x0), (h - 2 * P) / (y1 - y0));
+    const cx = (x0 + x1) / 2;
+    const cy = (y0 + y1) / 2;
+    [x0, x1] = [cx - (w - 2 * P) / unit / 2, cx + (w - 2 * P) / unit / 2];
+    [y0, y1] = [cy - (h - 2 * P) / unit / 2, cy + (h - 2 * P) / unit / 2];
+  }
+  const X = (v: number) => P + ((v - x0) / (x1 - x0)) * (w - 2 * P);
+  const Y = (v: number) => P + ((y1 - v) / (y1 - y0)) * (h - 2 * P);
+  const stepX = niceStep((x1 - x0) / 9) || 1;
+  const stepY = square ? stepX : niceStep((y1 - y0) / 6) || 1;
+  const ticks = (lo: number, hi: number, step: number) => {
+    const out: number[] = [];
+    for (let t = Math.ceil(lo / step) * step, k = 0; t <= hi && k < 60; t += step, k++) out.push(Math.round(t / step) * step);
+    return out;
+  };
+  const tx = ticks(x0, x1, stepX);
+  const ty = ticks(y0, y1, stepY);
+  const axisY = Math.min(Math.max(Y(0), P), h - P);
+  const axisX = Math.min(Math.max(X(0), P), w - P);
+  const Yc = (v: number) => Math.min(Math.max(Y(v), -3 * h), 4 * h);
+
+  const trace = (f: (v: number) => number, from: number, to: number) => {
+    let d = '';
+    let pen = false;
+    let last = 0;
+    const steps = SAMPLES * 2;
+    for (let i = 0; i <= steps; i++) {
+      const at = from + ((to - from) * i) / steps;
+      const v = f(at);
+      // Off the graph's end, or a jump across an asymptote: lift the pen.
+      if (!Number.isFinite(v) || (pen && Math.abs(v - last) > (y1 - y0) * 1.5 && Math.sign(v) !== Math.sign(last))) {
+        pen = false;
+        last = v;
+        if (!Number.isFinite(v)) continue;
+      }
+      d += `${pen ? 'L' : 'M'}${X(at).toFixed(2)},${Yc(v).toFixed(2)}`;
+      pen = true;
+      last = v;
+    }
+    return d;
+  };
+  const area = (s: NonNullable<PlotProps['shade']>[number]) => {
+    const from = Math.max(s.from, x0);
+    const to = Math.min(s.to, x1);
+    if (to <= from) return '';
+    const top: string[] = [];
+    const bottom: string[] = [];
+    for (let i = 0; i <= SAMPLES; i++) {
+      const at = from + ((to - from) * i) / SAMPLES;
+      const a = s.f(at);
+      const b = s.g ? s.g(at) : 0;
+      if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+      top.push(`${X(at).toFixed(2)},${Yc(a).toFixed(2)}`);
+      bottom.unshift(`${X(at).toFixed(2)},${Yc(b).toFixed(2)}`);
+    }
+    return `M${[...top, ...bottom].join('L')}Z`;
+  };
+  return (
+    <svg className="fig kit-plot" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
+      <defs>
+        <clipPath id={clip}>
+          <rect x={P} y={P} width={w - 2 * P} height={h - 2 * P} rx={3} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`}>
+        {tx.map((t) => (
+          <line key={`x${t}`} x1={X(t)} y1={P} x2={X(t)} y2={h - P} className="fig-grid" />
+        ))}
+        {ty.map((t) => (
+          <line key={`y${t}`} x1={P} y1={Y(t)} x2={w - P} y2={Y(t)} className="fig-grid" />
+        ))}
+        {bars.map((b, i) => (
+          <rect key={`b${i}`} x={X(b.x0)} width={Math.max(0, X(b.x1) - X(b.x0))} y={Math.min(Yc(b.y), Yc(b.base ?? 0))} height={Math.abs(Yc(b.y) - Yc(b.base ?? 0))} className="kit-bar" data-tone={b.tone ?? 'accent'} style={{ animationDelay: `${Math.min(i * 18, 500)}ms` }} />
+        ))}
+        {shade.map((s, i) => (
+          <path key={`s${i}`} d={area(s)} className="kit-area" data-tone={s.tone ?? 'accent'} />
+        ))}
+        <line x1={P} y1={axisY} x2={w - P} y2={axisY} className="fig-axis" />
+        <line x1={axisX} y1={P} x2={axisX} y2={h - P} className="fig-axis" />
+        {vlines.map((l, i) => (
+          <line key={`v${i}`} x1={X(l.x)} y1={P} x2={X(l.x)} y2={h - P} className="kit-guide" data-tone={l.tone ?? 'ink'} />
+        ))}
+        {hlines.map((l, i) => (
+          <line key={`h${i}`} x1={P} y1={Y(l.y)} x2={w - P} y2={Y(l.y)} className="kit-guide" data-tone={l.tone ?? 'ink'} />
+        ))}
+        {paths.map((p, i) => (
+          <path key={`p${i}`} d={`M${p.pts.map(([a, b]) => `${X(a).toFixed(2)},${Yc(b).toFixed(2)}`).join('L')}${p.close ? 'Z' : ''}`} className={`kit-curve ${p.dash ? 'is-dash' : ''} ${p.faint ? 'is-faint' : ''} ${p.fill ? 'is-filled' : ''}`} data-tone={p.tone ?? 'accent'} />
+        ))}
+        {curves.map((c, i) => (
+          <path key={`c${i}`} d={trace(c.f, Math.max(c.from ?? x0, x0), Math.min(c.to ?? x1, x1))} pathLength={c.dash ? undefined : 1} className={`kit-curve is-drawn ${c.dash ? 'is-dash' : ''} ${c.faint ? 'is-faint' : ''}`} data-tone={c.tone ?? 'accent'} />
+        ))}
+        {children?.(X, Y)}
+      </g>
+      {tx
+        .filter((t, i) => t !== 0 && (i % 2 === 0 || tx.length < 7) && X(t) > 16 && X(t) < w - 12)
+        .map((t) => (
+          <text key={`tx${t}`} x={X(t)} y={Math.min(axisY + 10, h - 1)} textAnchor="middle" className="fig-tick-label">
+            {tick(t)}
+          </text>
+        ))}
+      {ty
+        .filter((t) => t !== 0 && Y(t) > 12 && Y(t) < h - 8 && !points.some((p) => p.label && Math.abs(X(p.x) - axisX) < 44 && Math.abs(Y(p.y) - Y(t)) < 15))
+        .map((t) => (
+          <text key={`ty${t}`} x={axisX < 34 ? axisX + 4 : axisX - 3} y={Y(t) + 3} textAnchor={axisX < 34 ? 'start' : 'end'} className="fig-tick-label">
+            {tick(t)}
+          </text>
+        ))}
+      {vlines.map((l, i) => l.label && (
+        <text key={`vl${i}`} x={Math.min(Math.max(X(l.x) + 4, 12), w - 40)} y={18 + (i % 2) * 11} className="fig-tick-label kit-guide-label">
+          {l.label}
+        </text>
+      ))}
+      {hlines.map((l, i) => l.label && (
+        <text key={`hl${i}`} x={w - 12} y={Y(l.y) - 3} textAnchor="end" className="fig-tick-label kit-guide-label">
+          {l.label}
+        </text>
+      ))}
+      {xName && (
+        <text x={w - 11} y={axisY - 5} textAnchor="end" className="fig-tick-label kit-axis-name">
+          {xName}
+        </text>
+      )}
+      {yName && (
+        <text x={axisX + 5} y={18} className="fig-tick-label kit-axis-name">
+          {yName}
+        </text>
+      )}
+      {points
+        .filter((p) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1)
+        .map((p, i) => {
+          const right = X(p.x) > w - 78;
+          return (
+            <g key={`pt${i}`} className="kit-pop">
+              <circle cx={X(p.x)} cy={Y(p.y)} r={4} className={`kit-dot ${p.open ? 'is-open' : ''}`} data-tone={p.tone ?? 'accent'} />
+              {p.label && (
+                <text x={X(p.x) + (right ? -8 : 8)} y={Y(p.y) + (Y(p.y) < 26 ? 15 : -8)} textAnchor={right ? 'end' : 'start'} className="fig-label kit-point-label">
+                  {p.label}
+                </text>
+              )}
+            </g>
+          );
+        })}
+    </svg>
+  );
+}
+
+// ─── Bars ──────────────────────────────────────────────────────────────
+
+/** Labelled bars side by side; one can be lit. */
+export function Bars({ items, label, unit = '' }: { items: { label: string; value: number; lit?: boolean; tone?: Tone; note?: string }[]; label: string; unit?: string }) {
+  const max = Math.max(...items.map((i) => Math.abs(i.value)), 1e-12);
+  return (
+    <div className="kit-bars" role="img" aria-label={label}>
+      {items.map((b, i) => (
+        <div key={i} className={`kit-bars-row ${b.lit ? 'is-lit' : ''}`}>
+          <span className="kit-bars-label">{b.label}</span>
+          <span className="kit-bars-track">
+            <i data-tone={b.tone ?? 'accent'} style={{ width: `${(Math.abs(b.value) / max) * 100}%`, animationDelay: `${i * 40}ms` }} />
+          </span>
+          <span className="kit-bars-value">{b.note ?? `${np(b.value)}${unit}`}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── Grid of math ──────────────────────────────────────────────────────
+
+/** A table of math with headers down the side and along the top: the box method, matrices, Punnett squares. */
+export function MathGrid({ top, side, cells, label, corner = '', tones }: { top?: string[]; side?: string[]; cells: string[][]; label: string; corner?: string; tones?: (Tone | undefined)[][] }) {
+  return (
+    <div className="kit-grid-wrap">
+      <table className="kit-grid" aria-label={label}>
+        {top && (
+          <thead>
+            <tr>
+              {side && <th aria-hidden={!corner}>{corner && <MathView m={corner} size="sm" />}</th>}
+              {top.map((t, i) => (
+                <th key={i} scope="col">
+                  <MathView m={t} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+        )}
+        <tbody>
+          {cells.map((row, r) => (
+            <tr key={r}>
+              {side && (
+                <th scope="row">
+                  <MathView m={side[r]} />
+                </th>
+              )}
+              {row.map((c, k) => (
+                <td key={k} data-tone={tones?.[r]?.[k]} style={{ animationDelay: `${(r * row.length + k) * 45}ms` }}>
+                  <MathView m={c} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Two or more columns that sit side by side when there's room. */
+export function Row({ children }: { children: ReactNode }) {
+  return <div className="kit-row">{children}</div>;
+}
+
+/** Pictures one above the other. */
+export function Stack({ children }: { children: ReactNode }) {
+  return <div className="kit-stack">{children}</div>;
+}
+
+/** Memoised value for a live picture: works out `make` again only when `on` changes. */
+export function useStable<T>(make: () => T, on: string): T {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(make, [on]);
+}
