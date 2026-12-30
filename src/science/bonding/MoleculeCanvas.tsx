@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useWorkspace } from '../../state/store';
 import { reducedMotion } from '../../state/motion';
+import { watchOnScreen } from '../../components/ui/onScreen';
 import type { Lewis } from '../chem/lewis';
 import type { Polarity } from '../chem/polarity';
 import { radiusOf, type Geometry, type Vec } from '../chem/vsepr';
@@ -79,6 +80,7 @@ export function MoleculeCanvas({ lewis, geometry, polarity, dipoles, label }: { 
     let W = 0;
     let H = 0;
     let raf = 0;
+    let seen = true;
     let last = performance.now();
     let hovered = false;
     let drag: { x: number; y: number } | null = null;
@@ -315,7 +317,7 @@ export function MoleculeCanvas({ lewis, geometry, polarity, dipoles, label }: { 
       raf = busy ? requestAnimationFrame(frame) : 0;
     };
     const wake = () => {
-      if (raf) return;
+      if (raf || !seen) return;
       last = performance.now();
       raf = requestAnimationFrame(frame);
     };
@@ -369,7 +371,18 @@ export function MoleculeCanvas({ lewis, geometry, polarity, dipoles, label }: { 
       draw();
     });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    // Rest while nobody can see it.
+    const unwatch = watchOnScreen(c, (on) => {
+      seen = on;
+      if (on) {
+        if (!still) wake();
+      } else {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    });
     return () => {
+      unwatch();
       cancelAnimationFrame(raf);
       c.removeEventListener('pointerdown', down);
       c.removeEventListener('pointermove', move);

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useWorkspace } from '../state/store';
 import { reducedMotion } from '../state/motion';
+import { watchOnScreen } from '../components/ui/onScreen';
 import { ionFacts } from './bohr';
 
 /**
@@ -62,6 +63,7 @@ export function AtomCanvas({ z, charge = 0, paused = false, compact = false, cla
     let W = 0;
     let H = 0;
     let raf = 0;
+    let seen = true;
     let last = performance.now();
     const shells = facts.shells;
     turned.current = shells.map((_, k) => turned.current[k] ?? k * 0.7);
@@ -149,7 +151,7 @@ export function AtomCanvas({ z, charge = 0, paused = false, compact = false, cla
       raf = speed.current === 0 ? 0 : requestAnimationFrame(frame);
     };
     const wake = () => {
-      if (still || raf) return;
+      if (still || raf || !seen) return;
       last = performance.now();
       raf = requestAnimationFrame(frame);
     };
@@ -180,7 +182,17 @@ export function AtomCanvas({ z, charge = 0, paused = false, compact = false, cla
       draw();
     });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    // Rest while nobody can see it.
+    const unwatch = watchOnScreen(c, (on) => {
+      seen = on;
+      if (on && speed.current > 0) wake();
+      else if (!on) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    });
     return () => {
+      unwatch();
       cancelAnimationFrame(raf);
       c.removeEventListener('pointerenter', enter);
       c.removeEventListener('pointerleave', leave);

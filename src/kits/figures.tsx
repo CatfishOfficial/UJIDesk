@@ -1,4 +1,4 @@
-import { useId, useMemo, type ReactNode } from 'react';
+import { useId, useMemo, type ReactNode, type RefObject } from 'react';
 import { niceStep } from '../components/tools/figures';
 import { MathView, grouped } from '../components/ui/MathView';
 import { np } from './kit';
@@ -287,7 +287,7 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
           </text>
         ))}
       {ty
-        .filter((t) => yAxis && t !== 0 && Y(t) > (yName ? 27 : 12) && Y(t) < h - 8 && !covered(axisX < 34 ? axisX + 4 : axisX - 27, Y(t) - 5, 24) && !points.some((p) => p.label && Math.abs(X(p.x) - axisX) < 44 && Math.abs(Y(p.y) - Y(t)) < 15))
+        .filter((t) => yAxis && t !== 0 && Y(t) > (yName ? 32 : 12) && Y(t) < h - 8 && !covered(axisX < 34 ? axisX + 4 : axisX - 27, Y(t) - 5, 24) && !points.some((p) => p.label && Math.abs(X(p.x) - axisX) < 44 && Math.abs(Y(p.y) - Y(t)) < 15))
         .map((t) => (
           <text key={`ty${t}`} x={axisX < 34 ? axisX + 4 : axisX - 3} y={Y(t) + 3} textAnchor={axisX < 34 ? 'start' : 'end'} className="fig-tick-label">
             {tick(t)}
@@ -417,8 +417,8 @@ export function Row({ children }: { children: ReactNode }) {
 }
 
 /** Pictures one above the other. */
-export function Stack({ children }: { children: ReactNode }) {
-  return <div className="kit-stack">{children}</div>;
+export function Stack({ children, box }: { children: ReactNode; box?: RefObject<HTMLDivElement> }) {
+  return <div ref={box} className="kit-stack">{children}</div>;
 }
 
 /** Memoised value for a live picture: works out `make` again only when `on` changes. */

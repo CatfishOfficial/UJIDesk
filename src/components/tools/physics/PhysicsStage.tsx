@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode, type RefObject } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { useSmooth } from '../../ui/Smooth';
+import { useOnScreen } from '../../ui/onScreen';
 import { Select } from '../../ui/controls/Select';
 import { useFeed } from '../../../links/feed';
 import { useSolver } from '../problem/solverContext';
@@ -75,6 +76,8 @@ export function PhysicsStage({
   const [holding, setHolding] = useState(false);
   const tRef = useRef(t);
   tRef.current = t;
+  const root = useRef<HTMLDivElement>(null);
+  const seen = useOnScreen(root);
 
   // A new problem: speed to suit it, and play it through once (when motion is on).
   useEffect(() => {
@@ -91,9 +94,9 @@ export function PhysicsStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [replayKey, end, smooth, holding, solver?.replay]);
 
-  // The clock.
+  // The clock. It waits while nobody can see it (a minimized window, or scrolled away).
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !seen) return;
     let last = performance.now();
     let frame = requestAnimationFrame(function tick(now) {
       const raw = tRef.current + ((now - last) / 1000) * speed;
@@ -109,7 +112,7 @@ export function PhysicsStage({
       else frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [playing, speed, end, loop]);
+  }, [playing, seen, speed, end, loop]);
 
   // Tell linked windows where the clock is.
   const win = solver?.winId;
@@ -134,7 +137,7 @@ export function PhysicsStage({
   const atEnd = now >= end * (1 - 1e-6);
 
   return (
-    <div className={`pstage ${className}`} role="group" aria-label={label}>
+    <div ref={root} className={`pstage ${className}`} role="group" aria-label={label}>
       <HoldContext.Provider value={setHolding}>{children(now)}</HoldContext.Provider>
       <div className="pstage-bar">
         <button type="button" className="btn btn-quiet btn-sm btn-icon" onClick={toggle} aria-label={playing ? 'Pause' : atEnd ? 'Play again' : 'Play'} title={playing ? 'Pause' : atEnd ? 'Play again' : 'Play'}>

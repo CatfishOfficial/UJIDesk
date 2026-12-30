@@ -125,6 +125,14 @@ How it works is in `HOW-UJI-WORKS.md`, section 33.
 | Root signs now stretch over tall fractions, and numbers of five or more digits get commas. | |
 | **Khan Academy links:** their site turns away scripts, so links were checked by web search. The ones that couldn't be confirmed are listed below. | |
 | **Spelling:** the app mixed British ("centre", "metre") and American words. Text on screen is now American; typing or searching "metre" still works. OK? | |
+| **All tools** (was "Math tools"): chips pick a subject, then a topic in it. Search puts names first, and typing a whole problem offers to solve it. | |
+| **Phone:** the backpack rides in the open window's title bar. It used to cover a calculator key, the graph's typing row and the Terminal's prompt. | |
+| **Graphs:** linking or sending a curve now moves the graph to it when it can't be seen. Twelve more solvers send a curve. | |
+| **Terminal:** a tool's name on its own opens it (`moles`), and a problem on its own gets solved (`2x + 3 = 7`). | |
+| If a tool breaks, only its window shows a message with "Try again" and "Start it over". The rest of the desk keeps going. | |
+| **Bugs found and fixed:** a very big number could freeze a picture; the area under 1/x across 0 said 0; `1/x^2` sent to a graph read as (1/x)² in its box, so editing that line changed the curve. | |
+
+**Left out, your call:** Challenge practice for the new subjects. Each solver can already make up its own next problem, but Challenge needs a written question for each kind.
 
 Khan links to click once: `/math/precalculus`, `/math/algebra`,
 `/science/chemistry/oxidation-reduction`, `/science/physics/quantum-physics`,
@@ -135,7 +143,7 @@ vectors, conics, rational functions and the unit circle.
 
 ## 9. Checks run
 
-- All 3,236 unit tests pass (98 of them feed odd input to every solver), and
+- All 3,374 unit tests pass (98 of them feed odd input to every solver), and
   the 8 solver-consistency checks. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.
 - Production build works. The main bundle is about 1,790 kB: smaller than

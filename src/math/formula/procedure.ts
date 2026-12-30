@@ -664,6 +664,12 @@ function runInner(proc: Procedure): RunResult {
   /** Each operation that ran, as "what = result". A product is one line, and arithmetic on bare numbers (½) isn't a step. */
   function opLines(ops: Op[]): Markup[] {
     const shownAs = new Map<Node, Value>();
+    // 443 Hz − 440 Hz is 3 Hz, not 3 1/s.
+    const hertz = [...given.values()].some((g) => /Hz$/.test(g.unit?.label ?? ''));
+    const si = (q: Value) => {
+      const s = inUnit(q, null, angle);
+      return hertz && s.unit === '1/s' ? { ...s, unit: 'Hz' } : s;
+    };
     const lines: Markup[] = [];
     const parentOf = new Map<Node, Node>();
     for (const o of ops) {
@@ -683,12 +689,12 @@ function runInner(proc: Procedure): RunResult {
         if (m === n) return null;
         const v = shownAs.get(m);
         if (v) {
-          const s = inUnit(v, null, angle);
+          const s = si(v);
           return leafOf(valueMarkup(s, middle).m, v.v < 0, !!s.unit && s.unit !== '°');
         }
         return m.t === 'var' ? leafValue(m.name) : null;
       });
-      const r = valueMarkup(inUnit(o.q, null, angle), middle);
+      const r = valueMarkup(si(o.q), middle);
       lines.push(`${left} ${r.exact ? '=' : '≈'} ${r.m}`);
       shownAs.set(n, o.q);
     }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Markup } from '../../math/markup';
 import { askNum, askPick, choiceOf, fail, has, int, khan, n, np, num, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Plot, Row, Stack } from '../figures';
+import { useOnScreen } from '../../components/ui/onScreen';
 import { Wave } from '../toys';
 import { at, graphText, polyOf, read, uses, show, type Node } from './expr';
 import { eqx, num1 } from '../calculus/calc';
@@ -158,8 +159,10 @@ function Wheel({ r, mid, T, t1 }: { r: number; mid: number; T: number; t1: numbe
   const [t, setT] = useState(t1);
   const [go, setGo] = useState(false);
   const last = useRef(0);
+  const pic = useRef<SVGSVGElement>(null);
+  const seen = useOnScreen(pic);
   useEffect(() => {
-    if (!go) return;
+    if (!go || !seen) return;
     last.current = performance.now();
     let id = requestAnimationFrame(function tick(now) {
       // One turn takes 6 seconds, whatever the real wheel does.
@@ -169,7 +172,7 @@ function Wheel({ r, mid, T, t1 }: { r: number; mid: number; T: number; t1: numbe
       id = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(id);
-  }, [go, T]);
+  }, [go, seen, T]);
   const h = mid - r * Math.cos((2 * Math.PI * t) / T);
   const k = 118 / (mid + r);
   const [cx, g] = [70, 136];
@@ -179,7 +182,7 @@ function Wheel({ r, mid, T, t1 }: { r: number; mid: number; T: number; t1: numbe
   return (
     <Stack>
       <Row>
-        <svg className="fig kit-tri" viewBox="0 0 140 146" role="img" aria-label={`The rider is ${np(Number(h.toPrecision(3)))} high`}>
+        <svg ref={pic} className="fig kit-tri" viewBox="0 0 140 146" role="img" aria-label={`The rider is ${np(Number(h.toPrecision(3)))} high`}>
           <path d={`M${cx - 26},${g} L${cx},${g - mid * k} L${cx + 26},${g}`} className="fig-line" fill="none" />
           <circle cx={cx} cy={g - mid * k} r={r * k} className="fig-line" fill="none" />
           {Array.from({ length: 8 }, (_, j) => { const [sx, sy] = seat(ang + (j * Math.PI) / 4); return <g key={j}><line x1={cx} y1={g - mid * k} x2={sx} y2={sy} className="fig-grid" /><circle cx={sx} cy={sy} r={j ? 3 : 0} className="kit-dot" data-tone="ink" /></g>; })}

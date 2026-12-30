@@ -5683,6 +5683,13 @@ p.problem-error {
   font-size: 13px;
   fill: var(--ink);
 }
+/* A point's coordinates stay readable over the curves and rings behind them. */
+.kit-point-label {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
 .fig-label.is-unknown {
   fill: var(--accent-ink);
   font-style: italic;

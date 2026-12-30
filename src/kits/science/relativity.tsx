@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Markup } from '../../math/markup';
 import { useSmooth } from '../../components/ui/Smooth';
+import { useOnScreen } from '../../components/ui/onScreen';
 import { askNum, askPick, choiceOf, eqn, fail, khan, n, np, num, pick, stepList, type Inputs, type KitDef, type KitOk } from '../kit';
 import { Plot, Stack } from '../figures';
 import { Wave } from '../toys';
@@ -24,11 +25,11 @@ const extra = (b: number) => { const s = Math.sqrt(1 - b * b); return (b * b) / 
 
 /** Two light clocks: the same beam has farther to go when the clock moves. */
 function Clocks({ b0 }: { b0: number }) {
-  const [b, setB] = useState(Math.min(0.99, Math.max(0, b0))); const [t, setT] = useState(0); const smooth = useSmooth(); const at = useRef(0);
-  useEffect(() => { if (!smooth) return; let id = 0; let last = performance.now(); const go = (now: number) => { at.current += Math.min(50, now - last) / 1000; last = now; setT(at.current); id = requestAnimationFrame(go); }; id = requestAnimationFrame(go); return () => cancelAnimationFrame(id); }, [smooth]);
+  const [b, setB] = useState(Math.min(0.99, Math.max(0, b0))); const [t, setT] = useState(0); const smooth = useSmooth(); const at = useRef(0); const pic = useRef<HTMLDivElement>(null); const seen = useOnScreen(pic);
+  useEffect(() => { if (!smooth || !seen) return; let id = 0; let last = performance.now(); const go = (now: number) => { at.current += Math.min(50, now - last) / 1000; last = now; setT(at.current); id = requestAnimationFrame(go); }; id = requestAnimationFrame(go); return () => cancelAnimationFrame(id); }, [smooth, seen]);
   const gm = gammaOf(b); const tri = (v: number) => { const f = ((v % 2) + 2) % 2; return f < 1 ? f : 2 - f; }; const [a, c] = [tri(t * 1.4), tri((t * 1.4) / gm)]; const Y = (f: number) => 112 - f * 76; const x = 96 + ((t * 40 * b) % 170);
   const box = (cx: number, f: number, tone: string, name: string, ticks: number) => <g><path className="sci-line" d={`M${cx - 18},32 H${cx + 18} M${cx - 18},116 H${cx + 18}`} strokeWidth={4} /><circle cx={cx} cy={Y(f)} r={5} className="sci-fill-solid" data-tone={tone} /><T x={cx} y={24} small>{name}</T><T x={cx} y={134}>{`${ticks}`}</T></g>;
-  return <Stack><Scene label={`At ${np(b)} c, moving clocks run ${say(gm, 3)} times slower`} w={300} h={146}>{box(36, a, 'accent', 'at home', Math.floor((t * 1.4) / 2) % 1000)}{box(x, c, 'coral', 'on the ship', Math.floor((t * 1.4) / gm / 2) % 1000)}</Scene><Wave label="Ship’s speed" value={b} min={0} max={0.99} step={0.01} onChange={setB} format={(v) => `${np(Number(v.toFixed(2)))} c`} tone="coral" /></Stack>;
+  return <Stack box={pic}><Scene label={`At ${np(b)} c, moving clocks run ${say(gm, 3)} times slower`} w={300} h={146}>{box(36, a, 'accent', 'at home', Math.floor((t * 1.4) / 2) % 1000)}{box(x, c, 'coral', 'on the ship', Math.floor((t * 1.4) / gm / 2) % 1000)}</Scene><Wave label="Ship’s speed" value={b} min={0} max={0.99} step={0.01} onChange={setB} format={(v) => `${np(Number(v.toFixed(2)))} c`} tone="coral" /></Stack>;
 }
 const GUIDE = (goal: string, plan: string[], watch: string[]): KitOk['guide'] => ({ goal, idea: 'Everyone sees light go the **same speed**, no matter how fast they’re moving. For that to work, time and distance have to stretch and shrink instead.', plan: ['Speed as a part of c.', 'γ = 1 ÷ √(1 − v²/c²).', ...plan], watch, check: 'γ is never less than 1. Below about 10% of c, you can’t notice it.' });
 const gammaStep = (add: ReturnType<typeof stepList>['add'], i: Inputs, b: number) => { const u = unitIn(i, 'v', SPEED); if (u !== 'c') add('Speed as a part of light speed', `{${n(num(i, 'v', ''))} "${u}"/${u === 'km/s' ? n(299792) : '3 · 10^{8}'}} ≈ ${b < 0.001 ? sciM(b) : n(b)} "c"`); add('Find gamma', `γ = {1/√{1 - v^{2}/c^{2}}} = {1/√{1 - ${b < 0.001 ? `(${sciM(b)})` : n(b)}^{2}}} ≈ ${extra(b) < 5e-4 ? `1 + ${sciM(extra(b))}` : g(gammaOf(b))}`, 'How many times slower and shorter things get.', 'g'); };
