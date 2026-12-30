@@ -329,3 +329,17 @@
 .sci-chain { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; }
 .sci-chain > span { display: inline-flex; padding: 4px 9px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--line); }
 .sci-chain > span:last-child { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+
+.sci-flow { fill: none; stroke: #e0a92e; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0.1 14; animation: sci-flow 900ms linear infinite; }
+.sci-flow.is-back { animation-direction: reverse; }
+@keyframes sci-flow { to { stroke-dashoffset: -14.1; } }
+.sci-hit { fill: transparent; }
+.sci-resistor.is-live { cursor: pointer; outline: none; }
+.sci-resistor.is-live:hover .sci-hit { fill: var(--surface-2); }
+.sci-resistor.is-on .sci-hit { fill: var(--accent-soft); }
+.sci-resistor.is-on .sci-line { stroke: var(--accent); }
+.sci-resistor.is-live:focus-visible .sci-hit { stroke: var(--accent); stroke-width: 2; }
+.sci-builder { display: grid; justify-items: center; gap: 8px; }
+.sci-builder-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.sci-into path { fill: none; stroke: var(--ink-4); stroke-width: 1.4; stroke-linecap: round; opacity: 0.75; }
+.sci-into circle { fill: var(--green); }

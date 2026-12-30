@@ -419,7 +419,7 @@ const RULES: Rule[] = [
 
   // Capacitors, then charges.
   (s, _b, _v, raw) => {
-    if (!/capacit/.test(s)) return null;
+    if (!/capacit/.test(s) || /time constant|\brc\b|\d\s*(?:k?Ω|k?ω|k?ohm)/.test(s)) return null;
     const caps = amounts(raw).filter((a) => ['µF', 'nF', 'pF', 'F'].includes(a.u));
     if (/series|parallel/.test(s) && !/plate/.test(s) && caps.length > 1) {
       const got: Inputs = {};
@@ -433,7 +433,7 @@ const RULES: Rule[] = [
   (s, _b, _v, raw) => {
     const Q = ['µC', 'nC', 'C', 'mC', 'pC'];
     const charges = amounts(raw).filter((a) => Q.includes(a.u));
-    if (!charges.length || /current|amp|battery|circuit/.test(s)) return null;
+    if (!charges.length || /current|amp|battery|circuit|magnet|tesla|\d\s*t\b/.test(s)) return null;
     if (/potential|voltage/.test(s)) { const f = fill(raw, { Q, r: ['m', 'cm', 'mm'], q: Q, V: ['V', 'kV'] }); return hit('capacitors', { mode: 'pot', find: finding({ missing: f.missing.filter((k) => k !== 'q') }, ['V', 'r']), ...f.got }); }
     if (/field/.test(s)) {
       if (/\d\s*(?:n\/c|v\/m)/.test(s)) { const f = fill(raw, { q: Q, E: ['N/C', 'kV/m', 'V/m'], m: ['g', 'mg', 'kg'] }); return hit('electrostatics', { mode: 'uniform', find: 'F', ...f.got }); }
@@ -442,6 +442,63 @@ const RULES: Rule[] = [
     }
     if (charges.length === 1 && /each|both|identical|equal/.test(s)) charges.push(charges[0]);
     if (charges.length === 2 || /coulomb.?s law/.test(s)) { const f = fill(/each|both|identical|equal/.test(s) ? `${raw} ${charges[0].v} ${charges[0].u}` : raw, { q1: Q, q2: Q, r: ['m', 'cm', 'mm'], F: ['N', 'mN', 'µN'] }); return hit('electrostatics', { mode: 'force', find: finding(f, ['F', 'r', 'q1']), ...f.got }); }
+    return null;
+  },
+
+  // Electricity bills, circuits, then RC.
+  (s, _b, _v, raw) => {
+    if (/kwh|kilowatt.?hour/.test(s) && /cost|price|bill|pay/.test(s)) {
+      const f = fill(raw, { W: ['W', 'kW'] });
+      const [h, d] = [/(\d[\d.]*)\s*(?:hours?|hrs?|h)\b/.exec(s)?.[1] ?? '', /(\d+)\s*days/.exec(s)?.[1] ?? ''];
+      const cents = /(\d[\d.]*)\s*(?:¢|cents)/.exec(s)?.[1];
+      return hit('circuits', { mode: 'bill', ...f.got, h, d, p: cents ? String(Number(cents) / 100) : (/\$\s?(\d*\.?\d+)/.exec(s)?.[1] ?? /(\d*\.\d+)\s*(?:per|a|\/)\s*kwh/.exec(s)?.[1] ?? '') });
+    }
+    const ohms = amounts(raw).filter((a) => ['Ω', 'kΩ', 'MΩ'].includes(a.u));
+    const V = ['V', 'mV', 'kV'];
+    if (/capacitor|time constant|\brc\b/.test(s) && (ohms.length === 1 || /time constant/.test(s))) {
+      const f = fill(raw, { R: ['Ω', 'kΩ', 'MΩ'], C: ['µF', 'nF', 'pF', 'F'], t: ['s', 'ms', 'min'], V0: V });
+      if (/time constant/.test(s) && f.missing.includes('t')) return hit('rc', { mode: 'tau', find: 'tau', ...f.got });
+      return f.missing.length < 3 ? hit('rc', { mode: 'time', find: f.missing.includes('t') ? 't' : 'Vc', c_way: /discharg|empt|drain/.test(s) ? 'down' : 'up', ...f.got }) : null;
+    }
+    const net = /^[\d.\s+()|kKM]+$/.test(raw.replace(/ohms?|Ω/gi, '').trim()) && /\|\|/.test(raw);
+    if (net) return hit('circuits', { mode: 'net', net: raw.trim() });
+    if (ohms.length > 1 && /series|parallel/.test(s) && !(/series/.test(s) && /parallel/.test(s))) {
+      const scale: Record<string, string> = { Ω: '', kΩ: 'k', MΩ: 'M' };
+      const vb = fill(raw, { Vb: V });
+      return hit('circuits', { mode: 'net', net: ohms.map((o) => `${o.v}${scale[o.u]}`).join(/parallel/.test(s) ? ' || ' : ' + '), ...vb.got });
+    }
+    if (/magnet|coil|field|flux|transformer|capacit|charge|photo|electron|\bbar\b|\brod\b|turns/.test(s)) return null;
+    const f = fill(raw, { V, I: ['A', 'mA'], R: ['Ω', 'kΩ', 'MΩ'], P: ['W', 'mW', 'kW'] });
+    // Two electrical amounts, and something that says it's a circuit.
+    return f.missing.length === 2 && (ohms.length || /current|voltage|resist|amp|ohm|volt|battery|circuit|bulb/.test(s)) ? hit('circuits', { mode: 'ohm', ...f.got }) : null;
+  },
+
+  // Induction before magnetism: both talk about coils and fields.
+  (s, _b, _v, raw) => {
+    const T = ['T', 'mT', 'µT'];
+    if (/transformer/.test(s)) {
+      const turns = [...raw.matchAll(/(\d[\d,]*)\s*(?:turns|loops|windings|on the|in the|primary|secondary)/gi)].map((m) => clean(m[1]));
+      const f = fill(raw, { Vp: ['V', 'kV'], Ip: ['A', 'mA'] });
+      return hit('induction', { mode: 'trans', find: 'Vs', Np: turns[0] ?? '', Ns: turns[1] ?? '', ...f.got });
+    }
+    const f = fill(raw, { B1: T, B2: T, Ar: ['cm^2', 'm^2'], t: ['s', 'ms'], R: ['Ω', 'kΩ'] });
+    if (/induc|emf|faraday/.test(s) && /chang|increas|decreas|from|drops|falls|rises/.test(s) && !f.missing.includes('Ar')) return hit('induction', { mode: 'faraday', find: 'E', N: /(\d+)[\s-]*(?:turns?|loops?)/.exec(s)?.[1] ?? '', ...f.got, ...(f.missing.includes('B2') && f.got.B1 ? (/(?:to|falls to|drops to)\s*(?:0|zero)/.test(s) ? { B2: '0' } : { B1: '0', B2: f.got.B1, B2U: f.got.B1U }) : {}) });
+    if (/\b(bar|rod|wire)\b/.test(s) && /emf|induced|voltage/.test(s) && /\bt\b|tesla/.test(s)) return hit('induction', { mode: 'bar', find: 'Em', ...fill(raw, { B: T, L: ['m', 'cm', 'mm'], v: ['m/s', 'km/h'], R: ['Ω', 'kΩ'] }).got });
+    if (/magnetic flux|\bflux\b/.test(s) && f.got.B1) return hit('induction', { mode: 'flux', find: 'Phi', ...fill(raw, { B: T, Ar: ['cm^2', 'm^2'], th: ['°'] }).got });
+    return null;
+  },
+  (s, _b, _v, raw) => {
+    const T = ['T', 'mT', 'µT'];
+    if (!/magnet|solenoid|tesla|\d\s*[mµ]?t\b/.test(s)) return null;
+    const what = /electron/.test(s) ? 'electron' : /proton/.test(s) ? 'proton' : /alpha/.test(s) ? 'alpha' : '';
+    if (what && /radius|circle|circular|path|orbit/.test(s)) return hit('magnetism', { mode: 'circle', find: 'r', c_what: what, ...fill(raw, { v: ['m/s', 'km/s'], B: T, r: ['m', 'cm', 'mm'] }).got });
+    if (/solenoid/.test(s)) return hit('magnetism', { mode: 'field', find: 'Bm', c_shape: 'solenoid', N: /(\d[\d,]*)[\s-]*(?:turns?|loops?)/.exec(s)?.[1]?.replace(/,/g, '') ?? '', ...fill(raw, { I: ['A', 'mA'], Lc: ['m', 'cm', 'mm'] }).got });
+    if (/\d\s*[a-zµ]*c\b/.test(s) && /m\/s/.test(s)) return hit('magnetism', { mode: 'force', find: 'F', ...fill(raw, { qs: ['µC', 'nC', 'C', 'mC', 'pC'], v: ['m/s', 'km/s'], B: T, th: ['°'] }).got });
+    if (/wire/.test(s)) {
+      const f = fill(raw, { B: T, I: ['A', 'mA', 'µA'], L: ['m', 'cm', 'mm'], th: ['°'], F: ['N', 'mN'] });
+      if (/force/.test(s) && !f.missing.includes('B')) return hit('magnetism', { mode: 'wire', find: 'F', ...f.got });
+      if (/field/.test(s) && f.missing.includes('B') && f.got.I) return hit('magnetism', { mode: 'field', find: 'Bm', c_shape: 'wire', BmU: 'µT', I: f.got.I, IU: f.got.IU, r: f.got.L ?? '', rU: f.got.LU ?? 'm' });
+    }
     return null;
   },
 ];

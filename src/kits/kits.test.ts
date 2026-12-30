@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseUnit } from '../math/formula/units';
 import { KITS, isKitType } from './meta';
 import { loadKit } from './load';
 import { fieldsOf, isTopicKit, kitEmpty, kitMode, kitSimilar, runKit, type Inputs, type KitDef } from './kit';
@@ -102,11 +103,11 @@ describe.each(kits)('$meta.title', ({ kit, meta }) => {
           const g = mode.fields.find((x) => x.key === find);
           if (!f || !g || !Number.isFinite(r.si[f.name])) continue;
           const unit = f.units[0];
-          const scale = unit === '' ? 1 : NaN;
-          if (Number.isNaN(scale)) continue;
-          const back = solveTopic(kit.topic, { ...empty, ...e, find, [find]: '', [f.key]: String(r.si[f.name]) });
-          expect(back.ok, `${meta.type} ${mode.id}: find ${find} from ${JSON.stringify({ ...e, [f.key]: r.si[f.name] })}: ${back.ok ? '' : back.error}`).toBe(true);
-          if (back.ok) expect(back.si[g.name] / r.si[g.name], `${meta.type} ${mode.id}: find ${find}`).toBeCloseTo(1, 2);
+          const u = unit ? parseUnit(unit) : { factor: 1, offset: 0 };
+          const given = String((r.si[f.name] - (u.offset ?? 0)) / u.factor);
+          const back = solveTopic(kit.topic, { ...empty, ...e, find, [find]: '', [f.key]: given, [`${f.key}U`]: unit });
+          expect(back.ok, `${meta.type} ${mode.id}: find ${find} from ${JSON.stringify({ ...e, [f.key]: given })}: ${back.ok ? '' : back.error}`).toBe(true);
+          if (back.ok) expect(Math.abs(back.si[g.name] / r.si[g.name]), `${meta.type} ${mode.id}: find ${find}`).toBeCloseTo(1, 2);
         }
       }
     });

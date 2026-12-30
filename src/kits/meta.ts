@@ -36,7 +36,11 @@ export type KitType =
   | 'vectors'
   | 'sigfigs'
   | 'electrostatics'
-  | 'capacitors';
+  | 'capacitors'
+  | 'circuits'
+  | 'rc'
+  | 'magnetism'
+  | 'induction';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -105,6 +109,10 @@ export const KITS: KitMeta[] = [
   kit('sigfigs', 'Physics', 'Maths for physics', 'Units & sig figs', 'Convert any unit with the working, count and round significant figures, scientific notation.', 'The part everyone loses marks on.', 'units convert sigfigs scinotation', 'unit conversion, convert, dimensional analysis, factor label, significant figures, sig figs, rounding, scientific notation, standard form, metric, prefix'),
   kit('electrostatics', 'Physics', 'Electricity & magnetism', 'Electric charges', 'Coulomb’s law, the field around charges, and two charges pulling at once.', 'Opposites attract. It’s the law.', 'charges coulomb electrostatics efield', 'electric charge, coulomb, coulomb’s law, electric field, electrostatic, force between charges, superposition, point charge, microcoulomb'),
   kit('capacitors', 'Physics', 'Electricity & magnetism', 'Voltage & capacitors', 'Voltage near a charge, parallel plates, stored energy, series and parallel.', 'Saves energy for later. Relatable.', 'capacitors capacitor potential', 'capacitor, capacitance, electric potential, voltage, parallel plate, dielectric, stored energy, farad, microfarad, series, parallel'),
+  kit('circuits', 'Physics', 'Electricity & magnetism', 'Circuits', 'Ohm’s law, resistors you join up yourself, two batteries, and the cost of running things.', 'Go with the flow.', 'circuits ohm resistors kirchhoff', 'circuit, ohm’s law, voltage, current, resistance, power, resistor, series, parallel, kirchhoff, loop rule, junction rule, battery, electricity bill, kwh, kilowatt hour, watts, amps, equivalent resistance'),
+  kit('rc', 'Physics', 'Electricity & magnetism', 'RC circuits', 'A capacitor filling up or emptying through a resistor, and how long it takes.', 'Patience, in ohms and farads.', 'rc timeconstant', 'rc circuit, time constant, charging, discharging, capacitor, tau, exponential'),
+  kit('magnetism', 'Physics', 'Electricity & magnetism', 'Magnetism', 'Pushes on moving charges and wires, circling particles, and fields from wires and coils.', 'Always pushes sideways. Rude.', 'magnetism magnetic lorentz solenoid', 'magnetic field, magnetic force, lorentz force, qvb, bil, tesla, solenoid, right hand rule, cyclotron, radius, wire, coil, electromagnet, parallel wires'),
+  kit('induction', 'Physics', 'Electricity & magnetism', 'Induction', 'Voltage from changing magnetism: coils, flux, sliding bars and transformers.', 'Change is good.', 'induction faraday flux transformer', 'electromagnetic induction, faraday’s law, lenz’s law, magnetic flux, emf, motional emf, generator, transformer, turns ratio, induced voltage, induced current, weber'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

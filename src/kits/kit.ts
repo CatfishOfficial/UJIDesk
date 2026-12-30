@@ -5,11 +5,12 @@ import type { LessonGuide } from '../math/teaching';
 import type { Markup } from '../math/markup';
 import type { Step } from '../math/steps';
 import type { KhanLink } from '../data/khan';
-import type { TopicDef, TopicOk } from '../physics/topic';
+import { solveTopic, topicEmpty, type TopicDef, type TopicOk } from '../physics/topic';
 import type { Series } from '../links/types';
 import { Rational } from '../math/rational';
 import { checkNumber, readNumber } from '../math/surd';
 import { rng } from '../math/challenge';
+import { parseUnit } from '../math/formula/units';
 
 /**
  * A kit: one subject (Logarithms, Matrices, Circles…) as data. Each kit is a
@@ -131,7 +132,12 @@ export function kitSimilar(k: KitModule, current: Inputs, seed: number): Inputs 
   if (isTopicKit(k)) {
     const same = k.examples.filter((e) => (e.mode ?? '') === (current.mode ?? '') && JSON.stringify(e) !== JSON.stringify(current));
     const base = same[Math.floor(r() * same.length)] ?? current;
-    return nudged(base, r);
+    // A nudge can make an impossible problem (a capacitor fuller than its battery), so try a few.
+    for (let n = 0; n < 12; n++) {
+      const next = nudged(base, r);
+      if (solveTopic(k.topic, { ...topicEmpty(k.topic), ...next }).ok) return next;
+    }
+    return base;
   }
   const m = kitMode(k, current);
   for (let n = 0; n < 40; n++) {
@@ -145,7 +151,7 @@ export function kitSimilar(k: KitModule, current: Inputs, seed: number): Inputs 
 function nudged(i: Inputs, r: Rng): Inputs {
   const out = { ...i };
   for (const [key, v] of Object.entries(i)) {
-    if (key === 'mode' || key === 'find' || key === 'g' || key.endsWith('U') || !/^\d+(\.\d+)?$/.test(v) || Number(v) === 0) continue;
+    if (key === 'mode' || key === 'find' || key === 'g' || key.endsWith('U') || key.startsWith('c_') || !/^\d+(\.\d+)?$/.test(v) || Number(v) === 0) continue;
     const dec = v.split('.')[1]?.length ?? 0;
     const next = Number((Number(v) * (0.75 + r() * 0.5)).toFixed(dec));
     out[key] = next > 0 ? next.toFixed(dec) : v;
@@ -166,6 +172,15 @@ export function num(i: Inputs, key: string, what: string, opts: { min?: number; 
   if (opts.min !== undefined && v < opts.min) fail(opts.min === 0 ? `${cap(what)} can’t be negative.` : `${cap(what)} has to be at least ${opts.min}.`, key);
   if (opts.max !== undefined && v > opts.max) fail(`${cap(what)} can be at most ${opts.max} here.`, key);
   return v;
+}
+/** A box with a unit menu, in SI units. Null when it's empty. */
+export function measure(i: Inputs, key: string, units: readonly string[], what: string, opts: Parameters<typeof num>[3] = {}): number | null {
+  if (!has(i, key)) return null;
+  const unit = units.includes(i[`${key}U`]) ? i[`${key}U`] : units[0];
+  const v = num(i, key, what, opts);
+  if (!unit) return v;
+  const u = parseUnit(unit);
+  return v * u.factor + (u.offset ?? 0);
 }
 /** A box as an exact number (whole, decimal or fraction). */
 export function rat(i: Inputs, key: string, what: string): Rational {

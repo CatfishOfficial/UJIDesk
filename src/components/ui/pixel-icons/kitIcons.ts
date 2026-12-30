@@ -321,4 +321,53 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.box(4, 2, 6, 13, RED);
     c.box(9, 2, 11, 13, BLUE);
   },
+  circuits: (c) => {
+    // A loop with a resistor on top and a battery below.
+    c.hline(1, 3, 4, 'd');
+    c.hline(12, 14, 4, 'd');
+    c.vline(1, 4, 12, 'd');
+    c.vline(14, 4, 12, 'd');
+    c.stamp(['.r...r...', 'r.r.r.r.r', '...r...r.'], 3, 3);
+    c.hline(1, 5, 12, 'd');
+    c.hline(10, 14, 12, 'd');
+    c.box(5, 10, 10, 14, GREEN);
+    c.vline(9, 10, 14, 'Y');
+    c.vline(10, 11, 13, 'y');
+  },
+  rc: (c) => {
+    // A filling curve over a capacitor's two plates.
+    c.vline(1, 1, 14, 'd');
+    c.hline(1, 14, 14, 'd');
+    [12, 9, 7, 5, 4, 4, 3, 3, 2, 2, 2, 2].forEach((y, k) => {
+      c.vline(2 + k, y, 13, 'l');
+      c.px(2 + k, y, 'b');
+      c.px(2 + k, y + 1, 'B');
+    });
+  },
+  magnetism: (c) => {
+    // A horseshoe magnet.
+    c.rect(2, 3, 5, 10, 'r');
+    c.rect(10, 3, 13, 10, 'b');
+    c.rect(3, 9, 12, 13, 'r');
+    c.rect(8, 9, 12, 13, 'b');
+    c.rect(6, 3, 9, 9, '.');
+    c.rect(2, 3, 5, 5, 'W');
+    c.rect(10, 3, 13, 5, 'W');
+    c.hline(4, 7, 13, 'R');
+    c.hline(8, 11, 13, 'B');
+    c.vline(2, 6, 10, 'p');
+    c.vline(13, 6, 10, 'B');
+  },
+  induction: (c) => {
+    // A coil with a magnet going in.
+    for (const x of [7, 10, 13]) {
+      c.vline(x, 3, 12, 'o');
+      c.px(x + 1, 2, 'o');
+      c.px(x + 1, 13, 'O');
+    }
+    c.box(0, 6, 4, 9, RED);
+    c.rect(5, 6, 9, 9, 'b');
+    c.hline(5, 9, 9, 'B');
+    c.vline(7, 6, 9, 'o');
+  },
 };

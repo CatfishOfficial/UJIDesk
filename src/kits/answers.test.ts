@@ -281,6 +281,40 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['sigfigs', { mode: 'sci', s: '93,000,000' }, '9.3 × 10⁷'],
   ['sigfigs', { mode: 'sci', s: '1.6 × 10^-5' }, '0.000016'],
   ['sigfigs', { mode: 'sci', s: '6.02 × 10^8' }, '602,000,000'],
+  ['circuits', { mode: 'ohm', V: '12', R: '8' }, 'I = 1.5 A, P = 18 W'],
+  ['circuits', { mode: 'ohm', V: '120', P: '60' }, 'I = 500 mA, R = 240 Ω'],
+  ['circuits', { mode: 'ohm', P: '18', R: '8' }, 'V = 12 V, I = 1.5 A'],
+  ['circuits', { mode: 'ohm', V: '12' }, /any two/],
+  ['circuits', { mode: 'net', net: '4 + (6 || 3)', Vb: '12' }, 'R = 6 Ω, I = 2 A'],
+  ['circuits', { mode: 'net', net: '10 || 15 || 30' }, 'R = 5 Ω'],
+  ['circuits', { mode: 'net', net: '8 + (12 || (4 + 2))' }, 'R = 12 Ω'],
+  ['circuits', { mode: 'net', net: '1k + 2.2k' }, 'R = 3.2 kΩ'],
+  ['circuits', { mode: 'net', net: '4 + (6 || 3' }, /never closed/],
+  // 12 = 8a + 6b, 6 = 6a + 10b: a = 84/44, b = −24/44
+  ['circuits', { mode: 'kir', E1: '12', E2: '6', R1: '2', R2: '4', R3: '6' }, 'I₁ = 1.91 A, I₂ = −545 mA, I₃ = 1.36 A'],
+  ['circuits', { mode: 'kir', E1: '9', E2: '9', R1: '3', R2: '3', R3: '3' }, 'I₁ = 1 A, I₂ = 1 A, I₃ = 2 A'],
+  ['circuits', { mode: 'bill', W: '1500', h: '3', d: '30', p: '0.15' }, '$20.25'],
+  // 12(1 − e⁻²) = 10.376
+  ['rc', { mode: 'time', find: 'Vc', V0: '12', R: '10', RU: 'kΩ', C: '100', t: '2', c_way: 'up' }, '10.4 V'],
+  // 10.34 ln 3 = 11.36
+  ['rc', { mode: 'time', find: 't', V0: '9', Vc: '3', R: '47', RU: 'kΩ', C: '220', c_way: 'down' }, '11.4 s'],
+  ['rc', { mode: 'tau', find: 'tau', R: '10', RU: 'kΩ', C: '100' }, '1 s'],
+  // 2e-6 × 500 × 0.4 × ½
+  ['magnetism', { mode: 'force', find: 'F', qs: '2', v: '500', B: '0.4', th: '30', FU: 'µN' }, '200 µN'],
+  // 1.673e-27 × 2e6 ÷ (1.602e-19 × 0.5) = 0.04177 m
+  ['magnetism', { mode: 'circle', find: 'r', v: '2000', vU: 'km/s', B: '0.5', c_what: 'proton', rU: 'cm' }, '4.18 cm'],
+  ['magnetism', { mode: 'wire', find: 'F', B: '0.3', I: '5', L: '0.2' }, '0.300 N'],
+  // 2e-7 × 10 ÷ 0.05
+  ['magnetism', { mode: 'field', find: 'Bm', I: '10', r: '5', rU: 'cm', c_shape: 'wire', BmU: 'µT' }, '40.0 µT'],
+  ['magnetism', { mode: 'field', find: 'Bm', I: '2', N: '500', Lc: '25', LcU: 'cm', c_shape: 'solenoid' }, '5.03 mT'],
+  // 2e-7 × 150 ÷ 0.02
+  ['magnetism', { mode: 'pair', find: 'F', I1: '10', I2: '15', d: '2', dU: 'cm', L: '1', FU: 'mN' }, '1.50 mN'],
+  // 200 × 0.5 × 0.005 ÷ 0.25
+  ['induction', { mode: 'faraday', find: 'E', N: '200', Ar: '50', B1: '0.1', B2: '0.6', t: '0.25' }, '2 V'],
+  ['induction', { mode: 'flux', find: 'Phi', B: '0.4', Ar: '150', th: '60', PhiU: 'mWb' }, '3 mWb'],
+  ['induction', { mode: 'bar', find: 'Em', B: '0.5', L: '0.4', v: '6' }, '1.20 V'],
+  ['induction', { mode: 'trans', find: 'Vs', Vp: '120', Np: '500', Ns: '50' }, '12 V'],
+  ['induction', { mode: 'trans', find: 'Ns', Vp: '120', Vs: '3000', Np: '200' }, '5000'],
 ];
 
 describe('worked by hand', () => {

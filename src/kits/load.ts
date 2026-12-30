@@ -39,6 +39,10 @@ const LOADERS: Record<KitType, Loader> = {
   sigfigs: () => import('./science/sigfigs'),
   electrostatics: () => import('./science/electrostatics'),
   capacitors: () => import('./science/capacitors'),
+  circuits: () => import('./science/circuits'),
+  rc: () => import('./science/rc'),
+  magnetism: () => import('./science/magnetism'),
+  induction: () => import('./science/induction'),
 };
 
 const ready = new Map<KitType, KitModule>();

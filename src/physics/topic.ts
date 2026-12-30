@@ -41,6 +41,8 @@ export interface PField {
   signed?: boolean;
   /** Shown faintly in the empty box. */
   placeholder?: string;
+  /** Only shown (and read) when this says so, usually because of a choice above the boxes. */
+  when?: (inputs: Inputs) => boolean;
 }
 
 export interface PChoice {
@@ -74,7 +76,7 @@ export interface PMode {
   constraints?: string[] | ((c: Ctx) => string[]);
   /** Gravity's g, from the menu next to the boxes. */
   usesG?: boolean;
-  consts?: { name: string; value: string }[];
+  consts?: { name: string; value: string }[] | ((c: Ctx) => { name: string; value: string }[]);
   choices?: PChoice[];
   /** The unit for a found letter that isn't a box: a box key (use that box's unit) or a unit. */
   out?: Record<string, string>;
@@ -157,7 +159,13 @@ function toSIValue(value: number, unit: string): number {
   }
 }
 
-export const modeOf = (t: TopicDef, inputs: Inputs) => t.modes.find((m) => m.id === inputs.mode) ?? t.modes[0];
+/** The mode these inputs are in, with only the boxes that apply. */
+export const modeOf = (t: TopicDef, inputs: Inputs): PMode => {
+  const m = t.modes.find((x) => x.id === inputs.mode) ?? t.modes[0];
+  if (!m.fields.some((f) => f.when)) return m;
+  const fields = m.fields.filter((f) => !f.when || f.when(inputs));
+  return { ...m, fields, finds: m.finds?.filter((k) => fields.some((f) => f.key === k)) };
+};
 export const findOf = (m: PMode, inputs: Inputs) => (m.finds ? (m.finds.includes(inputs.find) ? inputs.find : m.finds[0]) : null);
 const list = <T>(v: T[] | ((c: Ctx) => T[]) | undefined, c: Ctx): T[] => (typeof v === 'function' ? v(c) : (v ?? []));
 
@@ -210,7 +218,7 @@ export function solveTopic(t: TopicDef, inputs: Inputs): TopicResult {
   const bad = mode.check?.(ctx);
   if (bad) return { ok: false, ...bad };
   if (mode.usesG) given.push({ name: 'g', value: `${g} m/s^2` });
-  given.push(...(mode.consts ?? []));
+  given.push(...list(mode.consts, ctx));
 
   const findField = find ? mode.fields.find((f) => f.key === find) : undefined;
   const want = [...(findField ? [findField.name] : []), ...list(mode.want, ctx).filter((n) => n !== findField?.name)];

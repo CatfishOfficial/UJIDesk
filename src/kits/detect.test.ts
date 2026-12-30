@@ -107,6 +107,21 @@ const TYPED: [string, KitType, string?][] = [
   ['charge on a 10 µF capacitor at 12 V', 'capacitors', 'charge'],
   ['4 µF and 12 µF capacitors in series', 'capacitors', 'join'],
   ['parallel plate capacitor with area 200 cm^2 and gap 0.5 mm', 'capacitors', 'plates'],
+  ['how much current flows through an 8 ohm resistor on a 12 V battery?', 'circuits', 'ohm'],
+  ['a 60 W bulb on 120 V: find the current', 'circuits', 'ohm'],
+  ['10 Ω, 15 Ω and 30 Ω in parallel with a 9 V battery', 'circuits', 'net'],
+  ['4 + (6 || 3)', 'circuits', 'net'],
+  ['cost to run a 1500 W heater 3 hours a day for 30 days at $0.15 per kWh', 'circuits', 'bill'],
+  ['time constant of a 10 kΩ resistor and a 100 µF capacitor', 'rc', 'tau'],
+  ['a 100 µF capacitor charges through 10 kΩ from a 12 V battery. voltage after 2 s?', 'rc', 'time'],
+  ['a proton moves at 2000 km/s in a 0.5 T magnetic field. radius of its path?', 'magnetism', 'circle'],
+  ['force on a 0.2 m wire carrying 5 A in a 0.3 T magnetic field', 'magnetism', 'wire'],
+  ['magnetic field 5 cm from a wire carrying 10 A', 'magnetism', 'field'],
+  ['solenoid with 500 turns, 25 cm long, carrying 2 A', 'magnetism', 'field'],
+  ['force on a 2 µC charge moving at 500 m/s at 30° to a 0.4 T magnetic field', 'magnetism', 'force'],
+  ['transformer with 500 turns primary and 50 turns secondary on 120 V', 'induction', 'trans'],
+  ['a 200-turn coil of area 50 cm^2 has its field change from 0.1 T to 0.6 T in 0.25 s. Find the induced emf', 'induction', 'faraday'],
+  ['0.4 m bar moving at 6 m/s in a 0.5 T field, find the emf', 'induction', 'bar'],
   ['A car worth $24000 depreciates 15% per year. What is it worth after 5 years?', 'expModels', 'growth'],
 ];
 
@@ -120,7 +135,7 @@ describe('typed problems', () => {
     expect(r.ok, `${JSON.stringify(d!.inputs)}: ${r.ok ? '' : r.error}`).toBe(true);
   });
   it('leaves everything else alone', () => {
-    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
+    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
       expect(isKitType(detectProblem(t)?.type ?? ''), t).toBe(false);
   });
 });

@@ -26,15 +26,25 @@ const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
 /** A speed that plays the whole motion in about 2–3 seconds, so slow things don't drag and fast ones can be seen. */
 export function naturalSpeed(duration: number): number {
   const want = duration / 2.5;
+  // Far outside everyday times (a proton's lap, a planet's year): the nearest power of ten.
+  if (want < 0.03 || want > 3000) return 10 ** Math.round(Math.log10(want));
   return SPEEDS.reduce((best, s) => (Math.abs(Math.log(s / want)) < Math.abs(Math.log(best / want)) ? s : best), 1);
 }
 
 /** Lets a drag handle hold the clock at the end while it's being dragged. */
 const HoldContext = createContext<(on: boolean) => void>(() => {});
 
-const speedLabel = (s: number) => (s === 1 ? 'Real time' : s < 1 ? `${s === 0.5 ? '½' : s === 0.25 ? '¼' : s}× slow` : `${s}× fast`);
+const big = (v: number) => {
+  const n = Math.round(v);
+  for (const [f, w] of [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']] as const) if (n >= f) return `${Number((n / f).toPrecision(3)).toLocaleString('en-US')} ${w}`;
+  return n.toLocaleString('en-US');
+};
+const speedLabel = (s: number) => (s < 0.09 ? `${big(1 / s)}× slower` : s > 1001 ? `${big(s)}× faster` : s === 1 ? 'Real time' : s < 1 ? `${s === 0.5 ? '½' : s === 0.25 ? '¼' : s}× slow` : `${s}× fast`);
 
-export const fmtTime = (t: number) => `${Number(t.toPrecision(t < 10 ? 3 : 4))} s`;
+export const fmtTime = (t: number) => {
+  if (t > 0 && t < 1e-3) for (const [f, u] of [[1e-6, 'µs'], [1e-9, 'ns'], [1e-12, 'ps'], [1e-15, 'fs']] as const) if (t >= f) return `${Number((t / f).toPrecision(3))} ${u}`;
+  return `${Number(t.toPrecision(t < 10 ? 3 : 4))} s`;
+};
 
 export function PhysicsStage({
   duration,
@@ -58,7 +68,7 @@ export function PhysicsStage({
 }) {
   const smooth = useSmooth();
   const solver = useSolver();
-  const end = Math.max(duration, 1e-6);
+  const end = Math.max(duration, 1e-18);
   const [t, setT] = useState(smooth ? 0 : end);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(() => naturalSpeed(end));
@@ -110,17 +120,18 @@ export function PhysicsStage({
 
   const toggle = () => {
     if (playing) return setPlaying(false);
-    if (t >= end - 1e-9) setT(0);
+    if (t >= end * (1 - 1e-6)) setT(0);
     setPlaying(true);
   };
 
-  const options = SPEEDS.filter((s) => {
+  const natural = naturalSpeed(end);
+  const options = [...(SPEEDS.includes(natural) ? [] : [natural / 10, natural, natural * 10]), ...SPEEDS].filter((s) => {
     const secs = end / s;
-    return (secs >= 0.4 && secs <= 90) || s === 1 || s === naturalSpeed(end);
+    return (secs >= 0.4 && secs <= 90) || (s === 1 && SPEEDS.includes(natural)) || s === natural;
   }).map((s) => ({ id: String(s), label: speedLabel(s) }));
   const now = Math.min(t, end);
   const list = readouts?.(now) ?? [];
-  const atEnd = now >= end - 1e-9;
+  const atEnd = now >= end * (1 - 1e-6);
 
   return (
     <div className={`pstage ${className}`} role="group" aria-label={label}>
