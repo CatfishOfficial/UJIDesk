@@ -312,12 +312,13 @@ switches views (`BagView` in `state/ui.ts`):
   - the **Help style** Cheat ↔ Lesson switch;
   - **On your desk**: tucked-away windows and the last 3 closed ones, which
     reopen with their contents;
-  - the tool grid in sections (Lines, Algebra, Geometry, Instruments, Science,
-    Paper, Items…).
+  - the tool grid in sections (Everyday tools, Algebra, Geometry, Motion &
+    forces…, from `src/data/shelves.ts`), with subject chips on top. The bag
+    remembers the picked subject until the page reloads.
 
   Click a tool to place it, or drag it onto the board. Taking things out never
   empties the bag.
-- **All tools:** a searchable library (`MATH_CATALOG`). Chips pick a subject, then a topic in it (`SUBJECTS`). A whole problem typed into the search gets a "Solve it in …" card first (`state/quickAnswer.ts`, shared with the "Type a problem" box).
+- **All tools:** a searchable library (`MATH_CATALOG`). Chips pick a subject, then a topic in it (`src/data/shelves.ts`, which also sorts the backpack). A whole problem typed into the search gets a "Solve it in …" card first (`state/quickAnswer.ts`, shared with the "Type a problem" box).
   Entries without `opens` are planned, not built.
 - **Desks:** see §20.
 - **Notes:** a grid of saved notes drawn like the real page. Open, rename,
@@ -2246,7 +2247,7 @@ fix something it calls `fail(message, box)`; it never shows a crash.
 
 | File | What's in it |
 | --- | --- |
-| `meta.ts` | The list: title, tip, shelf, search words, terminal names. Small, because it's in the main bundle. |
+| `meta.ts` | The list: title, tip, search words, terminal names. Small, because it's in the main bundle. |
 | `load.ts` | One lazy import per kit. A kit's code is fetched the first time its window opens. |
 | `detect.ts` | Recognising a typed or photographed problem. The first rule that fits wins, so **order matters**. Unsure means null. |
 | `kit.ts` | Reading numbers and grids, writing steps, `askNum` and `askPick` for lessons, `fail`. |

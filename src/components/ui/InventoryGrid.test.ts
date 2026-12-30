@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { MATH_CATALOG, SUBJECTS } from '../../data/catalog';
+import { BACKPACK_ITEMS, MATH_CATALOG } from '../../data/catalog';
+import { SHELVES } from '../../data/shelves';
 import { searchItems } from './InventoryGrid';
 
 const top = (q: string) => searchItems(MATH_CATALOG, q)[0]?.id;
 
 describe('the tool library', () => {
-  it('has a subject for every tool, and no empty shelves', () => {
-    expect(MATH_CATALOG.filter((c) => !c.subject).map((c) => c.id)).toEqual([]);
-    for (const shelf of Object.values(SUBJECTS).flat()) expect(MATH_CATALOG.some((c) => c.category === shelf), shelf).toBe(true);
-    expect(new Set(MATH_CATALOG.map((c) => c.id)).size).toBe(MATH_CATALOG.length);
+  it('has every tool on exactly one shelf, in the backpack and in All tools', () => {
+    const listed = SHELVES.flatMap((s) => s.ids.split(' '));
+    expect(new Set(listed).size, 'listed twice').toBe(listed.length);
+    for (const items of [BACKPACK_ITEMS, MATH_CATALOG]) {
+      expect(items.filter((c) => !listed.includes(c.id)).map((c) => c.id)).toEqual([]);
+      expect(new Set(items.map((c) => c.id)).size).toBe(items.length);
+    }
+    const real = new Set([...BACKPACK_ITEMS, ...MATH_CATALOG].map((c) => c.id));
+    expect(listed.filter((id) => !real.has(id)), 'on a shelf, but not a tool').toEqual([]);
   });
   it('finds a tool by its own name first', () => {
     for (const c of MATH_CATALOG) expect(top(c.name), c.name).toBe(c.id);

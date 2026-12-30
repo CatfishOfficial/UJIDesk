@@ -37,9 +37,12 @@ interface Props {
   search?: boolean;
   searchPlaceholder?: string;
   chips?: boolean;
+  /** The subject picked to begin with, and what to call when another is. */
+  startSubject?: string | null;
+  onSubject?: (subject: string | null) => void;
   /** Something the typed text leads straight to. It goes first, and Enter takes it. */
   lead?: (typed: string) => InventoryItem | null;
-  /** Group into labelled sections instead of filter chips. */
+  /** Group into labelled sections. With chips too, the chips pick a subject. */
   sections?: boolean;
   selectedId?: string;
   autoFocus?: boolean;
@@ -82,6 +85,8 @@ export function InventoryGrid({
   search,
   searchPlaceholder = 'Search',
   chips,
+  startSubject = null,
+  onSubject,
   lead,
   sections,
   selectedId,
@@ -90,7 +95,11 @@ export function InventoryGrid({
 }: Props) {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
-  const [subject, setSubject] = useState<string | null>(null);
+  const [subject, setSubjectState] = useState<string | null>(startSubject);
+  const setSubject = (s: string | null) => {
+    setSubjectState(s);
+    onSubject?.(s);
+  };
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -115,9 +124,9 @@ export function InventoryGrid({
 
   const groups = useMemo(() => {
     if (!sections) return [{ name: '', items: filtered }];
-    const order = categories;
+    const order = [...new Set(filtered.map((i) => i.category))].filter(Boolean) as string[];
     return order.map((c) => ({ name: c, items: filtered.filter((i) => i.category === c) })).filter((g) => g.items.length);
-  }, [filtered, sections, categories]);
+  }, [filtered, sections]);
 
   /** Arrow keys move between items by on-screen position. */
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -152,7 +161,7 @@ export function InventoryGrid({
 
   return (
     <div className={`inv inv-${variant}`}>
-      {(search || (chips && (subjects.length > 1 || categories.length > 1))) && (
+      {(search || (chips && (subjects.length > 1 || (!sections && categories.length > 1)))) && (
         <div className="inv-tools">
           {search && (
             <label className="inv-search">
@@ -211,7 +220,7 @@ export function InventoryGrid({
               ))}
             </div>
           )}
-          {chips && categories.length > 1 && (
+          {chips && !sections && categories.length > 1 && (
             <div className={`inv-chips ${subjects.length ? 'is-sub' : ''}`} role="group" aria-label={subject ? `Filter ${subject} by topic` : 'Filter by category'}>
               {!subjects.length && (
                 <button type="button" className="chip" aria-pressed={cat === null} onClick={() => setCat(null)}>
@@ -248,6 +257,9 @@ export function InventoryGrid({
     </div>
   );
 }
+
+/** Where a word too long for a slot may split: Transfor-mations. */
+const breakable = (name: string) => name.replace(/\b(\w{8,})(mations?)\b/g, '$1\u00AD$2');
 
 function InventorySlot({
   item,
@@ -364,7 +376,7 @@ function InventorySlot({
         </span>
       )}
       <span className="inv-text">
-        <span className="inv-name">{item.name}</span>
+        <span className="inv-name">{breakable(item.name)}</span>
         {(variant === 'cards' || item.wide) && item.description && <span className="inv-desc">{item.description}</span>}
       </span>
       {(item.badge || status !== 'ready') && (

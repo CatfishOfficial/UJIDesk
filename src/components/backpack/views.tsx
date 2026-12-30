@@ -28,6 +28,9 @@ import { RollingNumber } from '../ui/controls/RollingNumber';
 const PROBLEM_TYPES = new Set<string>([...SOLVER_TYPES, 'challenge']);
 const pausedDuringPractice = (id: string) => (SOLVER_TYPES as string[]).includes(id);
 
+/** The subject last picked in the bag, so it opens where you left it. */
+let bagSubject: string | null = null;
+
 /* ── Home: the bag itself ───────────────────────── */
 
 export function HomeView({ compact, nudged, onImport }: { compact: boolean; nudged: boolean; onImport: () => void }) {
@@ -178,6 +181,9 @@ export function HomeView({ compact, nudged, onImport }: { compact: boolean; nudg
         items={items}
         variant="slots"
         sections
+        chips
+        startSubject={bagSubject}
+        onSubject={(s) => (bagSubject = s)}
         label="Tools in your backpack"
         onActivate={(i) => activate(i as BackpackItem)}
         onDrop={compact ? undefined : (i, at) => activate(i as BackpackItem, at)}
