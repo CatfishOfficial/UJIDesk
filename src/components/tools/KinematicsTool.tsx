@@ -163,6 +163,7 @@ export function KinematicsTool({ winId }: { winId: string }) {
               {KIN_FIELDS[mode].map((f, i) => (
                 <UnitField
                   key={`${mode}-${f.key}`}
+                  name={f.key}
                   label={f.label}
                   value={inputs[f.key] ?? ''}
                   unit={f.units.includes(inputs[`${f.key}U`]) ? inputs[`${f.key}U`] : f.units[0]}

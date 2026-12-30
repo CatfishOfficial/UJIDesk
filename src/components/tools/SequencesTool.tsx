@@ -75,7 +75,7 @@ export function SequencesTool({ winId }: { winId: string }) {
             hint="Three or more terms, in order."
           />
           <div className="num-grid">
-            <NumField label="Find term n" optional value={inputs.n ?? ''} onChange={(v) => setInput('n', v.replace(/[^\d]/g, ''))} invalid={invalidField === 'n'} placeholder="10" />
+            <NumField name="n" label="Find term n" optional value={inputs.n ?? ''} onChange={(v) => setInput('n', v.replace(/[^\d]/g, ''))} invalid={invalidField === 'n'} placeholder="10" />
           </div>
         </div>
       )}

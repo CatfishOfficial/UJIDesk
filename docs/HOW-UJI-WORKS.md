@@ -480,6 +480,17 @@ the shared `ProblemShell` (`components/tools/problem/ProblemShell.tsx`):
   graph with a number, and the graphs wear the same numbers
   (`links/pick.ts`). With no graph open, it just opens one. On a phone it's
   a small menu. "Over time" asks the same way when nothing is linked yet.
+- **Use this in…** (`links/UseIn.tsx`), on every answer, at the end of a lesson
+  and in the chain menu: up to four tools that go well with this one
+  (`links/partners.ts`). Picking one opens it linked and filled in, for the
+  student to check and solve. It reuses an empty window, never one with work.
+  `links/fill.ts` decides what goes where, and only fills a box when it's
+  clear: the same letter or name and the same kind of unit. The rest are
+  offered as chips.
+- **"now 14":** a box filled from a link remembers where its value came from
+  (`fills` in the window's data). If that number changes, a small chip shows
+  the new one. Nothing changes until it's clicked. Fields need `name` (their
+  input key) for this.
 - **Next problem** clears the inputs but keeps the last answer visible, and
   keeps the tool's settings (shape, answer form, units, modes). An "edited
   since solved" notice appears when the inputs change after solving.

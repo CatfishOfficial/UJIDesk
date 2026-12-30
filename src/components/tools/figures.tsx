@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type Rea
 import { createPortal } from 'react-dom';
 import type { Rational } from '../../math/rational';
 import { round } from '../../math/surd';
-import { OfferChips, figureOffers, useOffers } from '../../links/offers';
+import { FillContext, NowChip, OfferChips, figureOffers, fillOf, useNow, useOffers } from '../../links/offers';
+import type { Fill } from '../../links/types';
 
 /**
  * Small, quiet diagrams for the geometry and data tools. Drawn with theme
@@ -15,6 +16,8 @@ import { OfferChips, figureOffers, useOffers } from '../../links/offers';
 
 /** A value typed straight onto the figure, where its label would be drawn. */
 export interface FigEdit {
+  /** Its input key, so the window remembers what a link put in it. */
+  name?: string;
   value: string;
   onChange: (v: string) => void;
   /** What the input is, for screen readers ("Leg a"). */
@@ -75,12 +78,18 @@ function FigInput({ edit, unknown, x, y, W, H, anchor }: { edit: FigEdit; unknow
   const [focus, setFocus] = useState(false);
   const all = useOffers();
   const offers = focus && !edit.letter ? figureOffers(all, edit.suffix === '°', edit.ariaLabel ?? '', 3) : [];
+  const { mark } = useContext(FillContext);
+  const now = useNow(edit.name, edit.value, { unit: edit.suffix === '°' ? '°' : null });
+  const put = (f: Fill) => {
+    if (edit.name) mark(edit.name, f);
+    edit.onChange(f.text);
+  };
   // An empty placeholder leaves a quiet slot to type in, unless this is the one being asked for.
   const placeholder = edit.placeholder === '' ? (unknown ? '?' : '') : (edit.placeholder ?? '?');
   const shown = edit.value || placeholder || '?';
   return (
     <label
-      className={`fig-in ${empty ? 'is-empty' : ''} ${unknown && empty ? 'is-unknown' : ''} ${edit.optional ? 'is-optional' : ''} ${edit.invalid ? 'is-invalid' : ''} ${offers.length ? 'has-offers' : ''}`}
+      className={`fig-in ${empty ? 'is-empty' : ''} ${unknown && empty ? 'is-unknown' : ''} ${edit.optional ? 'is-optional' : ''} ${edit.invalid ? 'is-invalid' : ''} ${offers.length || now ? 'has-offers' : ''}`}
       style={figPlace(x, y, W, H, anchor)}
       onFocus={() => setFocus(true)}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}
@@ -101,9 +110,10 @@ function FigInput({ edit, unknown, x, y, W, H, anchor }: { edit: FigEdit; unknow
         style={{ width: `calc(${Math.max(edit.letter ? 1 : 1.5, [...shown].length) + 0.4}ch + 8px)` }}
       />
       {edit.suffix && <span className="fig-in-fix">{edit.suffix}</span>}
-      {offers.length > 0 && (
+      {(offers.length > 0 || now) && (
         <span className="fig-in-offers">
-          <OfferChips items={offers} onPick={(t) => edit.onChange(t)} />
+          {now && <NowChip now={now} onPick={put} />}
+          <OfferChips items={offers.filter((o) => o.text !== edit.value.trim() && o.text !== now?.text)} onPick={(_, i) => put(fillOf(i, edit.suffix === '°' ? '°' : null))} />
         </span>
       )}
     </label>

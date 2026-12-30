@@ -1,7 +1,8 @@
-import { useId, useState, type ClipboardEvent, type ReactNode, type RefObject } from 'react';
-import { OfferChips, ThingChips, offersFor, useOffers, useThingOffers } from '../../../links/offers';
+import { useContext, useId, useState, type ClipboardEvent, type ReactNode, type RefObject } from 'react';
+import { FillContext, NowChip, OfferChips, ThingChips, fillOf, fillOfThing, offersFor, useNow, useOffers, useThingOffers } from '../../../links/offers';
 import type { Kind } from '../../../links/things';
 import { linkUnit } from '../../../links/units';
+import type { Fill } from '../../../links/types';
 import { MathView, subs } from '../../ui/MathView';
 import type { FigEdit, PlotLine } from '../figures';
 import { readNumber } from '../../../math/surd';
@@ -25,6 +26,7 @@ export function ExprField({
   onPaste,
   size = 'lg',
   wants,
+  name,
 }: {
   label: string;
   value: string;
@@ -39,10 +41,18 @@ export function ExprField({
   size?: 'lg' | 'md';
   /** What linked windows can put in it, as chips. */
   wants?: Kind;
+  /** Its input key, so the window remembers what a link put in it. */
+  name?: string;
 }) {
   const id = useId();
   const [focus, setFocus] = useState(false);
   const offers = useThingOffers(wants).filter((o) => o.text !== value);
+  const { mark } = useContext(FillContext);
+  const now = useNow(name, value, { wants });
+  const put = (f: Fill) => {
+    if (name) mark(name, f);
+    onChange(f.text);
+  };
   return (
     <div className="eq-field" onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
       <label className="field-label" htmlFor={id}>
@@ -73,9 +83,22 @@ export function ExprField({
           )}
         </div>
       )}
-      {focus && <ThingChips items={offers} onPick={onChange} />}
+      {now && <NowChip now={now} onPick={put} />}
+      {focus && <ThingChips items={offers.filter((o) => o.text !== now?.text)} onPick={(i) => put(fillOfThing(i))} />}
     </div>
   );
+}
+
+/** What linked windows have for a number box: chips, and "now 14" when what it was filled with has changed. */
+function useNumberLinks({ name, value, unit, label, onChange }: { name?: string; value: string; unit: string | null; label: ReactNode; onChange: (v: string) => void }) {
+  const { mark } = useContext(FillContext);
+  const now = useNow(name, value, { unit });
+  const offers = offersFor(useOffers(), unit, typeof label === 'string' ? label : '').filter((o) => o.text !== value.trim() && o.text !== now?.text);
+  const put = (f: Fill) => {
+    if (name) mark(name, f);
+    onChange(f.text);
+  };
+  return { offers, now, put };
 }
 
 /** A labelled box for one number, laid out in a grid with its siblings. */
@@ -88,6 +111,7 @@ export function NumField({
   placeholder = '',
   suffix,
   optional,
+  name,
 }: {
   label: ReactNode;
   value: string;
@@ -97,9 +121,12 @@ export function NumField({
   placeholder?: string;
   suffix?: string;
   optional?: boolean;
+  /** Its input key, so the window remembers what a link put in it. */
+  name?: string;
 }) {
   const [focus, setFocus] = useState(false);
-  const offers = offersFor(useOffers(), suffix && linkUnit(suffix) ? suffix : null, typeof label === 'string' ? label : '');
+  const unit = suffix && linkUnit(suffix) ? suffix : null;
+  const { offers, now, put } = useNumberLinks({ name, value, unit, label, onChange });
   return (
     <label className={`num-field ${optional ? 'is-optional' : ''}`} onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
       <span className="field-label">
@@ -120,7 +147,8 @@ export function NumField({
         />
         {suffix && <span className="num-field-suffix">{suffix}</span>}
       </span>
-      {focus && <OfferChips items={offers} onPick={onChange} />}
+      {now && <NowChip now={now} onPick={put} />}
+      {focus && <OfferChips items={offers} onPick={(_, i) => put(fillOf(i, unit))} />}
     </label>
   );
 }
@@ -138,6 +166,7 @@ export function PointField({
   sub,
   onPaste,
   onPoint,
+  name,
 }: {
   legend: string;
   x: string;
@@ -151,9 +180,18 @@ export function PointField({
   onPaste?: (e: ClipboardEvent<HTMLInputElement>) => void;
   /** Both coordinates at once, from a linked window's point. */
   onPoint?: (x: string, y: string) => void;
+  /** The input key of its x, so the window remembers what a link put in it. */
+  name?: string;
 }) {
   const [focus, setFocus] = useState(false);
   const offers = useThingOffers(onPoint && 'point').filter((o) => o.text !== `(${x}, ${y})`);
+  const { mark } = useContext(FillContext);
+  const now = useNow(name, `(${x}, ${y})`, { wants: 'point' });
+  const put = (f: Fill) => {
+    if (name) mark(name, f);
+    const [px, py] = f.text.slice(1, -1).split(', ');
+    onPoint?.(px, py);
+  };
   return (
     <fieldset className="point-field" onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
       <legend className="field-label">{legend}</legend>
@@ -188,6 +226,16 @@ export function PointField({
             className={`field field-math ${invalidY ? 'is-invalid' : ''}`}
             value={y}
             onChange={(e) => onY(e.target.value)}
+            onPaste={onPaste}
+            onKeyDown={(e) => {
+              // On to the next point, like writing "(1, 2), (3, 4)".
+              const all = [...(e.currentTarget.closest('.points-grid')?.querySelectorAll('input') ?? [])];
+              const next = all[all.indexOf(e.currentTarget) + 1];
+              if (e.key === ',' && next) {
+                e.preventDefault();
+                next.focus();
+              }
+            }}
             placeholder={`y${sub}`}
             aria-label={`y${sub}`}
             aria-invalid={invalidY}
@@ -198,15 +246,8 @@ export function PointField({
           )
         </span>
       </div>
-      {focus && onPoint && (
-        <ThingChips
-          items={offers}
-          onPick={(t) => {
-            const [px, py] = t.slice(1, -1).split(', ');
-            onPoint(px, py);
-          }}
-        />
-      )}
+      {now && <NowChip now={now} onPick={put} />}
+      {focus && onPoint && <ThingChips items={offers.filter((o) => o.text !== now?.text)} onPick={(i) => put(fillOfThing(i))} />}
     </fieldset>
   );
 }
@@ -221,7 +262,7 @@ export function figEdit(
   ariaLabel: string,
   extra: Partial<FigEdit> = {},
 ): FigEdit {
-  return { value: inputs[key] ?? '', onChange: (v) => setInput(key, v), ariaLabel, invalid: invalidField === key, ...extra };
+  return { name: key, value: inputs[key] ?? '', onChange: (v) => setInput(key, v), ariaLabel, invalid: invalidField === key, ...extra };
 }
 
 /** A compact labelled select for the row above a figure ("Units", "Answer"). */
@@ -296,6 +337,7 @@ export function UnitField({
   inputRef,
   placeholder = '',
   finding,
+  name,
 }: {
   label: ReactNode;
   value: string;
@@ -308,11 +350,13 @@ export function UnitField({
   placeholder?: string;
   /** The quantity to find: no number, and the unit is the one to answer in. */
   finding?: boolean;
+  /** Its input key, so the window remembers what a link put in it. */
+  name?: string;
 }) {
   const id = useId();
   const show = showUnit;
   const [focus, setFocus] = useState(false);
-  const offers = offersFor(useOffers(), unit || units[0] || null, typeof label === 'string' ? label : '');
+  const { offers, now, put } = useNumberLinks({ name, value, unit: unit || units[0] || null, label, onChange });
   return (
     <div className="num-field unit-field" onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
       <label className="field-label" htmlFor={id}>
@@ -338,7 +382,8 @@ export function UnitField({
           <span className="unit-field-unit">{show(units[0] ?? '')}</span>
         )}
       </span>
-      {focus && !finding && <OfferChips items={offers} onPick={onChange} />}
+      {now && !finding && <NowChip now={now} onPick={put} />}
+      {focus && !finding && <OfferChips items={offers} onPick={(_, i) => put(fillOf(i, unit || units[0]))} />}
     </div>
   );
 }

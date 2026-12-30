@@ -189,6 +189,7 @@ function CentroidInputs({
       inputRef={ref}
       sub={sub}
       onPoint={(x, y) => setInputs({ ...inputs, [`${key}x`]: x, [`${key}y`]: y })}
+      name={`${key}x`}
     />
   );
   return (

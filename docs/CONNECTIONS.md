@@ -6,7 +6,8 @@ should share and take in later. It's being built, in the order below.
 **Progress (2026-12-30):** step 1 is done. `src/links/scan.test.ts` now solves
 every example and fails if a number in an answer isn't shared, or has a unit
 UJI doesn't know. Step 2 is done: points and shapes travel both ways between
-solvers and the Graph. The "Shares today" column is from before step 1.
+solvers and the Graph. Step 3 is done: "Use this in…" on answers, and "now 14"
+on boxes filled from a link. The "Shares today" column is from before step 1.
 
 "Shares today" isn't a guess: every worked example in every solver was run,
 and what it sent out was written down (2026-12-30).
@@ -35,7 +36,7 @@ Link two windows and four kinds of things can move between them:
 - **23 solver tabs share nothing,** because their answer is an equation, a
   ratio or a word.
 - **Every link offers the same four partners** (Graph, Calculator, Formula,
-  Scratchpad), whatever the tool is.
+  Scratchpad), whatever the tool is (done in step 3).
 
 ## Fix first: things shared wrong (done)
 

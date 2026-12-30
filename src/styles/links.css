@@ -740,3 +740,11 @@ html.is-linking * {
 .win.is-picked {
   z-index: 100000 !important;
 }
+
+/* A box filled from a link whose number has changed since: click to take the new one. */
+.link-chip.is-now {
+  align-self: flex-start;
+  width: fit-content;
+  margin-top: 4px;
+  border-style: dashed;
+}

@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { Link2, Plus, Unlink } from 'lucide-react';
 import type { Win, WindowType } from '../state/types';
 import { useWorkspace } from '../state/store';
@@ -7,7 +7,9 @@ import { TOOLS } from '../data/tools';
 import { TOOL_ICONS } from '../components/ui/icons';
 import { ContextMenu, MenuItem, MenuLabel, MenuSeparator } from '../components/ui/ContextMenu';
 import { windowLabel } from '../components/windows/windowLabel';
-import { canLink, partnersToOpen } from './ports';
+import { canLink, goesWith, isSolver, partnersToOpen } from './ports';
+import { PartnerItems, plansFor, openIn } from './UseIn';
+import type { FillPlan } from './fill';
 import { linkWindows, unlinkWindows, useLinksOf } from './links';
 import { toDesk, useLinkDrag } from './drag';
 
@@ -27,6 +29,18 @@ export function LinkButton({ win, name }: { win: Win; name: string }) {
   const press = useRef<{ px: number; py: number; moved: boolean } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const drag = useLinkDrag((s) => s.set);
+
+  // What its answer would fill in the tools it goes well with, worked out when the menu opens.
+  const pairs = isSolver(win.type) ? goesWith(win.type) : [];
+  const [plans, setPlans] = useState<Partial<Record<WindowType, FillPlan>>>({});
+  useEffect(() => {
+    if (!menu || !pairs.length) return;
+    let live = true;
+    void plansFor(win.id, pairs).then((p) => live && setPlans(p));
+    return () => {
+      live = false;
+    };
+  }, [menu, win.id, win.type]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openMenu = () => {
     const r = btn.current?.getBoundingClientRect();
@@ -149,6 +163,20 @@ export function LinkButton({ win, name }: { win: Win; name: string }) {
               {windowLabel(w)}
             </MenuItem>
           ))}
+          {pairs.length > 0 && (
+            <>
+              <MenuSeparator />
+              <MenuLabel>Goes well with</MenuLabel>
+              <PartnerItems
+                types={pairs}
+                plans={plans}
+                onPick={(t) => {
+                  setMenu(null);
+                  openIn(win.id, t, plans[t]);
+                }}
+              />
+            </>
+          )}
           {partnersToOpen(win.type).length > 0 && <MenuSeparator />}
           {partnersToOpen(win.type).map((t) => (
             <MenuItem

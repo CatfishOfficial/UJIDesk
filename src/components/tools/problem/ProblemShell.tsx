@@ -23,14 +23,16 @@ import { TOOLS } from '../../../data/tools';
 import { useFeed } from '../../../links/feed';
 import { sharedQuantities } from '../../../links/quantities';
 import { OverTime } from '../../../links/OverTime';
-import { LinkOffers } from '../../../links/offers';
+import { FillContext, LinkOffers } from '../../../links/offers';
+import { UseIn } from '../../../links/UseIn';
 import { SolverContext, type SolverCtx } from './solverContext';
 import { Seg } from './fields';
 import { GlowCard } from '../../ui/Smooth';
 import { topicOfType } from '../../../data/mathTopics';
 import { mathSheet } from '../../../links/mathSheets';
-import type { FeedSheet } from '../../../links/types';
+import type { FeedSheet, Fill, Fills } from '../../../links/types';
 
+const NO_FILLS: Fills = {};
 const sheetFields = (sheet: FeedSheet | null | undefined) => (sheet ? { sheet } : { noSheet: true });
 
 export interface InputRenderArgs {
@@ -104,8 +106,13 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
   // Menus (a mode, a unit) always have something picked; only what's typed counts.
   const isEmpty = Object.entries(inputs).every(([k, v]) => keepOnNew.includes(k) || !v?.trim());
 
+  // A chip from a linked window says where its value came from just before it fills the box, so both are one undo step.
+  const filling = useRef<Fills | null>(null);
+  const fillCtx = useMemo(() => ({ fills: data.fills ?? NO_FILLS, mark: (name: string, fill: Fill) => void (filling.current = { [name]: fill }) }), [data.fills]);
   const setInputs = (next: Inputs) => {
-    update({ inputs: next });
+    const got = filling.current;
+    filling.current = null;
+    update(got ? { inputs: next, fills: { ...data.fills, ...got } } : { inputs: next });
     if (error) setError(null);
   };
 
@@ -149,6 +156,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
       inputs: { ...emptyInputs, ...kept },
       solved: null,
       lesson: null,
+      fills: {},
       previous: solvedView?.ok ? { label: solvedView.label, answerPlain: solvedView.answerPlain } : data.previous,
     });
     forgetPhoto();
@@ -298,6 +306,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
         }}
       >
         <LinkOffers winId={winId}>
+        <FillContext.Provider value={fillCtx}>
           {renderInputs({
             inputs,
             setInputs,
@@ -305,6 +314,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
             invalidField: error?.field,
             firstRef,
           })}
+        </FillContext.Provider>
         </LinkOffers>
         <div className="problem-actions">
           <button type="submit" className="btn btn-primary">
@@ -384,7 +394,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
                   <div className="result-answer">
                     {solvedView.answerView ?? <MathView m={solvedView.answer} size={solvedView.answerSize ?? 'xl'} wrap />}
                   </div>
-                  <ResultTools winId={winId} view={solvedView} />
+                  <ResultTools winId={winId} type={type} view={solvedView} />
                 </div>
                 {solvedView.caption && <p className="result-caption">{grouped(solvedView.caption)}</p>}
                 {solvedView.details && solvedView.details.length > 0 && (
@@ -425,6 +435,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
                 onSimilar={trySimilar}
                 onPractice={practiceTopic ? practice : undefined}
                 tool={type}
+                useIn={<UseIn winId={winId} type={type} look="button" />}
               />
               {!lesson.done && (
                 <button type="button" className="work-toggle subtle" onClick={() => setMode('cheat')}>
@@ -473,7 +484,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
 }
 
 /** The answer's own small tools, in the corner of the card: copy it, copy the work, graph it. */
-function ResultTools({ winId, view }: { winId: string; view: Extract<SolvedView, { ok: true }> }) {
+function ResultTools({ winId, type, view }: { winId: string; type: WindowType; view: Extract<SolvedView, { ok: true }> }) {
   const graphs = useGraphChoice(winId);
   return (
     <div className="result-tools">
@@ -500,6 +511,7 @@ function ResultTools({ winId, view }: { winId: string; view: Extract<SolvedView,
           <span className="rt-label">Graph</span>
         </button>
       )}
+      <UseIn winId={winId} type={type} />
       {graphs.node}
     </div>
   );

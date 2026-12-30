@@ -311,7 +311,8 @@ export function topicQuantities(r: TopicOk): Quantity[] {
       out.push({ key: name, label, symbol: namePlain(name), value: (value * 180) / Math.PI, unit: '°', dim: 'angle' });
       continue;
     }
-    const unit = d ? formatDim(d.dim) : '';
+    // Torque isn't energy, though both come out in kg·m²/s².
+    const unit = d ? formatDim(d.dim).replace(/^J$/, name.startsWith('τ') ? 'N·m' : 'J') : '';
     // An efficiency is worked with as 0.3, but its box can be in %.
     const share = !unit && r.mode.fields.some((f) => f.name === name && f.units.includes('%'));
     out.push({ key: name, label, symbol: namePlain(name), value, unit: unit || undefined, ...(share ? { dim: 'fraction' } : {}) });

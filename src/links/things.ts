@@ -54,9 +54,9 @@ export interface DrawnRow {
 }
 
 /** The points of a thing worth marking and offering: all of a set of points, and a shape's named corners. */
-export function pointsOf(t: Thing): { at: Pt; name?: string }[] {
+export function pointsOf(t: Thing): { at: Pt; name?: string; extra?: boolean }[] {
   const own = t.at.map((at, i) => ({ at, name: t.names?.[i] }));
-  return t.kind === 'shape' ? [...own.filter((p) => p.name), ...(t.also ?? [])] : own;
+  return t.kind === 'shape' ? [...own.filter((p) => p.name), ...(t.also ?? []).map((p) => ({ ...p, extra: true }))] : own;
 }
 
 /** How a graph draws a thing, or null when there's nothing to draw. */
@@ -78,12 +78,16 @@ export interface ThingText {
   label: string;
   /** What goes in the box. */
   text: string;
+  /** What a point is called on its own. */
+  name?: string;
+  /** A point marked on a shape that isn't one of its corners. */
+  extra?: boolean;
 }
 
 /** A thing the way a box that wants this kind reads it. One thing can give several: each corner of a shape is a point. */
 export function asText(t: Thing, wants: Kind): ThingText[] {
   if (t.kind === 'shape' && t.before) return [];
-  if (wants === 'point') return pointsOf(t).map((p, i) => ({ key: `${t.key}:${i}`, say: `${p.name ? `${p.name} ` : ''}${short(p.at)}`, label: p.name ? `${p.name} of ${t.label}` : t.label, text: pointText(p.at) }));
+  if (wants === 'point') return pointsOf(t).map((p, i) => ({ key: `${t.key}:${i}`, say: `${p.name ? `${p.name} ` : ''}${short(p.at)}`, label: p.name && (p.name.length < 3 || !t.label.toLowerCase().includes(p.name.toLowerCase())) ? `${p.name} (${t.label.charAt(0).toLowerCase()}${t.label.slice(1)})` : t.label, text: pointText(p.at), name: p.name, extra: p.extra }));
   if (t.at.length < 3) return [];
   return [{ key: t.key, say: t.names?.some(Boolean) ? t.names.join('') : `${t.at.length} points`, label: t.label, text: t.at.map(pointText).join(', ') }];
 }

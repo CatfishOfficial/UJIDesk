@@ -3,7 +3,7 @@ import type { Markup } from '../../../math/markup';
 import type { Step } from '../../../math/steps';
 import type { Accepted, LessonDecision } from '../../../math/lessons';
 import type { LessonGuide } from '../../../math/teaching';
-import type { FeedSheet, Quantity, Series } from '../../../links/types';
+import type { FeedSheet, Fills, Quantity, Series } from '../../../links/types';
 import type { Thing } from '../../../links/things';
 
 export type Inputs = Record<string, string>;
@@ -70,6 +70,8 @@ export interface ProblemData extends Record<string, unknown> {
   previous: { label: string; answerPlain: string } | null;
   /** Set when the tool is opened with a problem already typed (e.g. from the backpack). */
   autoSolve?: boolean;
+  /** Which boxes were filled from linked windows (links/offers.tsx). */
+  fills?: Fills;
 }
 
 export const freshLesson = (): LessonState => ({ step: 0, accepted: {}, log: {}, hints: 0, draft: '', feedback: null, done: false });

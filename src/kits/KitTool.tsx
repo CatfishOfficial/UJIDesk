@@ -123,6 +123,7 @@ function KitBody({ winId, type, kit }: { winId: string; type: KitType; kit: KitD
                     preview={f.reads && (inputs[f.key] ?? '').trim() ? safely(() => f.reads!(inputs[f.key])) : f.hint ? null : undefined}
                     hint={f.hint}
                     wants={wantsOf(f)}
+                    name={f.key}
                   />
                 );
               if (f.kind === 'grid') return <GridField key={`${mode.id}-${f.key}`} field={f} value={inputs[f.key] ?? ''} onChange={(v) => setInput(f.key, v)} invalid={invalidField === f.key} inputRef={ref()} />;
@@ -133,9 +134,9 @@ function KitBody({ winId, type, kit }: { winId: string; type: KitType; kit: KitD
               <div className={`kin-fields ${mode.pairs ? 'is-pairs' : ''}`}>
                 {small.map((f) =>
                   f.kind === 'unit' ? (
-                    <UnitField key={`${mode.id}-${f.key}`} label={f.label} value={inputs[f.key] ?? ''} unit={f.units.includes(inputs[`${f.key}U`]) ? inputs[`${f.key}U`] : f.units[0]} units={f.units} onChange={(v) => setInput(f.key, v)} onUnit={(u) => setInput(`${f.key}U`, u)} invalid={invalidField === f.key} inputRef={ref()} placeholder={f.placeholder} />
+                    <UnitField key={`${mode.id}-${f.key}`} name={f.key} label={f.label} value={inputs[f.key] ?? ''} unit={f.units.includes(inputs[`${f.key}U`]) ? inputs[`${f.key}U`] : f.units[0]} units={f.units} onChange={(v) => setInput(f.key, v)} onUnit={(u) => setInput(`${f.key}U`, u)} invalid={invalidField === f.key} inputRef={ref()} placeholder={f.placeholder} />
                   ) : f.kind === 'num' ? (
-                    <NumField key={`${mode.id}-${f.key}`} label={f.label} value={inputs[f.key] ?? ''} onChange={(v) => setInput(f.key, v)} invalid={invalidField === f.key} inputRef={ref()} placeholder={f.placeholder} optional={f.optional} suffix={f.suffix} />
+                    <NumField key={`${mode.id}-${f.key}`} name={f.key} label={f.label} value={inputs[f.key] ?? ''} onChange={(v) => setInput(f.key, v)} invalid={invalidField === f.key} inputRef={ref()} placeholder={f.placeholder} optional={f.optional} suffix={f.suffix} />
                   ) : null,
                 )}
               </div>

@@ -174,6 +174,7 @@ export function TopicTool({ winId, type, source }: { winId: string; type: Window
               {mode.fields.map((f, i) => (
                 <UnitField
                   key={`${mode.id}-${f.key}`}
+                  name={f.key}
                   label={f.label}
                   value={inputs[f.key] ?? ''}
                   unit={unitOf(inputs, f)}

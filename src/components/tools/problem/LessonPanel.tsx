@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Calculator, Lightbulb, NotebookPen, LineChart, ArrowRight, BookOpen, ChevronDown, Shuffle, Trophy } from 'lucide-react';
 import type { LessonDecision } from '../../../math/lessons';
 import type { LessonGuide } from '../../../math/teaching';
@@ -23,6 +23,8 @@ interface Props {
   onPractice?: () => void;
   /** Which tool this is, so its intro only opens by itself the first time. */
   tool?: string;
+  /** "Use this in…", for once it's done. */
+  useIn?: ReactNode;
 }
 
 const HELPER_LABEL = { calculator: 'Use the calculator', graph: 'See it on a graph', scratchpad: 'Open scratch paper' } as const;
@@ -37,7 +39,7 @@ const HELPER_ICON = { calculator: Calculator, graph: LineChart, scratchpad: Note
  * attempts, and "show me" is always available, so nobody gets stuck. It ends
  * with a recap, a way to check the answer, and more practice.
  */
-export function LessonPanel({ decisions, state, onChange, onHelper, onNext, answer, caption, guide, onSimilar, onPractice, tool }: Props) {
+export function LessonPanel({ decisions, state, onChange, onHelper, onNext, answer, caption, guide, onSimilar, onPractice, tool, useIn }: Props) {
   // The intro opens by itself only for a tool's first lesson, and folds away
   // once work begins. After that it waits, folded, for whenever it's wanted.
   const seen = useWorkspace((s) => (tool ? s.introSeen.includes(tool) : false));
@@ -255,6 +257,7 @@ export function LessonPanel({ decisions, state, onChange, onHelper, onNext, answ
                 <Trophy size={14} /> Try it on your own
               </button>
             )}
+            {useIn}
             <button type="button" className={`btn ${onSimilar ? 'btn-quiet' : 'btn-primary'}`} onClick={onNext}>
               {onSimilar ? 'Type my own' : 'Next problem'} <ArrowRight size={14} />
             </button>

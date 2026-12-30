@@ -1,10 +1,10 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { Link2 } from 'lucide-react';
 import { fromSI, toSI, dimEq } from '../math/formula/units';
-import { linkUnit } from './units';
+import { linkUnit, sameKind } from './units';
 import { useFeed } from './feed';
 import { useLinksOf } from './links';
-import type { Feed, Quantity } from './types';
+import type { Feed, Fill, Fills, Quantity } from './types';
 import { asText, type Kind, type Thing, type ThingText } from './things';
 import { linkFlowInto } from './fx';
 
@@ -55,6 +55,48 @@ export function LinkOffers({ winId, children }: { winId: string; children: React
   );
 }
 
+/** Which boxes were filled from links, and how a box says it just was. The window keeps it (ProblemShell). */
+export const FillContext = createContext<{ fills: Fills; mark: (name: string, fill: Fill) => void }>({ fills: {}, mark: () => undefined });
+
+/**
+ * A box filled from a linked window whose number has changed there since: what
+ * it is now. Null once the student types something else, or the link is gone.
+ */
+export function useNow(name: string | undefined, current: string, box: { unit?: string | null; wants?: Kind }): Fill | null {
+  const { fills } = useContext(FillContext);
+  const offers = useContext(OffersContext);
+  const things = useContext(ThingsContext);
+  const f = name ? fills[name] : undefined;
+  if (!f || f.text !== current.trim() || (f.unit ?? null) !== (box.unit || null)) return null;
+  const now = box.wants
+    ? things.filter((t) => t.from === f.from).flatMap((t) => asText(t.thing, box.wants!)).find((t) => t.key === f.key && t.label === f.label)?.text
+    : offersFor(offers.filter((o) => o.from === f.from && o.key === f.key && o.label === f.label), box.unit ?? null, '', 1)[0]?.text;
+  return now !== undefined && now !== f.text ? { ...f, text: now } : null;
+}
+
+/** "now 14": the only way a filled box ever changes is by clicking this. */
+export function NowChip({ now, onPick }: { now: Fill; onPick: (now: Fill) => void }) {
+  return (
+    <button
+      type="button"
+      className="link-chip is-now"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => {
+        onPick(now);
+        linkFlowInto(e.currentTarget, now.from);
+      }}
+      title={`${now.label} changed since you filled this in. Click to use the new value.`}
+    >
+      <Link2 size={11} aria-hidden="true" />
+      <span className="link-chip-name">now</span>
+      <span>
+        {now.text.replace(/-/g, '−')}
+        {now.unit ? `${now.unit === '°' ? '' : ' '}${now.unit.replace('^2', '²')}` : ''}
+      </span>
+    </button>
+  );
+}
+
 export interface ThingOffer extends ThingText {
   from: string;
   title: string;
@@ -72,7 +114,7 @@ export function useThingOffers(wants: Kind | undefined, max = 4): ThingOffer[] {
 }
 
 /** The same chips as OfferChips, for things: "A (1, 2)". */
-export function ThingChips({ items, onPick }: { items: ThingOffer[]; onPick: (text: string) => void }) {
+export function ThingChips({ items, onPick }: { items: ThingOffer[]; onPick: (item: ThingOffer) => void }) {
   if (!items.length) return null;
   return (
     <div className="link-chips" role="group" aria-label="From linked windows">
@@ -83,7 +125,7 @@ export function ThingChips({ items, onPick }: { items: ThingOffer[]; onPick: (te
           className="link-chip"
           onMouseDown={(e) => e.preventDefault()}
           onClick={(e) => {
-            onPick(i.text);
+            onPick(i);
             linkFlowInto(e.currentTarget, i.from);
           }}
           title={`${i.label}, from ${i.title}`}
@@ -109,10 +151,16 @@ export interface FieldOffer {
 /** A percent is a plain number too: 25% is 0.25 anywhere that isn't asking for a percent. */
 const percent = (unit: string | null | undefined) => unit === '%';
 
-/** Four significant figures, no float dust, a plain minus a field can read. */
-export const fieldNumber = (n: number) => {
-  const r = Math.abs(n) < 1e-12 ? 0 : Number(n.toPrecision(4));
-  return Math.abs(r) >= 1e6 || (Math.abs(r) < 1e-4 && r !== 0) ? r.toExponential(3).replace('e+', 'e') : String(r);
+/** Four significant figures, no float dust, a plain minus a field can read. A mass or a charge can really be that small. */
+export const fieldNumber = (n: number, tiny = false) => {
+  const r = Math.abs(n) < 1e-12 && !tiny ? 0 : Number(n.toPrecision(4));
+  return Math.abs(r) >= 1e6 || (Math.abs(r) < 1e-4 && r !== 0) ? r.toExponential().replace('e+', 'e') : String(r);
+};
+const DUSTY = [linkUnit('m/s')!, linkUnit('m/s^2')!];
+/** Kinds of value where a tiny number is real (a proton's mass), not what's left over from sin 180°. */
+const canBeTiny = (unit?: string) => {
+  const u = unit ? linkUnit(unit) : null;
+  return !!u && !u.angle && !DUSTY.some((d) => dimEq(d.dim, u.dim));
 };
 
 /**
@@ -130,12 +178,12 @@ export function offersFor(offers: Offer[], unit: string | null, label: string, m
     else if (!o.unit) value = percent(unit) && o.dim === 'fraction' ? o.value * 100 : o.value;
     else if (fu) {
       const ou = linkUnit(o.unit);
-      if (ou && dimEq(ou.dim, fu.dim) && !!ou.angle === !!fu.angle) value = fromSI(toSI(o.value, ou), fu);
+      if (ou && sameKind(o.unit, unit)) value = fromSI(toSI(o.value, ou), fu);
     }
     if (value === null || !Number.isFinite(value)) continue;
     // A zero (nothing typed yet, often) goes last.
     const rank = (fu && o.unit ? 0 : 2) + (o.symbol && label.includes(o.symbol) ? 0 : 1) + (value === 0 ? 4 : 0);
-    out.push({ offer: o, text: fieldNumber(value), unit: o.unit && unit ? unit : undefined, rank });
+    out.push({ offer: o, text: fieldNumber(value, canBeTiny(o.unit)), unit: o.unit && unit ? unit : undefined, rank });
   }
   return out.sort((a, b) => a.rank - b.rank).slice(0, max);
 }
@@ -156,6 +204,10 @@ export function figureOffers(offers: Offer[], angle: boolean, label: string, max
   });
   return offersFor(plain, null, label, max);
 }
+
+/** What to remember about a chip that was put in a box. */
+export const fillOf = (i: FieldOffer, unit?: string | null): Fill => ({ from: i.offer.from, key: i.offer.key, label: i.offer.label, text: i.text, ...(unit ? { unit } : {}) });
+export const fillOfThing = (i: ThingOffer): Fill => ({ from: i.from, key: i.key, label: i.label, text: i.text });
 
 export function OfferChips({ items, onPick }: { items: FieldOffer[]; onPick: (text: string, item: FieldOffer) => void }) {
   if (!items.length) return null;

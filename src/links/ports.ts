@@ -1,5 +1,6 @@
 import { SOLVER_TYPES } from '../state/store';
 import type { WindowType } from '../state/types';
+import { GOES_WITH } from './partners';
 
 /**
  * Which windows can link, and what flows each way.
@@ -47,9 +48,12 @@ export function canLink(a: WindowType, b: WindowType): boolean {
   return (pa.gives && pb.takes) || (pb.gives && pa.takes);
 }
 
+/** The tools a window goes well with, up to four. A graph has its own button. */
+export const goesWith = (type: WindowType): WindowType[] => (GOES_WITH[type] ?? []).filter((t) => t !== 'graph' && canLink(type, t)).slice(0, 4);
+
 /** The helpers a window can open already linked, from its chain menu. */
 export function partnersToOpen(type: WindowType): WindowType[] {
-  if (SOLVER.has(type)) return ['graph', 'calculator', 'formula', 'scratchpad'];
+  if (SOLVER.has(type)) return (['graph', 'calculator', 'formula', 'scratchpad'] as WindowType[]).filter((t) => !goesWith(type).includes(t));
   if (type === 'formula') return ['calculator', 'scratchpad'];
   if (type === 'calculator') return ['formula', 'scratchpad'];
   if (type === 'scratchpad') return ['calculator'];

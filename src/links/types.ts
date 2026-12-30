@@ -80,6 +80,20 @@ export interface FeedLaws {
   running: boolean;
 }
 
+/** Where a box's value came from, kept in the window's data so "now 14" survives a reload. */
+export interface Fill {
+  /** The window it came from. */
+  from: string;
+  /** Which of its numbers or things. */
+  key: string;
+  label: string;
+  /** What was put in the box. Once the box says something else, the student changed it and this is over. */
+  text: string;
+  unit?: string;
+}
+/** By input key (a point's x). */
+export type Fills = Record<string, Fill>;
+
 export interface Feed {
   /** The window's short name, for labels like "From Kinematics". */
   title: string;

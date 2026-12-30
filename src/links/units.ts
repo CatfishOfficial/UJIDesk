@@ -1,4 +1,4 @@
-import { parseUnit, type Unit } from '../math/formula/units';
+import { dimEq, parseUnit, type Unit } from '../math/formula/units';
 
 /**
  * Units as linked windows write them. The formula engine doesn't know M
@@ -24,4 +24,14 @@ export function linkUnit(text: string): Unit | null {
     known.set(t, u);
   }
   return u;
+}
+
+/** A torque in N·m comes out in the same units as energy, but it isn't any. */
+const torque = (t: string) => /^N[ ·*]m$/.test(t.trim());
+
+/** Whether two units measure the same kind of thing. Two plain numbers do too. */
+export function sameKind(a?: string | null, b?: string | null): boolean {
+  if (!a || !b) return !a && !b;
+  const [u, v] = [linkUnit(a), linkUnit(b)];
+  return !!u && !!v && dimEq(u.dim, v.dim) && !!u.angle === !!v.angle && torque(a) === torque(b);
 }
