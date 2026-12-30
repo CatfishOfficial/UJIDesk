@@ -284,52 +284,7 @@
   text-transform: uppercase;
 }
 .sbx-glyph {
-  width: 26px;
-  height: 19px;
-}
-.sbx-glyph .g-ball {
-  fill: var(--coral);
-}
-.sbx-glyph .g-block {
-  fill: var(--accent);
-}
-.sbx-glyph .g-surface {
-  fill: var(--surface-3);
-  stroke: var(--ink-3);
-  stroke-width: 1;
-}
-.sbx-glyph .g-ink {
-  fill: var(--ink-2);
-}
-.sbx-glyph .g-line,
-.sbx-glyph .g-wheel {
-  fill: none;
-  stroke: var(--ink-2);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-.sbx-glyph .g-wheel {
-  fill: var(--surface);
-  stroke-width: 2;
-}
-.sbx-glyph .g-rod {
-  stroke: var(--ink-2);
-  stroke-width: 2.5;
-}
-.sbx-glyph .g-arrow {
-  stroke: var(--green);
-  stroke-width: 2.5;
-}
-.sbx-glyph .g-head {
-  fill: var(--green);
-}
-.sbx-glyph .g-badge {
-  fill: var(--accent);
-}
-.sbx-glyph .g-beam {
-  stroke: var(--coral);
-  stroke-width: 1.5;
-  stroke-dasharray: 2 2;
+  flex: none;
 }
 
 /* ─── Inspector and data ─── */
@@ -877,10 +832,6 @@ polygon.sbx-surface.is-glow {
 }
 
 /* ─── The backpack as the sandbox's inventory (BagViews.tsx) ─── */
-.sbx-bag .sbx-glyph {
-  width: 36px;
-  height: 26px;
-}
 .sbx-bag-exps {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -917,6 +868,12 @@ polygon.sbx-surface.is-glow {
 }
 .sbx-bag-exp.is-empty {
   border-style: dashed;
+}
+.sbx-bag-exp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
 }
 .sbx-bag-exp-name {
   font-weight: 600;

@@ -8,7 +8,8 @@ import { InventoryGrid, type InventoryItem } from '../../ui/InventoryGrid';
 import { STARTERS, STARTER_IDS, type StarterId } from '../../../physics/sandbox/presets';
 import type { Kind } from '../../../physics/sandbox/model';
 import { KINDS } from './kinds';
-import { Glyph } from './Glyph';
+import { Glyph, STARTER_ICON } from './Glyph';
+import { PixelIcon } from '../../ui/pixel-icons/PixelIcon';
 import { sandboxActions } from './bridge';
 import { useSandboxPrefs } from './prefs';
 import { Switch } from './Field';
@@ -73,7 +74,10 @@ export function SandboxExperimentsView() {
         {STARTER_IDS.map((id) => (
           <li key={id}>
             <button type="button" className={`sbx-bag-exp${current === id ? ' is-current' : ''}`} onClick={() => go(id)}>
-              <span className="sbx-bag-exp-name">{STARTERS[id].label}</span>
+              <span className="sbx-bag-exp-head">
+                <PixelIcon name={STARTER_ICON[id]} size={32} />
+                <span className="sbx-bag-exp-name">{STARTERS[id].label}</span>
+              </span>
               <span className="muted small">{STARTERS[id].blurb}</span>
               <span className="sbx-bag-exp-solver">{STARTERS[id].solver.title}</span>
             </button>

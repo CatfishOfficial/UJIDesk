@@ -12,6 +12,8 @@ import { BUTTON, DEFAULT_POS, buttonXY, cornerOf, cornerPos, snapToEdge } from '
  */
 export function BackpackButton() {
   const pos = useWorkspace((s) => s.settings.backpackPos) ?? DEFAULT_POS;
+  // Red while the Physics Sandbox has the screen, so it's clear the bag holds the sandbox's things.
+  const inSandbox = useWorkspace((s) => s.inSandbox);
   // Subscribed (not just read via currentScale()) so the button re-renders at its
   // new position the moment Text size changes, not on some later, unrelated
   // re-render.
@@ -99,7 +101,7 @@ export function BackpackButton() {
         setSettings({ backpackPos: cornerPos(next.left, next.top) });
       }}
     >
-      <PixelIcon name="backpack" size={BUTTON} />
+      <PixelIcon name={inSandbox ? 'backpackRed' : 'backpack'} size={BUTTON} />
       {nudge && <span className="bp-dot" aria-hidden="true" />}
       {!nudge && minimized > 0 && (
         <span className="bp-count" aria-hidden="true">

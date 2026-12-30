@@ -194,6 +194,65 @@ function band(c: Canvas, halfWidth: number, paint: (along: number, across: numbe
     }
 }
 
+/** The backpack: body colours, the clasp, the front pocket and its shine. */
+function bag(c: Canvas, [l, m, d]: Ramp, clasp: string, pocket: Ramp, shine: string) {
+  c.hline(6, 9, 1, 'D');
+  c.vline(5, 2, 3, 'D');
+  c.vline(10, 2, 3, 'D');
+  c.box(3, 4, 12, 14, [l, m, d]);
+  c.rect(4, 5, 11, 7, d);
+  c.hline(4, 11, 5, m);
+  c.clear([3, 4], [12, 4], [3, 14], [12, 14]);
+  c.rect(7, 6, 8, 7, clasp);
+  c.box(5, 9, 10, 13, pocket);
+  c.hline(6, 9, 10, shine);
+  c.vline(4, 8, 12, l);
+}
+
+/* ── Physics Sandbox pieces ───────────────────── */
+
+/** A right-angle ramp: the corner bottom-left, the slope rising to the left. */
+function slope(c: Canvas, x0: number, y0: number, x1: number, y1: number) {
+  for (let y = y0; y <= y1; y++) {
+    const edge = x0 + Math.round(((y - y0) * (x1 - x0)) / (y1 - y0));
+    c.hline(x0, edge, y, 'm');
+    c.px(edge, y, 'n');
+  }
+  c.hline(x0, x1, y1, 'M');
+}
+
+/** A coil spring between two x positions, zigzagging between rows top and bottom. */
+function coil(c: Canvas, x0: number, x1: number, top: number, bottom: number, light = 'm', dark = 'M') {
+  const mid = Math.round((top + bottom) / 2);
+  c.px(x0, mid, dark);
+  let x = x0 + 1;
+  let up = true;
+  let from: [number, number] = [x0, mid];
+  while (x < x1) {
+    const to: [number, number] = [x, up ? top : bottom];
+    c.line(from[0], from[1], to[0], to[1], light);
+    from = to;
+    up = !up;
+    x += 3;
+  }
+  c.line(from[0], from[1], x1, mid, light);
+  for (let y = top; y <= bottom; y++) for (let xx = x0; xx <= x1; xx++) if (c.get(xx, y) === light && c.get(xx, y + 1) === '.') c.px(xx, y + 1, dark);
+}
+
+/** A dark wheel with a light hub. */
+function wheel(c: Canvas, cx: number, cy: number) {
+  c.rect(cx - 1, cy - 1, cx + 1, cy + 1, 'd');
+  c.px(cx, cy, 'm');
+}
+
+/** A shaded round body. */
+function roundBody(c: Canvas, cx: number, cy: number, r: number, [l, m, d]: Ramp) {
+  c.disc(cx, cy, r, (x, y) => {
+    const t = (x - cx) + (y - cy);
+    return t < -r * 0.75 ? l : t > r * 0.6 ? d : m;
+  });
+}
+
 const STAR = ['...y...', '..yuy..', 'yyyuyyy', '.yyyyy.', '..yyy..', '.yy.yy.', '.Y...Y.'];
 
 /* ── Icons ────────────────────────────────────── */
@@ -319,19 +378,9 @@ const DRAW = {
     c.px(12, 12, 's');
     c.px(11, 12, 'm');
   },
-  backpack: (c: Canvas) => {
-    c.hline(6, 9, 1, 'D');
-    c.vline(5, 2, 3, 'D');
-    c.vline(10, 2, 3, 'D');
-    c.box(3, 4, 12, 14, BLUE);
-    c.rect(4, 5, 11, 7, 'B');
-    c.hline(4, 11, 5, 'b');
-    c.clear([3, 4], [12, 4], [3, 14], [12, 14]);
-    c.rect(7, 6, 8, 7, 'y');
-    c.box(5, 9, 10, 13, ['o', 'o', 'O']);
-    c.hline(6, 9, 10, 'u');
-    c.vline(4, 8, 12, 'l');
-  },
+  backpack: (c: Canvas) => bag(c, BLUE, 'y', ['o', 'o', 'O'], 'u'),
+  /** The backpack while the Physics Sandbox has the screen. */
+  backpackRed: (c: Canvas) => bag(c, RED, 'u', YELLOW, 'u'),
 
   clock: (c: Canvas) => {
     c.box(1, 4, 14, 12, ['d', 'D', 'D']);
@@ -785,6 +834,155 @@ const DRAW = {
     c.disc(8, 4.5, 1.3, 'y');
     c.disc(11.5, 6, 1.3, 'b');
     c.disc(4.5, 10.5, 1.3, 'g');
+  },
+
+  /* Physics Sandbox: the elements */
+  sbxBall: (c: Canvas) => {
+    roundBody(c, 7.5, 8, 5.6, RED);
+    c.px(5, 5, 'W');
+    c.px(6, 5, 'p');
+    c.px(5, 6, 'p');
+  },
+  sbxBlock: (c: Canvas) => {
+    c.box(2, 4, 13, 13, PURPLE);
+    c.hline(3, 12, 5, 'i');
+    c.rect(6, 8, 9, 9, 'V');
+  },
+  sbxCart: (c: Canvas) => {
+    c.box(1, 5, 14, 10, PURPLE);
+    c.hline(2, 13, 6, 'i');
+    wheel(c, 4, 12);
+    wheel(c, 11, 12);
+  },
+  sbxRamp: (c: Canvas) => slope(c, 1, 3, 14, 13),
+  sbxPlatform: (c: Canvas) => {
+    c.box(1, 6, 14, 9, METAL);
+    c.rect(3, 10, 4, 13, 'M');
+    c.rect(11, 10, 12, 13, 'M');
+  },
+  sbxSpring: (c: Canvas) => {
+    c.rect(0, 4, 1, 12, 'M');
+    coil(c, 2, 13, 4, 11);
+    c.rect(14, 6, 15, 10, 'v');
+  },
+  sbxRope: (c: Canvas) => {
+    let prev: [number, number] | null = null;
+    for (let x = 2; x <= 13; x++) {
+      const t = (x - 7.5) / 5.5;
+      const y = Math.round(4 + 7 * (1 - t * t));
+      if (prev) c.line(prev[0], prev[1], x, y, 't');
+      prev = [x, y];
+    }
+    c.rect(1, 2, 2, 4, 'D');
+    c.rect(13, 2, 14, 4, 'D');
+  },
+  sbxRod: (c: Canvas) => {
+    c.line(3, 12, 12, 3, 'M');
+    c.line(3, 11, 11, 3, 'm');
+    c.rect(1, 11, 3, 13, 'd');
+    c.px(2, 12, 'n');
+    c.rect(12, 2, 14, 4, 'd');
+    c.px(13, 3, 'n');
+  },
+  sbxPulley: (c: Canvas) => {
+    c.rect(7, 0, 8, 2, 'D');
+    roundBody(c, 7.5, 6, 4.2, METAL);
+    c.rect(7, 5, 8, 6, 'D');
+    c.vline(3, 6, 14, 't');
+    c.vline(12, 6, 11, 't');
+    c.rect(11, 12, 13, 14, 'v');
+  },
+  sbxPin: (c: Canvas) => {
+    roundBody(c, 7.5, 5.5, 3.6, RED);
+    c.px(6, 4, 'W');
+    c.hline(5, 10, 9, 'R');
+    c.vline(7, 10, 14, 'M');
+    c.vline(8, 10, 13, 'm');
+  },
+  sbxPush: (c: Canvas) => {
+    c.rect(1, 7, 9, 9, 'g');
+    c.hline(1, 9, 7, 'e');
+    c.hline(1, 9, 9, 'G');
+    for (let i = 0; i <= 5; i++) {
+      c.vline(9 + i, 3 + i, 13 - i, 'g');
+      c.px(9 + i, 13 - i, 'G');
+    }
+  },
+  sbxProbe: (c: Canvas) => {
+    c.box(3, 1, 12, 14, DARK);
+    c.rect(4, 2, 11, 7, 'L');
+    c.line(5, 6, 7, 4, 'k');
+    c.line(8, 5, 10, 3, 'k');
+    c.px(7, 4, 'k');
+    c.px(8, 5, 'k');
+    for (const x of [5, 7, 9]) c.px(x, 10, 'n');
+    c.hline(5, 10, 12, 'o');
+  },
+  sbxGate: (c: Canvas) => {
+    c.rect(2, 2, 13, 4, 'd');
+    c.hline(2, 13, 2, 'm');
+    c.rect(2, 5, 4, 14, 'd');
+    c.rect(11, 5, 13, 14, 'd');
+    c.px(4, 9, 'r');
+    c.px(11, 9, 'r');
+    c.hline(5, 10, 9, 'r');
+  },
+
+  /* Physics Sandbox: the experiments */
+  sbxProjectile: (c: Canvas) => {
+    c.box(0, 13, 15, 15, GREEN);
+    let prev: [number, number] | null = null;
+    for (let x = 1; x <= 10; x++) {
+      const t = (x - 6) / 5.5;
+      const y = Math.round(11 - 8 * (1 - t * t));
+      if (prev) c.line(prev[0], prev[1], x, y, 'l');
+      prev = [x, y];
+    }
+    c.ball(12, 10, RED);
+  },
+  sbxFall: (c: Canvas) => {
+    c.box(0, 13, 15, 15, GREEN);
+    c.box(1, 3, 5, 12, METAL);
+    c.ball(10, 4, RED);
+    c.vline(10, 8, 11, 'b');
+    c.hline(9, 11, 10, 'b');
+  },
+  sbxRampScene: (c: Canvas) => {
+    slope(c, 1, 6, 14, 14);
+    c.stamp(['.v.', 'vvv', 'Vvv', '.V.'], 5, 6);
+  },
+  sbxSpringScene: (c: Canvas) => {
+    c.rect(0, 2, 1, 14, 'M');
+    c.hline(0, 15, 14, 'M');
+    coil(c, 2, 8, 6, 10);
+    c.box(9, 5, 14, 11, PURPLE);
+    c.hline(10, 13, 6, 'i');
+    c.px(10, 12, 'd');
+    c.px(13, 12, 'd');
+  },
+  sbxPendulum: (c: Canvas) => {
+    c.rect(2, 0, 13, 1, 'M');
+    c.line(7, 2, 10, 9, 't');
+    c.ball(11, 11, RED);
+  },
+  sbxAtwood: (c: Canvas) => {
+    c.rect(2, 0, 13, 0, 'M');
+    c.vline(7, 1, 1, 'D');
+    roundBody(c, 7.5, 4.5, 3.4, METAL);
+    c.px(7, 4, 'D');
+    c.vline(4, 5, 9, 't');
+    c.vline(11, 5, 6, 't');
+    c.box(2, 10, 6, 14, PURPLE);
+    c.box(9, 7, 13, 11, RED);
+  },
+  sbxCollision: (c: Canvas) => {
+    c.box(0, 7, 6, 11, PURPLE);
+    c.box(9, 7, 15, 11, RED);
+    wheel(c, 2, 12);
+    wheel(c, 5, 12);
+    wheel(c, 10, 12);
+    wheel(c, 13, 12);
+    c.stamp(['.y.', 'yuy', '.y.'], 6, 3);
   },
 
   /* calculator models */
