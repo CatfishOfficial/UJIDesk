@@ -2182,6 +2182,13 @@ a material, which brings its own.
 sandbox and the solvers and compares them. If it fails, the physics is wrong,
 not the test. `machines.test.ts` checks each machine against its formula.
 
+**Touching where it's drawn:** Planck rests things on a thin skin round their
+shapes, so `world.ts` builds shapes smaller by it (`SKIN`), and `keptIn` in
+`model.ts` keeps a whole thing, not just its middle, out of the floor and
+walls. Every joint needs `collideConnected`: fixed points belong to the
+ground's body, so without it a held or tied thing falls through the floor.
+`rest.test.ts` checks all of this.
+
 **Adding a thing:** its shape in `model.ts` (`El`, `makeEl`, `readEl`), its
 physics in `world.ts`, a drawing in `draw.tsx`, its numbers in `FIELDS`
 (`ObjectCard.tsx`), a line in `kinds.ts`, and a pixel icon.

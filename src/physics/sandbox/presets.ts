@@ -20,7 +20,7 @@ import type { FeedSheet, Quantity } from '../../links/types';
 import { sheetFromRun } from '../../links/sheet';
 import { kinematicsMeanings } from '../kinematicsFeed';
 import { topicMeanings } from '../topic';
-import { EMPTY_SETUP, normalizeSetup, restHeight, PLATFORM_THICK, type BodyEl, type El, type Setup } from './model';
+import { EMPTY_SETUP, normalizeSetup, restHeight, PLATFORM_THICK, SETTLE, type BodyEl, type El, type Setup } from './model';
 import { SandboxWorld, DT_EXACT, type Planck } from './world';
 import { at, crossing, peakIn, turnIn } from './probes';
 
@@ -338,7 +338,7 @@ const ramp: StarterDef = {
     const d = len - s / 2;
     return withStarter('ramp', p, world(p.g, { groundMu: p.mu }), [
       { id: 'ramp1', kind: 'ramp', x: 0, y: 0, angle: p.angle, length: len, mu: p.mu },
-      block('block1', 'block', up.x * d + n.x * (s / 2 + 0.015), up.y * d + n.y * (s / 2 + 0.015), { w: s, h: s, m: p.m, angle: -p.angle, mu: p.mu }),
+      block('block1', 'block', up.x * d + n.x * (s / 2 - SETTLE), up.y * d + n.y * (s / 2 - SETTLE), { w: s, h: s, m: p.m, angle: -p.angle, mu: p.mu }),
       { id: 'probe1', kind: 'probe', body: 'block1', ref: 'center' },
     ]);
   },

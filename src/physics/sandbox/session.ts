@@ -9,7 +9,7 @@
  * - `save()` is this moment as plain data; a session opened from it carries on.
  */
 import { lastId, record, type Lane } from '../../state/history';
-import { ROOM, isBody, mapOf, isConnector, newId, onBody, MAPS, MAX_ELS, type El, type End, type MapId, type Setup, type Vec, type WorldSettings } from './model';
+import { ROOM, isBody, keptIn, mapOf, isConnector, newId, onBody, MAPS, MAX_ELS, type El, type End, type MapId, type Setup, type Vec, type WorldSettings } from './model';
 import { SAMPLE, gateHits, read, type ChannelKey } from './probes';
 import { DT_PLAY, SandboxWorld, attachedTo, type Planck } from './world';
 
@@ -40,14 +40,16 @@ export interface Saved {
 
 /** Seconds of readings kept for each probe. */
 export const KEEP = 60;
-/** Real milliseconds of physics allowed in one frame: past it, time slows down rather than the page. */
-const BUDGET_MS = 12;
 /** How fast A and D turn things: rad/s. */
 const TURN = 3;
 
 const deg = (r: number) => (r * 180) / Math.PI;
+/** What changes where something's edges are. */
+const SHAPE_KEYS = ['x', 'y', 'angle', 'r', 'w', 'h', 'length', 'flip'];
 
 export class SandboxSession {
+  /** Real milliseconds of physics allowed in one frame: past it, time slows down rather than the page. (Tests, which may run on a busy computer, lift it.) */
+  static budget = 12;
   readonly world: SandboxWorld;
   frozen: boolean;
   speed = 1;
@@ -95,7 +97,7 @@ export class SandboxSession {
     if (this.frozen) return this.turnDir !== 0;
     // Held to 0.1 s, so a slow frame or a hidden tab doesn't jump ahead.
     this.left += Math.min(0.1, real) * this.speed;
-    const until = performance.now() + BUDGET_MS;
+    const until = performance.now() + SandboxSession.budget;
     while (this.left >= this.world.dt) {
       this.step();
       this.left -= this.world.dt;
@@ -154,7 +156,13 @@ export class SandboxSession {
 
   /** Nothing should end up inside the ground or outside the Room, but a hard enough shove might: put it back. */
   private keepIn() {
-    for (const [id, p] of this.strays(this.world.setup.world)) this.world.patch(id, p);
+    const w = this.world.setup.world;
+    for (const [id, p] of this.strays(w)) this.world.patch(id, p);
+    if (!w.ground && w.map !== 'room') return;
+    for (const el of this.setup.els) {
+      const at = isBody(el) && !el.fixed && keptIn(w, el, 0.03);
+      if (at) this.world.patch(el.id, at);
+    }
   }
   private strays(w: WorldSettings): [string, Partial<El>][] {
     const out: [string, Partial<El>][] = [];
@@ -171,7 +179,8 @@ export class SandboxSession {
   /** Puts elements in. Returns false when the stage is full. */
   add(els: El[], label: string): boolean {
     if (!els.length || this.world.setup.els.length + els.length > MAX_ELS) return false;
-    this.run(this.adding(els), label);
+    const w = this.world.setup.world;
+    this.run(this.adding(els.map((e) => ({ ...e, ...keptIn(w, e) }))), label);
     return true;
   }
 
@@ -183,7 +192,15 @@ export class SandboxSession {
 
   /** Changes some numbers of some elements. Changes with the same `merge` in a row are one undo step. */
   patch(p: Patches, label: string, merge?: string) {
-    const here = Object.fromEntries(Object.entries(p).filter(([id]) => this.world.setup.els.some((e) => e.id === id)));
+    const now = this.setup;
+    const here: Patches = {};
+    for (const [id, q] of Object.entries(p)) {
+      const el = now.els.find((e) => e.id === id);
+      if (!el) continue;
+      // Moved, turned or resized into the floor or a wall: it stops there.
+      const shaped = SHAPE_KEYS.some((k) => k in q);
+      here[id] = shaped ? { ...q, ...keptIn(now.world, { ...el, ...q } as El) } : q;
+    }
     if (Object.keys(here).length) this.run(this.patching(here), label, merge);
   }
 
@@ -200,7 +217,8 @@ export class SandboxSession {
     const moved: Patches = {};
     for (const el of this.setup.els) {
       if (!('x' in el)) continue;
-      const q = inside(w, el);
+      const p = inside(w, el);
+      const q = keptIn(w, { ...el, ...p } as El) ?? p;
       if (q.x !== el.x || q.y !== el.y) moved[el.id] = q;
     }
     this.run(chain([this.patching(moved), this.settling(to)]), `Went to ${m.name}`);
@@ -337,7 +355,7 @@ const chain =
   () =>
     chain(cmds.map((c) => c()).reverse());
 
-/** A point brought back above the ground and into the Room, if it's outside. */
+/** A point brought back above the ground and into the Room, if it's outside. (For a whole thing with its edges, see keptIn.) */
 export function inside(w: WorldSettings, p: Vec): Vec {
   const y = w.ground ? Math.max(0.02, p.y) : p.y;
   if (w.map !== 'room') return { x: p.x, y };

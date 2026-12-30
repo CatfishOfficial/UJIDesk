@@ -14,6 +14,7 @@ const back = () => undo({ win: 's' });
 const again = () => redo({ win: 's' });
 const flying = ball({ id: 'ball1', v0: 4, v0Angle: 70 });
 
+SandboxSession.budget = Infinity;
 beforeEach(clearHistory);
 
 describe('one sandbox that just goes on', () => {

@@ -12,7 +12,7 @@ import {
   makeEl,
   platformEnds,
   rampCorners,
-  restHeight,
+  keptIn,
   toLocal,
   toWorld,
   MAX_ELS,
@@ -208,7 +208,6 @@ export function handlesOf(s: Setup, el: El): { h: Handle; at: Vec }[] {
 export function spawnEl(s: Setup, kind: Kind, p: Vec, opts: { snap?: number; flip?: boolean } = {}): El {
   const at = { x: tidy(round(p.x, opts.snap ?? 0)), y: tidy(round(p.y, opts.snap ?? 0)) };
   const el = makeEl(kind, at, s.els);
-  if (isBody(el) && s.world.ground) el.y = Math.max(el.y, tidy(restHeight(el)));
   if (el.kind === 'ramp') {
     // Its x and y are its bottom corner: put its middle at the point, and stand it on the ground when that's close.
     const [bottom, top] = rampCorners(el);
@@ -217,6 +216,9 @@ export function spawnEl(s: Setup, kind: Kind, p: Vec, opts: { snap?: number; fli
     el.y = tidy(el.y - (top.y - bottom.y) / 2);
     if (s.world.ground && el.y < 0.25) el.y = 0;
   }
+  // On the floor, not in it.
+  const kept = keptIn(s.world, el, 0);
+  if (kept) Object.assign(el, { x: tidy(kept.x), y: tidy(kept.y) });
   return el;
 }
 

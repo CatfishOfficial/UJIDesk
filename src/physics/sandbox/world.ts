@@ -30,6 +30,7 @@ import {
   onBody,
   platformEnds,
   rampCorners,
+  type SurfaceEl,
   toWorld,
   FAN_WIDE,
   MAGNET_NEAR,
@@ -115,6 +116,20 @@ export const DT_EXACT = 1 / 960;
 const VEL_ITERS = 20;
 const POS_ITERS = 10;
 const GROUND_HALF = 2000;
+/**
+ * How far Planck lets resting things sink into each other before it pushes
+ * them apart. Its own 5 mm shows when zoomed in (a ball that landed hard sits
+ * lower than one put down gently), so the sandbox uses less.
+ */
+export const SLOP = 0.001;
+/**
+ * Planck keeps a skin this thick (always two slops) round everything but
+ * circles, and rests things on their skins. So shapes are built smaller by it
+ * (inset), and what touches is exactly what's drawn, to within the slop.
+ * A shape thinner than two skins keeps a sliver.
+ */
+const SKIN = 2 * SLOP;
+const inset = (half: number) => Math.max(half - SKIN, half * 0.25);
 
 type Role = { role: 'body'; id: string; mu: number; e: number; cart: boolean; own?: boolean } | { role: 'surface'; id: string; mu: number; belt?: number };
 
@@ -126,6 +141,7 @@ type Role = { role: 'body'; id: string; mu: number; e: number; cart: boolean; ow
  * that. The setting is shared by every world, which is fine: steps don't overlap.
  */
 function bounceThreshold(P: Planck, g: number, dt: number) {
+  P.Settings.linearSlop = SLOP;
   P.Settings.velocityThreshold = Math.max(0.02, 2.5 * Math.abs(g) * dt);
 }
 
@@ -200,6 +216,8 @@ export class SandboxWorld {
     const w = setup.world;
     this.world = new P.World({ gravity: { x: 0, y: -w.g }, allowSleep: false });
     this.ground = this.world.createBody();
+    // Shapes take their skin from this when they're made. (Shared by every world, like the bounce threshold.)
+    P.Settings.linearSlop = SLOP;
     this.addGround(w);
     for (const el of setup.els) this.els.set(el.id, el);
     for (const el of setup.els) if (isBody(el)) this.addBody(el);
@@ -209,13 +227,6 @@ export class SandboxWorld {
       const a = contact.getFixtureA().getUserData() as Role | null;
       const b = contact.getFixtureB().getUserData() as Role | null;
       if (!a || !b) return;
-      // A contact can only push. Planck keeps a thin skin round shapes, so a body
-      // leaving a surface is still "touching" for a moment and gets nudged; a
-      // ball thrown from the ground would fly a little wrong. Moving apart: no contact.
-      if (separating(contact)) {
-        contact.setEnabled(false);
-        return;
-      }
       const r = contactRule(a, b);
       contact.setFriction(r.mu);
       contact.setRestitution(r.e);
@@ -235,23 +246,28 @@ export class SandboxWorld {
   private addGround(w: WorldSettings) {
     const P = this.P;
     const role = (id: string) => ({ friction: w.groundMu, userData: { role: 'surface', id, mu: w.groundMu } satisfies Role });
-    if (w.ground) this.ground.createFixture(new P.Edge({ x: -GROUND_HALF, y: 0 }, { x: GROUND_HALF, y: 0 }), role('ground'));
+    if (w.ground) this.ground.createFixture(new P.Edge({ x: -GROUND_HALF, y: -SKIN }, { x: GROUND_HALF, y: -SKIN }), role('ground'));
     if (w.map === 'room') {
       const { half, height } = ROOM;
       const T = 5;
       const mid = { x: 0, y: height / 2 };
-      this.ground.createFixture(new P.Box(T, height / 2 + 2 * T, { x: -half - T, y: mid.y }, 0), role('wall'));
-      this.ground.createFixture(new P.Box(T, height / 2 + 2 * T, { x: half + T, y: mid.y }, 0), role('wall'));
-      this.ground.createFixture(new P.Box(half + 2 * T, T, { x: 0, y: height + T }, 0), role('ceiling'));
+      this.ground.createFixture(new P.Box(T, height / 2 + 2 * T, { x: -half - T - SKIN, y: mid.y }, 0), role('wall'));
+      this.ground.createFixture(new P.Box(T, height / 2 + 2 * T, { x: half + T + SKIN, y: mid.y }, 0), role('wall'));
+      this.ground.createFixture(new P.Box(half + 2 * T, T, { x: 0, y: height + T + SKIN }, 0), role('ceiling'));
     }
   }
 
   /** A body's shape, sized and weighted from its numbers. */
   private addShape(body: PBody, b: BodyEl) {
     const P = this.P;
-    const shape = isRound(b) ? new P.Circle(b.r) : new P.Box(b.w / 2, b.h / 2);
-    const area = isRound(b) ? Math.PI * b.r * b.r : b.w * b.h;
-    body.createFixture(shape, { density: b.m / area, friction: b.mu, restitution: b.e, userData: { role: 'body', id: b.id, mu: b.mu, e: b.e, cart: b.kind === 'cart', ...(b.mat ? { own: true } : {}) } satisfies Role });
+    const shape = isRound(b) ? new P.Circle(b.r) : new P.Box(inset(b.w / 2), inset(b.h / 2));
+    body.createFixture(shape, { density: 1, friction: b.mu, restitution: b.e, userData: { role: 'body', id: b.id, mu: b.mu, e: b.e, cart: b.kind === 'cart', ...(b.mat ? { own: true } : {}) } satisfies Role });
+    this.weigh(body, b);
+  }
+
+  /** A body's mass, and how hard it is to turn: a solid disc or box of its full size. */
+  private weigh(body: PBody, b: BodyEl) {
+    if (body.isDynamic()) body.setMassData({ mass: b.m, center: { x: 0, y: 0 }, I: isRound(b) ? (b.m * b.r * b.r) / 2 : (b.m * (b.w * b.w + b.h * b.h)) / 12 });
   }
 
   private addBody(b: BodyEl) {
@@ -278,13 +294,18 @@ export class SandboxWorld {
     return el && isBody(el) && body ? { body, at: toWorld(el, end.at) } : null;
   }
 
+  /**
+   * Every joint has `collideConnected`: things joined still bump into each other.
+   * A fixed point in the air belongs to the ground's body, so without it a ball
+   * on a rope (or in the hand) would fall through the floor.
+   */
   private addSurfaceOrJoint(el: El) {
     const P = this.P;
     this.unstepped.add(el.id);
     switch (el.kind) {
       case 'ramp': {
         const body = this.world.createBody();
-        body.createFixture(new P.Polygon(rampCorners(el)), { friction: el.mu, userData: { role: 'surface', id: el.id, mu: el.mu } satisfies Role });
+        body.createFixture(new P.Polygon(rampShape(el)), { friction: el.mu, userData: { role: 'surface', id: el.id, mu: el.mu } satisfies Role });
         this.surfaces.set(el.id, { body, base: el });
         break;
       }
@@ -292,7 +313,7 @@ export class SandboxWorld {
       case 'conveyor': {
         const [a, b] = platformEnds(el);
         const body = this.world.createBody({ position: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, angle: rad(el.angle) });
-        body.createFixture(new P.Box(el.length / 2, PLATFORM_THICK / 2), { friction: el.mu, userData: { role: 'surface', id: el.id, mu: el.mu, ...(el.belt && !el.off ? { belt: el.belt } : {}) } satisfies Role });
+        body.createFixture(new P.Box(inset(el.length / 2), inset(PLATFORM_THICK / 2)), { friction: el.mu, userData: { role: 'surface', id: el.id, mu: el.mu, ...(el.belt && !el.off ? { belt: el.belt } : {}) } satisfies Role });
         this.surfaces.set(el.id, { body, base: el });
         break;
       }
@@ -302,7 +323,7 @@ export class SandboxWorld {
         if (!a || !b || a.body === b.body) break;
         this.joints.set(
           el.id,
-          this.world.createJoint(new P.RopeJoint({ bodyA: a.body, bodyB: b.body, localAnchorA: a.body.getLocalPoint(a.at), localAnchorB: b.body.getLocalPoint(b.at), maxLength: Math.max(0.02, el.length) }))!,
+          this.world.createJoint(new P.RopeJoint({ bodyA: a.body, bodyB: b.body, localAnchorA: a.body.getLocalPoint(a.at), localAnchorB: b.body.getLocalPoint(b.at), maxLength: Math.max(0.02, el.length), collideConnected: true }))!,
         );
         break;
       }
@@ -310,7 +331,7 @@ export class SandboxWorld {
         const a = this.endOf(el.a);
         const b = this.endOf(el.b);
         if (!a || !b || a.body === b.body) break;
-        this.joints.set(el.id, this.world.createJoint(new P.DistanceJoint({}, a.body, b.body, a.at, b.at))!);
+        this.joints.set(el.id, this.world.createJoint(new P.DistanceJoint({ collideConnected: true }, a.body, b.body, a.at, b.at))!);
         break;
       }
       case 'pin':
@@ -318,7 +339,7 @@ export class SandboxWorld {
         const body = this.bodies.get(el.body);
         const owner = this.els.get(el.body);
         if (!body || !owner || !isBody(owner)) break;
-        this.joints.set(el.id, this.world.createJoint(new P.RevoluteJoint(el.kind === 'motor' ? { enableMotor: !el.off, motorSpeed: el.speed, maxMotorTorque: el.torque } : {}, this.ground, body, toWorld(owner, el.at)))!);
+        this.joints.set(el.id, this.world.createJoint(new P.RevoluteJoint({ collideConnected: true, ...(el.kind === 'motor' ? { enableMotor: !el.off, motorSpeed: el.speed, maxMotorTorque: el.torque } : {}) }, this.ground, body, toWorld(owner, el.at)))!);
         break;
       }
       case 'pulley': {
@@ -329,7 +350,7 @@ export class SandboxWorld {
         const aLeft = a.at.x <= b.at.x;
         const ga = pulleyTangent(c, el.r, a.at, aLeft);
         const gb = pulleyTangent(c, el.r, b.at, !aLeft);
-        this.joints.set(el.id, this.world.createJoint(new P.PulleyJoint({}, a.body, b.body, ga, gb, a.at, b.at, 1))!);
+        this.joints.set(el.id, this.world.createJoint(new P.PulleyJoint({ collideConnected: true }, a.body, b.body, ga, gb, a.at, b.at, 1))!);
         break;
       }
       default:
@@ -626,7 +647,7 @@ export class SandboxWorld {
     const body = this.bodies.get(id);
     if (!body || !body.isDynamic()) return false;
     const g = Math.max(9.8, Math.abs(this.gravity()));
-    const def = { maxForce: 80 * body.getMass() * g, frequencyHz: 5, dampingRatio: 0.8 };
+    const def = { maxForce: 80 * body.getMass() * g, frequencyHz: 5, dampingRatio: 0.8, collideConnected: true };
     const joint = this.world.createJoint(new this.P.MouseJoint(def, this.ground, body, body.getWorldPoint(at))) as PlanckNS.MouseJoint;
     joint.setTarget(target);
     this.hands.push({ id, joint, off });
@@ -728,6 +749,7 @@ export class SandboxWorld {
       if (has('fixed')) {
         if (el.fixed) this.letGoOf(id);
         body.setType(el.fixed ? 'static' : 'dynamic');
+        this.weigh(body, el);
         this.acc.set(id, { x: 0, y: 0, w: 0 });
         this.lastStep.delete(id);
       }
@@ -886,20 +908,17 @@ export function attachedTo(els: El[], ids: Iterable<string>): Set<string> {
   return gone;
 }
 
-/** Two bodies in contact moving apart along its normal faster than a slow creep (1 mm/s). */
-function separating(contact: PlanckNS.Contact): boolean {
-  const wm = contact.getWorldManifold(null);
-  if (!wm || !wm.pointCount) return false;
-  const A = contact.getFixtureA().getBody();
-  const B = contact.getFixtureB().getBody();
-  const n = wm.normal;
-  for (let i = 0; i < wm.pointCount; i++) {
-    const p = wm.points[i];
-    const va = A.getLinearVelocityFromWorldPoint(p);
-    const vb = B.getLinearVelocityFromWorldPoint(p);
-    if ((vb.x - va.x) * n.x + (vb.y - va.y) * n.y <= 1e-3) return false;
-  }
-  return true;
+/** A ramp's shape for Planck: its slope and back a skin inside, its bottom a skin below, so its toe meets the ground. */
+function rampShape(r: SurfaceEl): Vec[] {
+  const [toe, top] = rampCorners(r);
+  // Too small to take a skin off: as it is.
+  if (Math.abs(top.x - toe.x) < 4 * SKIN || top.y - toe.y < 4 * SKIN) return rampCorners(r);
+  const dir = Math.sign(top.x - toe.x);
+  const a = rad(r.angle);
+  const back = top.x - dir * SKIN;
+  const slope = (x: number) => toe.y + Math.abs(x - toe.x) * Math.tan(a) - SKIN / Math.cos(a);
+  const low = toe.y - SKIN;
+  return [{ x: toe.x + (dir * SKIN * (1 / Math.cos(a) - 1)) / Math.tan(a), y: low }, { x: back, y: slope(back) }, { x: back, y: low }];
 }
 
 /** Whether a push is acting during the step that starts at `t`. */

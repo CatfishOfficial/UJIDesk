@@ -40,27 +40,39 @@ function ropePath(a: Vec, b: Vec, length: number): string {
   return `M${a.x} ${a.y} Q${mid.x} ${mid.y} ${b.x} ${b.y}`;
 }
 
-function BodyShape({ b, minR }: { b: BodyEl; minR: number }) {
+/** A w by h bar round the middle, drawn `pad` inside its edge (but never thinner than half). */
+const bar = (w: number, h: number, pad: number) => {
+  const [bw, bh] = [Math.max(w - 2 * pad, w / 2), Math.max(h - 2 * pad, h / 2)];
+  return { x: -bw / 2, y: -bh / 2, width: bw, height: bh };
+};
+
+/**
+ * A body's picture. Its outline is drawn inside its true edge (`pad` is half
+ * the line's width, in metres), so the picture is exactly as big as the thing:
+ * what rests on the floor touches it, at any zoom.
+ */
+function BodyShape({ b, pad, size }: { b: BodyEl; pad: number; size: number }) {
+  const r = Math.max(size - pad, size / 2);
+  const w = Math.max(b.w - 2 * pad, b.w / 2);
+  const h = Math.max(b.h - 2 * pad, b.h / 2);
   if (b.kind === 'balloon')
     return (
       <>
         <path className="sbx-knot" d={`M0 ${-b.r * 0.94} L${b.r * 0.16} ${-b.r * 1.2} L${-b.r * 0.16} ${-b.r * 1.2} Z`} />
-        <circle className="sbx-balloon" r={Math.max(b.r, minR)} />
+        <circle className="sbx-balloon" r={r} />
         <path className="sbx-shine" d={`M${-b.r * 0.55} ${b.r * 0.2} A${b.r * 0.6} ${b.r * 0.6} 0 0 0 ${-b.r * 0.1} ${b.r * 0.6}`} />
       </>
     );
   if (b.kind === 'magnet')
     return (
       <>
-        <rect className={`sbx-magnet${b.repel ? ' is-repel' : ''}`} x={-b.w / 2} y={-b.h / 2} width={b.w} height={b.h} />
-        <rect className="sbx-pole" x={-b.w / 2} y={-b.h / 2} width={b.w * 0.22} height={b.h} />
-        <rect className="sbx-pole" x={b.w * 0.28} y={-b.h / 2} width={b.w * 0.22} height={b.h} />
+        <rect className={`sbx-magnet${b.repel ? ' is-repel' : ''}`} x={-w / 2} y={-h / 2} width={w} height={h} />
+        <rect className="sbx-pole" x={-w / 2} y={-h / 2} width={w * 0.22} height={h} />
+        <rect className="sbx-pole" x={w * 0.28} y={-h / 2} width={w * 0.22} height={h} />
       </>
     );
   const style = b.color ? { fill: b.color } : undefined;
-  if (isRound(b)) {
-    // Zoomed far out, a small ball is still drawn big enough to see.
-    const r = Math.max(b.r, minR);
+  if (isRound(b))
     return (
       <>
         <circle className="sbx-ball" r={r} style={style} />
@@ -68,18 +80,17 @@ function BodyShape({ b, minR }: { b: BodyEl; minR: number }) {
         <line className="sbx-spin" x1={0} y1={0} x2={r * 0.85} y2={0} />
       </>
     );
-  }
   if (b.kind === 'cart') {
     const wr = Math.min(b.h * 0.32, b.w * 0.16);
     return (
       <>
-        <rect className="sbx-cart" x={-b.w / 2} y={-b.h / 2 + wr} width={b.w} height={b.h - wr} rx={Math.min(0.03, b.h * 0.12)} style={style} />
+        <rect className="sbx-cart" x={-w / 2} y={-b.h / 2 + wr} width={w} height={Math.max(b.h - wr - pad, (b.h - wr) / 2)} rx={Math.min(0.03, b.h * 0.12)} style={style} />
         <circle className="sbx-wheel" cx={-b.w / 2 + wr * 1.4} cy={-b.h / 2 + wr} r={wr} />
         <circle className="sbx-wheel" cx={b.w / 2 - wr * 1.4} cy={-b.h / 2 + wr} r={wr} />
       </>
     );
   }
-  return <rect className="sbx-block" x={-b.w / 2} y={-b.h / 2} width={b.w} height={b.h} rx={Math.min(0.02, b.h * 0.08)} style={style} />;
+  return <rect className="sbx-block" x={-w / 2} y={-h / 2} width={w} height={h} rx={Math.min(0.02, b.h * 0.08)} style={style} />;
 }
 
 /** Everything drawn in metres, bottom to top: surfaces, connectors, bodies, gates. */
@@ -87,6 +98,13 @@ function BodyShape({ b, minR }: { b: BodyEl; minR: number }) {
 export function WorldShapes({ setup, selected, ghost, scale = 100, t = 0 }: { setup: Setup; selected?: ReadonlySet<string>; ghost?: boolean; scale?: number; t?: number }) {
   const sel = (id: string) => (selected?.has(id) ? ' is-selected' : '');
   const grab = (id: string) => (ghost ? {} : { 'data-id': id });
+  /**
+   * Zoomed far out, a ball is still drawn big enough to see (3 pixels). It
+   * grows up from its lowest point, so it stands on the floor and not in it.
+   */
+  const seenR = (b: BodyEl) => (isRound(b) ? Math.max(b.r, 3 / scale) : b.r);
+  /** Half an outline's width, in metres (see BodyShape), ). */
+  const pad = (id: string, fixed = false) => (selected?.has(id) ? 1.25 : fixed ? 1 : 0.6) / scale;
   const order = (e: El) => (isSurface(e) ? 0 : e.kind === 'gate' || e.kind === 'motor' || e.kind === 'thruster' ? 3 : isBody(e) ? 2 : 1);
   const els = [...setup.els].sort((a, b) => order(a) - order(b));
   return (
@@ -94,14 +112,15 @@ export function WorldShapes({ setup, selected, ghost, scale = 100, t = 0 }: { se
       {setup.world.ground && !ghost && (
         <g className="sbx-ground" {...grab('ground')}>
           <rect x={-5000} y={-500} width={10000} height={500} />
-          <line x1={-5000} y1={0} x2={5000} y2={0} />
+          {/* The line's top edge is the floor. */}
+          <line x1={-5000} y1={-1 / scale} x2={5000} y2={-1 / scale} />
         </g>
       )}
       {setup.world.map === 'room' && !ghost && (
         <path
           className="sbx-walls"
           fillRule="evenodd"
-          d={`M-500 0 V500 H500 V0 H${ROOM.half} V${ROOM.height} H${-ROOM.half} V0 Z`}
+          d={`M-500 0 V500 H500 V0 H${ROOM.half + 1 / scale} V${ROOM.height + 1 / scale} H${-ROOM.half - 1 / scale} V0 Z`}
         />
       )}
       {els.map((el) => {
@@ -112,8 +131,8 @@ export function WorldShapes({ setup, selected, ghost, scale = 100, t = 0 }: { se
           case 'balloon':
           case 'magnet':
             return (
-              <g key={el.id} className={`sbx-el sbx-body${el.fixed ? ' is-fixed' : ''}${el.mat ? ` mat-${el.mat}` : ''}${el.off ? ' is-off' : ''}${sel(el.id)}`} transform={`translate(${el.x} ${el.y}) rotate(${el.angle})`} {...grab(el.id)}>
-                <BodyShape b={el} minR={5 / scale} />
+              <g key={el.id} className={`sbx-el sbx-body${el.fixed ? ' is-fixed' : ''}${el.mat ? ` mat-${el.mat}` : ''}${el.off ? ' is-off' : ''}${sel(el.id)}`} transform={`translate(${el.x} ${el.y + seenR(el) - el.r}) rotate(${el.angle})`} {...grab(el.id)}>
+                <BodyShape b={el} pad={pad(el.id, el.fixed)} size={seenR(el)} />
               </g>
             );
           case 'ramp':
@@ -122,7 +141,7 @@ export function WorldShapes({ setup, selected, ghost, scale = 100, t = 0 }: { se
             const [a, b] = platformEnds(el);
             return (
               <g key={el.id} className={`sbx-el${sel(el.id)}`} transform={`translate(${(a.x + b.x) / 2} ${(a.y + b.y) / 2}) rotate(${el.angle})`} {...grab(el.id)}>
-                <rect className="sbx-surface" x={-el.length / 2} y={-PLATFORM_THICK / 2} width={el.length} height={PLATFORM_THICK} />
+                <rect className="sbx-surface" {...bar(el.length, PLATFORM_THICK, pad(el.id))} />
               </g>
             );
           }
@@ -131,7 +150,7 @@ export function WorldShapes({ setup, selected, ghost, scale = 100, t = 0 }: { se
             const R = PLATFORM_THICK / 2;
             return (
               <g key={el.id} className={`sbx-el sbx-conveyor${el.off ? ' is-off' : ''}${sel(el.id)}`} transform={`translate(${el.x} ${el.y}) rotate(${el.angle})`} {...grab(el.id)}>
-                <rect className="sbx-surface" x={-el.length / 2} y={-R} width={el.length} height={2 * R} rx={R} />
+                <rect className="sbx-surface" {...bar(el.length, 2 * R, pad(el.id))} rx={0.02} />
                 {Array.from({ length: n }, (_, i) => (
                   <circle key={i} className="sbx-roller" cx={-el.length / 2 + R + (i * (el.length - 2 * R)) / (n - 1)} cy={0} r={R * 0.5} />
                 ))}

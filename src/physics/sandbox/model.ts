@@ -232,11 +232,13 @@ export interface Setup {
 }
 
 /**
- * How far a body's middle sits above a flat surface it rests on. Planck keeps a
- * thin skin round its shapes (polygons 1 cm, settling 0.5 cm into it), so a
- * body placed at exactly this height starts at rest with no bump.
+ * How far a body's middle sits above a flat surface it rests on. (world.ts
+ * makes the physics shapes smaller by Planck's thin skin, so things touch
+ * exactly where they're drawn. The half millimetre is so they start out
+ * touching: a body that begins just above a surface falls for a step first.)
  */
-export const restHeight = (b: Pick<BodyEl, 'kind' | 'r' | 'h'>) => (isRound(b) ? b.r + 0.005 : b.h / 2 + 0.015);
+export const SETTLE = 0.0005;
+export const restHeight = (b: Pick<BodyEl, 'kind' | 'r' | 'h'>) => (isRound(b) ? b.r : b.h / 2) - SETTLE;
 
 export const MAX_ELS = 60;
 export const GRAVITY = { earth: 9.8, moon: 1.62, mars: 3.71, none: 0 } as const;
@@ -346,6 +348,57 @@ export function platformEnds(p: SurfaceEl): [Vec, Vec] {
 
 /** How thick a platform is drawn and built. */
 export const PLATFORM_THICK = 0.12;
+
+/** The outermost points of something with a place of its own (a circle's are its four sides). Joints and things on bodies have none. */
+export function outline(el: El): Vec[] {
+  const box = (w: number, h: number, at: Vec & { angle: number }) =>
+    [
+      { x: -w / 2, y: -h / 2 },
+      { x: w / 2, y: -h / 2 },
+      { x: w / 2, y: h / 2 },
+      { x: -w / 2, y: h / 2 },
+    ].map((q) => toWorld(at, q));
+  const circle = (r: number, at: Vec) => [
+    { x: at.x - r, y: at.y },
+    { x: at.x + r, y: at.y },
+    { x: at.x, y: at.y - r },
+    { x: at.x, y: at.y + r },
+  ];
+  if (isBody(el)) return isRound(el) ? circle(el.r, el) : box(el.w, el.h, el);
+  if (isSurface(el)) return el.kind === 'ramp' ? rampCorners(el) : box(el.length, PLATFORM_THICK, el);
+  switch (el.kind) {
+    case 'fan':
+      return box(0.22, FAN_WIDE, el);
+    case 'gate':
+      return box(el.length, 0, el);
+    case 'pulley':
+      return circle(el.r, el);
+    default:
+      return [];
+  }
+}
+
+/**
+ * Where a body, surface or fan has to be to stand on the ground and inside the
+ * Room, when it's more than `slack` out; null when it's fine where it is.
+ * It ends up touching: resting on the floor, or flat against the wall.
+ */
+export function keptIn(w: WorldSettings, el: El, slack = 0.002): Vec | null {
+  if (!(isBody(el) || isSurface(el) || el.kind === 'fan')) return null;
+  const pts = outline(el);
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  let dx = 0;
+  let dy = 0;
+  if (w.ground && Math.min(...ys) < -SETTLE - slack) dy = -SETTLE - Math.min(...ys);
+  if (w.map === 'room') {
+    // Something taller than the Room stands on the floor.
+    if (!dy && Math.max(...ys) > ROOM.height + SETTLE + slack) dy = ROOM.height + SETTLE - Math.max(...ys);
+    if (Math.min(...xs) < -ROOM.half - SETTLE - slack) dx = -ROOM.half - SETTLE - Math.min(...xs);
+    else if (Math.max(...xs) > ROOM.half + SETTLE + slack) dx = ROOM.half + SETTLE - Math.max(...xs);
+  }
+  return dx || dy ? { x: el.x + dx, y: el.y + dy } : null;
+}
 
 // ─── Making elements ──────────────────────────────────────────────────
 
