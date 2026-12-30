@@ -253,7 +253,7 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
         {children?.(X, Y)}
       </g>
       {tx
-        .filter((t, i) => (t !== 0 || !yAxis) && (i % 2 === 0 || tx.length < 7) && X(t) > 16 && X(t) < w - 12 && !covered(X(t) - 9, axisY + 2, 18) && !points.some((p) => p.label && Math.abs(X(p.x) - X(t)) < 14 && Math.abs(Y(p.y) - axisY) < 3))
+        .filter((t) => (t !== 0 || !yAxis) && (tx.length < 7 || Math.round(t / stepX) % 2 === 0) && X(t) > 16 && X(t) < w - 12 && !covered(X(t) - 9, axisY + 2, 18) && !points.some((p) => p.label && Math.abs(X(p.x) - X(t)) < 14 && Math.abs(Y(p.y) - axisY) < 3))
         .map((t) => (
           <text key={`tx${t}`} x={X(t)} y={Math.min(axisY + 10, h - 1)} textAnchor="middle" className="fig-tick-label">
             {tick(t)}

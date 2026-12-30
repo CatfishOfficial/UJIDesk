@@ -568,4 +568,47 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     // A spiral fossil in a rock.
     c.stamp(['....oooooo....', '..oOOOOOOOOo..', '.oOyyyyyyyOOo.', 'oOyyoooooyyOOo', 'oOyooyyyooyyOo', 'oOyoyyyyyoyyOo', 'oOyoyyoyyoyyOo', 'oOyoyyoooyyyOo', 'oOyooyyyyyyOOo', 'oOyyoooyyyOOOo', '.oOyyyyyyOOOo.', '..oOOOOOOOOo..', '....oooooo....'], 1, 1);
   },
+  derivatives: (c) => {
+    // A hill with a line touching it.
+    c.line(1, 14, 4, 6, 'b');
+    c.line(4, 6, 7, 4, 'b');
+    c.line(7, 4, 10, 6, 'b');
+    c.line(10, 6, 14, 14, 'b');
+    c.line(0, 9, 9, 0, 'r');
+    c.line(0, 10, 10, 0, 'r');
+    c.rect(4, 4, 6, 6, 'y');
+    c.px(5, 5, 'O');
+  },
+  integrals: (c) => {
+    // The long S, over some filled-in area.
+    c.rect(2, 11, 13, 14, 'l');
+    c.rect(4, 9, 11, 10, 'l');
+    c.stamp(['...bbb', '..bb.b', '..bb..', '..bb..', '..bb..', '..bb..', '..bb..', '..bb..', '..bb..', '..bb..', '..bb..', '..bb..', 'b.bb..', 'bbb...'], 5, 1);
+  },
+  riemann: (c) => {
+    // Bars getting taller under a curve.
+    c.rect(1, 11, 3, 14, 'b');
+    c.rect(5, 9, 7, 14, 'b');
+    c.rect(9, 6, 11, 14, 'b');
+    c.rect(13, 2, 15, 14, 'b');
+    c.vline(1, 11, 14, 'l');
+    c.vline(5, 9, 14, 'l');
+    c.vline(9, 6, 14, 'l');
+    c.vline(13, 2, 14, 'l');
+    c.line(0, 11, 6, 8, 'r');
+    c.line(6, 8, 11, 4, 'r');
+    c.line(11, 4, 14, 0, 'r');
+    c.hline(0, 15, 15, 'd');
+  },
+  motionCalc: (c) => {
+    // A dot running along a line, with a stopwatch.
+    c.hline(0, 15, 13, 'd');
+    c.vline(2, 12, 14, 'd');
+    c.vline(8, 12, 14, 'd');
+    c.vline(14, 12, 14, 'd');
+    c.ball(11, 9, RED);
+    c.hline(2, 6, 8, 's');
+    c.hline(0, 6, 10, 's');
+    c.stamp(['..d..', '.www.', 'wWKWw', 'wWKKw', 'wWWWw', '.www.'], 1, 0);
+  },
 };

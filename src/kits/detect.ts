@@ -666,6 +666,71 @@ const RULES: Rule[] = [
     return null;
   },
 
+  // Calculus: derivatives, tangent lines, integrals, sums and moving dots.
+  (s, _b, _v, raw) => {
+    const t = raw.replace(/[−–]/g, '-').replace(/[′’]/g, "'").trim();
+    const low = t.toLowerCase();
+    const tidy = (f: string) => f.replace(/^[a-z]\(\s*[a-z]\s*\)\s*=\s*/i, '').replace(/^y\s*=\s*/, '').replace(/[?.,;:]+\s*$/, '').replace(/^\s*(?:the function|function|of|for)\s+/i, '').trim();
+    const ok = (f: string) => !!f && !/[a-z]{4,}/i.test(f.replace(/sqrt|cbrt|atan|asin|acos/gi, ' ').replace(/abs|sin|cos|tan|log|ln|exp|pi/gi, ' '));
+    const atX = /(?:\bat|\bwhen)\s+(?:the point (?:where )?)?(?:x\s*=\s*)?(-?[\d./π]+|-?\(?pi\)?(?:\/\d+)?)(?!\s*,)/i;
+    // Moving along a line.
+    if (/\bs\(t\)|\bv\(t\)|\bx\(t\)|position (?:function|is)|velocity (?:function|is)/.test(low) && /\bt\b/.test(low) && /particle|object|mov|veloc|accel|distance|displace|rest|position|travel/.test(low)) {
+      const f = /\b([sxv])\s*\(t\)\s*=\s*([^,;?]*?)(?=\s*(?:,|;|\?|\.(?:\s|$)|$|\b(?:find|for|from|at|on|what|when|how|where|with|and|over|in|is)\b))/i.exec(t);
+      if (f && ok(f[2])) {
+        const after = low.slice(f.index + f[0].length);
+        const span = /(?:from\s+)?t?\s*=?\s*(\d+(?:\.\d+)?)\s*(?:to|-|and|<=?\s*t\s*<=?|≤\s*t\s*≤)\s*t?\s*=?\s*(\d+(?:\.\d+)?)|\[\s*(\d+)\s*,\s*(\d+)\s*\]/.exec(after);
+        const [a, b] = span ? [span[1] ?? span[3], span[2] ?? span[4]] : ['', ''];
+        const when = /t\s*=\s*(\d+(?:\.\d+)?)/.exec(after)?.[1] ?? '';
+        if (f[1].toLowerCase() === 'v') return b ? hit('motionCalc', { mode: 'vel', v: f[2].trim(), a, b, s0: /(?:s\(0\)|starts? at|initial position)\s*(?:=|of|is)?\s*(-?\d+(?:\.\d+)?)/.exec(low)?.[1] ?? '' }) : null;
+        return hit('motionCalc', { mode: 'pos', s: f[2].trim(), t: span ? '' : when, T: a === '0' ? b : '' });
+      }
+    }
+    // Sums.
+    const way = /simpson/.test(low) ? 'simp' : /trapez/.test(low) ? 'trap' : /mid-?point (?:sum|rule|riemann|approx)|midpoints/.test(low) ? 'mid' : /right(?:-hand|-endpoint)?\s*(?:riemann|sum|endpoint|rectang)|\br_?\d/.test(low) ? 'right' : /left(?:-hand|-endpoint)?\s*(?:riemann|sum|endpoint|rectang)|riemann/.test(low) ? 'left' : '';
+    const ends = /(?:from\s+|on\s+|over\s+|between\s+|\[)\s*(?:x\s*=\s*)?(-?[\d./π]+|-?pi|-?e)\s*(?:to|and|,)\s*(?:x\s*=\s*)?(-?[\d./]*(?:π|pi|e\b)?(?:\/\d+)?)/i.exec(t);
+    if (way) {
+      const k = /(\d+)\s*(?:equal\s*)?(?:sub-?intervals|rectangles|slices|trapezoids|intervals|strips)|\bn\s*=\s*(\d+)/.exec(low);
+      const f = /(?:\bof|\bfor|under|=|\bwith)\s+(?:the (?:curve|function)\s+)?((?:[a-z]\(x\)\s*=\s*|y\s*=\s*)?[^=,]*?x[^=,]*?)(?=\s*(?:,|\bfrom\b|\bon\b|\bover\b|\bbetween\b|\bwith\b|\busing\b|$))/i.exec(t.replace(/riemann sum|(?:trapezoidal|trapezoid|simpson'?s|midpoint) (?:rule|sum)/gi, ' '));
+      if (f && ends && k && ok(tidy(f[1]))) return hit('riemann', { mode: 'fn', c_way: way, f: tidy(f[1]), a: ends[1], b: ends[2], n: k[1] ?? k[2] });
+      if (/table|x\s*[:=]\s*-?\d+\s*,/.test(low)) { const rows = [...t.matchAll(/(-?\d+(?:\.\d+)?(?:\s*,\s*-?\d+(?:\.\d+)?){2,})/g)].map((m) => m[1]); if (rows.length === 2) return hit('riemann', { mode: 'table', c_tw: way === 'simp' ? 'trap' : way, xs: rows[0], ys: rows[1] }); }
+      return null;
+    }
+    // Integrals.
+    const sign = /^(?:(?:find|evaluate|solve|compute|calculate|what is|what's|work out)\s+)?(?:the\s+)?(?:∫|int(?:egral|egrate)?\b|anti-?derivative|area under)/i.exec(t);
+    if (sign && !/derivative of (?:the )?integral/.test(low)) {
+      let rest = t.slice(sign[0].length).replace(/^\s*(?:the (?:curve|graph|function)\s*)?(?:of|for)?\s*/i, '');
+      const sup = /^\s*_?\{?\s*(-?[\d.πe/]+)\s*\}?\s*\^\s*\{?\s*(-?[\d.πe/]+)\s*\}?\s+/.exec(rest) ?? /^\s*_\{?(-?[\d.πe/]+)\}?\^\{?(-?[\d.πe/]+)\}?\s*/.exec(rest);
+      if (sup) rest = rest.slice(sup[0].length);
+      const lead = /^\s*from\s+(\S+)\s+to\s+(\S+)\s+(?:of\s+)?/i.exec(rest);
+      if (lead) rest = rest.slice(lead[0].length);
+      const tail = /\s*,?\s*(?:from|between|on|over)\s+(?:x\s*=\s*)?\[?\s*(\S+?)\s*(?:to|and|,)\s*(?:x\s*=\s*)?([^\s\]?]+)\]?\s*\??$/i.exec(rest);
+      if (tail) rest = rest.slice(0, tail.index);
+      const f = tidy(rest.replace(/\bd\s*x\b\s*$/i, '').replace(/dx\s*$/i, '').replace(/^\s*y\s*=/, ''));
+      const [a, b] = sup ? [sup[1], sup[2]] : lead ? [lead[1], lead[2]] : tail ? [tail[1], tail[2].replace(/[.,]$/, '')] : ['', ''];
+      if (ok(f) && (/x/.test(f) || /^[\d.]+$/.test(f))) return a ? hit('integrals', { mode: 'definite', f, a, b }) : /area/.test(sign[0]) ? null : hit('integrals', { mode: 'anti', f });
+    }
+    // Derivatives.
+    if (/tangent line|normal line|line tangent|line normal/.test(low)) {
+      const f = /(?:\bto|\bof|=)\s+(?:the (?:curve|graph)(?: of)?\s+)?((?:[a-z]\(x\)\s*=\s*|y\s*=\s*)?[^=,]*?x[^=,]*?)\s*(?:,\s*)?(?=\bat\b|\bwhen\b|\bthrough\b|$)/i.exec(t.replace(/(?:tangent|normal) (?:line )?/gi, ' '));
+      const x0 = atX.exec(t)?.[1] ?? /at\s*(?:the point\s*)?\(\s*(-?[\d./]+)\s*,/.exec(t)?.[1];
+      if (f && x0 && ok(tidy(f[1]))) return hit('derivatives', { mode: 'tangent', c_line: /normal/.test(low) ? 'normal' : 'tangent', f: tidy(f[1]), a: x0.replace(/pi/i, 'π') });
+    }
+    if (/implicit|dy\s*\/\s*dx/.test(low) && /=/.test(t)) {
+      const eq = tidy(t.replace(/^.*?(?:\bof|\bfor|\bif|\bon|\bin|:)\s+(?=[^:]*=)/i, '').replace(/\s*(?:,|\bat\b|\bby\b|\busing\b).*$/i, ''));
+      if (/y/i.test(eq) && /x/i.test(eq) && /=/.test(eq) && !/^y\s*=/.test(eq) && ok(eq.replace(/=/g, ' '))) { const p = /\(\s*(-?[\d./]+)\s*,\s*(-?[\d./]+)\s*\)/.exec(t.slice(t.indexOf(eq) + eq.length)); return hit('derivatives', { mode: 'implicit', eq, px: p?.[1] ?? '', py: p?.[2] ?? '' }); }
+    }
+    const d = /^(?:(?:find|what is|what's|compute|calculate|evaluate|take)\s+)?(?:the\s+)?(?:(?:first\s+)?derivative\s*(?:of|:)|differentiate|d\s*\/\s*dx\s*(?:of\s*)?|f'\(x\)\s*(?:if|for|when|of)|dy\s*\/\s*dx\s*(?:if|for|when|of))\s*(.+)$/i.exec(t);
+    if (d && !/integral|∫/.test(low)) {
+      const def = /(?:using|from|with|by)\s+(?:the\s+)?(?:limit\s+)?(?:definition|first principles|limit)/i.exec(d[1]);
+      const x0 = def ? null : atX.exec(d[1]);
+      const cut = def ?? x0;
+      const f = tidy(cut ? d[1].slice(0, cut.index) : d[1]);
+      const bare = f.replace(/^\[(.*)\]$/, '$1');
+      if (ok(bare) && /x/.test(bare)) return hit('derivatives', def ? { mode: 'def', f: bare } : { mode: 'rules', f: bare, a: x0?.[1].replace(/pi/i, 'π') ?? '' });
+    }
+    void s;
+    return null;
+  },
   // Genetics.
   (s, _b, _v, raw) => {
     const blood = [...raw.matchAll(/\btype\s+(AB|A|B|O)\b|\b(AB|A|B|O)\s+(?:blood|and|×|x)\b/g)].map((m) => m[1] ?? m[2]);

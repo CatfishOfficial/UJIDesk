@@ -418,3 +418,9 @@
 .kit-transcribe { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-3); }
 @media (prefers-reduced-motion: reduce) { .kit-codon { animation: none; } }
 :root[data-motion='reduced'] .kit-codon { animation: none; }
+
+/* ─── Calculus ─── */
+.kit-note { margin: 0; text-align: center; font-size: 13px; color: var(--ink-3); }
+.kit-mover-row { display: flex; align-items: center; gap: 10px; }
+.kit-mover-row > .kit-wave { flex: 1; }
+.kit-mover-v { fill: none; stroke: var(--coral); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

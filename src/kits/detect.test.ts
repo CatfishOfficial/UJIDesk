@@ -200,6 +200,22 @@ const TYPED: [string, KitType, string?][] = [
   ['a bone has 12.5% of its carbon-14 left. how old is it?', 'dating', 'age'],
   ['how old is a rock with a quarter of its potassium-40 left?', 'dating', 'age'],
   ['how much of an 80 g sample of carbon-14 is left after 11460 years?', 'dating', 'left'],
+  ['derivative of x^2 sin(x)', 'derivatives', 'rules'],
+  ['d/dx (3x+1)^5', 'derivatives', 'rules'],
+  ['differentiate y = ln(x^2 + 1)', 'derivatives', 'rules'],
+  ['find the derivative of x^2 + 3x using the limit definition', 'derivatives', 'def'],
+  ['tangent line to y = x^2 - 3x at x = 2', 'derivatives', 'tangent'],
+  ['find the equation of the normal line to f(x) = x^3 at x = 1', 'derivatives', 'tangent'],
+  ['find dy/dx for x^2 + y^2 = 25 at (3, 4)', 'derivatives', 'implicit'],
+  ['integral of x^2 + 1', 'integrals', 'anti'],
+  ['∫ x e^(2x) dx', 'integrals', 'anti'],
+  ['integrate sin(x) from 0 to π', 'integrals', 'definite'],
+  ['area under x^2 + 1 from 0 to 3', 'integrals', 'definite'],
+  ['∫_0^3 x^2 dx', 'integrals', 'definite'],
+  ['left Riemann sum for x^2 from 0 to 2 with 4 rectangles', 'riemann', 'fn'],
+  ['trapezoidal rule for sin(x) from 0 to 3 with n = 6', 'riemann', 'fn'],
+  ['a particle moves with s(t) = t^3 - 6t^2 + 9t. find the velocity at t = 2', 'motionCalc', 'pos'],
+  ['v(t) = 3t^2 - 12t + 9. find the total distance from t = 0 to t = 4', 'motionCalc', 'vel'],
   ['A car worth $24000 depreciates 15% per year. What is it worth after 5 years?', 'expModels', 'growth'],
 ];
 
@@ -213,7 +229,7 @@ describe('typed problems', () => {
     expect(r.ok, `${JSON.stringify(d!.inputs)}: ${r.ok ? '' : r.error}`).toBe(true);
   });
   it('leaves everything else alone', () => {
-    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'and', 'AND x OR', 'aa', 'carbon-14 beta decay', 'too x too', 'CAT', 'GATTACA is a movie', 'that was a gas', 'buffering... please wait', 'the solution is x = 2', 'drive 5 L of paint to work', 'Hi there, As I said', 'F = ma', 'a mole ate my lawn', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
+    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'integral part of the team', 'derivative work', 'the area of a circle', 'left at 5', 'and', 'AND x OR', 'aa', 'carbon-14 beta decay', 'too x too', 'CAT', 'GATTACA is a movie', 'that was a gas', 'buffering... please wait', 'the solution is x = 2', 'drive 5 L of paint to work', 'Hi there, As I said', 'F = ma', 'a mole ate my lawn', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
       expect(isKitType(detectProblem(t)?.type ?? ''), t).toBe(false);
   });
 });

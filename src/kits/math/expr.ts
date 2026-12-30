@@ -1,6 +1,6 @@
 import { parseExpr, FormulaSyntaxError, type Fn, type Node } from '../../math/formula/parse';
 import { Rational } from '../../math/rational';
-import { fmtR, type Markup } from '../../math/markup';
+import { fmtR, toPlain, type Markup } from '../../math/markup';
 import { squareFree } from '../../math/surd';
 import { KitError } from '../kit';
 
@@ -536,6 +536,8 @@ export const valueMarkup = (n: Node): Markup => {
 
 // ─── Derivatives ───────────────────────────────────────────────────────
 
+const say = (n: Node) => toPlain(show(n)).replace(/-/g, '−');
+
 export interface DStep {
   rule: string;
   /** What it was used on, and what came out. */
@@ -561,7 +563,7 @@ export function derive(n: Node, log: DStep[] = [], letter = 'x'): Node {
       const plain = u.t === 'var';
       const outer = outerOf(n.name, u);
       const slot = log.length;
-      note(plain ? RULE[n.name] : `${RULE[n.name]} with the chain rule`, n, plain ? WHY[n.name] : `${WHY[n.name]} Then multiply by the derivative of the inside, ${show(u)}.`);
+      note(plain ? RULE[n.name] : `${RULE[n.name]} with the chain rule`, n, plain ? WHY[n.name] : `${WHY[n.name]} Then multiply by the derivative of the inside, ${say(u)}.`);
       const du = plain ? num(1) : derive(u, log, letter);
       const out = plain ? outer : mul(outer, du);
       log[slot].gives = out;
@@ -602,7 +604,7 @@ export function derive(n: Node, log: DStep[] = [], letter = 'x'): Node {
           return outer;
         }
         const slot = log.length;
-        note('Chain rule with a power', n, `Power rule on the outside, then multiply by the derivative of the inside, ${show(a)}.`);
+        note('Chain rule with a power', n, `Power rule on the outside, then multiply by the derivative of the inside, ${say(a)}.`);
         const out = mul(outer, derive(a, log, letter));
         log[slot].gives = out;
         return out;

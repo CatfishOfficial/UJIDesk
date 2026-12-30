@@ -64,6 +64,10 @@ const LOADERS: Record<KitType, Loader> = {
   popGrowth: () => import('./science/popGrowth'),
   dna: () => import('./science/dna'),
   dating: () => import('./science/dating'),
+  derivatives: () => import('./calculus/derivatives'),
+  integrals: () => import('./calculus/integrals'),
+  riemann: () => import('./calculus/riemann'),
+  motionCalc: () => import('./calculus/motionCalc'),
 };
 
 const ready = new Map<KitType, KitModule>();

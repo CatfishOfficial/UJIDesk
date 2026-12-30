@@ -551,6 +551,51 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['dating', { mode: 'left', c_iso: 'c14', t: '11460', was: '80' }, '20 left'],
   // 0.5^(2/4.47)
   ['dating', { mode: 'left', c_iso: 'u238', t: '2', tU: 'billion' }, /73\.3\d?% left/],
+  ['derivatives', { mode: 'rules', f: 'x^3 - 4x^2 + 5x - 2' }, 'f′(x) = 3x² − 8x + 5'],
+  ['derivatives', { mode: 'rules', f: '(3x + 1)^5' }, 'f′(x) = 15(3x + 1)⁴'],
+  ['derivatives', { mode: 'rules', f: 'x^2 sin(x)' }, /x²cos\(x\) \+ 2x sin\(x\)|2x sin\(x\) \+ x² ?cos\(x\)/],
+  // (2x(x−3) − (x²+1))/(x−3)² at 2: (−4 − 5)/1
+  ['derivatives', { mode: 'rules', f: '(x^2 + 1)/(x - 3)', a: '2' }, /f′\(2\) = −9/],
+  ['derivatives', { mode: 'rules', f: '7' }, 'f′(x) = 0'],
+  ['derivatives', { mode: 'rules', f: '|x|', a: '0' }, /no slope/],
+  // f(3) = 1, slope 3
+  ['derivatives', { mode: 'tangent', f: 'x^2 - 3x + 1', a: '3' }, 'y = 3x − 8'],
+  ['derivatives', { mode: 'tangent', f: 'x^3', a: '1', c_line: 'normal' }, 'y = −1/3x + 4/3'],
+  ['derivatives', { mode: 'tangent', f: 'x^2', a: '0', c_line: 'normal' }, 'x = 0'],
+  ['derivatives', { mode: 'def', f: 'x^2 + 3x' }, 'f′(x) = 2x + 3'],
+  ['derivatives', { mode: 'def', f: 'sin(x)' }, /use a polynomial/],
+  ['derivatives', { mode: 'implicit', eq: 'x^2 + y^2 = 25', px: '3', py: '4' }, /slope = −3\/4/],
+  // y' = −(2x + y)/(x + 2y) at (1, 2): −4/5
+  ['derivatives', { mode: 'implicit', eq: 'x^2 + x y + y^2 = 7', px: '1', py: '2' }, /slope = −4\/5/],
+  ['derivatives', { mode: 'implicit', eq: 'x^2 + y^2 = 25', px: '1', py: '1' }, /isn’t on the curve/],
+  ['integrals', { mode: 'anti', f: '3x^2 - 4x + 5' }, 'x³ − 2x² + 5x + C'],
+  ['integrals', { mode: 'anti', f: '6x^2 - 2', x0: '1', y0: '5' }, 'F(x) = 2x³ − 2x + 5'],
+  ['integrals', { mode: 'anti', f: 'e^(x^2)' }, /can’t find an antiderivative/],
+  ['integrals', { mode: 'definite', f: 'x^2 + 1', a: '0', b: '3' }, '∫ from 0 to 3 = 12'],
+  ['integrals', { mode: 'definite', f: 'sin(x)', a: '0', b: 'π' }, '∫ from 0 to π = 2'],
+  // 9 − 12
+  ['integrals', { mode: 'definite', f: 'x^2 - 4', a: '0', b: '3' }, '∫ from 0 to 3 = −3'],
+  ['integrals', { mode: 'definite', f: 'e^(-x^2)', a: '0', b: '1' }, '∫ from 0 to 1 ≈ 0.7468'],
+  ['integrals', { mode: 'definite', f: '1/x', a: '-1', b: '1' }, /infinity/],
+  ['integrals', { mode: 'definite', f: '1/(x-1)^2', a: '0', b: '3' }, /infinity/],
+  ['integrals', { mode: 'accum', f: 'cos(t)', a: '0', g: 'x^2' }, /d\/dx = 2x ?cos\(x²\)/],
+  ['integrals', { mode: 'accum', f: 'e^(t^2)', a: 'x', g: '3' }, /d\/dx = −e/],
+  // ½(0 + ¼ + 1 + 9/4)
+  ['riemann', { mode: 'fn', f: 'x^2', a: '0', b: '2', n: '4', c_way: 'left' }, /= 7\/4 = 1\.75/],
+  // ¼(1 + 2(1.25 + 2 + 3.25 + 5 + 7.25) + 10) = 48.5/4
+  ['riemann', { mode: 'fn', f: 'x^2 + 1', a: '0', b: '3', n: '6', c_way: 'trap' }, /= 97\/8 = 12\.125/],
+  // π/12 (0 + 4·√½ + 2·1 + 4·√½ + 0)
+  ['riemann', { mode: 'fn', f: 'sin(x)', a: '0', b: 'π', n: '4', c_way: 'simp' }, /2\.005/],
+  ['riemann', { mode: 'fn', f: 'x', a: '0', b: '1', n: '3', c_way: 'simp' }, /even number/],
+  // 2·5.5 + 3·9 + 2·8 + 3·5
+  ['riemann', { mode: 'table', xs: '0, 2, 5, 7, 10', ys: '3, 8, 10, 6, 4', c_tw: 'trap' }, '69'],
+  // 3(0 + 14 + 20 + 22)
+  ['riemann', { mode: 'table', xs: '0, 3, 6, 9, 12', ys: '0, 14, 20, 22, 23', c_tw: 'left' }, '168'],
+  ['motionCalc', { mode: 'pos', s: 't^3 - 6t^2 + 9t', t: '2' }, 'v(2) = −3, a(2) = 0'],
+  // 0→4 at t = 1, back to 0 at t = 3, then to 20 at t = 5
+  ['motionCalc', { mode: 'pos', s: 't^3 - 6t^2 + 9t', T: '5' }, 'distance = 28'],
+  ['motionCalc', { mode: 'vel', v: '3t^2 - 12t + 9', a: '0', b: '4', s0: '2' }, 'displacement = 4, distance = 12'],
+  ['motionCalc', { mode: 'vel', v: '2t - 6', a: '0', b: '5' }, 'displacement = −5, distance = 13'],
 ];
 
 describe('worked by hand', () => {

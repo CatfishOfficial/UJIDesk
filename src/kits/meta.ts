@@ -61,7 +61,11 @@ export type KitType =
   | 'hardyWeinberg'
   | 'popGrowth'
   | 'dna'
-  | 'dating';
+  | 'dating'
+  | 'derivatives'
+  | 'integrals'
+  | 'riemann'
+  | 'motionCalc';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -155,6 +159,10 @@ export const KITS: KitMeta[] = [
   kit('dna', 'Biology & Earth', 'Genetics', 'DNA to protein', 'Transcribe and translate a strand, see what a mutation does, and count base pairs.', 'The original source code.', 'dna codon translate_dna', 'dna, rna, mrna, codon, amino acid, protein, transcription, translation, mutation, frameshift, missense, nonsense, silent, chargaff, base pairing, template strand, coding strand, genetic code'),
   kit('popGrowth', 'Biology & Earth', 'Ecology', 'Population growth', 'Exponential and logistic growth, carrying capacity, and mark and recapture.', 'It starts with two rabbits.', 'population logistic', 'population growth, logistic growth, carrying capacity, exponential growth, dn/dt, per capita, birth rate, death rate, mark and recapture, lincoln index, ecology'),
   kit('dating', 'Biology & Earth', 'Earth', 'Radiometric dating', 'How old a rock or a bone is, from what’s left of a radioactive element.', 'It’s not that kind of dating.', 'dating carbondating radiocarbon', 'radiometric dating, carbon dating, radiocarbon, carbon-14, half-life, age of a rock, parent, daughter, potassium-argon, uranium-lead, fossils, geology'),
+  kit('derivatives', 'Calculus', 'Derivatives', 'Derivatives', 'Every rule with steps, tangent and normal lines, the limit definition, and implicit.', 'It’s all downhill from here. Or uphill.', 'derivative differentiate tangent implicit', 'derivative, differentiate, f prime, dy/dx, power rule, product rule, quotient rule, chain rule, tangent line, normal line, limit definition, first principles, implicit differentiation, slope of a curve, second derivative'),
+  kit('integrals', 'Calculus', 'Integrals', 'Integrals', 'Antiderivatives with steps, areas, and the fundamental theorem.', 'Don’t forget the + C.', 'integral integrate antiderivative', 'integral, integrate, antiderivative, indefinite integral, definite integral, area under a curve, u-substitution, integration by parts, partial fractions, fundamental theorem of calculus, average value, initial condition'),
+  kit('riemann', 'Calculus', 'Integrals', 'Riemann sums', 'Left, right, midpoint, trapezoid and Simpson, from a function or a table.', 'Slice, slice, slice.', 'riemann trapezoid simpson', 'riemann sum, left sum, right sum, midpoint sum, trapezoidal rule, simpson’s rule, approximate area, rectangles, numerical integration'),
+  kit('motionCalc', 'Calculus', 'Derivatives', 'Motion with calculus', 'Position, velocity and acceleration from each other, with a dot you can play.', 'Are we there yet? Integrate and see.', 'particle velocity_function', 'particle motion, motion along a line, rectilinear motion, position function, velocity function, acceleration, speeding up, slowing down, displacement, total distance, at rest'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));
