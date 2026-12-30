@@ -21,6 +21,7 @@
  * law (see `Laws`) changes the one path every run uses.
  */
 import type * as PlanckNS from 'planck';
+import { compileLaws } from './laws';
 import {
   isBody,
   platformEnds,
@@ -54,6 +55,7 @@ export type Laws = Partial<Record<string, LawFn>>;
 export interface WorldOptions {
   /** Seconds per step: 1/240 to play with, 1/960 when a starter acts out a solver. */
   dt?: number;
+  /** Laws to use instead of the setup's own rewritten ones (`setup.laws`). */
   laws?: Laws;
   /** The clock at the start (a run rebuilt mid-way keeps its time). */
   t0?: number;
@@ -173,7 +175,8 @@ export class SandboxWorld {
     this.P = P;
     this.setup = setup;
     this.dt = opts.dt ?? DT_PLAY;
-    this.laws = opts.laws ?? {};
+    // The laws the student rewrote in a linked Formula window (laws.ts), unless the caller brings its own.
+    this.laws = opts.laws ?? compileLaws(setup);
     this.t = opts.t0 ?? 0;
     const w = setup.world;
     this.world = new P.World({ gravity: { x: 0, y: -w.g }, allowSleep: false });

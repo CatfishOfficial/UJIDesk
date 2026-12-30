@@ -3,6 +3,9 @@
  * selected, the world's (gravity, air, the ground) and a starter's numbers.
  */
 import { Trash2 } from 'lucide-react';
+import { CHANGEABLE, changeableOf } from '../../../physics/sandbox/laws';
+import { equationMarkup } from '../../../math/formula/sheet';
+import { MathView } from '../../ui/MathView';
 import { GRAVITY, isBody, type BodyEl, type El, type End, type Setup } from '../../../physics/sandbox/model';
 import { STARTERS, isStarterId, paramsWithDefaults } from '../../../physics/sandbox/presets';
 import { Seg } from '../problem/fields';
@@ -19,6 +22,44 @@ interface Props {
   editable: boolean;
   /** The starter's numbers can't change mid-run (they rebuild the whole setup). */
   atStart: boolean;
+  /** Laws rewritten in a linked Formula window that read, like 'ball1:W'. */
+  rewritten?: string[];
+  onPutBack?: (key: string) => void;
+}
+
+const LAW_TITLE: Record<string, string> = { g: 'Gravity', W: 'Weight', drag: 'Air drag', springF: 'Hooke’s law', pushF: 'The push' };
+
+/** The laws of one element (or the world) that were rewritten, each with a way back. */
+function Rewritten({ setup, id, keys, onPutBack }: { setup: Setup; id: string; keys: string[]; onPutBack?: (key: string) => void }) {
+  const mine = keys.filter((k) => k.split(':')[0] === id);
+  if (!mine.length) return null;
+  return (
+    <section className="sbx-panel sbx-laws">
+      <h3>
+        <span className="sbx-law-f" aria-hidden>
+          ƒ
+        </span>{' '}
+        Your {mine.length > 1 ? 'laws' : 'law'}
+      </h3>
+      {mine.map((k) => {
+        const c = changeableOf(setup, k)!;
+        const def = CHANGEABLE[c];
+        const m = equationMarkup(`${def.lhs} = ${setup.laws?.[k] ?? ''}`, def.letters);
+        return (
+          <div key={k} className="sbx-law">
+            <span className="sbx-hint">{LAW_TITLE[c]}</span>
+            {m ? <MathView m={m} /> : <code>{setup.laws?.[k]}</code>}
+            {onPutBack && (
+              <button type="button" className="btn btn-quiet btn-sm" onClick={() => onPutBack(k)}>
+                Put back the usual law
+              </button>
+            )}
+          </div>
+        );
+      })}
+      <p className="sbx-hint">Rewritten in a linked Formula window.</p>
+    </section>
+  );
 }
 
 const G_PRESETS = [
@@ -28,7 +69,7 @@ const G_PRESETS = [
   { id: 'none', label: 'None' },
 ] as const;
 
-export function Inspector({ setup, selected, onChange, onStarter, onDelete, editable, atStart }: Props) {
+export function Inspector({ setup, selected, onChange, onStarter, onDelete, editable, atStart, rewritten = [], onPutBack }: Props) {
   const el = selected ? setup.els.find((e) => e.id === selected) : undefined;
   const patch = (e: El, p: Partial<El>, key: string) => onChange({ ...setup, els: setup.els.map((x) => (x.id === e.id ? ({ ...x, ...p } as El) : x)) }, `sbx:${e.id}:${key}`);
   const num = (e: El, key: string, label: string, opts: { symbol?: string; unit?: string; min: number; max: number }) => (
@@ -70,7 +111,8 @@ export function Inspector({ setup, selected, onChange, onStarter, onDelete, edit
           <Switch label="Ground" checked={w.ground} onChange={(v) => setWorld({ ground: v }, 'ground')} />
           {w.ground && <NumField label="Ground friction" symbol="μ" value={w.groundMu} min={0} max={2} onCommit={(v) => setWorld({ groundMu: v }, 'groundMu')} />}
         </section>
-        <p className="sbx-hint sbx-tips">Click something to change it. Drag empty space to look around; scroll to zoom.</p>
+        <Rewritten setup={setup} id="world" keys={rewritten} onPutBack={onPutBack} />
+        <p className="sbx-hint sbx-tips">Click something to change it. Drag empty space to look around; scroll to zoom. Link a Formula window to see the formulas behind it all.</p>
       </aside>
     );
   }
@@ -160,6 +202,7 @@ export function Inspector({ setup, selected, onChange, onStarter, onDelete, edit
         )}
         {(el.kind === 'pin' || el.kind === 'push' || el.kind === 'probe') && <p className="sbx-hint">On {nameOf({ body: el.body, at: { x: 0, y: 0 } })}.</p>}
       </section>
+      <Rewritten setup={setup} id={el.id} keys={rewritten} onPutBack={onPutBack} />
     </aside>
   );
 }

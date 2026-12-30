@@ -7511,6 +7511,155 @@ p.problem-error {
 .formula-library-eq .math {
   font-size: 13px;
 }
+
+/* From the Physics Sandbox: its formulas, element by element (formula/SandboxLaws.tsx). */
+.sbl {
+  max-height: 340px;
+}
+.sbl .field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.sbl-intro {
+  margin: 0;
+}
+.sbl-group {
+  display: grid;
+  gap: 6px;
+}
+.sbl-card {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  min-width: 0;
+}
+.sbl-main,
+.sbl-card.is-solver {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sbl-card.is-solver {
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.sbl-main:hover:not(:disabled),
+.sbl-card.is-solver:hover {
+  background: var(--surface-2);
+}
+.sbl-main:disabled {
+  cursor: default;
+  color: inherit;
+}
+.sbl-card.is-changed {
+  border-color: var(--accent);
+}
+.sbl-card.is-error {
+  border-color: var(--coral);
+}
+.sbl-card.is-current,
+.sbl-card.is-solver.is-current {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.sbl-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.sbl-tag {
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 10px;
+  line-height: 16px;
+}
+.sbl-lock {
+  color: var(--ink-3);
+}
+.sbl-eq .math {
+  font-size: 16px;
+}
+.sbl-lines {
+  display: grid;
+  gap: 2px;
+}
+.sbl-lines .math {
+  font-size: 14px;
+}
+.sbl-now {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.sbl-now .math {
+  font-size: 14px;
+}
+.sbl-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--ink-2);
+}
+.sbl-letter .math {
+  font-size: 13px;
+}
+.sbl-note {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+.sbl-note.is-error {
+  color: var(--coral);
+}
+.sbl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 6px;
+}
+.sbl-card.is-editing {
+  gap: 6px;
+  padding: 8px 10px;
+  border-color: var(--accent);
+}
+.sbl-card.is-editing .sbl-actions {
+  padding: 0;
+}
+.sbl-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sbl-edit-row .field {
+  flex: 1;
+  min-width: 0;
+}
+.sbl-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.sbl-ideas .chip {
+  font-family: var(--font-math);
+}
 .ref-item dt {
   display: flex;
   align-items: center;

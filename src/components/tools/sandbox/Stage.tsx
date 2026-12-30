@@ -46,6 +46,10 @@ interface Props {
   snap: number;
   label: string;
   marker: string;
+  /** Lit up from a linked Formula window. */
+  glow?: string | null;
+  /** Elements whose law was rewritten. */
+  lawMarks?: Set<string>;
 }
 
 type Drag =
@@ -237,9 +241,9 @@ export function Stage(p: Props) {
         {p.ghosts.map((path, i) => (
           <polyline key={i} className="sbx-ghost" points={path.map((q) => `${q.x},${q.y}`).join(' ')} />
         ))}
-        <WorldShapes setup={p.setup} selected={p.selected} scale={p.cam.scale} />
+        <WorldShapes setup={p.setup} selected={p.selected} scale={p.cam.scale} glow={p.glow} />
       </g>
-      <Overlay setup={p.setup} cam={p.cam} w={w} h={h} selected={p.selected} showStart={p.showStart} gateTimes={p.gateTimes} marker={p.marker} />
+      <Overlay setup={p.setup} cam={p.cam} w={w} h={h} selected={p.selected} showStart={p.showStart} gateTimes={p.gateTimes} marker={p.marker} glow={p.glow} lawMarks={p.lawMarks} />
 
       {/* Handles for the selected thing, and the starting-velocity arrow tips. */}
       {p.editable && (

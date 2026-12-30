@@ -160,6 +160,12 @@ export interface Setup {
   els: El[];
   /** Built by a starter experiment (presets.ts), from these numbers. */
   starter?: { id: string; params: Record<string, number> };
+  /**
+   * Laws the student rewrote in a linked Formula window, keyed like
+   * `ball1:W` or `world:g`: the right side of the formula, in the Formula
+   * window's syntax (laws.ts reads them).
+   */
+  laws?: Record<string, string>;
 }
 
 /**
@@ -374,7 +380,24 @@ export function normalizeSetup(raw: unknown): Setup {
   if (st && typeof st.id === 'string' && st.params && typeof st.params === 'object') {
     for (const [k, v] of Object.entries(st.params as Record<string, unknown>)) if (typeof v === 'number' && Number.isFinite(v)) params[k] = v;
   }
-  return { v: 1, world, els, ...(st && typeof st.id === 'string' ? { starter: { id: st.id, params } } : {}) };
+  const laws = readLaws(o.laws, els);
+  return { v: 1, world, els, ...(st && typeof st.id === 'string' ? { starter: { id: st.id, params } } : {}), ...(laws ? { laws } : {}) };
+}
+
+/** The changeable laws: what each element's key ends with (laws.ts LAWS). */
+const LAW_ENDS: Record<string, string[]> = { ball: ['W', 'drag'], block: ['W', 'drag'], cart: ['W', 'drag'], spring: ['F'], push: ['F'] };
+
+/** Rewritten laws kept only for elements that are still there, and only as short text. */
+function readLaws(raw: unknown, els: El[]): Record<string, string> | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const out: Record<string, string> = {};
+  for (const [key, text] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof text !== 'string' || !text.trim() || text.length > 200) continue;
+    const [id, law] = key.split(':');
+    const ok = id === 'world' ? law === 'g' : LAW_ENDS[els.find((e) => e.id === id)?.kind ?? '']?.includes(law);
+    if (ok) out[key] = text;
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 /** Takes an element out, along with anything attached to it (its springs, ropes, pins, pushes and probes). */
@@ -385,5 +408,9 @@ export function removeEl(setup: Setup, id: string): Setup {
     if (isConnector(e)) return ('body' in e.a && e.a.body === id) || ('body' in e.b && e.b.body === id);
     return false;
   };
-  return { ...setup, els: setup.els.filter((e) => !gone(e)) };
+  const els = setup.els.filter((e) => !gone(e));
+  const left = new Set(els.map((e) => e.id));
+  const laws = setup.laws && Object.fromEntries(Object.entries(setup.laws).filter(([k]) => k.startsWith('world:') || left.has(k.split(':')[0])));
+  const { laws: _old, ...rest } = setup;
+  return { ...rest, els, ...(laws && Object.keys(laws).length ? { laws } : {}) };
 }

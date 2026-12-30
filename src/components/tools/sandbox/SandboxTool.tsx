@@ -21,12 +21,14 @@ import { ContextMenu, MenuItem, MenuSeparator } from '../../ui/ContextMenu';
 import { isBody, removeEl, type BodyEl, type End, type Kind, type Setup, type Vec } from '../../../physics/sandbox/model';
 import { DT_EXACT, DT_PLAY, SandboxWorld, type Planck } from '../../../physics/sandbox/world';
 import { CHANNELS, read } from '../../../physics/sandbox/probes';
-import { STARTERS, STARTER_IDS, isStarterId, paramsFrom, paramsWithDefaults, runStarter, setupFromData, starterFor, starterQuantities, type StarterId } from '../../../physics/sandbox/presets';
+import { STARTERS, STARTER_IDS, isStarterId, paramsFrom, paramsWithDefaults, runStarter, setupFromData, starterFor, starterQuantities, starterSheet, type StarterId } from '../../../physics/sandbox/presets';
+import { compileLaws, lawsOf, withLaw } from '../../../physics/sandbox/laws';
+import { useLawHover } from '../../../links/sandboxLaws';
 import { useFeed } from '../../../links/feed';
 import { useLinksOf } from '../../../links/links';
 import { linkFlow } from '../../../links/fx';
 import { OverTime } from '../../../links/OverTime';
-import type { Quantity, Series } from '../../../links/types';
+import type { FeedLaws, Quantity, Series } from '../../../links/types';
 import { fitCamera, include, zoomAt, type Camera } from './camera';
 import { fmtN } from './draw';
 import { addAt, addJoin, addOnBody, addPulley, duplicate, endAt, moveEl } from './edits';
@@ -91,7 +93,7 @@ export function SandboxTool({ winId }: { winId: string }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const setup = useMemo(() => setupFromData(data as Record<string, unknown>), [data.setup, data.scene, data.params]);
   const save = useCallback(
-    (next: Setup, opts?: { merge?: string; record?: boolean }) => update({ setup: next, scene: undefined, params: undefined }, opts),
+    (next: Setup, opts?: { merge?: string | false; record?: boolean }) => update({ setup: next, scene: undefined, params: undefined }, opts),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [winId],
   );
@@ -107,6 +109,13 @@ export function SandboxTool({ winId }: { winId: string }) {
   }, [setup]);
 
   const run = useRun(setup, { dt: builtAs ? DT_EXACT : DT_PLAY });
+
+  // ─── Laws rewritten in a linked Formula window (physics/sandbox/laws.ts) ───
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const rewritten = useMemo(() => Object.keys(compileLaws(setup)), [JSON.stringify(setup.laws ?? {}), setup.els.length]);
+  const lawMarks = useMemo(() => new Set(rewritten.map((k) => k.split(':')[0])), [rewritten]);
+  const glow = useLawHover((s) => (s.at?.win === winId ? s.at.el : null));
+  const putBack = (key: string) => save(withLaw(setup, key, null), { merge: false });
 
   // ─── Selection, placing, tools ───
   const [selected, setSelected] = useState<string | null>(null);
@@ -184,6 +193,10 @@ export function SandboxTool({ winId }: { winId: string }) {
       setTable({ ...base, off: 'You changed the setup by hand, so this is your own experiment now. Pick the starter again from Experiments to compare with the solver.' });
       return;
     }
+    if (rewritten.length) {
+      setTable({ ...base, off: 'You changed a law, so the solver’s answer no longer applies. Put the usual law back to compare again.' });
+      return;
+    }
     if (!run.P) return;
     setTable((t) => (t && t.title === base.title ? { ...t, busy: true } : { ...base, busy: true }));
     const id = window.setTimeout(() => {
@@ -192,7 +205,7 @@ export function SandboxTool({ winId }: { winId: string }) {
     }, 120);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setup, builtAs, run.P]);
+  }, [setup, builtAs, run.P, rewritten.length]);
 
   // ─── Acting out a linked solver ───
   const partners = useLinksOf(winId);
@@ -232,6 +245,9 @@ export function SandboxTool({ winId }: { winId: string }) {
   const offerTitle = useFeed((s) => (offer ? s.feeds[offer]?.title : undefined));
 
   // ─── What it shares ───
+  // The starter's own solver formulas, while it's still the starter (built by it, laws as usual).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const solverSheet = useMemo(() => (starterId && starterP && builtAs && !rewritten.length ? starterSheet(starterId, starterP) : null), [setup, builtAs, rewritten.length]);
   const probes = setup.els.filter((e) => e.kind === 'probe');
   const series = useMemo((): Series[] => {
     const out: Series[] = [];
@@ -255,7 +271,7 @@ export function SandboxTool({ winId }: { winId: string }) {
   }, [run.status === 'playing' ? `playing:${Math.floor(run.end)}` : `${run.status}:${run.end}`, probes.length]);
   useEffect(() => {
     const q: Quantity[] = [];
-    if (starterId && starterP && builtAs && table && !table.off) q.push(...starterQuantities(starterId, starterP, table.checks));
+    if (starterId && starterP && builtAs && !rewritten.length && table && !table.off) q.push(...starterQuantities(starterId, starterP, table.checks));
     const w = run.world;
     const f = run.frame;
     if (w && f)
@@ -269,9 +285,14 @@ export function SandboxTool({ winId }: { winId: string }) {
           q.push({ key: `${pr.body}.${c.key}`, label: `${labelOf(body)} ${c.label.toLowerCase()}`, symbol: `${c.symbol}${sub(pr.body)}`, value: +r[c.key].toPrecision(6), unit: c.unit.replace('²', '^2') || undefined });
         }
       }
-    useFeed.getState().publish(winId, { title: 'Physics Sandbox', quantities: q, series });
+    const laws: FeedLaws = {
+      groups: lawsOf(w?.setup ?? setup, f),
+      running: !run.atStart,
+      ...(solverSheet && starterId ? { starter: { title: STARTERS[starterId].label, solver: STARTERS[starterId].solver.title, sheet: solverSheet } } : {}),
+    };
+    useFeed.getState().publish(winId, { title: 'Physics Sandbox', quantities: q, series, laws });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [winId, series, table, playing ? 'playing' : run.t]);
+  }, [winId, series, table, playing ? 'playing' : run.t, solverSheet, run.world]);
   useEffect(() => () => useFeed.getState().clear(winId), [winId]);
   // Linked graphs put a dot at this moment on each recording.
   useEffect(() => void useFeed.getState().setCursor(winId, run.t), [winId, run.t]);
@@ -539,6 +560,8 @@ export function SandboxTool({ winId }: { winId: string }) {
                 snap={snapStep}
                 label={`Physics Sandbox stage, at ${fmtN(run.t)} s`}
                 marker={`sbx-${winId}`}
+                glow={glow}
+                lawMarks={lawMarks}
               />
             )}
             {!cam && <SizeProbe onSize={(s) => (setSize(s), setCam(fitCamera(setup, s.w, s.h)))} />}
@@ -618,6 +641,8 @@ export function SandboxTool({ winId }: { winId: string }) {
           onChange={(next, merge) => apply(next, merge)}
           onStarter={(p) => starterId && loadStarter(starterId, p, builtAs?.follow ?? false)}
           onDelete={remove}
+          rewritten={rewritten}
+          onPutBack={putBack}
         />
       </div>
 

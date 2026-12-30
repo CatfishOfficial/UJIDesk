@@ -161,7 +161,7 @@ export function LinkButton({ win, name }: { win: Win; name: string }) {
                 openLinked(t);
               }}
             >
-              {NEW_LABEL[t] ?? `New ${TOOLS[t].title}`}
+              {win.type === 'simulation' && t === 'formula' ? 'See the formulas it runs on' : (NEW_LABEL[t] ?? `New ${TOOLS[t].title}`)}
             </MenuItem>
           ))}
           {linked > 0 && (

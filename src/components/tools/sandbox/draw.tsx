@@ -67,8 +67,8 @@ function BodyShape({ b, minR }: { b: BodyEl; minR: number }) {
 
 /** Everything drawn in metres, bottom to top: surfaces, connectors, bodies, gates. */
 /** Each piece carries `data-id`, so the stage finds what was pressed from the event's target. */
-export function WorldShapes({ setup, selected, ghost, scale = 100 }: { setup: Setup; selected: string | null; ghost?: boolean; scale?: number }) {
-  const sel = (id: string) => (id === selected ? ' is-selected' : '');
+export function WorldShapes({ setup, selected, ghost, scale = 100, glow }: { setup: Setup; selected: string | null; ghost?: boolean; scale?: number; glow?: string | null }) {
+  const sel = (id: string) => (id === selected ? ' is-selected' : '') + (id === glow ? ' is-glow' : '');
   const grab = (id: string) => (ghost ? {} : { 'data-id': id });
   const order = (e: El) => (e.kind === 'ramp' || e.kind === 'platform' ? 0 : e.kind === 'gate' ? 3 : isBody(e) ? 2 : 1);
   const els = [...setup.els].sort((a, b) => order(a) - order(b));
@@ -173,12 +173,18 @@ export function Overlay({
   showStart,
   gateTimes,
   marker,
+  glow,
+  lawMarks,
 }: {
   setup: Setup;
   cam: Camera;
   w: number;
   h: number;
   selected: string | null;
+  /** Lit up from a linked Formula window (its card is hovered). */
+  glow?: string | null;
+  /** Elements whose law was rewritten ('world' for gravity): each gets a small ƒ. */
+  lawMarks?: Set<string>;
   /** Draw each body's starting velocity (in setup, before time runs). */
   showStart: boolean;
   gateTimes: Record<string, string>;
@@ -188,8 +194,55 @@ export function Overlay({
   const grab = (id: string) => ({ 'data-id': id });
   const byId = new Map(setup.els.map((e) => [e.id, e]));
   const probeCount = new Map<string, number>();
+  /** Where an element's ƒ goes, in pixels. */
+  const markAt = (id: string): Vec | null => {
+    const el = byId.get(id);
+    if (!el) return null;
+    if (isBody(el)) {
+      const c = P(el);
+      const r = (el.kind === 'ball' ? el.r : Math.max(el.w, el.h) / 2) * cam.scale;
+      return { x: c.x - r * 0.7 - 16, y: c.y - r * 0.7 - 16 };
+    }
+    if (el.kind === 'spring') {
+      const a = endPoint(setup, el.a);
+      const b = endPoint(setup, el.b);
+      if (!a || !b) return null;
+      const m = P({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      return { x: m.x + 8, y: m.y - 22 };
+    }
+    if (el.kind === 'push') {
+      const b = byId.get(el.body);
+      if (!b || !isBody(b)) return null;
+      const c = P(b);
+      const len = Math.min(96, 26 + 14 * Math.log2(1 + el.F));
+      const a = rad(el.angle);
+      return { x: c.x + Math.cos(a) * len - 8, y: c.y - Math.sin(a) * len + 6 };
+    }
+    return null;
+  };
   return (
     <g className="sbx-overlay">
+      {lawMarks && [...lawMarks].map((id) => {
+        if (id === 'world')
+          return (
+            <g key="law-world" className="sbx-lawmark is-wide" pointerEvents="none">
+              <rect x={10} y={10} width={104} height={18} rx={9} />
+              <text x={62} y={22.5} textAnchor="middle">
+                ƒ your gravity law
+              </text>
+            </g>
+          );
+        const p = markAt(id);
+        if (!p) return null;
+        return (
+          <g key={`law-${id}`} className="sbx-lawmark" pointerEvents="none">
+            <rect x={p.x} y={p.y} width={16} height={16} rx={8} />
+            <text x={p.x + 8} y={p.y + 12} textAnchor="middle">
+              ƒ
+            </text>
+          </g>
+        );
+      })}
       {setup.els.map((el) => {
         if (el.kind === 'push') {
           const b = byId.get(el.body);
@@ -199,7 +252,7 @@ export function Overlay({
           const a = rad(el.angle);
           const tip = { x: c.x + Math.cos(a) * len, y: c.y - Math.sin(a) * len };
           return (
-            <g key={el.id} className={`sbx-push${el.id === selected ? ' is-selected' : ''}`} {...grab(el.id)}>
+            <g key={el.id} className={`sbx-push${el.id === selected ? ' is-selected' : ''}${el.id === glow ? ' is-glow' : ''}`} {...grab(el.id)}>
               <line className="sbx-hit" x1={c.x} y1={c.y} x2={tip.x} y2={tip.y} />
               <line className="sbx-arrow" x1={c.x} y1={c.y} x2={tip.x} y2={tip.y} markerEnd={`url(#${marker}-push)`} />
               <text x={tip.x + 6} y={tip.y - 6}>
@@ -218,7 +271,7 @@ export function Overlay({
           const x = c.x + r * 0.7 + 4 + n * 30;
           const y = c.y - r * 0.7 - 16;
           return (
-            <g key={el.id} className={`sbx-badge${el.id === selected ? ' is-selected' : ''}`} {...grab(el.id)}>
+            <g key={el.id} className={`sbx-badge${el.id === selected ? ' is-selected' : ''}${el.id === glow ? ' is-glow' : ''}`} {...grab(el.id)}>
               <line x1={c.x} y1={c.y} x2={x + 4} y2={y + 14} />
               <rect x={x} y={y} width={26} height={16} rx={8} />
               <text x={x + 13} y={y + 11.5} textAnchor="middle">

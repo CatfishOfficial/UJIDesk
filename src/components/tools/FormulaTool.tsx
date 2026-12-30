@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { BookOpen, ChevronDown, ClipboardList, Copy, CornerDownLeft, Link2, Save, Trash2, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ClipboardList, Copy, CornerDownLeft, FlaskConical, Link2, Save, Trash2, X } from 'lucide-react';
 import { useWindowData } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { useAccount } from '../../state/account';
@@ -22,6 +22,8 @@ import { linkedNames } from '../../links/linkedNames';
 import { useNameSuggest } from '../../links/NameSuggest';
 import { canonicalName } from '../../math/formula/parse';
 import { useFollowSheet, type Follow } from '../../links/follow';
+import { SandboxLaws, useLinkedSandbox } from './formula/SandboxLaws';
+import type { FeedSheet } from '../../links/types';
 
 /**
  * The Formula window: type formulas, give the letters values with units, and
@@ -66,6 +68,10 @@ const METHOD: Record<Answer['method'], string | null> = {
 export function FormulaTool({ winId }: { winId: string }) {
   const [data, update] = useWindowData<FormulaData>(winId);
   const [library, setLibrary] = useState(false);
+  // Linked to a Physics Sandbox: its formulas, to pick from and rewrite (open until closed).
+  const sandbox = useLinkedSandbox(winId);
+  const [lawsShut, setLawsShut] = useState(false);
+  const lawsOpen = !!sandbox && !lawsShut && !library;
   const linesId = useId();
   const sheet = sheetOf(data);
   const read = useMemo(() => readSheet(sheet), [sheetKey(sheet)]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -119,6 +125,14 @@ export function FormulaTool({ winId }: { winId: string }) {
     update({ ...EMPTY_SHEET, meanings: undefined, assumptions: undefined, ...next, ran: null, formulaId: null, ...extra }, { merge: false });
     setLibrary(false);
   };
+  /** A formula from the sandbox: loaded as the sheet, and worked out straight away when every given has a number. */
+  const loadLaw = (s: FeedSheet) => {
+    // The sandbox reads plain numbers in sin and cos as radians (t is in seconds).
+    const trig = /\b(sin|cos|tan)\s*\(/.test(s.lines) && !Object.values(s.values).some((v) => v.unit === '°');
+    const next: FormulaSheet = { lines: s.lines, values: s.values, find: s.find, sigFigs: sheet.sigFigs, angle: trig ? 'rad' : sheet.angle, ...(s.meanings ? { meanings: s.meanings } : {}) };
+    const ready = Object.entries(s.values).every(([k, v]) => s.find.includes(k) || v.value.trim());
+    update({ ...next, meanings: s.meanings, ran: ready ? next : null, formulaId: null, assumptions: undefined }, { merge: false });
+  };
   const save = () => {
     const saved = saveFormula(sheet, data.formulaId ?? undefined);
     update({ formulaId: saved.id }, { record: false });
@@ -150,6 +164,20 @@ export function FormulaTool({ winId }: { winId: string }) {
         <button type="button" className={`btn btn-quiet btn-sm ${library ? 'is-on' : ''}`} onClick={() => setLibrary(!library)} aria-expanded={library}>
           <BookOpen size={13} /> Library
         </button>
+        {sandbox && (
+          <button
+            type="button"
+            className={`btn btn-quiet btn-sm ${lawsOpen ? 'is-on' : ''}`}
+            onClick={() => {
+              setLibrary(false);
+              setLawsShut(lawsOpen);
+            }}
+            aria-expanded={lawsOpen}
+            title="The formulas the linked Physics Sandbox runs on"
+          >
+            <FlaskConical size={13} /> Sandbox
+          </button>
+        )}
         <button type="button" className="btn btn-quiet btn-sm" onClick={save} disabled={!sheet.lines.trim()} title="Keep these formulas and values to use again">
           <Save size={13} /> {data.formulaId ? 'Save' : 'Save as new'}
         </button>
@@ -172,6 +200,7 @@ export function FormulaTool({ winId }: { winId: string }) {
       </div>
 
       {library && <LibraryPanel onPick={load} onClose={() => setLibrary(false)} current={data.formulaId} />}
+      {lawsOpen && sandbox && <SandboxLaws winId={winId} sandbox={sandbox} onLoad={loadLaw} onClose={() => setLawsShut(true)} current={sheet.lines.trim()} />}
 
       <form
         className="problem-form"

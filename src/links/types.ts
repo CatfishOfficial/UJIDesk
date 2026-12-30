@@ -5,6 +5,7 @@
  * read it: a graph draws the series, another solver offers the quantities as
  * chips beside its fields, the calculator offers them as values to insert.
  */
+import type { LawGroup } from '../physics/sandbox/laws';
 
 /** One named value, like v₀ = 12 m/s. */
 export interface Quantity {
@@ -65,6 +66,19 @@ export interface FeedSheet {
   boxes?: Record<string, { key: string; units: string[] }>;
 }
 
+/**
+ * The formulas a Physics Sandbox runs on, element by element, with their
+ * numbers now (physics/sandbox/laws.ts). A linked Formula window lists them,
+ * loads one to work with, and can rewrite the ones the sandbox adds itself.
+ */
+export interface FeedLaws {
+  groups: LawGroup[];
+  /** A starter's solver formulas, for its numbers (the same sheet the solver shares). */
+  starter?: { title: string; solver: string; sheet: FeedSheet };
+  /** The sandbox window's moment: rewriting a law starts the run over. */
+  running: boolean;
+}
+
 export interface Feed {
   /** The window's short name, for labels like "From Kinematics". */
   title: string;
@@ -74,6 +88,8 @@ export interface Feed {
   graph?: { text: string; points?: [number, number][]; more?: string[]; domain?: { min?: string; max?: string } };
   /** The formulas behind the answer, for a linked Formula window to show and work through. */
   sheet?: FeedSheet;
+  /** A Physics Sandbox's formulas. */
+  laws?: FeedLaws;
   /** Worked out, but with no formulas to share (factoring, or a box with a surd in it): a linked Formula window says so. */
   noSheet?: boolean;
   /** No problem open (just started, or "Next problem"): linked graphs clear what they drew from it. */

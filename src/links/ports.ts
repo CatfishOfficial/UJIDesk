@@ -11,7 +11,9 @@ import type { WindowType } from '../state/types';
  * - The scratchpad takes quantities (linked names show up as you type notes)
  *   and gives the values written on it, like "r = 5 cm".
  * - The simulation takes a physics solver's numbers (and acts its problem
- *   out), and gives what it measured and its recordings over time.
+ *   out), and gives what it measured and its recordings over time, and the
+ *   formulas it runs on: a linked formula window lists them and can rewrite
+ *   some (links/sandboxLaws.ts).
  */
 type Port = { gives: boolean; takes: boolean };
 
@@ -54,7 +56,7 @@ export function canLink(a: WindowType, b: WindowType): boolean {
 export function partnersToOpen(type: WindowType): WindowType[] {
   if (ACTED_OUT.has(type)) return ['graph', 'simulation', 'calculator', 'formula', 'scratchpad'];
   if (SOLVER.has(type)) return ['graph', 'calculator', 'formula', 'scratchpad'];
-  if (type === 'simulation') return ['graph', 'calculator', 'scratchpad'];
+  if (type === 'simulation') return ['graph', 'formula', 'calculator', 'scratchpad'];
   if (type === 'formula') return ['calculator', 'scratchpad'];
   if (type === 'calculator') return ['formula', 'scratchpad'];
   if (type === 'scratchpad') return ['calculator'];

@@ -14,8 +14,12 @@
  */
 import { KIN_EMPTY, solveKinematics } from '../kinematics';
 import { solveTopic } from '../topic';
+import type { KinMode } from '../kinematics';
 import { TOPIC_DEFS, TOPIC_EMPTY } from '../topics';
-import type { Quantity } from '../../links/types';
+import type { FeedSheet, Quantity } from '../../links/types';
+import { sheetFromRun } from '../../links/sheet';
+import { kinematicsMeanings } from '../kinematicsFeed';
+import { topicMeanings } from '../topic';
 import { EMPTY_SETUP, normalizeSetup, restHeight, PLATFORM_THICK, type BodyEl, type El, type Setup } from './model';
 import { SandboxWorld, DT_EXACT, type Planck } from './world';
 import { at, crossing, peakIn, turnIn } from './probes';
@@ -71,7 +75,7 @@ export interface StarterDef {
 }
 
 /** A solver's answers: each letter's SI value and how the solver wrote it ("35.3 m"). Null if it refused. */
-export type Answers = { values: Record<string, { si: number; text: string }>; verdict?: string | null } | { error: string };
+export type Answers = { values: Record<string, { si: number; text: string }>; verdict?: string | null; sheet?: FeedSheet } | { error: string };
 
 const BALL_R = 0.1;
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -107,20 +111,38 @@ const str = (v: number) => String(+v.toPrecision(12));
 function fromKin(inputs: Record<string, string>): Answers {
   const r = solveKinematics({ ...KIN_EMPTY, ...inputs });
   if (!r.ok) return { error: r.error };
-  return { values: Object.fromEntries(r.answers.map((a) => [a.name, { si: a.si, text: a.text }])) };
+  return { values: Object.fromEntries(r.answers.map((a) => [a.name, { si: a.si, text: a.text }])), sheet: sheetFromRun(r.run, kinematicsMeanings(inputs.mode as KinMode)) };
 }
 
 function fromTopic(type: 'forces' | 'oscillations' | 'momentum', inputs: Record<string, string>): Answers {
   const r = solveTopic(TOPIC_DEFS[type], { ...TOPIC_EMPTY[type], ...inputs });
   if (!r.ok) return { error: r.error };
-  return { values: Object.fromEntries(r.answers.map((a) => [a.name, { si: a.si, text: a.text }])), verdict: r.verdict };
+  return { values: Object.fromEntries(r.answers.map((a) => [a.name, { si: a.si, text: a.text }])), verdict: r.verdict, sheet: sheetFromRun(r.run, topicMeanings(r)) };
 }
 
 const merge = (...all: Answers[]): Answers => {
   const err = all.find((a) => 'error' in a);
   if (err) return err;
-  return { values: Object.assign({}, ...all.map((a) => ('values' in a ? a.values : {}))) };
+  const sheets = all.flatMap((a) => ('sheet' in a && a.sheet ? [a.sheet] : []));
+  return { values: Object.assign({}, ...all.map((a) => ('values' in a ? a.values : {}))), ...(sheets.length ? { sheet: mergeSheets(sheets) } : {}) };
 };
+
+/** Two runs of one solver (finding t, then v) as one sheet: every formula once, every letter to find. */
+function mergeSheets(all: FeedSheet[]): FeedSheet {
+  const lines = [...new Set(all.flatMap((s) => s.lines.split('\n')))].join('\n');
+  const values: FeedSheet['values'] = {};
+  for (const s of all) for (const [k, v] of Object.entries(s.values)) if (!values[k]?.value) values[k] = v;
+  const find = [...new Set(all.flatMap((s) => s.find))];
+  for (const k of find) values[k] = { value: '', unit: all.find((s) => s.find.includes(k))!.values[k]?.unit ?? '' };
+  const meanings = Object.assign({}, ...all.map((s) => s.meanings ?? {}));
+  return { lines, values, find, ...(Object.keys(meanings).length ? { meanings } : {}) };
+}
+
+/** The formulas the starter's solver used for these numbers, as a Formula window loads them (null if it couldn't work them out). */
+export function starterSheet(id: StarterId, p: Params): FeedSheet | null {
+  const a = STARTERS[id].solve(p);
+  return 'sheet' in a && a.sheet ? a.sheet : null;
+}
 
 /**
  * A measured number written the way the solver wrote its answer: in the same
