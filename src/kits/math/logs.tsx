@@ -127,8 +127,9 @@ function inPower(i: Inputs): KitOk {
       isolated = `(${fmtPoly(p.p)}) ${Lp} = (${fmtPoly(q.p)}) ${Lq}`;
       const [lp, lq] = [Math.log(at(p.b, 0)), Math.log(at(q.b, 0))];
       const [a, c, d, e] = [p.p[1], p.p[0], q.p[1], q.p[0]];
-      const topM = `${fmtR(e)}${Lq} - ${c.isNegative() ? `(${fmtR(c)})` : fmtR(c)}${Lp}`;
-      add('Gather the x’s and divide', `x = {${topM.replace(/(\d)ln/g, '$1 ln')}/${fmtR(a)} ${Lp} - ${d.isNegative() ? `(${fmtR(d)})` : fmtR(d)} ${Lq}}`, undefined, 'eq');
+      // 2 ln(3) − ln(5): no 1s, no 0s, one sign each.
+      const gather = (...ts: [Rational, string][]) => ts.filter(([k]) => !k.isZero()).map(([k, L], j) => `${k.isNegative() ? (j ? ' - ' : '-') : j ? ' + ' : ''}${k.abs().isOne() ? '' : `${fmtR(k.abs())} `}${L}`).join('') || '0';
+      add('Gather the x’s and divide', `x = {${gather([e, Lq], [c.neg(), Lp])}/${gather([a, Lp], [d.neg(), Lq])}}`, undefined, 'eq');
       const v = (e.toNumber() * lq - c.toNumber() * lp) / (a.toNumber() * lp - d.toNumber() * lq);
       if (!Number.isFinite(v)) return fail('The x’s cancel out there, so there’s nothing to solve.', 'eq');
       add('Work it out', `x ${eqn(v)}`, undefined, 'x');

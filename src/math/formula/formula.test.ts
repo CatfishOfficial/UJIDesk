@@ -16,6 +16,16 @@ const value = (text: string, name: string, opts: RunOptions = {}) => {
   return r.values[name].value.v;
 };
 
+describe('brackets in the steps', () => {
+  const lines = (text: string) => run(text).steps.map((s) => toPlain(s.eq)).join('\n');
+  it('leaves a plain difference alone, and never puts two signs together', () => {
+    expect(lines('d = a - b\na = 5 m\nb = 3 m')).toContain('5 m - 3 m');
+    expect(lines('d = a - b\na = 5 m\nb = -3 m')).toContain('5 m - (-3 m)');
+    expect(lines('d = a + b\na = 5\nb = -3')).toContain('5 + (-3)');
+    expect(lines('d = a - b*c\na = 5 m\nb = 3 m/s\nc = 2 s')).toMatch(/5 m - \(3 m\/s\)/);
+  });
+});
+
 describe('the formula language', () => {
   it('reads implicit multiplication, subscripts, Greek names and superscripts', () => {
     const names = new Set(['v_0', 'a', 'd', 'KE', 'θ']);

@@ -13,7 +13,7 @@ const SIDE: Choice = { kind: 'choice', key: 'c_side', label: 'Find the chance of
 const M: KitField = { kind: 'num', key: 'm', label: 'Mean', placeholder: '100' };
 const S: KitField = { kind: 'num', key: 's', label: 'Standard deviation', placeholder: '15' };
 /** A chance with four decimals, like the tables, or in full when it's tiny. */
-const P4 = (v: number): Markup => (v !== 0 && v < 0.00005 ? n(v, 3) : Number(v.toFixed(4)).toString());
+const P4 = (v: number): Markup => (v !== 0 && v < 0.00005 ? n(v, 3, 0) : Number(v.toFixed(4)).toString());
 const pc = (v: number) => `${np(Number((v * 100).toFixed(v < 0.001 ? 4 : 2)))}%`;
 const near = (v: number) => (Math.abs(v - Number(v.toFixed(4))) < 1e-9 ? '=' : '≈');
 

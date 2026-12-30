@@ -180,7 +180,7 @@ function accum(i: Inputs): KitOk {
 
 const term = (r: Rng, k: number) => { const c = int(r, 1, 6); return `${c === 1 ? '' : c}${k ? `x${k > 1 ? `^${k}` : ''}` : c === 1 ? '1' : ''}`; };
 const EASY: ((r: Rng) => string)[] = [(r) => `${3 * int(r, 1, 3)}x^2 ${nz(r, -1, 1) < 0 ? '-' : '+'} ${2 * int(r, 1, 5)}x + ${int(r, 1, 9)}`, (r) => `${term(r, 3)} - ${term(r, 1)}`];
-const HARD: ((r: Rng) => string)[] = [...EASY, (r) => `(${int(r, 2, 5)}x + ${int(r, 1, 7)})^${int(r, 2, 6)}`, (r) => `x (x^2 + ${int(r, 1, 9)})^${int(r, 2, 5)}`, (r) => `e^(${int(r, 2, 6)}x)`, (r) => `cos(${int(r, 2, 6)}x)`, (r) => `x e^(${int(r, 1, 4)}x)`, (r) => `${int(r, 2, 9)}/x`, (r) => `x sin(${int(r, 1, 4)}x)`, (r) => `x/(x^2 + ${int(r, 1, 9)})`];
+const HARD: ((r: Rng) => string)[] = [...EASY, (r) => `(${int(r, 2, 5)}x + ${int(r, 1, 7)})^${int(r, 2, 6)}`, (r) => `x (x^2 + ${int(r, 1, 9)})^${int(r, 2, 5)}`, (r) => `e^(${int(r, 2, 6)}x)`, (r) => `cos(${int(r, 2, 6)}x)`, (r) => `x e^(${int(r, 2, 5)}x)`, (r) => `${int(r, 2, 9)}/x`, (r) => `x sin(${int(r, 2, 5)}x)`, (r) => `x/(x^2 + ${int(r, 1, 9)})`];
 const kit: KitDef = {
   modes: [
     { id: 'anti', label: 'Antiderivative', title: '∫ f(x) dx, with steps', solve: anti, fields: [fnBox('f', 'f(x)', '3x^2 + 2x'), { kind: 'num', key: 'x0', label: 'Goes through x', optional: true }, { kind: 'num', key: 'y0', label: 'and y', optional: true }], examples: [{ f: '3x^2 - 4x + 5' }, { f: 'x (x^2 + 1)^4' }, { f: 'x e^(2x)' }, { f: '6x^2 - 2', x0: '1', y0: '5' }, { f: '(3x + 1)/(x^2 + x - 2)' }], make: (r, c) => (has(c, 'x0') ? { f: pick(r, EASY)(r), x0: String(int(r, 0, 2)), y0: String(int(r, -5, 9)) } : { f: pick(r, HARD)(r), x0: '', y0: '' }) },

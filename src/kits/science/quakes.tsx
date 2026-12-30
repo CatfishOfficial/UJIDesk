@@ -66,8 +66,9 @@ function epicentre(i: Inputs): KitOk {
   const r = (v: number) => Number(v.toFixed(size > 50 ? 0 : 1)) || 0; const at = `(${n(r(x))}, ${n(r(y))})`;
   const { steps, add } = stepList();
   if (isLag) add('Turn the gaps into distances', st.map((q, j) => `${n(g[j][2])} "s" → ${wu(q.d, 'km')}`).join(',   '), `Each second is ${np(s4(f))} km.`, 'd');
-  add('A circle around each station', st.map((q) => `(x ${q.x < 0 ? '+' : '-'} ${n(Math.abs(q.x))})^{2} + (y ${q.y < 0 ? '+' : '-'} ${n(Math.abs(q.y))})^{2} = ${n(s4(q.d))}^{2}`).join(',   '), 'The quake is somewhere on each one.', 'c');
-  const lin = (q: number[]) => `${n(q[0])}x ${q[1] < 0 ? '-' : '+'} ${n(Math.abs(q[1]))}y ${rel(q[2])} ${n(s4(q[2]))}`;
+  const off = (v: string, c: number) => (c === 0 ? `${v}^{2}` : `(${v} ${c < 0 ? '+' : '-'} ${n(Math.abs(c))})^{2}`);
+  add('A circle around each station', st.map((q) => `${off('x', q.x)} + ${off('y', q.y)} = ${n(s4(q.d))}^{2}`).join(',   '), 'The quake is somewhere on each one.', 'c');
+  const lin = (q: number[]) => `${[q[0] && `${n(q[0])}x`, q[1] && `${q[0] ? `${q[1] < 0 ? '-' : '+'} ${n(Math.abs(q[1]))}` : n(q[1])}y`].filter(Boolean).join(' ')} ${rel(q[2])} ${n(s4(q[2]))}`;
   add('Subtract them in pairs', `${lin(r1)},   ${lin(r2)}`, 'The squares cancel, and two straight lines are left.');
   add('Where the lines cross', `(x, y) ${good ? '=' : '≈'} ${at}`, undefined, 'x');
   const [xs, ys] = [[...st.flatMap((q) => [q.x - q.d, q.x + q.d])], [...st.flatMap((q) => [q.y - q.d, q.y + q.d])]];

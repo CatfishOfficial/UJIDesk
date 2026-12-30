@@ -15,6 +15,8 @@ import { area } from './integrate';
 
 type Val = { m: Markup; v: number; exact: boolean };
 const wrap = (f: Node): Markup => { const m = show(f); return (f.t === 'bin' && (f.op === '+' || f.op === '-')) || f.t === 'neg' ? `(${m})` : m; };
+/** Squared, with brackets when what’s squared is more than a letter or a number. */
+const squared = (f: Node): Markup => { const m = show(f); return /^(\w|\d+)$/.test(m) ? `${m}^2` : `(${m})^2`; };
 const tight = (f: Node): Node => { const e = expand(f); const s = simplify(f); return polyOf(f) ? e : show(e).length < show(s).length ? e : s; };
 const isZero = (f: Node) => !!exact(f)?.isZero();
 const minus = (a: Node, b: Node): Node => (isZero(b) ? a : sub(a, b));
@@ -168,7 +170,7 @@ function spinX(i: Inputs): KitOk {
   const { steps, add } = stepList();
   endsStep(r, add);
   add(disk ? 'Each slice is a disk' : 'Each slice is a washer', disk ? `R = ${show(R)}` : `R = ${show(R)},   r = ${show(q)}`, disk ? `R is how far the curve is from ${lineName('y', k)}.` : `Big circle to the far curve, hole to the near one, both measured from ${lineName('y', k)}.`, 'R');
-  const raw: Markup = disk ? `${wrap(R)}^2` : `[${wrap(R)}^2 - ${wrap(q)}^2]`;
+  const raw: Markup = disk ? squared(R) : `[${squared(R)} - ${squared(q)}]`;
   add('Add up the slices', `V = ${Int(r, raw, 'π')}`, disk ? 'The area of a disk is πR².' : 'The area of a ring is πR² − πr².', 'set');
   if (raw !== show(inside)) add('Tidy up inside', Int(r, wrap(inside), 'π'));
   if (I.F) add('Antiderivative', `π[${show(I.F)}]`, undefined, 'val');
@@ -277,7 +279,7 @@ function cross(i: Inputs): KitOk {
   add('How wide is a slice?', `s = ${wrap(top)} - ${wrap(low)} = ${show(s)}`, 'The base of each slice runs from one curve to the other.', 's');
   add('The area of one slice', `A(x) = ${S.area}`, `They’re ${S.name}, with s along the bottom.`, 'A');
   const front = S.area.replace('s^2', '');
-  add('Add up the slices', `V = ${Int(r, `${wrap(s)}^2`, front)}`, undefined, 'val');
+  add('Add up the slices', `V = ${Int(r, squared(s), front)}`, undefined, 'val');
   add('Tidy up inside', Int(r, wrap(sq), front));
   if (I.F) add('Antiderivative', `${front || ''}[${show(I.F)}]`);
   add('Top end minus bottom end', `V ${eqv(V)}`, undefined, 'val');

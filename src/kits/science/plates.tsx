@@ -101,7 +101,7 @@ function chain(i: Inputs): KitOk {
   if (k <= 0) fail('Older rocks should be farther away. Check that the ages and distances are in the same order.', 'ds');
   const { steps, add } = stepList();
   add('Quick way: oldest and youngest', `{${n(ds[hi])} - ${n(ds[lo])}/${n(ts[hi])} - ${n(ts[lo])}} ${eqn(ends)} "km per million years"`, 'Change in distance over change in age: the slope.', 'q');
-  add('Best line through all of them', `d = ${n(s4(k))}t ${b < 0 ? '-' : '+'} ${n(s4(Math.abs(b)))}`, 'Fitting every rock evens out the odd ones.', 'k');
+  add('Best line through all of them', `d = ${n(s4(k))}t${s4(b) ? ` ${b < 0 ? '-' : '+'} ${n(s4(Math.abs(b)))}` : ''}`, 'Fitting every rock evens out the odd ones.', 'k');
   add('In centimeters a year', `${n(s4(k))} ÷ 10 ${eqn(k / 10)} "cm/yr"`, undefined, 'cm');
   const top = Math.max(...ts) * 1.12; const answer = wu(k / 10, 'cm/yr');
   return {

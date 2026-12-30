@@ -172,7 +172,7 @@ function which(i: Inputs): KitOk {
   const rules = rulesFor(m);
   const rule = rules[0];
   const { steps, add } = stepList();
-  const list = [...LS.filter((l) => m.sides.includes(l)).map((l) => `"${SIDE[l]}" = "${twin(SIDE[l])}"`), ...LS.filter((l) => m.angles.includes(l)).map((l) => `∠${l} = ∠${TWIN[l]}${m.right === l ? ' = 90°' : ''}`)];
+  const list = [...m.sides.map((l) => `"${SIDE[l]}" = "${twin(SIDE[l])}"`), ...m.angles.map((l) => `∠${l} = ∠${TWIN[l]}${m.right === l ? ' = 90°' : ''}`)];
   add('What matches', list.join(',  '), `${m.sides.length} side${m.sides.length === 1 ? '' : 's'} and ${m.angles.length} angle${m.angles.length === 1 ? '' : 's'}.`, 'count');
   const kind = m.sides.length === 2 && m.angles.length ? 'ssa' : m.angles.length > 1 && !m.sides.length ? 'aaa' : 'few';
   /** One more part that would settle it. */

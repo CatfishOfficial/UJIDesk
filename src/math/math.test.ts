@@ -60,13 +60,13 @@ describe('standard → slope-intercept', () => {
     if (r.kind !== 'slope') return;
     expect(r.m.toString()).toBe('-3/4');
     expect(r.b.toString()).toBe('3');
-    expect(r.answerPlain).toBe('y = -3/4x + 3');
+    expect(r.answerPlain).toBe('y = -(3/4)x + 3');
     expect(r.steps.map((s) => s.id)).toEqual(['isolate', 'divide', 'simplify']);
   });
   it('handles negative B (sign flip)', () => {
     const r = solveStandardToSlope('2x - 3y = 6');
     if (r.kind !== 'slope') throw new Error();
-    expect(r.answerPlain).toBe('y = 2/3x - 2');
+    expect(r.answerPlain).toBe('y = (2/3)x - 2');
   });
   it('handles B = 1, A = 0, and C = 0', () => {
     const a = solveStandardToSlope('5x + y = 7');
@@ -166,7 +166,7 @@ describe('markup', () => {
 
   it('converts to plain text and nodes', () => {
     expect(toPlain('m = {y_2 - y_1/x_2 - x_1}')).toBe('m = (y₂ - y₁)/(x₂ - x₁)');
-    expect(toPlain('y = -{3/4}x + 3')).toBe('y = -3/4x + 3');
+    expect(toPlain('y = -{3/4}x + 3')).toBe('y = -(3/4)x + 3');
     const nodes = parseMarkup('m = {{1/2}/3}');
     expect(nodes.some((n) => n.k === 'frac')).toBe(true);
   });

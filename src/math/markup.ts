@@ -166,7 +166,10 @@ export function toPlain(m: Markup): string {
       continue;
     }
     if (c === '{') {
-      out += readGroup();
+      const g = readGroup();
+      // ½ of something, or a function of a fraction, has to say so on one line: (1/2)(3 + 4), ln (2/5).
+      const clash = /^[\wπθλ√∫([^]/.test(m.slice(i)) || /(?:sin|cos|tan|log|ln)(?:[⁻¹₀-₉]|_\w)*\s*$/.test(out);
+      out += clash && !/^\(.*\)$/.test(g) ? `(${g})` : g;
       continue;
     }
     if (c === '_' && m[i + 1] === '{' && m.indexOf('}', i) > 0) {

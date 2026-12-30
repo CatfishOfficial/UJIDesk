@@ -121,7 +121,7 @@ function withK(i: Inputs): KitOk {
   let answer: Markup; let G: number; let K: number; let L: number;
   if (toK) {
     G = num(i, 'G', 'ΔG°'); L = -G / RT; K = Math.exp(L);
-    add('Get ln K alone', `ln K = -{${n(G)}/${n(RT)}} ${eqn(L)}`, undefined, 'x');
+    add('Get ln K alone', `ln K = -{${G < 0 ? `(${n(G)})` : n(G)}/${n(RT)}} ${eqn(L)}`, undefined, 'x');
     const big = Math.abs(L) > 690;
     add('Undo the ln', big ? `K = 10^{${Math.round(L / Math.LN10)}}` : `K = e^{${n(L)}} ≈ ${n(Number(K.toPrecision(3)), 4, 0)}`, undefined, 'x');
     answer = big ? `K ≈ 10^{${Math.round(L / Math.LN10)}}` : `K ≈ ${n(Number(K.toPrecision(3)), 4, 0)}`;

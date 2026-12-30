@@ -211,7 +211,7 @@ function shadow(i: Inputs): KitOk {
   const { steps, add } = stepList();
   add('Two similar triangles', `{${n(p)}/s} = {${n(L)}/x + s}`, 'x is how far they’ve walked, s is the shadow. The small triangle fits inside the big one.', 'eq');
   add('Solve for s', `${n(p)}(x + s) = ${n(L)}s  →  s = ${K.m === '1' ? '' : K.exact ? K.m : n(k)}x`, 'Cross-multiply and collect the s’s.', 'k');
-  add('Differentiate with respect to time', `${D('s')} = ${K.exact ? K.m : n(k)} ${D('x')} = ${K.exact ? K.m : n(k)}(${n(v)})`);
+  add('Differentiate with respect to time', K.m === '1' ? `${D('s')} = ${D('x')} = ${n(v)}` : `${D('s')} = ${K.exact ? K.m : n(k)} ${D('x')} = ${K.exact ? K.m : n(k)}(${n(v)})`);
   add('The shadow’s length', `${D('s')} ${eqv(ds)}`, 'How fast the shadow itself gets longer.', 'ds');
   add('The tip of the shadow', `${D('x')} + ${D('s')} = ${n(v)} + ${pn(ds.v)} ${eqv(tip)}`, 'The tip moves along with the person, and the shadow grows on top of that.', 'tip');
   return {

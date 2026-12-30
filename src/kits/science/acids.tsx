@@ -147,14 +147,14 @@ function buffer(i: Inputs): KitOk {
   if (HA !== null && A !== null) {
     const pH = pKa + lg(A / HA);
     if (w) add('pKa', `-log(${n(w.k)}) ≈ ${n(p2(pKa))}`, `${w.label}.`);
-    add('Henderson–Hasselbalch', '"pH" = "pKa" + log{"[A⁻]"/"[HA]"}', 'Any units work for the two amounts, as long as they match.', 'rule');
-    add('Put in the numbers', `${n(p2(pKa))} + log{${n(A)}/${n(HA)}} = ${n(p2(pKa))} ${A >= HA ? '+' : '-'} ${n(p2(Math.abs(lg(A / HA))))} ≈ ${n(p2(pH))}`, undefined, 'out');
+    add('Henderson–Hasselbalch', '"pH" = "pKa" + log({"[A⁻]"/"[HA]"})', 'Any units work for the two amounts, as long as they match.', 'rule');
+    add('Put in the numbers', `${n(p2(pKa))} + log({${n(A)}/${n(HA)}}) = ${n(p2(pKa))} ${A >= HA ? '+' : '-'} ${n(p2(Math.abs(lg(A / HA))))} ≈ ${n(p2(pH))}`, undefined, 'out');
     const good = Math.abs(lg(A / HA)) <= 1;
     return {
       ok: true, answer: `"pH" ≈ ${n(p2(pH))}`, answerPlain: `pH ≈ ${np(p2(pH))}`, steps, label: `Buffer pH ${np(p2(pH))}`, caption: good ? `${A > HA ? 'More base than acid, so it’s above the pKa.' : A < HA ? 'More acid than base, so it’s below the pKa.' : 'Equal amounts, so pH = pKa.'}` : 'One is more than ten times the other, so this won’t work well as a buffer.',
       details: [{ label: 'pKa', value: n(p2(pKa)) }, { label: '[A⁻] ÷ [HA]', value: n(A / HA) }, ...(w ? [{ label: 'The pair', value: `"${w.pair}"` }] : [])], figure: <BufferFig pKa={pKa} pH={pH} />, quantities: [{ key: 'pH', label: 'pH', symbol: 'pH', value: pH }],
       asks: [
-        askPick({ id: 'rule', teach: 'A **buffer** is a weak acid mixed with its partner base. The acid soaks up added OH⁻, the base soaks up added H⁺, so the pH barely moves.', prompt: `There’s ${A > HA ? 'more base than acid' : A < HA ? 'more acid than base' : 'the same of each'}. So the pH is…`, options: A > HA ? ['above the pKa', 'below the pKa', 'equal to the pKa'] : A < HA ? ['below the pKa', 'above the pKa', 'equal to the pKa'] : ['equal to the pKa', 'above the pKa', 'below the pKa'], why: 'The pKa is the halfway point, and more base pushes it up.', after: '"pH" = "pKa" + log{"[A⁻]"/"[HA]"}' }),
+        askPick({ id: 'rule', teach: 'A **buffer** is a weak acid mixed with its partner base. The acid soaks up added OH⁻, the base soaks up added H⁺, so the pH barely moves.', prompt: `There’s ${A > HA ? 'more base than acid' : A < HA ? 'more acid than base' : 'the same of each'}. So the pH is…`, options: A > HA ? ['above the pKa', 'below the pKa', 'equal to the pKa'] : A < HA ? ['below the pKa', 'above the pKa', 'equal to the pKa'] : ['equal to the pKa', 'above the pKa', 'below the pKa'], why: 'The pKa is the halfway point, and more base pushes it up.', after: '"pH" = "pKa" + log({"[A⁻]"/"[HA]"})' }),
         askNum({ id: 'out', teach: 'Base on top, acid underneath.', prompt: 'What’s the pH?', context: `${n(p2(pKa))} + log{${n(A)}/${n(HA)}}`, answer: pH, calc: `${p2(pKa)}+log(${A}/${HA})`, slip: [[pKa - lg(A / HA), 'Upside down: the base goes on top.']], why: 'The log is how many powers of ten apart they are.', after: `"pH" ≈ ${n(p2(pH))}` }),
       ],
       guide: { goal: 'Find the pH of a buffer.', idea: 'It’s a **shock absorber** for pH. Your blood uses one to stay at 7.4.', plan: ['Find the pKa.', 'log of base over acid.', 'Add them.'], watch: ['The ratio is base ÷ acid, not the other way.'], check: 'A good buffer lands within 1 of its pKa.' },
@@ -162,8 +162,8 @@ function buffer(i: Inputs): KitOk {
   }
   if (want === null) return fail(HA === null && A === null ? 'Give how much acid and how much base there is. Or give the pH you want, to find the mix.' : 'Give the other one too, or the pH you want.', HA === null ? 'HA' : 'A');
   const r = 10 ** (want - pKa);
-  add('Henderson–Hasselbalch', '"pH" = "pKa" + log{"[A⁻]"/"[HA]"}', undefined, 'rule');
-  add('Get the log alone', `log{"[A⁻]"/"[HA]"} = ${n(want)} - ${n(p2(pKa))} = ${n(p2(want - pKa))}`, undefined, 'rule');
+  add('Henderson–Hasselbalch', '"pH" = "pKa" + log({"[A⁻]"/"[HA]"})', undefined, 'rule');
+  add('Get the log alone', `log({"[A⁻]"/"[HA]"}) = ${n(want)} - ${n(p2(pKa))} = ${n(p2(want - pKa))}`, undefined, 'rule');
   add('Undo the log', `{"[A⁻]"/"[HA]"} = 10^{${n(p2(want - pKa))}} ${eqn(r)}`, undefined, 'out');
   if (HA !== null || A !== null) add('So you need', HA !== null ? `"[A⁻]" = ${n(HA)} · ${n(r)} ${eqn(HA * r)}` : `"[HA]" = {${n(A!)}/${n(r)}} ${eqn(A! / r)}`);
   const answer: Markup = HA !== null ? `"[A⁻]" ${eqn(HA * r)}` : A !== null ? `"[HA]" ${eqn(A / r)}` : `{"[A⁻]"/"[HA]"} ${eqn(r)}`;

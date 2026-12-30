@@ -72,11 +72,14 @@ function write(n: Node, leaf?: (n: Node) => { m: Markup; prec: number } | null):
     case 'bin': {
       const a = write(n.a, leaf);
       const b = write(n.b, leaf);
+      // 5 − (−3), never two signs in a row.
+      const signed = (x: { m: Markup }) => /^[-−]/.test(x.m);
       switch (n.op) {
         case '+':
-          return { m: `${a.m} + ${paren(b, PREC['+'])}`, prec: PREC['+'] };
+          return { m: `${a.m} + ${signed(b) ? `(${b.m})` : paren(b, PREC['+'])}`, prec: PREC['+'] };
         case '-':
-          return { m: `${a.m} - ${paren(b, PREC['-'] + 1)}`, prec: PREC['-'] };
+          // A value with a unit (1.5) needs none here: 443 Hz − 440 Hz.
+          return { m: `${a.m} - ${signed(b) ? `(${b.m})` : paren(b, PREC['-'] + 0.5)}`, prec: PREC['-'] };
         case '/':
           // A fraction: no brackets needed above or below the bar.
           return { m: `{${a.m}/${b.m}}`, prec: PREC.atom };

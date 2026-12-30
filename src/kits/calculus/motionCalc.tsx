@@ -144,7 +144,7 @@ function fromVel(i: Inputs): KitOk {
   if (tr.legs.length > 1) add('Where does it turn around?', `v(t) = 0  →  ${tr.cuts.slice(1, -1).map((q) => `t ${eqx(q)}`).join(',  ')}`, undefined, 'turn');
   add('Distance adds up every leg', `∫${bounds} |v(t)| dt = ${tr.legs.map((l) => (l.d < 0 ? `|${eq(l.d)}|` : eq(l.d))).join(' + ')} ${dist.exact ? '=' : '≈'} ${dist.m}`, tr.legs.length > 1 ? 'Going back counts too, so make each leg positive.' : 'It never turns around, so it’s the same size.', 'dist');
   const endAt = s0 !== null ? num1(S(b)) : null;
-  if (endAt) add('Where it ends up', `s(${n(b)}) = ${n(s0!)} + (${d.m}) ${endAt.exact ? '=' : '≈'} ${endAt.m}`, 'Start, plus the displacement.', 'end');
+  if (endAt) add('Where it ends up', `s(${n(b)}) = ${n(s0!)} + ${d.m.startsWith('-') ? `(${d.m})` : d.m} ${endAt.exact ? '=' : '≈'} ${endAt.m}`, 'Start, plus the displacement.', 'end');
   const answer = `"displacement" ${d.exact ? '=' : '≈'} ${d.m},  "distance" ${dist.exact ? '=' : '≈'} ${dist.m}`;
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `Trip with v(t) = ${plain(show(v))}`, caption: tr.legs.length > 1 ? `It turns around at t = ${tr.cuts.slice(1, -1).map((q) => plain(eq(q))).join(', ')}.` : 'It keeps going the same way the whole time.',

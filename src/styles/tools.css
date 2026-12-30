@@ -5684,7 +5684,8 @@ p.problem-error {
   fill: var(--ink);
 }
 /* A point's coordinates stay readable over the curves and rings behind them. */
-.kit-point-label {
+.kit-point-label,
+.kit-plot .fig-tick-label {
   paint-order: stroke;
   stroke: var(--surface);
   stroke-width: 3px;

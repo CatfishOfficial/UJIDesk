@@ -352,7 +352,7 @@ function equation(i: Inputs): KitOk {
     r2 = h2.add(k2).sub(f);
     if (!(d.isZero() && e.isZero())) {
       add('x’s together, y’s together, the number across', `(x^2 ${term(d, 'x')}) + (y^2 ${term(e, 'y')}) = ${fmtR(f.neg())}`.replace(/\s+\)/g, ')'), undefined, 'group');
-      add('Complete each square: add (half the middle number)²', `(x^2 ${term(d, 'x')} + ${fmtR(h2)}) + (y^2 ${term(e, 'y')} + ${fmtR(k2)}) = ${fmtR(f.neg())} + ${fmtR(h2)} + ${fmtR(k2)}`.replace(/ \+ 0(?=\)| |$)/g, ''), 'Whatever you add on the left goes on the right too.', 'sq');
+      add('Complete each square: add (half the middle number)²', `(x^2 ${term(d, 'x')} + ${fmtR(h2)}) + (y^2 ${term(e, 'y')} + ${fmtR(k2)}) = ${fmtR(f.neg())} + ${fmtR(h2)} + ${fmtR(k2)}`.replace(/ \+ 0(?=\)| |$)/g, '').replace(/\((\S+)\s*\)/g, '$1'), 'Whatever you add on the left goes on the right too.', 'sq');
       asks.push(askNum({ id: 'sq', teach: `**Complete the square**: take half the number with ${d.isZero() ? 'y' : 'x'}, square it, and add it to both sides.`, prompt: `What gets added for the ${d.isZero() ? 'y' : 'x'} part?`, answer: (d.isZero() ? k2 : h2).toNumber(), why: `Half of ${np((d.isZero() ? e : d).toNumber())}, squared.`, after: `x^2 ${term(d, 'x')} + ${fmtR(h2)} = ${sq('x', c[0])}`.replace(/ \+ 0(?= )/g, '') }));
     }
     if (r2.isZero() || r2.isNegative()) fail(r2.isZero() ? `That’s only one point, ${plain(ptM(c))}: the radius comes out as 0.` : 'No circle: the radius squared comes out negative.', 'eq');

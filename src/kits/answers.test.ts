@@ -37,7 +37,7 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['expModels', { mode: 'half', find: 'N', N0: '80', h: '5', t: '15' }, /^10(\.0+)?$/],
   ['expModels', { mode: 'double', find: 'T', r: '7' }, /^10\.24/],
   ['complex', { mode: 'arith', c_op: '*', z: '3 + 2i', w: '1 - 4i' }, '11 − 10i'],
-  ['complex', { mode: 'arith', c_op: '/', z: '5 + i', w: '2 - 3i' }, '7/13 + 17/13i'],
+  ['complex', { mode: 'arith', c_op: '/', z: '5 + i', w: '2 - 3i' }, '7/13 + (17/13)i'],
   ['complex', { mode: 'power', z: 'i', n: '27' }, '−i'],
   ['complex', { mode: 'power', z: '1 + 2i', n: '3' }, '−11 − 2i'],
   ['complex', { mode: 'polar', z: '-1 + i' }, /√2.*135°/],
@@ -560,7 +560,7 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['derivatives', { mode: 'rules', f: '|x|', a: '0' }, /no slope/],
   // f(3) = 1, slope 3
   ['derivatives', { mode: 'tangent', f: 'x^2 - 3x + 1', a: '3' }, 'y = 3x − 8'],
-  ['derivatives', { mode: 'tangent', f: 'x^3', a: '1', c_line: 'normal' }, 'y = −1/3x + 4/3'],
+  ['derivatives', { mode: 'tangent', f: 'x^3', a: '1', c_line: 'normal' }, 'y = −(1/3)x + 4/3'],
   ['derivatives', { mode: 'tangent', f: 'x^2', a: '0', c_line: 'normal' }, 'x = 0'],
   ['derivatives', { mode: 'def', f: 'x^2 + 3x' }, 'f′(x) = 2x + 3'],
   ['derivatives', { mode: 'def', f: 'sin(x)' }, /use a polynomial/],
@@ -727,7 +727,7 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['variation', { mode: 'direct', x1: '4', y1: '10', x2: '6' }, 'y = 15'],
   ['variation', { mode: 'direct', c_pow: '2', x1: '3', y1: '18', x2: '5' }, 'y = 50'],
   ['variation', { mode: 'direct', c_pow: 'r', x1: '16', y1: '12', x2: '25' }, 'y = 15'],
-  ['variation', { mode: 'direct', x1: '8', y1: '6' }, 'y = 3/4x'],
+  ['variation', { mode: 'direct', x1: '8', y1: '6' }, 'y = (3/4)x'],
   ['variation', { mode: 'inverse', x1: '4', y1: '9', x2: '6' }, 'y = 6'],
   ['variation', { mode: 'inverse', c_pow: '2', x1: '2', y1: '9', x2: '3' }, 'y = 4'],
   ['variation', { mode: 'joint', x1: '2', y1: '3', z1: '30', x2: '4', y2: '5' }, 'z = 100'],
@@ -735,7 +735,7 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['variation', { mode: 'joint', c_form: 'x/y2', x1: '8', y1: '2', z1: '6', x2: '12', y2: '3' }, 'z = 4'],
   ['variation', { mode: 'joint', x1: '2', y1: '5', z1: '40', x2: '3', z2: '48' }, 'y = 4'],
   ['variation', { mode: 'table', xs: '1, 2, 4, 8', ys: '24, 12, 6, 3' }, 'Inverse: y = 24/x'],
-  ['variation', { mode: 'table', xs: '2, 4, 6', ys: '5, 10, 15' }, 'Direct: y = 5/2x'],
+  ['variation', { mode: 'table', xs: '2, 4, 6', ys: '5, 10, 15' }, 'Direct: y = (5/2)x'],
   ['variation', { mode: 'table', xs: '1, 2, 3', ys: '5, 7, 9' }, 'Neither'],
   // x + 7 = x² − 10x + 25, so (x − 2)(x − 9) = 0, and 2 gives 3 = −3
   ['radicalEq', { mode: 'solve', eq: '√(x + 7) = x − 5' }, 'x = 9'],
@@ -764,7 +764,7 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['sinusoid', { mode: 'read', eq: '−2 cos(x/3)' }, 'amplitude 2, period 6π'],
   // 4 sin(π/6(x − 2)) + 10: 2π ÷ π/6
   ['sinusoid', { mode: 'read', eq: '4 sin(π/6 (x − 2)) + 10' }, 'amplitude 4, period 12'],
-  ['sinusoid', { mode: 'build', hi: '9', lo: '1', T: '12' }, 'y = 4 cos(π/6x) + 5'],
+  ['sinusoid', { mode: 'build', hi: '9', lo: '1', T: '12' }, 'y = 4 cos((π/6)x) + 5'],
   // 70 + 12 cos(−6·π/12) = 70
   ['sinusoid', { mode: 'build', hi: '82', lo: '58', T: '24', t0: '15', x: '9' }, 'y = 70'],
   // 22 − 20 cos(3π/4) = 22 + 10√2

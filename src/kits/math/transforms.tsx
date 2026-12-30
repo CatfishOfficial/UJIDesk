@@ -181,7 +181,7 @@ function moves(i: Inputs): KitOk {
     const s = rat(i, 's', 'the scale factor');
     if (s.isZero()) fail('A scale factor of 0 squashes everything to one point.', 's');
     go = ([a, b]) => [a.mul(s), b.mul(s)];
-    const S = fmtR(s);
+    const S = fmtR(s) === '-1' ? '-' : fmtR(s);
     ruleM = `(${S}x, ${S}y)`;
     what = `Resize by ${plain(S)} from the origin`;
     decoy = [`(x + ${S}, y + ${S})`, `({x/${S.startsWith('{') ? `(${S})` : S}}, {y/${S.startsWith('{') ? `(${S})` : S}})`];
