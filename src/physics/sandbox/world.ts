@@ -166,6 +166,8 @@ export class SandboxWorld {
   readonly bodies = new Map<string, PBody>();
   private readonly els = new Map<string, El>();
   private readonly joints = new Map<string, PJoint>();
+  /** Joints made since the last step: Planck can't say what they pull until they've been through one. */
+  private readonly unstepped = new Set<string>();
   /** Ramps' and platforms' bodies, with the element as built (a ramp's shape is placed in world points, so a move is an offset from there). */
   private readonly surfaces = new Map<string, { body: PBody; base: El }>();
   /** The hand holding moving bodies mid-run (grab): one joint a body, each held `off` from the pointer. */
@@ -272,6 +274,7 @@ export class SandboxWorld {
 
   private addSurfaceOrJoint(el: El) {
     const P = this.P;
+    this.unstepped.add(el.id);
     switch (el.kind) {
       case 'ramp': {
         const body = this.world.createBody();
@@ -442,6 +445,7 @@ export class SandboxWorld {
     this.applyForces();
     bounceThreshold(this.P, this.gravity(), this.dt);
     this.world.step(this.dt, VEL_ITERS, POS_ITERS);
+    this.unstepped.clear();
     // What was already pushing at the start isn't a hit.
     this.pushedBefore = this.pushing;
     const dt = this.dt;
@@ -468,6 +472,7 @@ export class SandboxWorld {
     this.applyForces();
     bounceThreshold(this.P, this.gravity(), this.dt);
     this.world.step(dt, VEL_ITERS, POS_ITERS);
+    this.unstepped.clear();
     this.t += dt;
     const hits = new Set<string>();
     for (const pair of this.pushing) if (!this.pushedBefore.has(pair)) for (const id of pair.split('|')) hits.add(id);
@@ -505,7 +510,7 @@ export class SandboxWorld {
     for (const [id, j] of this.joints) {
       const el = this.els.get(id);
       if (el?.kind === 'pin') continue;
-      pull[id] = j.getReactionForce(1 / this.dt).length();
+      pull[id] = this.unstepped.has(id) ? 0 : j.getReactionForce(1 / this.dt).length();
     }
     for (const el of this.setup.els) {
       if (el.kind !== 'spring') continue;
@@ -697,6 +702,8 @@ export class SandboxWorld {
       return;
     }
     const s = this.surfaces.get(id);
+    // Only moved: slide the same body along, so what's resting on it stays in touch.
+    if (s && Object.keys(p).every((k) => k === 'x' || k === 'y' || (k === 'angle' && el.kind === 'platform'))) return this.placeStill(el);
     if (s) {
       this.world.destroyBody(s.body);
       this.surfaces.delete(id);
