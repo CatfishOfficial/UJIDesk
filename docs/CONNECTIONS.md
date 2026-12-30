@@ -15,7 +15,8 @@ their amounts and balanced reactions travel between the chemistry tools, the
 periodic table, Atom model and Bonding. Step 8 is done: solved problems go into
 the Physics Sandbox as scenes, and its readings go onto a Graph. Step 9 is done: Timer, Ruler, Terminal and
 Scratchpad lists join in, and an answer can go on a sticky note. The "Shares
-today" column is from before step 1.
+today" column is from before step 1. The 12 chains below were then clicked
+through in a browser from start to end.
 
 "Shares today" isn't a guess: every worked example in every solver was run,
 and what it sent out was written down (2026-12-30).

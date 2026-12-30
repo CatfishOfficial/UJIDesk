@@ -11,8 +11,7 @@ import { RecognitionDialog, type RecognitionKind, type RecognitionResult } from 
 import { PhotoChip, PhotoView } from './PhotoChip';
 import { copyText, openHelper } from '../bridge';
 import { useGraphChoice } from '../../../links/GraphChoice';
-import { drawnRow } from '../../../links/things';
-import { graphIt } from '../../../links/sync';
+import { canDraw, graphIt } from '../../../links/sync';
 import { freshLesson, type Inputs, type LessonState, type ProblemData, type SolvedView } from './types';
 import type { WindowType } from '../../../state/types';
 import { PRACTICE_TOPIC, similarProblem } from '../../../math/similar';
@@ -505,7 +504,7 @@ function ResultTools({ winId, type, view }: { winId: string; type: WindowType; v
         <span className="rt-label">Work</span>
       </button>
       {!!view.series?.length && <OverTime winId={winId} series={view.series} />}
-      {(view.graph || view.things?.some(drawnRow)) && (
+      {canDraw(view) && (
         <button
           type="button"
           className={`btn btn-quiet btn-sm ${graphs.open ? 'is-on' : ''}`}

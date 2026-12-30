@@ -199,9 +199,11 @@ function fillForm(form: Form, offers: Offer[], things: Thing[], from: string, tr
   const numbers = form.boxes.filter((b) => !b.kind);
   const free = (b: Box) => !got.some((g) => g.box === b);
   const take = (box: Box, o: Offer) => {
-    // In the unit it came with, when the box has it.
-    const unit = box.units?.find((u) => u === o.unit) ?? box.units?.[0];
-    const [x] = offersFor([o], unit ?? null, box.label, 1);
+    const inUnit = (unit?: string) => ({ unit, x: offersFor([o], unit ?? null, box.label, 1)[0] });
+    // In the unit it came with, when the box has it. But 3 µF, not 3e-6 F.
+    const came = inUnit(box.units?.find((u) => u === o.unit) ?? box.units?.[0]);
+    const neat = came.x?.text.includes('e') ? box.units?.map(inUnit).find(({ x }) => x && Math.abs(Number(x.text)) >= 0.1 && Math.abs(Number(x.text)) < 1e4) : undefined;
+    const { unit, x } = neat ?? came;
     if (!x) return;
     used.add(o.key);
     got.push({ box, fill: { from, key: o.key, label: o.label, text: x.text, unit }, patch: { [box.key]: x.text, ...(box.units && box.units.length > 1 ? { [`${box.key}U`]: unit! } : {}) }, weight: 1, name: o.symbol ?? o.label.toLowerCase() });

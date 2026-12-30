@@ -44,6 +44,11 @@ describe('filling a tool from an answer', () => {
     expect((await planFill('energy', 'w1', [q('τ', 'Torque τ', 12, 'N·m')], []))).toBeNull();
     expect(await planFill('similar', 'w1', [q('a', 'Old amount', 80)], [])).toBeNull();
   });
+  it('picks a unit that keeps the number short', async () => {
+    const p = (await planFill('rc', 'w1', [q('C', 'All together C', 3e-6, 'F')], []))!;
+    expect(p.inputs).toMatchObject({ C: '3', CU: 'µF' });
+    expect(p.fills.C).toMatchObject({ text: '3', unit: 'µF' });
+  });
   it('keeps a value that’s really tiny', async () => {
     expect((await planFill('circular', 'w1', [q('m', 'Mass m', 1.67e-27, 'kg'), q('v', 'Speed v', 2e6, 'm/s')], []))!.inputs.m).toBe('1.67e-27');
   });

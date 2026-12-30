@@ -42,6 +42,9 @@ function Decay({ h, t, f }: { h: number; t: number; f: number }) {
   return <Plot label={`${pct(f)} left after ${np(Number(c.toPrecision(3)))} half-lives`} x={[-end * 0.06, end]} y={[-8, 112]} curves={[{ f: (x) => 100 * 0.5 ** x, from: 0 }]} shade={[{ f: (x) => 100 * 0.5 ** x, from: 0, to: c }]} points={[...marks.map((k) => ({ x: k, y: 100 * 0.5 ** k, label: word[k] })), { x: c, y: f * 100, label: `${pct(f)} left`, tone: 'coral' as const }]} xName="half-lives" />;
 }
 
+/** The percent left after x years, for a graph. */
+const curve = (h: number, t: number, f: number): KitOk['graph'] => ({ text: `y = 100(1/2)^(x/${h}) {x >= 0}`, points: [[0, 100], [h, 50], [Number(t.toPrecision(6)), Number((f * 100).toPrecision(6))]] });
+
 /** The share of the parent that's left, from a percent, a ratio or two amounts. */
 function left(i: Inputs): { f: number; say?: Markup; note?: string } {
   if (i.c_have === 'ratio') {
@@ -73,7 +76,7 @@ function age(i: Inputs): KitOk {
   return {
     ok: true, answer: `t ${whole ? '=' : '≈'} ${out.m}`, answerPlain: `t ${whole ? '=' : '≈'} ${out.plain}`, steps, label: `Age from ${iso.name}, ${np(Number((f * 100).toPrecision(3)))}% left`, caption: i.c_iso === 'c14' && t > 50000 ? 'That’s older than carbon-14 can really measure: past 50,000 years there’s too little left.' : iso.good ? `${iso.name.charAt(0).toUpperCase() + iso.name.slice(1)} is good for ${iso.good}.` : `${np(Number(c.toPrecision(3)))} half-lives.`,
     details: [{ label: 'Half-lives', value: n(Number(c.toPrecision(4))) }, { label: 'Half-life', value: span(iso.h).m }, { label: 'Parent to daughter', value: f === 1 ? '"no daughter yet"' : `1 : ${n(Number(((1 - f) / f).toPrecision(3)))}` }],
-    figure: <Decay h={iso.h} t={t} f={f} />,
+    figure: <Decay h={iso.h} t={t} f={f} />, graph: curve(iso.h, t, f),
     quantities: [{ key: 't', label: 'Age', symbol: 't', value: t, unit: 'yr' }],
     asks,
     guide: { goal: 'Work out how old something is.', idea: `Radioactive atoms are a clock. In each half-life, **half** of what’s left turns into something else (${iso.name} into ${iso.to}). Count the halvings and you know the time.`, plan: ['What share of the parent is left?', 'How many halvings is that?', 'Multiply by the half-life.'], watch: ['After two half-lives a quarter is left, not zero.', 'With a ratio, the start is parent **plus** daughter.'], check: `${np(Number((f * 100).toPrecision(3)))}% left is ${f > 0.5 ? 'more than half, so it’s younger than one half-life' : f === 0.5 ? 'exactly half, so it’s one half-life old' : 'under half, so it’s older than one half-life'}.` },
@@ -95,7 +98,7 @@ function remain(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), steps, label: `${iso.name.charAt(0).toUpperCase() + iso.name.slice(1)} after ${span(t).plain}`, caption: `${np(Number(c.toPrecision(3)))} half-lives. The rest turned into ${iso.to}.`,
     details: [{ label: 'Share left', value: `${n(p)}%` }, { label: 'Half-life', value: span(iso.h).m }],
-    figure: <Decay h={iso.h} t={t} f={f} />,
+    figure: <Decay h={iso.h} t={t} f={f} />, graph: curve(iso.h, t, f),
     quantities: [...(amt !== null ? [{ key: 'left', label: 'Amount left', symbol: 'N', value: amt }] : []), { key: 'share', label: 'Share left', value: f * 100, unit: '%' }],
     asks: [
       askNum({ id: 'k', teach: 'See how many half-lives fit in the time.', prompt: 'How many half-lives is that?', answer: c, why: 'Time ÷ half-life.', after: `${n(c)}` }),
