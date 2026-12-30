@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Markup } from '../../math/markup';
-import { askNum, askPick, choiceOf, fail, has, int, khan, n, np, num, pick, stepList, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
+import { askNum, askPick, choiceOf, fail, has, int, khan, many, n, np, num, pick, stepList, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Bars, MathGrid, Row, Stack } from '../figures';
 import { Liquid, Wave } from '../toys';
 import { eqx, num1 } from '../calculus/calc';
@@ -273,7 +273,7 @@ function ages(i: Inputs): KitOk {
   if (x + t < 0) fail('That’s before the younger one was born.', 't');
   const { steps, add } = stepList();
   const w = t === 0 ? '' : ` ${t < 0 ? '-' : '+'} ${n(Math.abs(t))}`;
-  const when = t === 0 ? 'now' : t > 0 ? `in ${np(t)} years` : `${np(-t)} years ago`;
+  const when = t === 0 ? 'now' : t > 0 ? `in ${many(t, 'year')}` : `${many(-t, 'year')} ago`;
   add('Ages now', `"younger" x,  "older" x + ${n(d)}`, undefined, 'now');
   if (t !== 0) add(`Ages ${when}`, `x${w},  x + ${n(d)}${w}`, 'Everyone gets older by the same amount.', 'then');
   const eq = `x + ${n(d)}${w} = ${n(k)}${t === 0 ? 'x' : `(x${w})`}`;
@@ -281,7 +281,7 @@ function ages(i: Inputs): KitOk {
   add('Solve', `x ${eqx(x)}`, undefined, 'x');
   const answer = `${m1(x)} "and" ${m1(x + d)}`;
   return done(answer, {
-    steps, label: `${np(d)} years older, ${np(k)} times as old ${when}`, caption: `${cap(when)}: ${np(x + t)} and ${np(x + t + d)}, and ${np(k)} × ${np(x + t)} = ${np(k * (x + t))}.`, figure: <MathGrid label="Ages now and then" top={t === 0 ? ['"now"'] : ['"now"', `"${when}"`]} side={['"younger"', '"older"']} cells={t === 0 ? [['x'], [`x + ${n(d)}`]] : [['x', `x${w}`], [`x + ${n(d)}`, `x + ${n(d)}${w}`]]} />,
+    steps, label: `${many(d, 'year')} older, ${np(k)} times as old ${when}`, caption: `${cap(when)}: ${np(x + t)} and ${np(x + t + d)}, and ${np(k)} × ${np(x + t)} = ${np(k * (x + t))}.`, figure: <MathGrid label="Ages now and then" top={t === 0 ? ['"now"'] : ['"now"', `"${when}"`]} side={['"younger"', '"older"']} cells={t === 0 ? [['x'], [`x + ${n(d)}`]] : [['x', `x${w}`], [`x + ${n(d)}`, `x + ${n(d)}${w}`]]} />,
     quantities: [{ key: 'x', label: 'Younger', symbol: 'x', value: x }, { key: 'y', label: 'Older', symbol: 'y', value: x + d }],
     asks: [
       askPick({ id: 'now', teach: 'Make a table with **now** and **then**. Call the younger one x.', prompt: 'How old is the older one now?', options: [`x + ${np(d)}`, `${np(d)}x`, `x − ${np(d)}`], why: `${np(d)} years older.`, after: `x,  x + ${n(d)}` }),

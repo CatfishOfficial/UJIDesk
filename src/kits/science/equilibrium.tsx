@@ -1,5 +1,5 @@
 import type { Markup } from '../../math/markup';
-import { askNum, askPick, eqn, fail, has, khan, n, np, num, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
+import { askNum, askPick, eqn, fail, has, khan, many, n, np, num, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Bars, MathGrid } from '../figures';
 import { balance, readEquation, readFormula, show, write, type Equation, type Species } from './reaction';
 
@@ -140,7 +140,7 @@ function shift(i: Inputs): KitOk {
     why = `Heat acts like a ${heat === 'exo' ? 'product' : 'reactant'} here. ${push === 'hot' ? 'Adding heat pushes it away from that side.' : 'Taking heat away pulls it toward that side.'}`;
   } else if (push === 'squeeze' || push === 'expand') {
     dir = (gl === gr ? 0 : (gl > gr ? 1 : -1) * (push === 'squeeze' ? 1 : -1)) as -1 | 0 | 1;
-    why = gl === gr ? `There are ${gl} moles of gas on each side, so neither side has the edge.` : `There are ${gl} moles of gas on the left and ${gr} on the right. ${push === 'squeeze' ? 'Squeezing favors the side with fewer.' : 'More room favors the side with more.'}`;
+    why = gl === gr ? `There ${gl === 1 ? 'is' : 'are'} ${many(gl, 'mole')} of gas on each side, so neither side has the edge.` : `There ${gl === 1 ? 'is' : 'are'} ${many(gl, 'mole')} of gas on the left and ${gr} on the right. ${push === 'squeeze' ? 'Squeezing favors the side with fewer.' : 'More room favors the side with more.'}`;
   } else why = 'It speeds up both directions the same, so it gets there sooner but ends up in the same place.';
   const words = dir > 0 ? 'shifts right, toward products' : dir < 0 ? 'shifts left, toward reactants' : 'doesn’t shift';
   const K = push === 'hot' || push === 'cold' ? (dir > 0 ? 'K goes up.' : 'K goes down.') : 'K stays the same.';

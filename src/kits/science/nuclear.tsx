@@ -1,5 +1,5 @@
 import type { Markup } from '../../math/markup';
-import { askNum, askPick, eqn, fail, has, khan, n, np, num, pick, stepList, text, type Inputs, type KitDef, type KitOk } from '../kit';
+import { askNum, askPick, eqn, fail, has, khan, many, n, np, num, pick, stepList, text, type Inputs, type KitDef, type KitOk } from '../kit';
 import { Bars, Plot, Stack } from '../figures';
 import { plain } from '../math/geo';
 import { isotope, MEV, M_H, M_N, NUCLIDES, readNuclear, readNuclide, sideOf, sumOf, type NReaction, type NTerm, type Nuclide } from './nuclides';
@@ -80,7 +80,7 @@ function binding(i: Inputs): KitOk {
   if (d <= 0) fail('The whole can’t weigh more than its parts. Check the mass.', 'ma');
   const BE = d * MEV; const each = BE / x.A;
   const { steps, add } = stepList();
-  add('What’s in it?', `${x.Z} "protons",  ${N} "neutrons"`, `The mass number ${x.A} minus ${x.Z}.`, 'N');
+  add('What’s in it?', `"${many(x.Z, 'proton')}",  "${many(N, 'neutron')}"`, `The mass number ${x.A} minus ${x.Z}.`, 'N');
   add('Weigh the parts', `${x.Z} · 1.007825 + ${N} · 1.008665 = ${u6(parts)} "u"`, 'Using hydrogen atoms for the protons, so the electrons cancel out.', 'd');
   add('Take away the real atom', `${u6(parts)} - ${u6(m)} = ${u6(d)} "u"`, 'That’s the mass defect: mass that turned into energy when it was put together.', 'd');
   add('Into energy', `${u6(d)} · 931.5 ≈ ${n(s4(BE))} "MeV"`, '1 u of mass is 931.5 MeV.', 'BE');
@@ -93,7 +93,7 @@ function binding(i: Inputs): KitOk {
     figure: <Plot label="Binding energy for each particle, across the elements" x={[-6, 250]} y={[-0.6, 10]} h={210} paths={[{ pts: [...CURVE].sort((a, b) => a.x.A - b.x.A).filter((p) => p.x.A > 16 || [2, 3, 4, 6, 7, 9, 12].includes(p.x.A)).map((p): [number, number] => [p.x.A, p.y]) }]} points={[{ x: x.A, y: each, tone: 'coral', label: isotope(x) }]} xName="mass number" yName="MeV each" />,
     quantities: [{ key: 'BE', label: 'Binding energy', symbol: 'E_b', value: BE, unit: 'MeV' }, { key: 'each', label: 'For each particle', symbol: 'e', value: each, unit: 'MeV' }],
     asks: [
-      askNum({ id: 'N', teach: `The number after the name is protons **and** neutrons together. ${x.el!.name} always has ${x.Z} protons.`, prompt: 'How many neutrons does it have?', answer: N, why: `${x.A} − ${x.Z}.`, after: `${x.Z} "protons",  ${N} "neutrons"` }),
+      askNum({ id: 'N', teach: `The number after the name is protons **and** neutrons together. ${x.el!.name} always has ${many(x.Z, 'proton')}.`, prompt: 'How many neutrons does it have?', answer: N, why: `${x.A} − ${x.Z}.`, after: `"${many(x.Z, 'proton')}",  "${many(N, 'neutron')}"` }),
       askNum({ id: 'd', teach: 'Weigh the pieces one by one, then the real atom. The real one is **lighter**. What’s missing is called the mass defect.', prompt: 'What’s the mass defect, in u?', context: `${x.Z} · 1.007825 + ${N} · 1.008665 - ${u6(m)}`, calc: `${x.Z}*1.007825+${N}*1.008665-${m}`, answer: d, places: 4, why: 'Parts minus whole.', after: `${u6(d)} "u"` }),
       askNum({ id: 'BE', teach: 'That missing mass became energy. Each u is worth **931.5 MeV**.', prompt: 'What’s the binding energy, in MeV?', calc: `${u6(d)}*931.5`, answer: BE, places: 1, why: 'Times 931.5.', after: answer }),
       askNum({ id: 'x', teach: 'To compare atoms fairly, share it between all the particles.', prompt: 'How much is that for each particle, in MeV?', answer: each, places: 1, why: `÷ ${x.A}.`, after: `${n(Number(each.toFixed(3)))} "MeV each"` }),
@@ -162,7 +162,7 @@ function react(i: Inputs): KitOk {
   };
 }
 
-const readsN = (v: string): Markup | null => { try { const x = readNuclide(v); return q(`${isotope(x)}${x.el ? `  (${x.el.name}, ${x.Z} protons, ${x.A - x.Z} neutrons)` : ''}`); } catch { return null; } };
+const readsN = (v: string): Markup | null => { try { const x = readNuclide(v); return q(`${isotope(x)}${x.el ? `  (${x.el.name}, ${many(x.Z, 'proton')}, ${many(x.A - x.Z, 'neutron')})` : ''}`); } catch { return null; } };
 const readsR = (v: string): Markup | null => { try { const r = readNuclear(v); return q(`${sideOf(r.left)} → ${sideOf(r.right)}`); } catch { return null; } };
 const kit: KitDef = {
   modes: [

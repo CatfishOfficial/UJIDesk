@@ -24,7 +24,10 @@ type Tok =
   | { t: 'paren'; v: '(' | ')' }
   | { t: 'sq' }
   | { t: 'fn'; v: Fn }
-  | { t: 'pi' };
+  | { t: 'pi' }
+  | { t: 'fact' }
+  /** ×10 to the: 3.01e23. */
+  | { t: 'ee' };
 
 type Fn = 'sqrt' | 'sin' | 'cos' | 'tan' | 'asin' | 'acos' | 'atan' | 'ln' | 'log';
 
@@ -42,7 +45,7 @@ const FN_TEXT: [string, Fn][] = [
 
 /** Reads guide expressions like "(−3)² − 4 × 1 × 6" or "10 × sin(35)". */
 export function tokenizeGuide(expr: string): Tok[] | null {
-  const s = expr.replace(/\s+/g, '').replace(/-/g, '−').replace(/\*/g, '×').replace(/\//g, '÷');
+  const s = expr.replace(/\s+/g, '').replace(/°/g, '').replace(/sqrt\(/g, '√(').replace(/³/g, '^3').replace(/-/g, '−').replace(/\*/g, '×').replace(/\//g, '÷');
   const out: Tok[] = [];
   let i = 0;
   while (i < s.length) {
@@ -56,8 +59,22 @@ export function tokenizeGuide(expr: string): Tok[] | null {
     if (/[0-9.]/.test(c)) {
       let j = i;
       while (j < s.length && /[0-9.]/.test(s[j])) j++;
-      out.push({ t: 'num', v: s.slice(i, j) });
+      const num: Tok = { t: 'num', v: s.slice(i, j) };
       i = j;
+      // 6.022e23 is typed 6.022 EE 23 ). After a ÷ or a power it goes in brackets, or only the 6.022 would count.
+      const e = /^e([+−]?)(\d+)/.exec(s.slice(j));
+      if (e) {
+        const prev = out[out.length - 1];
+        const wrap = prev?.t === 'op' && (prev.v === '÷' || prev.v === '^');
+        if (wrap) out.push({ t: 'paren', v: '(' });
+        out.push(num, { t: 'ee' });
+        if (e[1] === '−') out.push({ t: 'neg' });
+        out.push({ t: 'num', v: String(Number(e[2])) }, { t: 'paren', v: ')' });
+        if (wrap) out.push({ t: 'paren', v: ')' });
+        i += e[0].length;
+        continue;
+      }
+      out.push(num);
       continue;
     }
     if (c === '−') {
@@ -79,6 +96,11 @@ export function tokenizeGuide(expr: string): Tok[] | null {
     }
     if (c === '²') {
       out.push({ t: 'sq' });
+      i++;
+      continue;
+    }
+    if (c === '!') {
+      out.push({ t: 'fact' });
       i++;
       continue;
     }
@@ -113,6 +135,8 @@ const MAP: Record<CalcModel, (t: Tok) => GuideKey[] | null> = {
     if (t.t === 'paren') return [K(t.v === '(' ? 'lparen' : 'rparen', t.v)];
     if (t.t === 'sq') return [K('sq', 'x²')];
     if (t.t === 'pi') return [K('pi', 'π')];
+    if (t.t === 'fact') return [K('fact', 'x!')];
+    if (t.t === 'ee') return [K('ee', 'EE')];
     const L: Record<Fn, string> = { sqrt: '√', sin: 'sin', cos: 'cos', tan: 'tan', asin: 'sin⁻¹', acos: 'cos⁻¹', atan: 'tan⁻¹', ln: 'ln', log: 'log' };
     return [K(t.v, L[t.v])];
   },

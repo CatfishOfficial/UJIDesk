@@ -84,8 +84,8 @@ function points(i: Inputs): KitOk {
     if (r < 0) add('About that negative r', '"walk backwards"', 'Face the angle, then go the other way. It’s the same as adding half a turn.');
     answer = `(${m1(x)}, ${m1(y)})`;
     asks = [
-      askNum({ id: 'x', teach: 'Drop a line from the point: r is the slanted side of a right triangle, so across is **r cos θ**.', prompt: 'What’s x?', answer: x, slip: [[y, 'That’s y. Across goes with cos.']], why: `${np(r)} times the cosine.`, after: `x ${eq(x)} ${m1(x)}` }),
-      askNum({ id: 'y', teach: 'Up is **r sin θ**.', prompt: 'What’s y?', answer: y, slip: [[x, 'That’s x. Up goes with sin.']], why: `${np(r)} times the sine.`, after: answer }),
+      askNum({ id: 'x', teach: 'Drop a line from the point: r is the slanted side of a right triangle, so across is **r cos θ**.', prompt: 'What’s x?', answer: x, slip: [[y, 'That’s y. Across goes with cos.']], why: r === 1 ? 'r is 1, so it’s just the cosine.' : `${np(r)} times the cosine.`, after: `x ${eq(x)} ${m1(x)}` }),
+      askNum({ id: 'y', teach: 'Up is **r sin θ**.', prompt: 'What’s y?', answer: y, slip: [[x, 'That’s x. Up goes with sin.']], why: r === 1 ? 'r is 1, so it’s just the sine.' : `${np(r)} times the sine.`, after: answer }),
     ];
   }
   const R0 = Math.hypot(x, y) * 1.15 || 1;

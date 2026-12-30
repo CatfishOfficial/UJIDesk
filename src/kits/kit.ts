@@ -303,6 +303,13 @@ interface AskBase {
   after: Markup;
 }
 
+/** 1 proton, 2 protons. */
+export const many = (v: number, one: string, more = `${one}s`) => `${np(v)} ${v === 1 ? one : more}`;
+
+/** Negatives that land after a + or under a power get brackets: √((−9)² + 4²) is 9.85, and √(−9² + 4²) isn't anything. */
+export const signs = (s: string): string =>
+  s.replace(/(√\(|[+×·] |root of |^)([-−]\d[\d.,]*)(²|\^2)/g, (m, before: string, v: string, sq: string) => (before || /²|\^2/.test(s.slice(m.length)) ? `${before}(${v})${sq}` : m)).replace(/([+×·] )([-−]\d[\d.,]*)(?![\d²^])/g, '$1($2)');
+
 /** A question with a number for an answer. Rounded answers are fine to `places` decimals (2 by default). */
 export function askNum(a: AskBase & { answer: number; label?: string; places?: number; calc?: string; slip?: [number, string][] }): LessonDecision {
   const places = a.places ?? (Math.abs(a.answer) < 1 && a.answer !== 0 ? Math.min(6, 2 - Math.floor(Math.log10(Math.abs(a.answer)))) : 2);
@@ -312,10 +319,11 @@ export function askNum(a: AskBase & { answer: number; label?: string; places?: n
     teach: a.teach,
     prompt: a.prompt,
     context: a.context,
-    why: a.why,
+    why: signs(a.why),
     input: { kind: 'number', label: a.label ?? 'answer' },
     helper: 'calculator',
-    calc: a.calc,
+    // Nine digits are plenty to type.
+    calc: a.calc && signs(a.calc.replace(/\d+\.\d{9,}/g, (d) => String(Number(Number(d).toPrecision(9))))),
     hints: [a.hint ?? 'Work it out one piece at a time; the calculator is right there.', `It comes out to ${exactly(a.answer) ? '' : 'about '}${shown}.`],
     after: a.after,
     answer: exactly(a.answer) && !n(a.answer).includes('×') ? n(a.answer) : String(Number(a.answer.toPrecision(4))).replace('e+', 'e'),
@@ -325,6 +333,8 @@ export function askNum(a: AskBase & { answer: number; label?: string; places?: n
       const got = readNumber(raw)!.value;
       // Close enough is close enough: within half a percent of a rounded answer.
       if (v === 'exact' || v === 'rounded' || (!(Number.isInteger(a.answer) && Math.abs(a.answer) < 1e7) && Math.abs(got - a.answer) <= 0.005 * Math.abs(a.answer))) return { ok: true };
+      // What the calculator shows for the line it was told to type (2 × 15.999 = 31.998) counts for a rounded 32.
+      if (a.calc && !Number.isInteger(got) && Math.abs(got - a.answer) <= 1e-4 * Math.abs(a.answer)) return { ok: true };
       for (const [wrong, note] of a.slip ?? []) if (Math.abs(got - wrong) <= 0.005 * Math.max(1, Math.abs(wrong))) return { ok: false, feedback: note };
       if (Math.abs(got + a.answer) <= 0.005 * Math.abs(a.answer)) return { ok: false, feedback: 'Right size, but check the sign.' };
       if (v === 'roundMore') return { ok: false, feedback: 'Close. Give one more decimal place.' };
@@ -346,7 +356,7 @@ export function askPick(a: AskBase & { options: string[]; wrong?: string }): Les
     teach: a.teach,
     prompt: a.prompt,
     context: a.context,
-    why: a.why,
+    why: signs(a.why),
     input: { kind: 'choice', options: mixed.map((o) => ({ id: id(o), label: o })) },
     hints: [a.hint ?? a.teach, `It’s “${right}”.`],
     after: a.after,

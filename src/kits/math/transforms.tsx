@@ -185,7 +185,7 @@ function moves(i: Inputs): KitOk {
     ruleM = `(${S}x, ${S}y)`;
     what = `Resize by ${plain(S)} from the origin`;
     decoy = [`(x + ${S}, y + ${S})`, `({x/${S.startsWith('{') ? `(${S})` : S}}, {y/${S.startsWith('{') ? `(${S})` : S}})`];
-    rigid = `Every length is ${plain(fmtR(s.abs()))} times as long, and the area is ${plain(fmtR(s.mul(s)))} times as big. The angles don’t change.`;
+    rigid = s.abs().isOne() ? 'Nothing changes size: the shape turns halfway around the origin.' : `Every length is ${plain(fmtR(s.abs()))} times as long, and the area is ${plain(fmtR(s.mul(s)))} times as big. The angles don’t change.`;
   }
   const out = pts.map(go);
   add('The rule', `(x, y) → ${ruleM}`, rigid, 'rule');

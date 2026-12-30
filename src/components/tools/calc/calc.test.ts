@@ -19,4 +19,14 @@ describe('retired models', () => {
     expect(calcModelOf(undefined)).toBe('basic');
     expect(calcModelOf('nonsense')).toBe('basic');
   });
+
+  it('knows cubes, factorials, degrees and scientific notation', () => {
+    const press = (e: string) => { const g = guideKeys(e, 'scientific'); return g.ok ? g.keys.map((k) => k.id).join(' ') : g.needs; };
+    expect(press('3³')).toBe('3 pow 3 eq');
+    expect(press('6!')).toBe('6 fact eq');
+    expect(press('sin(30°)')).toBe('sin 3 0 rparen eq');
+    expect(press('3e23/6.022e+23')).toBe('3 ee 2 3 rparen div lparen 6 . 0 2 2 ee 2 3 rparen rparen eq');
+    expect(press('2e-4')).toBe('2 ee sub 4 rparen eq');
+    expect(guideKeys('6!', 'basic').ok).toBe(false);
+  });
 });
