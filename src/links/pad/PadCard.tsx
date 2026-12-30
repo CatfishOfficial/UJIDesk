@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Copy, Eye, Pause, Pencil, Play, Replace } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { Copy, Eye, Link2, Pause, Pencil, Play, Replace, Send } from 'lucide-react';
 import { useWorkspace } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { copyText } from '../../components/tools/bridge';
 import type { PadToken } from '../padTokens';
 import { lightWindow } from '../pick';
+import { boxesFor, sendTo, type Sent } from '../send';
+import { windowLabel } from '../../components/windows/windowLabel';
 import { whatIs, type Around } from './names';
 import { changeSource, freeze, otherSources, plainOf, thaw, usesOf, type Page } from './page';
 import { refText } from './PadPreview';
@@ -53,7 +55,7 @@ export interface CardAt {
  * The card for a result: what it is, where it comes from, and what can be done
  * with it. It opens beside the result, inside the page, so it scrolls along.
  */
-export function PadCard({ winId, card, page, around, surface, onPage, onEdit, onClose, onEnter, onLeave, extra }: {
+export function PadCard({ winId, card, page, around, surface, onPage, onEdit, onClose, onEnter, onLeave, sendable }: {
   winId: string;
   card: CardAt;
   page: Page;
@@ -65,11 +67,11 @@ export function PadCard({ winId, card, page, around, surface, onPage, onEdit, on
   onClose: (back?: boolean) => void;
   onEnter: () => void;
   onLeave: () => void;
-  /** More to do with it (sending it to other tools). */
-  extra?: (t: PadToken) => ReactNode;
+  /** What there is to send to another window. */
+  sendable: (t: PadToken) => Sent | null;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [changing, setChanging] = useState(false);
+  const [view, setView] = useState<'about' | 'change' | 'send'>('about');
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const t = page.tokens.find((x) => x.at === card.at && x.mode === 'link' && x.link);
   useLayoutEffect(() => {
@@ -86,15 +88,16 @@ export function PadCard({ winId, card, page, around, surface, onPage, onEdit, on
     const above = top - el.offsetHeight - 3;
     const fits = below + el.offsetHeight <= s.scrollTop + s.clientHeight || above < s.scrollTop;
     setPos({ left: Math.max(6, Math.min(left - 8, s.clientWidth - el.offsetWidth - 6)), top: fits ? below : above });
-  }, [card.at, changing, page.text, surface]);
+  }, [card.at, view, page.text, surface]);
   useEffect(() => {
     if (card.keys) box.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
-  }, [card.keys, changing]);
+  }, [card.keys, view]);
   useEffect(() => () => lightWindow(winId, null), [winId]);
   if (!t) return null;
   const l = t.link!;
   const about = aboutToken(t, page.tokens);
   const others = otherSources(t, around);
+  const sent = sendable(t);
   const sources = [...new Map(Object.values(l.refs).map((r) => [r.from === 'note' ? r.key : r.from, r])).values()].filter((r) => (r.from === 'note' ? page.tokens.some((x) => x.link?.def?.id === r.key) : !!useWorkspace.getState().windows[r.from]));
   const light = (r: Ref | undefined) => ({ onPointerEnter: () => lightWindow(winId, r && r.from !== 'note' ? r.from : null), onPointerLeave: () => lightWindow(winId, null), onFocus: () => lightWindow(winId, r && r.from !== 'note' ? r.from : null), onBlur: () => lightWindow(winId, null) });
   const toast = useUI.getState().toast;
@@ -127,7 +130,7 @@ export function PadCard({ winId, card, page, around, surface, onPage, onEdit, on
         if (e.key !== 'Escape') return;
         e.preventDefault();
         e.stopPropagation();
-        if (changing) setChanging(false);
+        if (view !== 'about') setView('about');
         else onClose(true);
       }}
     >
@@ -135,7 +138,9 @@ export function PadCard({ winId, card, page, around, surface, onPage, onEdit, on
         <strong className="linked-name">{about.name}</strong>
         <span className={`pad-peek-value ${l.mark ? `is-${l.mark}` : ''}`}>{about.value}</span>
       </div>
-      {changing ? (
+      {view === 'send' && sent ? (
+        <SendList winId={winId} sent={sent} onDone={() => onClose(true)} />
+      ) : view === 'change' ? (
         <div className="pad-card-list">
           {others.map((s) => (
             <div key={s.key} role="group" aria-label={`What ${s.key} is`}>
@@ -183,7 +188,7 @@ export function PadCard({ winId, card, page, around, surface, onPage, onEdit, on
               </button>
             )}
             {others.length > 0 && (
-              <button type="button" onClick={() => setChanging(true)}>
+              <button type="button" onClick={() => setView('change')}>
                 <Replace size={12} aria-hidden="true" /> Change source
               </button>
             )}
@@ -205,9 +210,55 @@ export function PadCard({ winId, card, page, around, surface, onPage, onEdit, on
                 <Copy size={12} aria-hidden="true" /> Copy value
               </button>
             )}
-            {extra?.(t)}
+            {sent && (
+              <button type="button" onClick={() => setView('send')}>
+                <Send size={12} aria-hidden="true" /> Send to…
+              </button>
+            )}
           </div>
         </>
+      )}
+    </div>
+  );
+}
+
+/** Every box on the desk this fits in: click one to copy it there, or its chain to keep it linked. */
+function SendList({ winId, sent, onDone }: { winId: string; sent: Sent; onDone: () => void }) {
+  const [list] = useState(() => boxesFor(sent, winId));
+  const { windows } = useWorkspace.getState();
+  if (!list.length) return <p className="pad-card-none">No open window has a box for {sent.say}. Open a tool that takes it, then send it there.</p>;
+  const go = (box: (typeof list)[number]['boxes'][number]['box'], live: boolean) => {
+    if (!sendTo(box, sent, live)) return;
+    const where = `${box.label || 'the box'} in ${windowLabel(windows[box.win])}`;
+    useUI.getState().toast(live ? `Linked to ${where}.` : `Copied to ${where}.`, { label: 'Show', run: () => (windows[box.win].minimized ? useWorkspace.getState().restore(box.win) : useWorkspace.getState().focusWindow(box.win)) });
+    onDone();
+  };
+  return (
+    <div className="pad-card-list is-send">
+      {list.map(({ win, boxes }) => (
+        <div key={win} role="group" aria-label={windowLabel(windows[win])} onPointerEnter={() => lightWindow(winId, win)} onPointerLeave={() => lightWindow(winId, null)}>
+          <p>{windowLabel(windows[win])}</p>
+          {boxes.map(({ box, gets }) => (
+            <div key={box.id} className="pad-card-box">
+              <button type="button" onClick={() => go(box, false)} title="Copy it there once">
+                <span>{box.label || 'A box'}</span>
+                <span className="name-suggest-from">
+                  {Number(Number(gets.text).toPrecision(6)) || gets.text} {gets.unit ?? ''}
+                </span>
+              </button>
+              {sent.follows && box.name && (
+                <button type="button" className="pad-card-link" onClick={() => go(box, true)} aria-label={`Link ${box.label} to it`} title="Link it, so the box keeps up">
+                  <Link2 size={13} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      ))}
+      {sent.follows && (
+        <p>
+          Pick a box to copy it there, or <Link2 size={11} aria-label="the chain" /> to keep the box up to date.
+        </p>
       )}
     </div>
   );

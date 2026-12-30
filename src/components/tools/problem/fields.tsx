@@ -1,5 +1,6 @@
 import { useContext, useId, useRef, useState, type ClipboardEvent, type MutableRefObject, type ReactNode, type RefObject } from 'react';
 import { FillContext, NowChip, OfferChips, ThingChips, fillOf, fillOfThing, offersFor, useNow, useOffers, useThingOffers } from '../../../links/offers';
+import { BoxLinks, useBox } from '../../../links/BoxLinks';
 import type { Kind } from '../../../links/things';
 import { linkUnit } from '../../../links/units';
 import { ansText, isOnce } from '../../../links/linkedNames';
@@ -102,14 +103,9 @@ export function ExprField({
 
 /** What linked windows have for a number box: chips, and "now 14" when what it was filled with has changed. */
 function useNumberLinks({ name, value, unit, label, onChange }: { name?: string; value: string; unit: string | null; label: ReactNode; onChange: (v: string) => void }) {
-  const { mark } = useContext(FillContext);
-  const now = useNow(name, value, { unit });
-  const offers = offersFor(useOffers(), unit, typeof label === 'string' ? label : '').filter((o) => o.text !== value.trim() && o.text !== now?.text);
-  const put = (f: Fill) => {
-    if (name) mark(name, f);
-    onChange(f.text);
-  };
-  return { offers, now, put };
+  const box = useBox({ name, value, unit, label: typeof label === 'string' ? label : (name ?? ''), onChange });
+  const offers = offersFor(useOffers(), unit, typeof label === 'string' ? label : '').filter((o) => o.text !== value.trim() && o.text !== box.now?.text);
+  return { offers, box };
 }
 
 /** A labelled box for one number, laid out in a grid with its siblings. */
@@ -137,9 +133,9 @@ export function NumField({
 }) {
   const [focus, setFocus] = useState(false);
   const unit = suffix && linkUnit(suffix) ? suffix : null;
-  const { offers, now, put } = useNumberLinks({ name, value, unit, label, onChange });
+  const { offers, box } = useNumberLinks({ name, value, unit, label, onChange });
   return (
-    <label className={`num-field ${optional ? 'is-optional' : ''}`} onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
+    <label className={`num-field ${box.live ? 'is-linked' : ''} ${optional ? 'is-optional' : ''}`} onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
       <span className="field-label">
         {subs(label)}
         {optional && <span className="num-field-opt"> optional</span>}
@@ -149,6 +145,7 @@ export function NumField({
           ref={inputRef}
           className={`field field-math ${invalid ? 'is-invalid' : ''}`}
           value={value}
+          readOnly={box.live}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           autoComplete="off"
@@ -158,8 +155,9 @@ export function NumField({
         />
         {suffix && <span className="num-field-suffix">{suffix}</span>}
       </span>
-      {now && <NowChip now={now} onPick={put} />}
-      {focus && <OfferChips items={offers} onPick={(_, i) => put(fillOf(i, unit))} />}
+      <BoxLinks box={box} focus={focus}>
+        {focus && <OfferChips items={offers} onPick={(_, i) => box.put(fillOf(i, unit))} />}
+      </BoxLinks>
     </label>
   );
 }
@@ -367,9 +365,9 @@ export function UnitField({
   const id = useId();
   const show = showUnit;
   const [focus, setFocus] = useState(false);
-  const { offers, now, put } = useNumberLinks({ name, value, unit: unit || units[0] || null, label, onChange });
+  const { offers, box } = useNumberLinks({ name, value, unit: unit || units[0] || null, label, onChange });
   return (
-    <div className="num-field unit-field" onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
+    <div className={`num-field unit-field ${box.live ? 'is-linked' : ''}`} onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
       <label className="field-label" htmlFor={id}>
         {subs(label)}
       </label>
@@ -380,6 +378,7 @@ export function UnitField({
           className={`field field-math ${invalid ? 'is-invalid' : ''} ${finding ? 'is-find' : ''}`}
           value={finding ? '' : value}
           disabled={finding}
+          readOnly={box.live}
           onChange={(e) => onChange(e.target.value)}
           placeholder={finding ? 'to find' : placeholder}
           autoComplete="off"
@@ -393,8 +392,11 @@ export function UnitField({
           <span className="unit-field-unit">{show(units[0] ?? '')}</span>
         )}
       </span>
-      {now && !finding && <NowChip now={now} onPick={put} />}
-      {focus && !finding && <OfferChips items={offers} onPick={(_, i) => put(fillOf(i, unit || units[0]))} />}
+      {!finding && (
+        <BoxLinks box={box} focus={focus}>
+          {focus && <OfferChips items={offers} onPick={(_, i) => box.put(fillOf(i, unit || units[0]))} />}
+        </BoxLinks>
+      )}
     </div>
   );
 }

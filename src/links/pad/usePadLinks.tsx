@@ -9,6 +9,9 @@ import { isNameChar, isOnce, linkedNames, suggestNames, type NamedOffer, type Su
 import { useNameSuggest } from '../NameSuggest';
 import { useLinkOffers } from '../offers';
 import { lightWindow } from '../pick';
+import { loopBy } from '../loops';
+import type { Sent } from '../send';
+import { useWorkspace } from '../../state/store';
 import { replaceAt, shiftTokens, type PadPiece, type PadToken } from '../padTokens';
 import { listsFromNotes, quantitiesFromNotes } from '../quantities';
 import type { Quantity } from '../types';
@@ -45,8 +48,10 @@ let clip: Clip | null = null;
 
 const RUNAWAY = { changes: 60, ms: 500 };
 
-export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgraded, onOnce }: {
+export function usePadLinks({ winId, title, page, setPage, field, typing, fresh, onUpgraded, onOnce }: {
   winId: string;
+  /** What linked windows call this one. */
+  title: string;
   page: Page;
   /** `quiet` is a live number moving: not something to undo. */
   setPage: (next: Page, how?: 'step' | 'quiet') => void;
@@ -67,7 +72,11 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
     const formula = lines && o.symbol ? formulasOf(lines).get(o.symbol) : undefined;
     return formula ? { ...o, formula } : o;
   }), [plainOffers, feeds]);
-  const around = useMemo<Around>(() => ({ offers, own: ownNames(tokens) }), [offers, tokens]);
+  const around = useMemo<Around>(() => ({
+    offers,
+    own: ownNames(tokens),
+    loop: (r, id) => loopBy({ win: r.from, key: r.key }, { win: winId, key: id }, { windows: useWorkspace.getState().windows, feeds: useFeed.getState().feeds }),
+  }), [offers, tokens, winId]);
 
   // Where the caret should be once the new text is in the box.
   const want = useRef<[number, number] | null>(null);
@@ -280,7 +289,11 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
     if (editing && caret !== null && (at <= editing.at || at > editing.at + editing.text.length)) closeDraft(editing);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [caret, editing?.at, editing?.text]);
-  const onBlur = () => editing && closeDraft(editing);
+  const onBlur = () => {
+    if (editing) return closeDraft(editing);
+    // Off to another window with a finished expression at the end of the sentence: it goes in.
+    if (shown && !question && span?.closed && look?.is === 'ok' && look.linked) put();
+  };
 
   // ─── Keys ───
   const edit = (t: PadToken) => {
@@ -434,13 +447,29 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
         const w = written(t.link!.held!);
         const twin = tokens.some((x) => x.link?.def?.name === d.name && x.link.def.id !== d.id);
         // By id, so whoever uses it keeps this one when there are two of the same name.
-        out.set(d.id, { key: d.id, label: twin ? `${d.name}, line ${lineOf(text, start + t.at)}` : d.name, symbol: d.name, value: w.n, unit: w.unit || undefined, ...(reach.length ? { via: reach } : {}) });
+        out.set(d.id, { key: d.id, fixed: true, exact: true, label: twin ? `${d.name}, line ${lineOf(text, start + t.at)}` : d.name, symbol: d.name, value: w.n, unit: w.unit || undefined, ...(reach.length ? { via: reach } : {}) });
       }
     }
     return [...out.values()];
     // Only the windows' own values matter here, and those arrive through the tokens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, tokens]);
+  /** A result as something to send to another window: a name is followed by its id, and {Waves.v} straight from Waves. */
+  const sendable = (t: PadToken): Sent | null => {
+    const l = t.link;
+    if (!l?.held || !isNumber(l.held) || l.def?.slot || l.def?.fn) return null;
+    const w = written(l.held);
+    const refs = Object.entries(l.refs);
+    const one = !l.def && l.live && refs.length === 1 && refs[0][0] === l.src ? refs[0][1] : undefined;
+    const key = l.def?.id ?? (one?.from === 'note' ? one.key : undefined);
+    const q = key ? shares.find((x) => x.key === key) : undefined;
+    const base = { value: w.n, unit: w.unit || undefined, exact: true };
+    const say = l.say.replace(/ [✓=✗]$/, '');
+    if (q) return { offer: { ...q, from: winId, title }, say, follows: true };
+    const o = one && one.from !== 'note' && !l.off ? offers.find((x) => x.from === one.from && x.key === one.key) : undefined;
+    if (o) return { offer: { ...o }, say, follows: true };
+    return { offer: { ...base, key: 'copy', label: 'copy', from: winId, title }, say, follows: false };
+  };
   const lists = useMemo(() => listsFromNotes(text), [text]);
 
   const ask = useMemo(() => rejoins(tokens, around), [tokens, around]);
@@ -462,7 +491,7 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
   ) : null;
 
   return {
-    offers, around, suggest, caret, change, keyDown, click, edit, onBlur, clipboard, insert, preview, ask, answer, shares, lists, stuck,
+    offers, around, suggest, caret, change, keyDown, click, edit, onBlur, clipboard, insert, preview, ask, answer, shares, sendable, lists, stuck,
     popup: suggest.list ?? preview,
     onDropOffer: (o: PadOffer | null) => (dropping.current = o),
     /** Which linked values the page uses, for the tray. */

@@ -28,6 +28,8 @@ export interface Around {
   own: Def[];
   /** Where the asking is done from: a name means the closest definition above. */
   at?: number;
+  /** The way round, if the definition with this id following that value would make a circle through other windows. */
+  loop?: (r: Ref, id: string) => string | null;
 }
 
 export interface PadOffer extends NamedOffer {

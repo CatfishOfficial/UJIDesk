@@ -10,6 +10,7 @@ import { MotionRoot } from './components/ui/motion';
 import { Tooltips } from './components/ui/Tooltips';
 import { WindowLayer } from './components/windows/WindowLayer';
 import { LinkLayer } from './links/LinkLayer';
+import { ValueDrag } from './links/ValueDrag';
 import { BackpackButton } from './components/backpack/BackpackButton';
 import { BackpackOverlay } from './components/backpack/BackpackOverlay';
 import { Toasts } from './components/Toasts';
@@ -179,6 +180,7 @@ export default function App() {
         <StickerLayer />
         <main className="desk" aria-label="Whiteboard">
           <Boundary><LinkLayer compact={compact} /></Boundary>
+          <ValueDrag />
           <WindowLayer compact={compact} />
           <GuideLayer />
         </main>

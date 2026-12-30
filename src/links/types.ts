@@ -25,6 +25,10 @@ export interface Quantity {
   via?: string[];
   /** What kind of value it is, like 'angle'. A 'fraction' is part of a whole: 0.25 is 25 in a box marked %. */
   dim?: string;
+  /** Its key alone says which one it is, whatever it's called now: a name a scratchpad defines. */
+  fixed?: boolean;
+  /** Goes into a box at full precision, not rounded to what's easy to read. */
+  exact?: boolean;
 }
 
 /** A value that changes over time, drawn on a graph as (t, f(t)). */
@@ -96,6 +100,14 @@ export interface Fill {
   unit?: string;
   /** Just a number put in, not tied to where it came from. */
   once?: boolean;
+  /** Linked: the box (and the answer) follows it. Every other box only says "now 14". */
+  live?: boolean;
+  /** What it's called where it comes from, like "v" or "start". */
+  name?: string;
+  /** What the box is called. */
+  box?: string;
+  /** See Quantity. */
+  fixed?: boolean;
 }
 /** By input key (a point's x). */
 export type Fills = Record<string, Fill>;
@@ -104,6 +116,8 @@ export interface Feed {
   /** The window's short name, for labels like "From Kinematics". */
   title: string;
   quantities: Quantity[];
+  /** Names it has, but doesn't share: switched off in its link menu. */
+  hidden?: Quantity[];
   /** Points, shapes and the rest that isn't one number (things.ts). */
   things?: Thing[];
   series: Series[];

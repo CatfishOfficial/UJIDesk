@@ -1049,3 +1049,160 @@ html.is-linking * {
   justify-content: flex-end;
   gap: 6px;
 }
+
+/* Linked boxes (BoxLinks.tsx): the box follows a value somewhere else. */
+.is-linked > .num-field-box .field,
+.is-linked > .unit-field-box .field {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+.fig-in.is-linked {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.link-chip.is-linked {
+  align-self: flex-start;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 0 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent);
+  font-size: 11.5px;
+  cursor: default;
+}
+.link-chip.is-lost {
+  color: color-mix(in srgb, var(--coral) 75%, var(--ink));
+}
+.link-chip.is-lost svg {
+  color: inherit;
+}
+.link-chip-lost {
+  flex: 1 0 100%;
+  color: color-mix(in srgb, var(--coral) 75%, var(--ink));
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.fig-in-offers:not(:has(button)) {
+  display: none;
+}
+.fig-in-offers > .link-chip {
+  margin: 0;
+  white-space: nowrap;
+}
+.edited-note.is-behind {
+  color: color-mix(in srgb, var(--coral) 75%, var(--ink));
+}
+
+/* A result on its way to a box (send.ts, ValueDrag.tsx). */
+.value-drag {
+  position: fixed;
+  z-index: 95;
+  display: grid;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md, 0 6px 20px rgb(0 0 0 / 0.18));
+  color: var(--ink);
+  font-size: 13px;
+  pointer-events: none;
+}
+.value-drag-what {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.value-drag-what svg,
+.value-drag-what strong {
+  color: var(--accent);
+}
+.value-drag-hint {
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.is-sending,
+.is-sending * {
+  cursor: grabbing !important;
+}
+[data-drop] {
+  border-radius: 9px;
+  outline: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 3px;
+}
+[data-drop='over'] {
+  outline: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* "Send to…" in a result's card. */
+.pad-card-list.is-send {
+  max-height: 190px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pad-card-box {
+  display: flex;
+  gap: 2px;
+}
+.pad-card-box button:first-child {
+  min-width: 0;
+}
+.name-suggest .pad-card-link {
+  flex: none;
+  justify-content: center;
+  width: 30px;
+  padding: 0;
+}
+.pad-card .pad-card-none {
+  padding: 4px 6px 6px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* A scratchpad's names in its link menu, each with a switch. */
+.share-names {
+  max-height: 180px;
+  overflow: auto;
+}
+.share-names .ctx-item {
+  height: auto;
+}
+.share-names-value {
+  color: var(--ink-3);
+}
+.share-names-used {
+  display: block;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.share-switch {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 15px;
+  margin-left: auto;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  transition: background 140ms ease-out;
+}
+.share-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform 140ms ease-out;
+}
+.share-switch.is-on {
+  background: var(--accent);
+}
+.share-switch.is-on::after {
+  transform: translateX(11px);
+}
+:root[data-motion='reduced'] :is(.share-switch, .share-switch::after) {
+  transition: none;
+}

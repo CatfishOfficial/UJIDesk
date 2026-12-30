@@ -8,6 +8,8 @@ import { ansText, isOnce, linkedNames, type NamedOffer } from '../../links/linke
 import { LinkedText } from '../../links/NameSuggest';
 import { usePadLinks } from '../../links/pad/usePadLinks';
 import { PadCard, useCard } from '../../links/pad/PadCard';
+import { PAD_EDIT } from '../../links/BoxLinks';
+import { endDrag, moveDrag, startDrag, useValueDrag } from '../../links/send';
 import { refText } from '../../links/pad/PadPreview';
 import type { Page } from '../../links/pad/page';
 import { PadHelp } from '../../links/pad/PadHelp';
@@ -31,6 +33,8 @@ interface PadData extends Record<string, unknown> {
   noteId?: string;
   /** What [v] and {v} on the page stand for (src/links/padTokens.ts). */
   tokens?: PadToken[];
+  /** Names (by id) that aren't shared with linked windows. Everything else is. */
+  hidden?: string[];
   /** Made since linking took brackets. An older page is brought along the first time it opens (links/pad/page.ts). */
   brackets?: boolean;
 }
@@ -61,8 +65,10 @@ export function ScratchpadTool({ winId }: { winId: string }) {
   // A burst of typing on one line is one step.
   const setPage = (next: Page, how: 'type' | 'step' | 'quiet' = 'type') =>
     update({ text: next.text, tokens: next.tokens }, how === 'quiet' ? { record: false } : { whole: true, merge: how === 'step' ? false : `pad-type:${next.text.split('\n').length}` });
+  const padTitle = note?.name ?? 'Scratchpad';
   const pad = usePadLinks({
     winId,
+    title: padTitle,
     page,
     setPage,
     field: textRef,
@@ -138,6 +144,67 @@ export function ScratchpadTool({ winId }: { winId: string }) {
   const { card, ...cards } = useCard();
   const touch = useRef(false);
   const showCard = card && mode === 'type' && !popup ? card : null;
+  // "Edit source" on a box somewhere that's linked to a name on this page.
+  const latestEdit = useRef<(id: string) => void>(() => undefined);
+  latestEdit.current = (id) => {
+    const t = tokens.find((k) => k.link?.def?.id === id && k.mode === 'link');
+    if (!t) return;
+    if (mode !== 'type') setMode('type');
+    textRef.current?.focus({ preventScroll: true });
+    pad.edit(t);
+    requestAnimationFrame(() => surface.current?.querySelector(`.pad-mirror .linked-name[data-at="${t.at}"]`)?.scrollIntoView({ block: 'nearest' }));
+  };
+  useEffect(() => {
+    const go = (e: Event) => {
+      const { win, id } = (e as CustomEvent<{ win: string; id: string }>).detail;
+      if (win === winId) requestAnimationFrame(() => latestEdit.current(id));
+    };
+    window.addEventListener(PAD_EDIT, go);
+    return () => window.removeEventListener(PAD_EDIT, go);
+  }, [winId]);
+  // A result can be dragged onto a box in another window (links/send.ts).
+  const dropped = useRef(-1000);
+  const grab = useRef<{ x: number; y: number; token: PadToken; shift: number | null; going: boolean } | null>(null);
+  const dragMove = (e: { clientX: number; clientY: number; shiftKey: boolean }) => {
+    const g = grab.current;
+    if (!g) return;
+    if (!g.going) {
+      if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 6) return;
+      const sent = pad.sendable(g.token);
+      if (!sent) return void (grab.current = null);
+      g.going = true;
+      cards.close();
+      startDrag(sent, winId, e.clientX, e.clientY);
+    }
+    moveDrag(e.clientX, e.clientY, e.shiftKey);
+  };
+  const dragEnd = (drop: boolean) => {
+    const g = grab.current;
+    grab.current = null;
+    if (g?.going) endDrag(drop);
+    return !!g?.going;
+  };
+  useEffect(() => {
+    // Escape lets go of it. Pressing Shift shows what it would do without moving.
+    const key = (e: KeyboardEvent) => {
+      if (!grab.current?.going) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        dragEnd(false);
+      } else if (e.key === 'Shift') {
+        const d = useValueDrag.getState();
+        moveDrag(d.x, d.y, e.type === 'keydown');
+      }
+    };
+    window.addEventListener('keydown', key, true);
+    window.addEventListener('keyup', key, true);
+    return () => {
+      window.removeEventListener('keydown', key, true);
+      window.removeEventListener('keyup', key, true);
+      if (grab.current?.going) endDrag(false);
+    };
+  }, []);
   /** The result the caret is in or just after. */
   const tokenAtCaret = () => {
     const at = textRef.current?.selectionStart ?? -1;
@@ -145,10 +212,11 @@ export function ScratchpadTool({ winId }: { winId: string }) {
   };
 
   // Values written on the page ("r = 5 cm") are shared with linked windows, and so are its results.
-  const padTitle = note?.name ?? 'Scratchpad';
   useEffect(() => {
-    useFeed.getState().publish(winId, { title: padTitle, quantities: pad.shares, things: pad.lists, series: [] });
-  }, [pad.shares, pad.lists, padTitle, winId]);
+    const off = new Set(data.hidden);
+    const hidden = pad.shares.filter((q) => off.has(q.key));
+    useFeed.getState().publish(winId, { title: padTitle, quantities: hidden.length ? pad.shares.filter((q) => !off.has(q.key)) : pad.shares, things: pad.lists, series: [], ...(hidden.length ? { hidden } : {}) });
+  }, [pad.shares, pad.lists, padTitle, winId, data.hidden]);
   useEffect(() => () => useFeed.getState().clear(winId), [winId]);
 
   // A fresh pad is ready to type in, without the browser scrolling anything to show it.
@@ -379,7 +447,8 @@ export function ScratchpadTool({ winId }: { winId: string }) {
             }}
             onClick={(e) => {
               pad.suggest.bind.onClick();
-              if (mode !== 'type' || e.shiftKey) return;
+              // Letting go of a dragged result isn't a click.
+              if (mode !== 'type' || e.shiftKey || performance.now() - dropped.current < 80) return;
               // A drag that picked out some text isn't a click. A second click selects a word on its own.
               if (e.currentTarget.selectionStart === e.currentTarget.selectionEnd || e.detail > 1) {
                 const p = pieceAt(e.clientX, e.clientY);
@@ -392,9 +461,32 @@ export function ScratchpadTool({ winId }: { winId: string }) {
                 if (touch.current && p?.kind === 'link') cards.open({ at: p.at, pinned: true });
               }
             }}
-            onPointerDown={(e) => (touch.current = e.pointerType !== 'mouse')}
+            onPointerDown={(e) => {
+              touch.current = e.pointerType !== 'mouse';
+              const p = e.pointerType === 'mouse' && e.button === 0 && mode === 'type' ? pieceAt(e.clientX, e.clientY) : null;
+              const t = p?.kind === 'link' ? tokens.find((k) => k.at === p.at && k.mode === 'link') : undefined;
+              const el = e.currentTarget;
+              grab.current = t ? { x: e.clientX, y: e.clientY, token: t, shift: e.shiftKey && document.activeElement === el ? (el.selectionDirection === 'backward' ? el.selectionEnd : el.selectionStart) : null, going: false } : null;
+              if (t) el.setPointerCapture(e.pointerId);
+            }}
+            // A press on a result picks it up, instead of selecting the text in it.
+            onMouseDown={(e) => {
+              const g = grab.current;
+              if (!g) return;
+              e.preventDefault();
+              const el = e.currentTarget;
+              el.focus({ preventScroll: true });
+              const end = g.token.at + g.token.text.length;
+              if (g.shift !== null) el.setSelectionRange(Math.min(g.shift, g.token.at), Math.max(g.shift, end), g.shift > g.token.at ? 'backward' : 'forward');
+              else el.setSelectionRange(end, end);
+            }}
+            onPointerUp={() => {
+              if (dragEnd(true)) dropped.current = performance.now();
+            }}
+            onPointerCancel={() => dragEnd(false)}
             onPointerMove={(e) => {
               if (e.pointerType !== 'mouse') return;
+              if (grab.current) return dragMove(e);
               const p = hasLinked && !e.buttons ? pieceAt(e.clientX, e.clientY) : null;
               if (!!p !== over) setOver(!!p);
               cards.point(p?.kind === 'link' ? p.at : null);
@@ -445,6 +537,7 @@ export function ScratchpadTool({ winId }: { winId: string }) {
                 cards.close();
                 if (back) textRef.current?.focus({ preventScroll: true });
               }}
+              sendable={pad.sendable}
               onEnter={cards.stay}
               onLeave={cards.leave}
             />

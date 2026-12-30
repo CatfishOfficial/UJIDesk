@@ -19,6 +19,7 @@ import { FormulaLines } from './formula/FormulaLines';
 import { useFeed } from '../../links/feed';
 import { linesOf } from '../../links/equations';
 import { engineUnit } from '../../links/units';
+import { BoxPort } from '../../links/BoxLinks';
 import { LinkOffers, OfferChips, fieldNumber, useLinkOffers, useOffers } from '../../links/offers';
 import { ansText, isOnce, linkedNames } from '../../links/linkedNames';
 import { useNameSuggest } from '../../links/NameSuggest';
@@ -337,6 +338,7 @@ export function FormulaTool({ winId }: { winId: string }) {
                           autoComplete="off"
                           spellCheck={false}
                         />
+                        {!finding && <BoxPort any label={meaning ?? namePlain(name)} unit={null} put={(f) => setRow(name, { value: f.text, unit: f.unit ? engineUnit(f.unit) : '' })} />}
                       </span>
                       <span role="cell">
                         <input

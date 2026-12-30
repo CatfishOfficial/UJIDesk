@@ -64,26 +64,55 @@ export function LinkOffers({ winId, children }: { winId: string; children: React
 /** Which boxes were filled from links, and how a box says it just was. The window keeps it (ProblemShell). */
 export const FillContext = createContext<{
   fills: Fills;
+  /** Its window remembers links, so a box in it can stay linked. */
+  linkable: boolean;
+  /** Links a box to what it was filled with, from then on. */
+  link: (name: string) => void;
+  /** Stops following. The number stays. */
+  unlink: (name: string) => void;
+  /** A linked value changed: into the box, and the answer with it. */
+  follow: (name: string, fill: Fill) => void;
   mark: (name: string, fill: Fill) => void;
   /** Whether the solver could use this line of math in that box. */
   reads: (name: string, text: string) => boolean;
-}>({ fills: {}, mark: () => undefined, reads: () => true });
+}>({ fills: {}, linkable: false, link: () => undefined, unlink: () => undefined, follow: () => undefined, mark: () => undefined, reads: () => true });
+
+export interface BoxKind {
+  unit?: string | null;
+  wants?: Kind;
+  /** On a drawing, where a length is a plain number. */
+  figure?: boolean;
+}
 
 /**
- * A box filled from a linked window whose number has changed there since: what
- * it is now. Null once the student types something else, or the link is gone.
+ * Where a box's value came from, and what that is now if it has changed there
+ * since. It's over once the student types something else, unless the box is
+ * linked: that lasts until it's unlinked. `lost` says why a linked box has
+ * nothing to follow right now.
  */
-export function useNow(name: string | undefined, current: string, box: { unit?: string | null; wants?: Kind }): Fill | null {
+export function useFill(name: string | undefined, current: string, box: BoxKind): { fill: Fill | null; now: Fill | null; lost?: string } {
   const { fills, reads } = useContext(FillContext);
   const offers = useContext(OffersContext);
   const things = useContext(ThingsContext);
+  const giver = useFeed((s) => (name && fills[name]?.live ? s.feeds[fills[name].from] : undefined));
   const f = name ? fills[name] : undefined;
-  if (!f || f.text !== current.trim() || (f.unit ?? null) !== (box.unit || null)) return null;
+  const unit = box.unit || null;
+  if (!f || (!f.live && (f.text !== current.trim() || (f.unit ?? null) !== unit))) return { fill: null, now: null };
+  const from = offers.filter((o) => !isOnce(o) && o.from === f.from && o.key === f.key && (f.fixed || o.label === f.label));
   const now = box.wants
     ? things.filter((t) => t.from === f.from).flatMap((t) => asText(t.thing, box.wants!, (text) => reads(name!, text))).find((t) => t.key === f.key && t.label === f.label)?.text
-    : offersFor(offers.filter((o) => !isOnce(o) && o.from === f.from && o.key === f.key && o.label === f.label), box.unit ?? null, '', 1)[0]?.text;
-  return now !== undefined && now !== f.text ? { ...f, text: now } : null;
+    : (box.figure ? figureOffers(from, unit === '°', '', 1) : offersFor(from, unit, '', 1))[0]?.text;
+  // A solver between problems, or a name that can't be worked out right now, comes back by itself.
+  const lost = !f.live || now !== undefined ? undefined : !giver ? `${f.name ?? f.label} isn’t linked any more, so this is the last value it had.` : from.length ? `${f.name ?? f.label} is a different kind of value now.` : giver.hidden?.some((q) => q.key === f.key) ? `${giver.title} doesn’t share ${f.name ?? f.label} any more.` : giver.empty ? undefined : `${f.name ?? f.label} has no value right now, so this is the last one it had.`;
+  const changed = now !== undefined && (now !== f.text || (f.live && (now !== current.trim() || (f.unit ?? null) !== unit)));
+  const { unit: _, ...rest } = f;
+  return { fill: f, now: changed ? { ...rest, text: now, ...(unit ? { unit } : {}) } : null, ...(lost ? { lost } : {}) };
 }
+/** Only what it is now, for a box that can't stay linked. */
+export const useNow = (name: string | undefined, current: string, box: BoxKind): Fill | null => useFill(name, current, box).now;
+
+/** A full-precision number, short enough to read on a chip. */
+const short = (text: string) => (/^-?\d*\.?\d+(?:e-?\d+)?$/.test(text) && text.length > 8 ? fieldNumber(Number(text)) : text);
 
 /** "now 14": the only way a filled box ever changes is by clicking this. */
 export function NowChip({ now, onPick }: { now: Fill; onPick: (now: Fill) => void }) {
@@ -101,7 +130,7 @@ export function NowChip({ now, onPick }: { now: Fill; onPick: (now: Fill) => voi
       <Link2 size={11} aria-hidden="true" />
       <span className="link-chip-name">now</span>
       <span>
-        {now.text.replace(/-/g, '−')}
+        {short(now.text).replace(/-/g, '−')}
         {now.unit ? `${now.unit === '°' ? '' : ' '}${now.unit.replace('^2', '²')}` : ''}
       </span>
     </button>
@@ -190,7 +219,7 @@ export function offersFor(offers: Offer[], unit: string | null, label: string, m
     if (value === null || !Number.isFinite(value)) continue;
     // A zero (nothing typed yet, often) goes last.
     const rank = (fu && o.unit ? 0 : 2) + (o.symbol && label.includes(o.symbol) ? 0 : 1) + (value === 0 ? 4 : 0);
-    out.push({ offer: o, text: isOnce(o) ? ansText(value) : fieldNumber(value, canBeTiny(o.unit)), unit: o.unit && unit ? unit : undefined, rank });
+    out.push({ offer: o, text: isOnce(o) || o.exact ? ansText(value) : fieldNumber(value, canBeTiny(o.unit)), unit: o.unit && unit ? unit : undefined, rank });
   }
   return out.sort((a, b) => a.rank - b.rank).slice(0, max);
 }
@@ -213,7 +242,7 @@ export function figureOffers(offers: Offer[], angle: boolean, label: string, max
 }
 
 /** What to remember about a chip that was put in a box. */
-export const fillOf = (i: FieldOffer, unit?: string | null): Fill => ({ from: i.offer.from, key: i.offer.key, label: i.offer.label, text: i.text, ...(unit ? { unit } : {}), ...(isOnce(i.offer) ? { once: true } : {}) });
+export const fillOf = (i: FieldOffer, unit?: string | null): Fill => ({ from: i.offer.from, key: i.offer.key, label: i.offer.label, text: i.text, ...(i.offer.symbol && i.offer.symbol !== i.offer.label ? { name: i.offer.symbol } : {}), ...(i.offer.fixed ? { fixed: true } : {}), ...(unit ? { unit } : {}), ...(isOnce(i.offer) ? { once: true } : {}) });
 export const fillOfThing = (i: ThingOffer): Fill => ({ from: i.from, key: i.key, label: i.label, text: i.text });
 
 export function OfferChips({ items, onPick }: { items: FieldOffer[]; onPick: (text: string, item: FieldOffer) => void }) {
@@ -238,7 +267,7 @@ export function OfferChips({ items, onPick }: { items: FieldOffer[]; onPick: (te
           <Link2 size={11} aria-hidden="true" />
           <span className="link-chip-name">{i.offer.symbol ?? i.offer.label}</span>
           <span>
-            = {i.text.replace('-', '−')}
+            = {short(i.text).replace('-', '−')}
             {i.unit ? `${i.unit === '°' ? '' : ' '}${i.unit.replace('^2', '²')}` : ''}
           </span>
         </button>

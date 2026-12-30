@@ -272,6 +272,10 @@ function peekDef(src: string, page: Page, around0: Around, now: number, was: Pad
   const refs = findRefs(names, { ...around0, own: was ? around0.own : around.own }, refsWas, d.kind === 'live');
   if (isPeek(refs)) return refs.is === 'unknown' && refs.names.includes(name) ? { is: 'error', message: `${name} can’t be made from itself.` } : refs;
   if (circles(mine, refs, page.tokens)) return { is: 'error', message: `${name} would go round in circles: it’s made from itself.` };
+  if (mine && d.kind === 'live') {
+    const way = Object.values(refs).map((r) => (r.from === 'note' ? null : around.loop?.(r, mine))).find(Boolean);
+    if (way) return { is: 'error', message: `That would go in a circle: ${way}. With [ ] it’s only taken once.` };
+  }
   if (picked.name !== name && was?.def?.name !== name) {
     const own = defsOf(name, around).filter((x) => x.name === name);
     if (own.length) return { is: 'taken', name, was: own, free: freeName(name, around) };

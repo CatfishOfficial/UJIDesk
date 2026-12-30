@@ -31,6 +31,9 @@ import { GlowCard } from '../../ui/Smooth';
 import { topicOfType } from '../../../data/mathTopics';
 import { mathSheet } from '../../../links/mathSheets';
 import type { FeedSheet, Fill, Fills } from '../../../links/types';
+import { linkWindows } from '../../../links/links';
+import { linkFlow } from '../../../links/fx';
+import { refuseLoop, wouldLoop } from '../../../links/send';
 
 const NO_FILLS: Fills = {};
 const sheetFields = (sheet: FeedSheet | null | undefined) => (sheet ? { sheet } : { noSheet: true });
@@ -62,6 +65,19 @@ interface Props {
   placesSets?: boolean;
 }
 
+/** Every linked box's value into the solved problem, so the answer keeps up without touching anything else being typed. */
+function solvedWith(solved: Inputs, inputs: Inputs, fills: Fills): Inputs {
+  const next = { ...solved };
+  for (const [k, f] of Object.entries(fills)) {
+    if (!f.live || !(k in inputs)) continue;
+    next[k] = inputs[k];
+    if (`${k}U` in inputs) next[`${k}U`] = inputs[`${k}U`];
+  }
+  return next;
+}
+/** The linked boxes that still have their linked value once the inputs are replaced (an old problem, an example). */
+const stillLinked = (fills: Fills | undefined, was: Inputs, next: Inputs): Fills => Object.fromEntries(Object.entries(fills ?? {}).map(([k, f]) => [k, f.live && (next[k] ?? '') !== (was[k] ?? '') ? { ...f, live: undefined } : f]));
+
 const sameInputs = (a: Inputs | null, b: Inputs) => !!a && Object.keys(b).every((k) => (a[k] ?? '').trim() === (b[k] ?? '').trim());
 
 /**
@@ -85,6 +101,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
   const [replay, setReplay] = useState(0);
 
   const inputs = data.inputs ?? emptyInputs;
+  const liveKey = Object.values(data.fills ?? {}).filter((f) => f.live).map((f) => `${f.from}:${f.key}`).join();
   const solvedView = useMemo(() => (data.solved ? solve(data.solved) : null), [data.solved, solve]);
   // Share the answer with linked windows (src/links): published on every solve, never during practice.
   useEffect(() => {
@@ -93,30 +110,69 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
       useFeed.getState().publish(winId, { title, quantities: [], series: [], empty: !data.solved });
       return;
     }
+    // What its linked boxes follow, so its answers are never offered back there. (A scratchpad can use an
+    // answer made from one of its names. It checks for circles name by name: links/loops.ts.)
+    const { feeds } = useFeed.getState();
+    const { windows } = useWorkspace.getState();
+    const via = [...new Set(Object.values(data.fills ?? {}).filter((f) => f.live).flatMap((f) => [...(windows[f.from]?.type === 'scratchpad' ? [] : [f.from]), ...(feeds[f.from]?.quantities.find((q) => q.key === f.key)?.via ?? [])]))].filter((id) => id !== winId);
+    const quantities = sharedQuantities(solvedView, data.solved ?? {});
     useFeed.getState().publish(winId, {
       title,
-      quantities: sharedQuantities(solvedView, data.solved ?? {}),
+      quantities: via.length ? quantities.map((q) => ({ ...q, via: [...new Set([...(q.via ?? []), ...via])] })) : quantities,
       things: thingsOf(solvedView, data.solved ?? {}),
       series: solvedView.series ?? [],
       graph: solvedView.graph,
       ...sheetFields(solvedView.sheet ?? mathSheet(type, data.solved)),
     });
-  }, [solvedView, locked, winId, type]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [solvedView, locked, winId, type, liveKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => useFeed.getState().clear(winId), [winId]);
 
   const lesson = data.lesson ?? freshLesson();
   const decisions = useMemo(() => (solvedView?.ok ? solvedView.decisions(lesson.accepted) : []), [solvedView, lesson.accepted]);
   const edited = !!data.solved && !sameInputs(data.solved, inputs);
+  /** Why the answer isn't keeping up with a linked box. */
+  const behind = useMemo(() => {
+    if (!edited || !data.solved || !data.fills || !Object.values(data.fills).some((f) => f.live)) return null;
+    const v = solve(solvedWith(data.solved, inputs, data.fills));
+    return v.ok ? null : v.error;
+  }, [edited, data.solved, data.fills, inputs, solve]);
   // Menus (a mode, a unit) always have something picked; only what's typed counts.
   const isEmpty = Object.entries(inputs).every(([k, v]) => keepOnNew.includes(k) || !v?.trim());
 
   // A chip from a linked window says where its value came from just before it fills the box, so both are one undo step.
   const filling = useRef<Fills | null>(null);
-  const fillCtx = useMemo(() => ({ fills: data.fills ?? NO_FILLS, mark: (name: string, fill: Fill) => void (filling.current = fill.once ? null : { [name]: fill }), reads: (name: string, text: string) => canUse(solve, inputs, name, text) }), [data.fills, inputs, solve]);
+  /** New values for linked boxes. If they can't be solved, the last answer stays (see `behind`). */
+  const linked = (d: ProblemData, next: Inputs, fills: Fills): Partial<ProblemData> => {
+    if (!d.solved) return { inputs: next, fills };
+    const solved = solvedWith(d.solved, next, fills);
+    return { inputs: next, fills, ...(solve(solved).ok ? { solved } : {}) };
+  };
+  const fillCtx = useMemo(() => ({
+    fills: data.fills ?? NO_FILLS,
+    linkable: true,
+    follow: (name: string, fill: Fill) => {
+      // Not something to undo, or a problem to remember: it's the same one, keeping up.
+      update((d) => linked(d, { ...(d.inputs ?? emptyInputs), [name]: fill.text }, { ...d.fills, [name]: fill }), { record: false });
+      linkFlow(fill.from, winId);
+    },
+    link: (name: string) => {
+      const f = data.fills?.[name];
+      if (!f) return;
+      const way = wouldLoop({ win: f.from, key: f.key }, winId);
+      if (way) return refuseLoop(way);
+      linkWindows(f.from, winId, { record: false });
+      update((d) => linked(d, d.inputs ?? emptyInputs, { ...d.fills, [name]: { ...f, live: true } }), { merge: false });
+    },
+    unlink: (name: string) => update((d) => ({ fills: { ...d.fills, [name]: { ...d.fills![name], live: undefined } } }), { merge: false }),
+    mark: (name: string, fill: Fill) => void (filling.current = fill.once ? null : { [name]: fill }), reads: (name: string, text: string) => canUse(solve, inputs, name, text),
+  }), [data.fills, inputs, solve]); // eslint-disable-line react-hooks/exhaustive-deps
   const setInputs = (next: Inputs) => {
     const got = filling.current;
     filling.current = null;
-    update(got ? { inputs: next, fills: { ...data.fills, ...got } } : { inputs: next });
+    // Anything else that changes a linked box's value (a whole set, another tab) unlinks it.
+    const fills = { ...stillLinked(data.fills, inputs, next), ...got };
+    if (got && Object.values(got).some((f) => f.live)) update((d) => linked(d, next, fills), { merge: false });
+    else update(got || Object.values(data.fills ?? {}).some((f) => f.live) ? { inputs: next, fills } : { inputs: next });
     if (error) setError(null);
   };
 
@@ -141,6 +197,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
     update((d) => ({
       inputs: target,
       solved: target,
+      ...(override && d.fills ? { fills: stillLinked(d.fills, d.inputs ?? emptyInputs, target) } : {}),
       lesson: changed ? freshLesson() : d.lesson,
       history: changed ? [entry, ...(d.history ?? []).filter((h) => h.label !== view.label)].slice(0, 15) : d.history,
     }));
@@ -388,7 +445,12 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
 
       {solvedView?.ok && (
         <div className="result-area">
-          {edited && (
+          {behind && (
+            <p className="edited-note is-behind" role="status">
+              ⚠ A linked value can’t be used here, so this is the last answer that worked. {behind}
+            </p>
+          )}
+          {edited && !behind && (
             <p className="edited-note">
               Showing the last solved problem. Press <kbd>Enter</kbd> to solve your edit.
             </p>

@@ -12,6 +12,9 @@ import { PartnerItems, plansFor, openIn } from './UseIn';
 import type { FillPlan } from './fill';
 import { linkWindows, unlinkWindows, useLinksOf } from './links';
 import { toDesk, useLinkDrag } from './drag';
+import { useFeed } from './feed';
+import { showValue } from './quantities';
+import type { Fills, Quantity } from './types';
 import { cleanNick, nickOf, setNick } from './nick';
 
 const NEW_LABEL: Partial<Record<WindowType, string>> = {
@@ -231,6 +234,7 @@ export function LinkButton({ win, name }: { win: Win; name: string }) {
               {win.type === 'simulation' && t === 'formula' ? 'See the formulas it runs on' : (NEW_LABEL[t] ?? `New ${TOOLS[t].title}`)}
             </MenuItem>
           ))}
+          {win.type === 'scratchpad' && <Names win={win} />}
           <MenuSeparator />
           <MenuItem icon={<Tag size={14} />} hint={nickOf(win) || undefined} onSelect={() => setNaming(nickOf(win))}>
             {nickOf(win) ? 'Change the nickname' : 'Give it a nickname'}
@@ -258,6 +262,42 @@ export function LinkButton({ win, name }: { win: Win; name: string }) {
           )}
         </ContextMenu>
       )}
+    </>
+  );
+}
+
+/** The boxes linked to one of a scratchpad's names, like "Time in Kinematics". */
+function usedBy(pad: string, key: string, windows: Record<string, Win>): string[] {
+  return Object.values(windows).flatMap((w) => Object.values((w.data.fills as Fills | undefined) ?? {}).filter((f) => f.live && f.from === pad && f.key === key).map((f) => `${f.box || 'a box'} in ${windowLabel(w)}`));
+}
+
+/** What a scratchpad shares, each with its own switch. Everything's on to begin with. */
+function Names({ win }: { win: Win }) {
+  const feed = useFeed((s) => s.feeds[win.id]);
+  const windows = useWorkspace((s) => s.windows);
+  const off = (win.data.hidden as string[] | undefined) ?? [];
+  const all: Quantity[] = [...(feed?.quantities ?? []), ...(feed?.hidden ?? [])];
+  if (!all.length) return null;
+  const order = [...all].sort((a, b) => Number(off.includes(a.key)) - Number(off.includes(b.key)) || 0);
+  return (
+    <>
+      <MenuSeparator />
+      <MenuLabel>Shares with linked windows</MenuLabel>
+      <div className="share-names">
+        {order.map((q) => {
+          const on = !off.includes(q.key);
+          const users = usedBy(win.id, q.key, windows);
+          return (
+            <button key={q.key} type="button" className="ctx-item" role="menuitemcheckbox" aria-checked={on} tabIndex={-1} onClick={() => useWorkspace.getState().updateData(win.id, { hidden: on ? [...off, q.key] : off.filter((k) => k !== q.key) }, { merge: false })} title={on ? 'Stop sharing it' : 'Share it again'}>
+              <span className="ctx-label">
+                {q.label} <span className="share-names-value">{showValue(q)}</span>
+                {users.length > 0 && <span className="share-names-used">goes to {users.join(' and ')}</span>}
+              </span>
+              <span className={`share-switch ${on ? 'is-on' : ''}`} aria-hidden="true" />
+            </button>
+          );
+        })}
+      </div>
     </>
   );
 }
