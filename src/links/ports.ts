@@ -1,6 +1,7 @@
 import { SOLVER_TYPES } from '../state/store';
 import type { WindowType } from '../state/types';
 import { GOES_WITH } from './partners';
+import { hasScene } from './scenes';
 
 /**
  * Which windows can link, and what flows each way.
@@ -13,8 +14,8 @@ import { GOES_WITH } from './partners';
  *   and gives the values written on it, like "r = 5 cm".
  * - The Periodic table, Atom model and Bonding give the element or compound they
  *   show, and take one to look up.
- * - The Physics Sandbox doesn't link for now: since its redesign it gives
- *   nothing out (links/sandboxLaws.ts is kept for when it does).
+ * - The Physics Sandbox gives what its probes, photogates and stopwatch read
+ *   (sandboxFeed.ts), and takes a solved problem as a scene (scenes.ts).
  */
 type Port = { gives: boolean; takes: boolean };
 
@@ -28,6 +29,7 @@ export function portOf(type: WindowType): Port | null {
     case 'scratchpad':
     case 'calculator':
     case 'formula':
+    case 'simulation':
       return { gives: true, takes: true };
     default:
       return null;
@@ -37,7 +39,7 @@ export function portOf(type: WindowType): Port | null {
 export const linkable = (type: WindowType) => portOf(type) !== null;
 export const isSolver = (type: WindowType) => SOLVER.has(type);
 /** Windows whose work draws on a linked graph. */
-export const drawsOnGraph = (type: WindowType) => SOLVER.has(type);
+export const drawsOnGraph = (type: WindowType) => SOLVER.has(type) || type === 'simulation';
 
 /** True when anything useful can flow between the two, in either direction. */
 export function canLink(a: WindowType, b: WindowType): boolean {
@@ -56,8 +58,12 @@ export function canLink(a: WindowType, b: WindowType): boolean {
 /** Windows with other tools to hand their answer to. */
 export const hasPartners = (type: WindowType) => SOLVER.has(type) || CHEM.has(type);
 
-/** The tools a window goes well with, up to four. A graph has its own button. */
-export const goesWith = (type: WindowType): WindowType[] => (GOES_WITH[type] ?? []).filter((t) => t !== 'graph' && canLink(type, t)).slice(0, 4);
+/**
+ * The tools a window goes well with, up to four. A graph has its own button.
+ * The Physics Sandbox is only one of them when the problem it `solved` has a scene.
+ */
+export const goesWith = (type: WindowType, solved?: unknown): WindowType[] =>
+  (GOES_WITH[type] ?? []).filter((t) => t !== 'graph' && canLink(type, t) && (t !== 'simulation' || hasScene(type, solved))).slice(0, 4);
 
 /** The helpers a window can open already linked, from its chain menu. */
 export function partnersToOpen(type: WindowType): WindowType[] {
@@ -67,5 +73,6 @@ export function partnersToOpen(type: WindowType): WindowType[] {
   if (type === 'calculator') return ['formula', 'scratchpad'];
   if (type === 'scratchpad') return ['calculator'];
   if (type === 'graph') return ['calculator', 'scratchpad'];
+  if (type === 'simulation') return ['graph', 'calculator', 'scratchpad'];
   return [];
 }

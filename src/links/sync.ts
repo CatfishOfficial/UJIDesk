@@ -211,7 +211,7 @@ function freeNames(eqs: GraphEquation[], letters: string[]): string[] {
  * After a solve redraws series, frame them again, so a new answer is never
  * off the edge of the graph. Rows that didn't change keep the student's view.
  */
-function refit(eqs: GraphEquation[], before: GraphEquation[]): Partial<GraphData> {
+function refit(graph: string, eqs: GraphEquation[], before: GraphEquation[]): Partial<GraphData> {
   const same = (a: GraphEquation, b: GraphEquation) => a.id === b.id && a.text === b.text && a.domain?.max === b.domain?.max && JSON.stringify(a.table) === JSON.stringify(b.table);
   const changed = eqs.filter((e) => e.link?.key.startsWith('series:') && !before.some((b) => same(b, e)));
   if (!changed.length) {
@@ -225,7 +225,26 @@ function refit(eqs: GraphEquation[], before: GraphEquation[]): Partial<GraphData
     const s = e.link?.key.startsWith('series:') && feeds[e.link.from]?.series.find((x) => `series:${x.key}` === e.link!.key);
     return s ? [s] : [];
   });
-  return shown.length ? frameFor(shown) : {};
+  if (!shown.length) return {};
+  const frame = frameFor(shown);
+  // Readings coming in don't move the view while they still fit in it.
+  const now = JSON.stringify(frame);
+  const stay = shown.every((s) => s.points) && framed.get(graph) === now;
+  framed.set(graph, now);
+  return stay ? {} : frame;
+}
+
+/** The last frame made for each graph's measured readings. */
+const framed = new Map<string, string>();
+/** The readings each sandbox has had for a graph, so a new probe's are drawn, and a row taken off stays off. */
+const offered = new Map<string, Set<string>>();
+
+/** Adds what a sandbox started reading since last time: a probe put on, or another value picked for one. */
+function addNewReadings(eqs: GraphEquation[], pair: string, from: string, feed: Feed): GraphEquation[] {
+  const had = offered.get(pair);
+  offered.set(pair, new Set([...(had ?? []), ...feed.series.map((s) => s.key)]));
+  if (!had) return eqs;
+  return feed.series.filter((s) => s.first && !had.has(s.key)).reduce((out, s) => upsert(out, from, feed.title, `series:${s.key}`, seriesPatch(s, out, from)), eqs);
 }
 
 /** Which giver/graph pairs are drawn up to which publish. */
@@ -248,19 +267,23 @@ export function syncGraphs() {
       live.add(k);
       if (!f || synced.get(k) === f.at) continue;
       synced.set(k, f.at);
-      const drawn = applyFeed(eqs, p, f);
-      // The solver's work just went onto the graph.
-      if (drawn !== eqs) linkFlow(p, g.id);
+      const lab = ws.windows[p].type === 'simulation';
+      const there = eqs.some(isRow(p, 'folder'));
+      // Its rows were all deleted: they stay away until there's something new to show.
+      const gone = lab && !there && f.series.every((s) => offered.get(k)?.has(s.key));
+      const drawn = gone ? eqs : lab ? addNewReadings(applyFeed(eqs, p, f), k, p, f) : applyFeed(eqs, p, f);
+      // The solver's work just went onto the graph. (A sandbox's readings come in all the time.)
+      if (drawn !== eqs && !(lab && there)) linkFlow(p, g.id);
       eqs = drawn;
     }
     if (eqs !== before) {
       // Nothing over time left on it: drop the axis names too.
       const timeLeft = eqs.some((e) => e.link?.key.startsWith('series:'));
-      ws.updateData(g.id, { equations: eqs, ...refit(eqs, before), ...(timeLeft ? {} : { axisTitles: {} }) }, { record: false });
+      ws.updateData(g.id, { equations: eqs, ...refit(g.id, eqs, before), ...(timeLeft ? {} : { axisTitles: {} }) }, { record: false });
     }
   }
   // Forget pairs that came apart, so linking again draws afresh.
-  for (const k of [...synced.keys()]) if (!live.has(k)) synced.delete(k);
+  for (const k of [...synced.keys()]) if (!live.has(k)) (synced.delete(k), offered.delete(k));
 }
 
 /** Mounted once (in the link layer): redraws linked graphs as feeds and links change. */

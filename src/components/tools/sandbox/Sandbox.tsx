@@ -10,8 +10,12 @@
  * It's a window like any other, so its keys only work while it's the one in use.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, ScanEye, Shrink } from 'lucide-react';
+import { Keyboard, Link2, ScanEye, Shrink } from 'lucide-react';
 import { useUI } from '../../../state/ui';
+import { useWorkspace } from '../../../state/store';
+import { useGraphChoice } from '../../../links/GraphChoice';
+import { linkGraph, linkedGraph, showGraph } from '../../../links/sync';
+import { placeScene } from '../../../physics/sandbox/scene';
 import { svgPoint } from '../physics/PhysicsStage';
 import { isBody, isPowered, isRound, type El, type Kind, type Vec } from '../../../physics/sandbox/model';
 import { withLaw } from '../../../physics/sandbox/laws';
@@ -20,6 +24,7 @@ import { PixelIcon } from '../../ui/pixel-icons/PixelIcon';
 import { anyInView, extent, fitCamera, px, toWorldPt } from './camera';
 import { addOnBody, bodyAt, spawnEl } from './edits';
 import { TOOLS, infoOf, labelOf, type OnBodyKind, type ToolId } from './kinds';
+import { fmtN } from './draw';
 import { Glyph } from './Glyph';
 import { ObjectCard, type CardActions } from './ObjectCard';
 import { useSandboxPrefs } from './prefs';
@@ -29,6 +34,7 @@ import { GRID_SNAP, Stage } from './Stage';
 import { TimePill } from './TimePill';
 import { ToolStrip } from './ToolStrip';
 import { useSandbox } from './useSandbox';
+import { sceneOf, useLinkedScenes, useShareReadings, type SceneFrom } from './useSandboxLinks';
 
 const INSETS = { top: 52, right: 60, bottom: 24, left: 16 };
 
@@ -87,10 +93,40 @@ export function Sandbox({ winId }: { winId: string }) {
   const selected = useMemo(() => new Set(picked), [picked]);
   const here = setup ? picked.filter((id) => setup.els.some((e) => e.id === id)) : [];
 
+  useShareReadings(winId, session, !!session?.frozen, watch?.to != null ? watch.to - watch.from : null);
+  const scenes = useLinkedScenes(winId, !setup?.els.length);
+  const graphs = useGraphChoice(winId);
+  /** Puts a solved problem's scene in a clear spot, and freezes time so it waits for the student. */
+  const bringIn = ({ from, scene }: SceneFrom) => {
+    if (!session) return;
+    const put = placeScene(scene, session.setup);
+    if (!put) return setHint('There’s no clear spot for it. Move or remove something, then try again.');
+    const w = session.setup.world;
+    const empty = !session.setup.els.length;
+    session.freeze(true);
+    // Only an empty sandbox takes on the problem's gravity: what's in it already has its own.
+    session.bring(put.els, empty ? { g: scene.g, air: 0 } : {}, `Added ${scene.says}`);
+    setPicked([]);
+    setCard(null);
+    pickTool('hand');
+    setCam(fitCamera(session.setup, size.w, size.h, put.reach, INSETS));
+    const differs = !empty && Math.abs(w.g - scene.g) > 1e-6 ? `Gravity here is ${fmtN(w.g)} m/s², and the problem’s is ${fmtN(scene.g)}.` : !empty && w.air > 0 ? 'There’s air drag here, and the problem has none.' : null;
+    setHint(differs ?? 'Ready and frozen. Let time run to see it go.');
+    useWorkspace.getState().updateData(winId, (d: { brought?: Record<string, string> }) => ({ brought: { ...d.brought, [from]: scene.sig } }), { record: false });
+  };
   // The first look at it: the things that are there, or a bit of floor.
   useEffect(() => {
     if (!cam && setup && size.w) setCam(fitCamera(setup, size.w, size.h, [], INSETS));
   }, [cam, setup, size, setCam]);
+
+  // "Use this in… Physics Sandbox" asks for one, and it comes in once the physics is ready. (After the first look, which would frame an empty Room.)
+  const asked = useWorkspace((s) => s.windows[winId]?.data.bring as string | undefined);
+  useEffect(() => {
+    if (!asked || !session || !size.w) return;
+    useWorkspace.getState().updateData(winId, { bring: undefined }, { record: false });
+    const s = sceneOf(asked);
+    if (s) bringIn(s);
+  }, [asked, session, size.w]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // What's gone (removed, undone) isn't picked any more, and its card closes.
   useEffect(() => {
@@ -332,6 +368,7 @@ export function Sandbox({ winId }: { winId: string }) {
     paste: () => (paste(cam && card ? toWorldPt(cam, size.w, size.h, card) : undefined), setCard(null)),
     fit: () => (fit(), setCard(null)),
     clear,
+    graph: linkedGraph(winId) ? undefined : (button) => graphs.ask(button, (g) => showGraph(winId, linkGraph(winId, g))),
     putBackLaw: (key) => (session!.world.setLaws(withLaw(session!.setup, key, null).laws), (session!.dirty = true), redraw()),
     close: () => setCard(null),
   };
@@ -463,12 +500,18 @@ export function Sandbox({ winId }: { winId: string }) {
             {!watch ? 'Stopwatch' : `${((watch.to ?? session.world.t) - watch.from).toFixed(2)} s`}
           </button>
         )}
+        {scenes.length > 0 && !hint && tool === 'hand' && !carry && (
+          <button type="button" className="btn btn-sm sbx-float" onClick={() => bringIn(scenes[0])} title={`From ${scenes[0].title}, with its numbers. Nothing here is moved.`}>
+            <Link2 size={13} aria-hidden="true" /> Bring in {scenes[0].scene.says}
+          </button>
+        )}
         {lost && (
           <button type="button" className="btn btn-sm sbx-float" onClick={fit}>
             Back to your things
           </button>
         )}
       </div>
+      {graphs.node}
       {setup && !setup.els.length && !carry && (
         <p className="sbx-empty">
           Open Things<span className="sbx-tab"> (<kbd>Tab</kbd>)</span> and drag something in.

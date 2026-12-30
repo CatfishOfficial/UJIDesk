@@ -48,6 +48,8 @@ export interface FillPlan {
   says: string;
   /** For a window that isn't a solver: what to set in it. */
   data?: Record<string, unknown>;
+  /** It can't be used there, and `says` is why. */
+  no?: boolean;
 }
 
 const LETTER = /(?:^|\s)([A-Za-zα-ωΔΩ∠][A-Za-z]?[₀-₉ₐ-ₜ′]*)$/;

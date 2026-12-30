@@ -12,7 +12,8 @@ between algebra, functions, calculus, the Graph and Formula. Step 5 is done:
 triangles and vectors travel whole. Step 6 is done: lists, tables, "mean, SD
 and n", counts out of n and ratios travel too. Step 7 is done: substances with
 their amounts and balanced reactions travel between the chemistry tools, the
-periodic table, Atom model and Bonding. The "Shares today" column is from before step 1.
+periodic table, Atom model and Bonding. Step 8 is done: solved problems go into
+the Physics Sandbox as scenes, and its readings go onto a Graph. The "Shares today" column is from before step 1.
 
 "Shares today" isn't a guess: every worked example in every solver was run,
 and what it sent out was written down (2026-12-30).

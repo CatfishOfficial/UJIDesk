@@ -572,7 +572,7 @@ export function starterFor(type: string, mode: unknown): StarterId | null {
 }
 
 /** For each starter number, the keys solvers share it under (Kinematics' keys, then the topic solvers' letters). */
-const TAKES: Record<StarterId, Record<string, string[]>> = {
+export const TAKES: Record<StarterId, Record<string, string[]>> = {
   projectile: { v0: ['v0'], angle: ['angle', 'θ'], h: ['y0', 'h'], g: ['g'], m: ['m'] },
   fall: { h: ['h'], v0: ['v0'], g: ['g'], m: ['m'] },
   ramp: { angle: ['θ', 'angle'], mu: ['μ', 'mu'], L: ['L'], m: ['m'], g: ['g'] },

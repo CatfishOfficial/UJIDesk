@@ -3,9 +3,10 @@ import type { MouseEvent } from 'react';
 import type { ProbeEl } from '../../../physics/sandbox/model';
 import { CHANNELS, type ChannelKey } from '../../../physics/sandbox/probes';
 import type { Reading } from '../../../physics/sandbox/session';
+import { PROBE_READS } from '../../../links/sandboxFeed';
 import { fmtN } from './draw';
 
-export const PROBE_SHOWS: ChannelKey[] = ['speed', 'y'];
+export const PROBE_SHOWS: ChannelKey[] = PROBE_READS;
 const SPAN = 10;
 const W = 168;
 const H = 56;
@@ -55,7 +56,7 @@ export function ProbeTag({ probe, name, x, y, r, list, now, selected, onOpen }: 
           <span key={k} className="sbx-tag-row">
             <span>{c.label}</span>
             <b>
-              {r ? tidy(r[k]) : '–'} {c.unit}
+              {r && (k !== 'a' || list.length) ? tidy(r[k]) : '–'} {c.unit}
             </b>
           </span>
         );

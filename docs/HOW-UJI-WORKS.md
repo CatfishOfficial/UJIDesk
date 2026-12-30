@@ -2270,9 +2270,29 @@ way. `solid.test.ts` checks all of this.
 physics in `world.ts`, a drawing in `draw.tsx`, its numbers in `FIELDS`
 (`ObjectCard.tsx`), a line in `kinds.ts`, and a pixel icon.
 
-**Not back yet:** experiments, a solver's "Try it in the Physics Sandbox",
-and links to Formula and graph windows. Their code and tests are kept
-(`presets.ts`, `laws.ts`, `links/sandboxLaws.ts`).
+**From a solver:** "Use this in… Physics Sandbox" on a throw or a drop
+(Kinematics), a ramp or a pulley (Forces), a spring or a pendulum
+(Oscillations) and a crash (Momentum).
+- `scene.ts` builds it from the solver's numbers with a probe already on it,
+  checks the whole motion fits in the Room (if not, the menu says it's too
+  big), and finds a clear spot. Nothing there is moved or replaced.
+- It comes in frozen, and Ctrl Z takes it all out again. Only an empty sandbox
+  takes on the problem's gravity; otherwise it says when the two differ.
+- A linked solver with a new answer gets a "Bring in…" button at the bottom.
+- `links/scenes.ts` lists which tabs have a scene, for menus.
+  `links/sandbox.test.ts` runs every kind live in the Room and checks it does
+  what the solver said.
+
+**To other windows** (`links/sandboxFeed.ts`), once a second and only while
+something is linked:
+- Each probe's last motion draws on a linked Graph as a table: up to 10 s,
+  with t = 0 where it set off.
+- While time is frozen, what the probes read and the body's mass are offered
+  to boxes. Photogate and stopwatch times are offered any time.
+- A right-click on a probe has "Draw its readings on a Graph".
+
+**Not back yet:** experiments, and rewriting its laws in a Formula window.
+Their code and tests are kept (`presets.ts`, `laws.ts`, `links/sandboxLaws.ts`).
 
 ---
 

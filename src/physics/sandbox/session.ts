@@ -184,6 +184,11 @@ export class SandboxSession {
     return true;
   }
 
+  /** Puts a whole scene in, with the world settings it needs: one undo step for all of it. */
+  bring(els: El[], world: Partial<WorldSettings>, label: string) {
+    this.run(chain([...(Object.keys(world).length ? [this.settling(world)] : []), this.adding(els)]), label);
+  }
+
   /** Takes elements out, and what's attached to them. */
   remove(ids: string[], label: string) {
     const here = ids.filter((id) => this.world.setup.els.some((e) => e.id === id));
@@ -382,12 +387,19 @@ export function copyOf(setup: Setup, ids: string[]): El[] {
   );
 }
 
+/** The middle of some elements, going by where they're put (null for things only on bodies). */
+export function middleOf(els: El[]): Vec | null {
+  const pts = els.flatMap((e): Vec[] => ('x' in e ? [e] : isConnector(e) ? [e.a, e.b].flatMap((x) => ('world' in x ? [x.world] : [])) : []));
+  if (!pts.length) return null;
+  const mid = (k: 'x' | 'y') => (Math.min(...pts.map((p) => p[k])) + Math.max(...pts.map((p) => p[k]))) / 2;
+  return { x: mid('x'), y: mid('y') };
+}
+
 /** Copied elements with new ids, moved so their middle is at `at`. */
 export function placed(els: El[], at: Vec, others: El[]): El[] {
-  const pts = els.flatMap((e): Vec[] => ('x' in e ? [e] : isConnector(e) ? [e.a, e.b].flatMap((x) => ('world' in x ? [x.world] : [])) : []));
-  if (!pts.length) return [];
-  const mid = (k: 'x' | 'y') => (Math.min(...pts.map((p) => p[k])) + Math.max(...pts.map((p) => p[k]))) / 2;
-  const d = { x: at.x - mid('x'), y: at.y - mid('y') };
+  const mid = middleOf(els);
+  if (!mid) return [];
+  const d = { x: at.x - mid.x, y: at.y - mid.y };
   const move = (p: Vec): Vec => ({ x: p.x + d.x, y: p.y + d.y });
   const ids = new Map<string, string>();
   const all = [...others];

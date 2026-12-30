@@ -4,7 +4,7 @@
  * takes effect at once, whether time runs or not.
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ClipboardPaste, Copy, Lock, LockOpen, Maximize, OctagonX, Power, Trash2, X } from 'lucide-react';
+import { ChartSpline, ClipboardPaste, Copy, Lock, LockOpen, Maximize, OctagonX, Power, Trash2, X } from 'lucide-react';
 import { MATERIALS, ROOM, isBody, isPowered, makeEl, massOf, type BodyEl, type ChannelKey, type El, type End, type Setup, type WorldSettings } from '../../../physics/sandbox/model';
 import { CHANNELS, bottomDrop } from '../../../physics/sandbox/probes';
 import type { Frame } from '../../../physics/sandbox/world';
@@ -25,6 +25,8 @@ export interface CardActions {
   paste: () => void;
   fit: () => void;
   clear: () => void;
+  /** Draws its readings on a Graph. Not there once one is linked. */
+  graph?: (button: HTMLElement) => void;
   putBackLaw: (key: string) => void;
   close: () => void;
 }
@@ -39,8 +41,8 @@ interface Props {
   do: CardActions;
 }
 
-const Act = ({ icon, label, onClick, danger }: { icon: ReactNode; label: string; onClick: () => void; danger?: boolean }) => (
-  <button type="button" className={`btn btn-quiet btn-sm btn-icon${danger ? ' is-danger' : ''}`} onClick={onClick} aria-label={label} title={label}>
+const Act = ({ icon, label, onClick, danger }: { icon: ReactNode; label: string; onClick: (button: HTMLElement) => void; danger?: boolean }) => (
+  <button type="button" className={`btn btn-quiet btn-sm btn-icon${danger ? ' is-danger' : ''}`} onClick={(e) => onClick(e.currentTarget)} aria-label={label} title={label}>
     {icon}
   </button>
 );
@@ -181,6 +183,7 @@ export function ObjectCard({ at, setup, frame, ids, canPaste, do: act }: Props) 
       {bodies.length > 0 && <Act icon={held ? <LockOpen size={15} /> : <Lock size={15} />} label={(held ? 'Let it move' : 'Hold it in place') + (powered.length ? '' : ' (F)')} onClick={act.hold} />}
       {powered.length > 0 && <Act icon={<Power size={15} />} label={off ? 'Switch on (F)' : 'Switch off (F)'} onClick={act.power} />}
       {bodies.some((b) => !b.fixed) && <Act icon={<OctagonX size={15} />} label="Stop it moving" onClick={act.stop} />}
+      {el?.kind === 'probe' && act.graph && <Act icon={<ChartSpline size={15} />} label="Draw its readings on a Graph" onClick={act.graph} />}
       {els.some((e) => 'x' in e) && <Act icon={<Copy size={15} />} label="Copy (C), then V to paste" onClick={act.copy} />}
       <Act icon={<Trash2 size={15} />} label="Remove (Delete)" onClick={act.remove} danger />
     </>

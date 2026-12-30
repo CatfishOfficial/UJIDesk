@@ -70,7 +70,8 @@ const plottable = (e: GraphEquation) =>
 export function GraphTool({ winId }: { winId: string }) {
   const [data, update] = useWindowData<GraphData>(winId);
   const equations = data.equations ?? [];
-  const view = data.view ?? DEFAULT_VIEW;
+  // (Graphs saved after being framed while hidden have a scale of 0.)
+  const view = data.view && data.view.scale > 0 ? data.view : DEFAULT_VIEW;
   const settings: GraphSettings = { ...DEFAULT_SETTINGS, ...data.settings };
   const toast = useUI((s) => s.toast);
   const challenge = useWorkspace((s) =>
@@ -565,22 +566,36 @@ export function GraphTool({ winId }: { winId: string }) {
   useEffect(() => {
     const f = data.fitTo;
     if (!f) return;
-    update({ fitTo: null }, { record: false });
     // Rows may have just come or gone, resizing the paper: frame once it has settled.
-    // (Not cancelled when fitTo clears: that's this effect's own doing.)
-    // A graph that just opened has no size at all for its first few frames.
+    // A graph that just opened has no size at all for its first few frames, and one
+    // behind another window on a phone has none until it's brought up: it waits.
     let was = "";
     let calm = 0;
     let left = 40;
+    let frame = 0;
     const settle = () => {
       const { w, h } = size();
       const now = w > 60 && h > 60 ? `${Math.round(w)}x${Math.round(h)}` : "";
       calm = now && now === was ? calm + 1 : 0;
       was = now;
-      if (calm >= 3 || --left <= 0) fitRef.current(f);
-      else requestAnimationFrame(settle);
+      left--;
+      if (now && (calm >= 3 || left <= 0)) {
+        update({ fitTo: null }, { record: false });
+        fitRef.current(f);
+      } else if (now || left > 0) frame = requestAnimationFrame(settle);
     };
-    requestAnimationFrame(settle);
+    const wake = new ResizeObserver(() => {
+      if (left > 0) return;
+      left = 40;
+      frame = requestAnimationFrame(settle);
+    });
+    const paper = canvas.current?.canvas();
+    if (paper) wake.observe(paper);
+    frame = requestAnimationFrame(settle);
+    return () => {
+      cancelAnimationFrame(frame);
+      wake.disconnect();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.fitTo]);
 

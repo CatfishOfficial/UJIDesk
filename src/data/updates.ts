@@ -25,9 +25,9 @@ export const UPDATES: Update[] = [
     title: 'Tools that work together',
     items: [
       'Graph it now asks where: a new graph, or one that’s already open. Each open graph shows its number so you can tell which is which.',
-      'New on every answer: Use this in…, which opens a tool that goes with it, linked and already filled in.',
-      'Linked solvers share a lot more, with units. If a number you used changes, its box shows the new one to click.',
-      'Link Distance, Transformations, Vectors, Circles or lots of others to a graph to see their points and shapes. Click a crossing there to use it in a solver.',
+      'New on every answer: Use this in…, which opens a tool that goes with it, linked and filled in. If a number you used changes, its box shows the new one.',
+      'Send a ramp, throw, spring, pendulum, pulley or crash to the Physics Sandbox and watch it happen. Link a graph to draw what its probes read.',
+      'Link Distance, Vectors, Circles or lots of others to a graph to see their points and shapes. Click a crossing there to use it in a solver.',
       'Equations, triangles, vectors, lists and lab readings move in one click. So do balanced reactions and how many moles you have.',
       'Type ans in any box linked to a Calculator, then Enter or Space. Its last answer drops in, glows, and is just a number from then on.',
     ],

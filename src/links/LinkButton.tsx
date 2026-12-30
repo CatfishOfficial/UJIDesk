@@ -31,7 +31,7 @@ export function LinkButton({ win, name }: { win: Win; name: string }) {
   const drag = useLinkDrag((s) => s.set);
 
   // What its answer would fill in the tools it goes well with, worked out when the menu opens.
-  const pairs = hasPartners(win.type) ? goesWith(win.type) : [];
+  const pairs = hasPartners(win.type) ? goesWith(win.type, win.data.solved) : [];
   const [plans, setPlans] = useState<Partial<Record<WindowType, FillPlan>>>({});
   useEffect(() => {
     if (!menu || !pairs.length) return;

@@ -20,7 +20,7 @@ export function LinkNote({ winId, rows }: { winId: string; rows: GraphEquation[]
   const feed = feeds[quiet];
   const name = feed?.title ?? TOOLS[windows[quiet].type].title;
   const waiting = !feed || feed.empty;
-  const text = waiting ? `Linked to ${name}. Solve something there and it shows up here.` : feed.quantities.length ? `Nothing to draw from this ${name} answer, but you can use its letters here.` : `Nothing to draw from this ${name} answer.`;
+  const text = windows[quiet].type === 'simulation' ? 'Linked to the Physics Sandbox. Put a probe on something there, and how it moves shows up here.' : waiting ? `Linked to ${name}. Solve something there and it shows up here.` : feed.quantities.length ? `Nothing to draw from this ${name} answer, but you can use its letters here.` : `Nothing to draw from this ${name} answer.`;
   return (
     <p className="gp-link-note" role="status">
       <Link2 size={13} aria-hidden="true" />
