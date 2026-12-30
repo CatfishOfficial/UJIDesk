@@ -7,7 +7,7 @@ import type { Step } from '../math/steps';
 import type { KhanLink } from '../data/khan';
 import { solveTopic, topicEmpty, type TopicDef, type TopicOk } from '../physics/topic';
 import type { Quantity, Series } from '../links/types';
-import type { Kind } from '../links/things';
+import type { Kind, Thing } from '../links/things';
 import { Rational } from '../math/rational';
 import { checkNumber, readNumber } from '../math/surd';
 import { rng } from '../math/challenge';
@@ -84,6 +84,8 @@ export interface TopicKit {
   examples: Inputs[];
   figure?: (r: TopicOk) => ReactNode;
   series?: (r: TopicOk) => Series[] | undefined;
+  /** Its forces, fields or velocities as vectors, for linked windows. */
+  things?: (r: TopicOk) => Thing[];
 }
 
 export type KitModule = KitDef | TopicKit;

@@ -1,3 +1,4 @@
+import { triangle as triThing } from '../../links/sets';
 import type { Markup } from '../../math/markup';
 import { askNum, askPick, eqn, fail, has, int, khan, n, np, num, pick, stepList, type Inputs, type KitField, type KitOk, type Rng } from '../kit';
 import { Row } from '../figures';
@@ -172,6 +173,7 @@ export function solveTriangle(i: Inputs, law?: 'sines' | 'cosines'): KitOk {
     details: shapeOnly ? undefined : [...(second ? [{ label: 'First', value: list(T) }, { label: 'Second', value: list(second) }] : []), { label: second ? 'Areas' : 'Area', value: `${n(r4(area(T)))}${second ? `,  ${n(r4(area(second)))}` : ''}` }, ...(second ? [] : [{ label: 'Perimeter', value: n(r4(T.a + T.b + T.c)) }])],
     figure: second ? <Row>{draw(T, 'The first triangle', true)}{draw(second, 'The second triangle', true)}</Row> : draw(T, 'The triangle, drawn to scale'),
     caption: X ? (second ? `Two values of ${X.v} work, and each makes its own triangle.` : shapeOnly ? 'Three angles set the shape but not the size. Add a side to get the lengths.' : `Found ${X.v} first, then the rest of the triangle.`) : (second ? 'Both have the parts you gave. The short side can swing to two places.' : `${kind}: ${parts}.`) + switched,
+    things: [triThing(shapeOnly ? { A: T.A, B: T.B, C: T.C } : { ...T }), ...(second ? [triThing({ ...second }, 'The other triangle', 'tri2')] : [])],
     quantities: [...(X ? [{ key: 'x', label: X.v, symbol: X.v, value: X.found[0].x }] : []), ...(shapeOnly ? [] : SIDES.map((s) => ({ key: s as string, label: `Side ${s}`, symbol: s as string, value: T[s] }))), ...SIDES.map((s) => ({ key: up(s), label: `Angle ${up(s)}`, symbol: up(s), value: T[up(s)], unit: '°', dim: 'angle' as const })), ...(shapeOnly ? [] : [{ key: 'area', label: 'Area', symbol: 'K', value: area(T) }])],
     asks,
     guide: X ? {

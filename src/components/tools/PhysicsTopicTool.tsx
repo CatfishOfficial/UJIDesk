@@ -9,8 +9,9 @@ import { buildTopicLesson, findOf, guideTopic, labelOf, modeOf, solveTopic, topi
 import type { ReactNode } from 'react';
 import type { WindowType } from '../../state/types';
 import type { Series } from '../../links/types';
+import type { Thing } from '../../links/things';
 import { boxesOf, sheetFromRun } from '../../links/sheet';
-import { TOPIC_DEFS, TOPIC_EMPTY, topicExamples, topicSeries, type TopicType } from '../../physics/topics';
+import { TOPIC_DEFS, TOPIC_EMPTY, topicExamples, topicSeries, topicThings, type TopicType } from '../../physics/topics';
 import { gOptions, readG } from '../../physics/kinematics';
 import { nameMarkup, namePlain } from '../../math/formula/format';
 import { detectProblem } from '../../math/detect';
@@ -29,6 +30,8 @@ export interface TopicSource {
   examples: Inputs[];
   figure?: (r: TopicOk) => ReactNode;
   series?: (r: TopicOk) => Series[] | undefined;
+  /** Its forces, fields or velocities as vectors. */
+  things?: (r: TopicOk) => Thing[];
 }
 
 const memo = new WeakMap<TopicSource, (inputs: Inputs) => SolvedView>();
@@ -36,7 +39,7 @@ const mechanics = new Map<TopicType, TopicSource>();
 
 const mechanicsSource = (type: TopicType): TopicSource => {
   let s = mechanics.get(type);
-  if (!s) mechanics.set(type, (s = { def: TOPIC_DEFS[type], empty: TOPIC_EMPTY[type], examples: topicExamples(type), figure: topicFigure, series: topicSeries }));
+  if (!s) mechanics.set(type, (s = { def: TOPIC_DEFS[type], empty: TOPIC_EMPTY[type], examples: topicExamples(type), figure: topicFigure, series: topicSeries, things: topicThings }));
   return s;
 };
 
@@ -54,7 +57,7 @@ export function solverOf(source: TopicSource): (inputs: Inputs) => SolvedView {
   return solve;
 }
 
-function view({ def, figure, series }: TopicSource, r: TopicOk): SolvedView & { ok: true } {
+function view({ def, figure, series, things }: TopicSource, r: TopicOk): SolvedView & { ok: true } {
   const { mode, inputs } = r;
   const main = r.main;
   const rest = r.answers.filter((a) => !main.includes(a));
@@ -98,6 +101,7 @@ function view({ def, figure, series }: TopicSource, r: TopicOk): SolvedView & { 
     guide: guideTopic(def, r),
     quantities: topicQuantities(r),
     series: series?.(r),
+    things: things?.(r),
     sheet: sheetFromRun(r.run, topicMeanings(r), boxesOf(mode.fields, !!mode.usesG)),
   };
 }

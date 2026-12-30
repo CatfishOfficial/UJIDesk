@@ -1,3 +1,4 @@
+import { triangle } from '../../links/sets';
 import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
 import { BarInput, Seg, figEdit } from './problem/fields';
@@ -22,6 +23,15 @@ function given(inputs: Inputs, v: readonly string[], marked: IsoMarked, pair: [n
     ...ISO_SIDE_ORDER.map((i) => inputs[`side${i + 1}`]?.trim() && `${isoSide(v, i)} = ${inputs[`side${i + 1}`].trim()}`),
   ].filter(Boolean);
   return [marks, ...vals].filter(Boolean).join(', ');
+}
+
+/** Its known parts as a triangle. Two angles and a side give the rest. */
+function wholeOf(sides: (number | undefined)[], angles: (number | undefined)[]) {
+  const at = angles.map((v) => (v ? Math.sin((v * Math.PI) / 180) : 0));
+  const k = sides.findIndex((s, i) => s && at[i]);
+  const s = at.every(Boolean) && k >= 0 ? at.map((v) => (v * sides[k]!) / at[k]) : sides;
+  const parts = { a: s[0], b: s[1], c: s[2], A: angles[0], B: angles[1], C: angles[2] };
+  return triangle(Object.fromEntries(Object.entries(parts).filter(([, v]) => v)));
 }
 
 function solve(inputs: Inputs): SolvedView {
@@ -55,6 +65,7 @@ function solve(inputs: Inputs): SolvedView {
     steps: r.steps,
     caption: 'Figures are often not to scale: the marks decide, not the picture.',
     details,
+    things: [wholeOf(r.sides.map((s) => s?.toNumber()), r.marked === 'all' ? [60, 60, 60] : r.angles.map((a) => a?.toNumber()))].filter((t) => Object.keys(t.parts).length > 2),
     decisions: () => buildIsoscelesLesson(r),
     guide: guideIsosceles(r),
     workHeader: `△${T} (${g}): find ${what}`,

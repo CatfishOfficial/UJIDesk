@@ -1,3 +1,4 @@
+import { rightTriangle } from '../../links/sets';
 import type { SolvedView } from '../../components/tools/problem/types';
 import { readNumber } from '../../math/surd';
 import { KitError, askNum, cap, eqn, exactly, fail, n, np, stepList, type Inputs, type KitOk } from '../kit';
@@ -131,6 +132,7 @@ function work(i: Inputs, { parts }: RightNames): KitOk {
     ok: true, answer, answerPlain: plain(answer).replace(/\s+/g, ' '), answerSize: 'lg', steps, details: more.length ? more : undefined,
     label: `Right triangle with ${typed.map((p) => `${sym(p)} = ${T[p]!.text.replace(/-/g, '−')}${p === 'angle' ? '°' : ''}`).join(', ')}`,
     caption: more.length ? `Two values of ${v} work.` : `Found ${v} first, then put it back in.`,
+    things: [rightTriangle(val.opp, val.adj)],
     quantities: [{ key: 'x', label: v, symbol: v, value: x }, ...(['opp', 'adj', 'hyp'] as const).map((p) => ({ key: N[p].key, label: cap(N[p].say), symbol: sym(p), value: val[p] }))],
     asks,
     guide: {

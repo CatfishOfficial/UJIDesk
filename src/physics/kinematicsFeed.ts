@@ -1,5 +1,7 @@
 import type { Quantity, Series } from '../links/types';
 import { makeSeries, num, poly } from '../links/series';
+import { vector } from '../links/sets';
+import type { Thing } from '../links/things';
 import type { KinMode } from './kinematics';
 
 /**
@@ -125,4 +127,10 @@ export function kinematicsPath(mode: KinMode, si: Record<string, number>): { tex
   const points: [number, number][] = [[0, r(y0)], [r(vx * T), 0]];
   if (tp > 0 && tp < T) points.splice(1, 0, [r(vx * tp), r(y0 + vy * tp - (g / 2) * tp * tp)]);
   return { text: `(${poly(0, vx)}, ${poly(y0, vy, -g / 2)})`, points, domain: { min: '0', max: num(T) } };
+}
+
+/** Its velocities as vectors: how a projectile leaves and lands, or the boat and the current. */
+export function kinematicsThings(mode: KinMode, si: Record<string, number>): Thing[] {
+  if (mode === 'projectile') return [vector('launch', 'Launch velocity', si.v_x, si.v_y, 'm/s'), vector('land', 'Landing velocity', si.v_x, si.v_y - si.g * si.T, 'm/s')];
+  return mode === 'river' ? [vector('boat', 'Boat', 0, si.v_b, 'm/s', true), vector('current', 'Current', si.v_c, 0, 'm/s', true)] : [];
 }

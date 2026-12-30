@@ -1,3 +1,4 @@
+import { vector } from '../../links/sets';
 import type { Ctx, PMode, TopicOk } from '../../physics/topic';
 import { list, U } from '../../physics/topics/units';
 import { khan, type TopicKit } from '../kit';
@@ -191,5 +192,7 @@ const kit: TopicKit = {
     { mode: 'uniform', find: 'F', q: '-2', E: '5000', m: '0.5' },
   ],
   figure: (r) => <Figure r={r} />,
+  // Everything here is on one line: right is positive.
+  things: ({ mode, si }) => (mode.id === 'two' ? [vector('E1', 'E₁', si.E_1, 0, 'N/C', true), vector('E2', 'E₂', si.E_2, 0, 'N/C', true), vector('E', 'Total field', si.E, 0, 'N/C')] : []),
 };
 export default kit;

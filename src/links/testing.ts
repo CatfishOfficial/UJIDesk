@@ -48,6 +48,14 @@ const OLD: [WindowType, () => Promise<Record<string, unknown>>][] = [
   ['electronConfig', () => import('../science/ElectronConfigTool')],
 ];
 
+type Solvers = Partial<Record<WindowType, { solve: (i: Inputs) => SolvedView; empty: Inputs }>>;
+const solvers: Solvers = {};
+/** Every solver, for trying inputs in. */
+export async function everySolver(): Promise<Solvers> {
+  if (!Object.keys(solvers).length) await everyExample();
+  return solvers;
+}
+
 /** Every example of every solver, worked out. */
 export async function everyExample(): Promise<Solved[]> {
   const { KITS } = await import('../kits/meta');
@@ -66,17 +74,25 @@ export async function everyExample(): Promise<Solved[]> {
     const kit = await loadKit(type);
     if (isTopicKit(kit)) {
       const empty = topicEmpty(kit.topic);
-      const solve = solverOf({ def: kit.topic, empty, examples: [], figure: kit.figure, series: kit.series });
+      const solve = solverOf({ def: kit.topic, empty, examples: [], figure: kit.figure, series: kit.series, things: kit.things });
+      solvers[type] = { solve, empty };
       for (const e of kit.examples) add(type, { ...empty, ...e }, solve);
-    } else for (const m of kit.modes) for (const e of m.examples) add(type, { ...kitEmpty(kit), mode: m.id, ...e }, (i) => kitView(kit, i));
+      continue;
+    }
+    solvers[type] = { solve: (i) => kitView(kit, i), empty: kitEmpty(kit) };
+    for (const m of kit.modes) for (const e of m.examples) add(type, { ...kitEmpty(kit), mode: m.id, ...e }, (i) => kitView(kit, i));
   }
-  for (const t of Object.keys(TOPIC_DEFS) as (keyof typeof TOPIC_DEFS)[]) for (const e of topicExamples(t)) add(t, { ...TOPIC_EMPTY[t], ...e }, topicSolver(t));
+  for (const t of Object.keys(TOPIC_DEFS) as (keyof typeof TOPIC_DEFS)[]) {
+    solvers[t] = { solve: topicSolver(t), empty: TOPIC_EMPTY[t] };
+    for (const e of topicExamples(t)) add(t, { ...TOPIC_EMPTY[t], ...e }, topicSolver(t));
+  }
   for (const [type, load] of OLD) {
     const Tool = Object.entries(await load()).find(([k]) => k.endsWith('Tool'))![1] as () => null;
     shell = null;
     renderToString(createElement(Tool as never, { winId: 'w1' }));
     const s = shell as Shell | null;
     if (!s) throw new Error(`${type} didn't reach the shell`);
+    solvers[type] = { solve: s.solve, empty: s.emptyInputs };
     for (const e of s.examples) add(type, { ...s.emptyInputs, ...e }, s.solve);
   }
   return out;

@@ -1,3 +1,4 @@
+import { rightTriangle } from '../../links/sets';
 import { useMemo } from 'react';
 import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
@@ -5,7 +6,7 @@ import { BarSelect, Seg, figEdit } from './problem/fields';
 import { RightTrapezoidFigure, RightTriangle, TwoTriangleFigure, type Label } from './figures';
 import { buildPythagLesson, solvePythag } from '../../math/geometry';
 import { Rational } from '../../math/rational';
-import { plainR, surdPlain, type Surd } from '../../math/surd';
+import { plainR, surdPlain, surdValue, type Surd } from '../../math/surd';
 import { detectProblem } from '../../math/detect';
 import { guidePythag } from '../../math/teaching';
 import { PYTHAG_EMPTY, buildPythagMultiLesson, formatAnswer, guidePythagMulti, pyForm, pyMode, solvePythagMulti, type PyForm, type PyMode } from '../../math/pythagMulti';
@@ -65,6 +66,7 @@ function solve(inputs: Inputs): SolvedView {
     answerPlain: shown.answerPlain,
     caption: r.missing === 'c' ? 'The hypotenuse, across from the right angle.' : `Leg ${r.missing}. The hypotenuse is still the longest side.`,
     steps: r.steps,
+    things: [rightTriangle(size(r.a), size(r.b))],
     workHeader: `Find ${r.missing === 'c' ? 'the hypotenuse' : `leg ${r.missing}`} (${label})`,
     label,
     decisions: () => buildPythagLesson(r),
@@ -72,6 +74,7 @@ function solve(inputs: Inputs): SolvedView {
   };
 }
 
+const size = (v: Rational | Surd) => (v instanceof Rational ? v.toNumber() : surdValue(v));
 const plainSurd = (st: { value: Surd }) => surdPlain(st.value);
 
 const EXAMPLES: Inputs[] = [

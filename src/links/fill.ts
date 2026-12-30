@@ -4,6 +4,7 @@ import { canUse, offersFor, type Offer } from './offers';
 import { asText, type Kind, type Thing } from './things';
 import type { Fill, Fills } from './types';
 import { linkUnit, sameKind } from './units';
+import { setsFor, setWorks } from './sets';
 import { namePlain } from '../math/formula/format';
 import { isKitType } from '../kits/meta';
 
@@ -217,6 +218,9 @@ const PREFER: Record<string, { mode?: string; first?: string }> = {
 export async function planFill(type: WindowType, from: string, offers: Offer[], given: Thing[], fromType?: WindowType): Promise<FillPlan | null> {
   const { forms, empty, solve } = await formsOf(type);
   const prefer = PREFER[`${fromType}>${type}`];
+  // A whole triangle or vector comes first: it's what the two tools have in common.
+  const set = setsFor(type, given).find((s) => !solve || setWorks(solve, { ...empty, mode: s.mode }, s));
+  if (set) return { inputs: { ...empty, ...(set.mode ? { mode: set.mode } : {}), ...set.inputs }, fills: {}, says: set.say.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()) };
   const things = prefer?.first ? [...given].sort((a, b) => Number(b.key === prefer.first) - Number(a.key === prefer.first)) : given;
   const tries = forms
     .map((f) => fillForm(f, offers, things, from, (key, text, so) => !solve || canUse(solve, { ...empty, ...so }, key, text)))

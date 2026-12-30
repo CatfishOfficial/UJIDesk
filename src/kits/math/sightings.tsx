@@ -1,3 +1,4 @@
+import { rightTriangle, vector } from '../../links/sets';
 import { Fig, Tag, type Label } from '../../components/tools/figures';
 import { figEdit } from '../../components/tools/problem/fields';
 import type { Markup } from '../../math/markup';
@@ -77,6 +78,7 @@ function look(i: Inputs): KitOk {
     label: `Looking ${up ? 'up' : 'down'}, ${given.map((k) => `${name[k]} ${np(T[k])}${k === 'A' ? '°' : ''}`).join(' and ')}`,
     caption: 'Lengths come out in the same unit they went in.',
     figure: up ? <LookUp ratio={T.h / T.d} A={lab('A')} h={lab('h')} d={lab('d')} l={lab('l')} eye={eye ? { text: `eyes ${np(eye)}` } : undefined} /> : <LookDown ratio={T.h / T.d} A={lab('A')} h={lab('h')} d={lab('d')} l={lab('l')} />,
+    things: [rightTriangle(T.h, T.d)],
     quantities: [{ key: 'h', label: up ? 'Height' : 'Drop', symbol: 'h', value: eye ? total : T.h }, { key: 'd', label: 'Ground distance', symbol: 'd', value: T.d }, { key: 'l', label: 'Line of sight', symbol: 'l', value: T.l }, { key: 'A', label: up ? 'Angle of elevation' : 'Angle of depression', symbol: 'A', value: T.A, unit: '°', dim: 'angle' }],
     asks,
     guide: {
@@ -285,6 +287,7 @@ function trip(i: Inputs): KitOk {
     caption: 'From the start straight to the end.',
     details: [{ label: 'Bearing in three figures', value: `"${three(out)}"` }, { label: 'To get back', value: `"${quarter(home)}  (${three(home)})"` }],
     figure: <Trip b1={b1} b2={b2} d1={d1} d2={d2} labels={[np(d1), np(d2), np(r4(R))]} />,
+    things: [vector('leg1', 'First leg', d1 * sinD(b1), d1 * cosD(b1), 'length', true), vector('leg2', 'Second leg', d2 * sinD(b2), d2 * cosD(b2), 'length', true), vector('R', 'Straight there', R * sinD(out), R * cosD(out), 'length')],
     quantities: [{ key: 'R', label: 'Distance from the start', symbol: 'R', value: R }, { key: 'bearing', label: 'Bearing from the start', value: out, unit: '°', dim: 'angle' }],
     asks: [
       askNum({ id: 'turn', teach: `The path and the straight line home make a **triangle**. You need its angle at the turn. The heading changes by ${np(bend)}°, and going straight on would be 180°.`, prompt: 'What’s the angle inside the triangle at the turn, in degrees?', answer: inside, places: 1, slip: [[bend, 'That’s how far the path bends. The inside angle is what’s left of 180°.']], why: `180 − ${np(bend)}.`, after: `180° - ${ang(bend)} = ${ang(inside)}` }),

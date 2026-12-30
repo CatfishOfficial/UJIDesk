@@ -1,3 +1,4 @@
+import { rightTriangle } from '../../links/sets';
 import type { ReactNode } from 'react';
 import { RightTriangle } from '../../components/tools/figures';
 import { figEdit } from '../../components/tools/problem/fields';
@@ -67,6 +68,7 @@ function sides(i: Inputs): KitOk {
     ...common(v), steps, label: `Six ratios, ${Object.entries(have).map(([k, s]) => `${k} ${p(s)}`).join(', ')}`,
     caption: `Angle A is about ${np(Number(A.toFixed(2)))}°.`,
     figure: <RightTriangle base={surdValue(t.adj)} height={surdValue(t.opp)} angleLabel={{ text: 'A' }} baseLabel={{ text: p(t.adj), unknown: got.side === 'adj' }} heightLabel={{ text: p(t.opp), unknown: got.side === 'opp' }} hypLabel={{ text: p(t.hyp), unknown: got.side === 'hyp' }} />,
+    things: [rightTriangle(surdValue(t.opp), surdValue(t.adj))],
     quantities: [...quantities(v), { key: 'A', label: 'Angle A', symbol: 'A', value: A, unit: '°', dim: 'angle' }],
     asks: [
       askNum({ id: 'third', teach: `Every ratio uses two of the three sides, so get the missing one first: ${got.side === 'hyp' ? 'opposite² + adjacent² = hypotenuse²' : 'hypotenuse² minus the leg you know, squared'}.`, prompt: `How long is the ${THE[got.side]}? (A root or a decimal is fine.)`, answer: surdValue(got.v), places: 1, why: `It’s ${p(got.v)}.`, after: `"${NAME[got.side]}" ${is(got.v)} ${m(got.v)}` }),

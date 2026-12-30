@@ -23,7 +23,7 @@ import { TOOLS } from '../../../data/tools';
 import { useFeed } from '../../../links/feed';
 import { sharedQuantities } from '../../../links/quantities';
 import { OverTime } from '../../../links/OverTime';
-import { FillContext, LinkOffers, canUse } from '../../../links/offers';
+import { FillContext, LinkOffers, SetChips, canUse } from '../../../links/offers';
 import { UseIn } from '../../../links/UseIn';
 import { thingsOf } from '../../../links/equations';
 import { SolverContext, type SolverCtx } from './solverContext';
@@ -308,6 +308,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
       >
         <LinkOffers winId={winId}>
         <FillContext.Provider value={fillCtx}>
+          <SetChips winId={winId} type={type} inputs={inputs} empty={emptyInputs} solved={data.solved ?? null} solve={solve} onFill={setInputs} />
           {renderInputs({
             inputs,
             setInputs,

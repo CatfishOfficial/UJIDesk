@@ -1,3 +1,5 @@
+import { vector } from '../../links/sets';
+import type { Thing } from '../../links/things';
 import type { Series } from '../../links/types';
 import { makeSeries, num, poly } from '../../links/series';
 import { topicEmpty, type Inputs, type TopicDef, type TopicOk } from '../topic';
@@ -86,6 +88,19 @@ export const topicExamples = (t: TopicType): Inputs[] => EX[t].map((e) => ({ ...
 /** A tidy end time for motions that don't stop on their own. */
 const SHOW_FOR = 3;
 const ok = (...n: (number | undefined)[]) => n.every((x) => x !== undefined && Number.isFinite(x));
+
+/** The forces on something, as vectors that add to the net force. Right and up are positive; a ramp goes down to the right. */
+export function topicThings({ topic, mode, si: s }: TopicOk): Thing[] {
+  if (topic !== 'forces' || !ok(s.m, s.g, s.N)) return [];
+  const weight = vector('W', 'Weight', 0, -s.m * s.g, 'N', true);
+  if (mode.id === 'elevator') return [vector('N', 'Normal force', 0, s.N, 'N', true), weight];
+  if (mode.id === 'friction') return [vector('F', 'Push', s.F, 0, 'N', true), vector('f', 'Friction', -(s.f ?? s.F), 0, 'N', true), vector('N', 'Normal force', 0, s.N, 'N', true), weight];
+  if (mode.id !== 'incline') return [];
+  const [sin, cos] = [Math.sin(s.θ), Math.cos(s.θ)];
+  // On a ramp it can't slide down, friction is just as big as gravity's pull along it.
+  const f = s.f ?? s.F_par;
+  return [weight, vector('N', 'Normal force', s.N * sin, s.N * cos, 'N', true), ...(f ? [vector('f', 'Friction', -f * cos, f * sin, 'N', true)] : [])];
+}
 
 /** How things change over the motion, for "Graph over time" on a linked graph. SI throughout. */
 export function topicSeries(r: TopicOk): Series[] {

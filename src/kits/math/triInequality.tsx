@@ -1,3 +1,4 @@
+import { triangle as triThing } from '../../links/sets';
 import { useState } from 'react';
 import type { Markup } from '../../math/markup';
 import { askNum, askPick, choiceOf, eqn, fail, has, int, khan, n, np, num, stepList, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
@@ -70,6 +71,7 @@ function can(i: Inputs): KitOk {
     caption: ok ? 'The two shorter sides reach past the longest one.' : flat ? 'The shorter sides only just reach, so it folds flat.' : `The shorter sides fall ${np(Number((c - sum).toPrecision(6)))} short.`,
     details: ok ? [{ label: 'Perimeter', value: n(a + b + c) }, { label: 'Area', value: n(Math.sqrt(Math.max(0, (a + b + c) * (sum - c) * (a + c - b) * (b + c - a))) / 4) }, { label: 'Angles', value: [angle(a, b, c), angle(b, a, c), angle(c, a, b)].map((v) => `${n(Number(v.toFixed(1)))}°`).join(',  ') }] : undefined,
     figure: <Arms key={s.join()} base={c} left={a} right={b} />,
+    things: ok ? [triThing({ a, b, c })] : [],
     quantities: [{ key: 'sum', label: 'Shorter two together', symbol: 'a + b', value: sum }, { key: 'c', label: 'Longest side', symbol: 'c', value: c }],
     asks: [
       askNum({ id: 'sum', teach: 'Lay the longest side flat. The other two start from its ends and have to **meet**. So add the two shorter sides.', prompt: 'What do the two shorter sides add to?', answer: sum, why: `${np(a)} + ${np(b)}.`, after: `${n(a)} + ${n(b)} ${eqn(sum)}` }),

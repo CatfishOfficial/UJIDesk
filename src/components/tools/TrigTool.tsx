@@ -1,3 +1,4 @@
+import { rightTriangle } from '../../links/sets';
 import { useMemo } from 'react';
 import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
@@ -28,6 +29,7 @@ function solve(typed: Inputs): SolvedView {
       { label: 'Angles', value: `A ≈ ${round(r.A, 1)}°,  B ≈ ${round(r.B, 1)}°,  C = 90°` },
     ],
     steps: r.steps,
+    things: [rightTriangle(r.sides.opp, r.sides.adj)],
     workHeader: `Right-triangle trig: ${given}`,
     label: given,
     decisions: () => buildTrigLesson(r),

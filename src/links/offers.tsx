@@ -7,6 +7,8 @@ import { useLinksOf } from './links';
 import type { Feed, Fill, Fills, Quantity } from './types';
 import { asText, type Kind, type Thing, type ThingText } from './things';
 import { linkFlowInto } from './fx';
+import { setsFor, setWorks } from './sets';
+import type { WindowType } from '../state/types';
 
 /**
  * Values linked windows offer to this one's fields: "v₀ = 12 m/s from
@@ -252,4 +254,50 @@ export function canUse(solve: (i: Record<string, string>) => { ok: boolean; fiel
   } catch {
     return false;
   }
+}
+
+/**
+ * Whole sets from linked windows, above the boxes: "Triangle from SOH CAH
+ * TOA" fills them all at once, on the tab that's open. It's gone while the
+ * boxes already say the same, and comes back when the source has changed.
+ */
+export function SetChips({ winId, type, inputs, empty, solved, solve, onFill }: { winId: string; type: WindowType; solved: Record<string, string> | null; inputs: Record<string, string>; empty: Record<string, string>; solve: (i: Record<string, string>) => { ok: boolean; field?: string }; onFill: (next: Record<string, string>) => void }) {
+  const things = useContext(ThingsContext);
+  // A window that was just opened hasn't picked a tab yet: it shows the first one.
+  const tab = inputs.mode || empty.mode || '';
+  const items = useMemo(() => {
+    const from = [...new Set(things.map((t) => t.from))];
+    return from.flatMap((id) => {
+      const own = things.filter((t) => t.from === id);
+      return setsFor(type, own.map((t) => t.thing))
+        .filter((s) => (!s.mode || s.mode === tab) && setWorks(solve, { ...empty, ...inputs, ...(tab ? { mode: tab } : {}) }, s))
+        .map((s) => ({ ...s, from: id, title: own[0].title }));
+    });
+  }, [things, type, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  // What it already shows isn't news either: the triangle it sent out, coming back from the next window.
+  const feed = useFeed((s) => s.feeds[winId]);
+  const own = useMemo(() => (feed && solved ? setsFor(type, thingsIn(feed)) : []).map((s) => JSON.stringify([s.mode, s.inputs])), [feed, solved, type]);
+  const asSolved = !!solved && Object.keys(inputs).every((k) => (inputs[k] ?? '') === (solved[k] ?? ''));
+  const news = items.filter((s) => !(asSolved && own.includes(JSON.stringify([s.mode, s.inputs]))) && Object.entries(s.inputs).some(([k, v]) => (inputs[k] ?? '').trim() !== v)).slice(0, 3);
+  if (!news.length) return null;
+  return (
+    <div className="link-chips is-sets" role="group" aria-label="Fill the boxes from linked windows">
+      {news.map((s) => (
+        <button
+          key={`${s.from}:${s.key}`}
+          type="button"
+          className="link-chip"
+          onClick={(e) => {
+            linkFlowInto(e.currentTarget, s.from);
+            onFill({ ...empty, ...inputs, ...s.inputs });
+          }}
+          title={`Fill in the boxes with this, from ${s.title}`}
+        >
+          <Link2 size={11} aria-hidden="true" />
+          <span className="link-chip-name">{s.say}</span>
+          <span>from {s.title}</span>
+        </button>
+      ))}
+    </div>
+  );
 }

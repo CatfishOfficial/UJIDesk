@@ -1,3 +1,4 @@
+import { rightTriangle } from '../../links/sets';
 import type { Markup } from '../../math/markup';
 import type { Surd } from '../../math/surd';
 import { askNum, askPick, choiceOf, fail, int, khan, n, np, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, type Picture } from '../kit';
@@ -39,6 +40,7 @@ function s45(i: Inputs): KitOk {
     caption: out.r === 1n ? undefined : `About ${np(surdValue(out))}.`,
     figure: <Special kind="45" side={(k) => ({ text: wide(k === 'hyp' ? hyp : leg), unknown: (k === 'hyp') === legGiven })} />,
     details: [{ label: 'Legs', value: fmtSurd(leg) }, { label: 'Hypotenuse', value: fmtSurd(hyp) }],
+    things: [rightTriangle(surdValue(leg), surdValue(leg))],
     quantities: [{ key: 'leg', label: 'Leg', symbol: 'a', value: surdValue(leg) }, { key: 'hyp', label: 'Hypotenuse', symbol: 'c', value: surdValue(hyp) }],
     asks: [
       askPick({ id: 'pat', teach: 'Cut a square corner to corner and you get this triangle. By Pythagoras, the diagonal is √(1² + 1²) = **√2** times the side.', prompt: `To get from the ${legGiven ? 'leg to the hypotenuse' : 'hypotenuse to a leg'}, you…`, options: legGiven ? ['multiply by √2', 'divide by √2', 'multiply by 2'] : ['divide by √2', 'multiply by √2', 'divide by 2'], why: `The hypotenuse is the longest, so going ${legGiven ? 'to it makes it bigger' : 'from it makes it smaller'}.`, after: 'x : x : x√{2}' }),
@@ -74,6 +76,7 @@ function s30(i: Inputs): KitOk {
     ok: true, answer, answerPlain: rest.map((k) => `${names[k]} = ${wide(val[k])}`).join(', '), answerSize: 'lg', steps, label: `30-60-90 with ${names[which]} ${wide(v)}`,
     caption: rest.some((k) => val[k].r !== 1n) ? `About ${rest.filter((k) => val[k].r !== 1n).map((k) => np(surdValue(val[k]))).join(' and ')}.` : undefined,
     figure: <Special kind="30" side={(k) => ({ text: wide(val[k as keyof typeof val]), unknown: k !== which })} />,
+    things: [rightTriangle(surdValue(short), surdValue(long))],
     quantities: [{ key: 'short', label: 'Short leg', symbol: 'a', value: surdValue(short) }, { key: 'long', label: 'Long leg', symbol: 'b', value: surdValue(long) }, { key: 'hyp', label: 'Hypotenuse', symbol: 'c', value: surdValue(hyp) }],
     asks: [
       askPick({ id: 'pat', teach: 'Cut an equilateral triangle down the middle: the bottom splits in half. So the short leg is **half** the hypotenuse, and Pythagoras gives the other: √3 of them.', prompt: 'Which side is across from the 30° angle?', options: ['The short leg', 'The long leg', 'The hypotenuse'], why: 'The smallest angle faces the shortest side.', after: '1 : √{3} : 2' }),

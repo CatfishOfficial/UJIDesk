@@ -50,6 +50,8 @@ export function ExprField({
   const { mark } = useContext(FillContext);
   const now = useNow(name, value, { wants });
   const put = (f: Fill) => {
+    // A box for several takes one more.
+    if (wants === 'vectors' && value.trim() && !now) return onChange(`${value.trim().replace(/,$/, '')}, ${f.text}`);
     if (name) mark(name, f);
     onChange(f.text);
   };

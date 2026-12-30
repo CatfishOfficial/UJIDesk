@@ -1,3 +1,4 @@
+import { triangle as triThing } from '../../links/sets';
 import { askNum, askPick, eqn, fail, has, int, n, np, num, pick, stepList, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { AllSix, TriPicture, Typed, partBox, sketch, typed } from '../triPicture';
 import { figEdit } from '../../components/tools/problem/fields';
@@ -124,6 +125,7 @@ function area(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer).replace(/\s+/g, ' '), steps, label: `Area: ${label.charAt(0).toLowerCase()}${label.slice(1)}`,
     caption: how === 'heron' ? 'Heron’s formula, straight from the three sides. In square units.' : second !== undefined ? 'Two triangles have those parts. The picture shows the first.' : 'Half of two sides times the sine of the angle between them. In square units.',
     figure: <TriFig {...T} marks={m} label="The triangle, drawn to scale" w={300} h={190} />,
+    things: [triThing({ ...T })],
     quantities: [{ key: 'area', label: 'Area', symbol: 'K', value: K }],
     asks,
     guide: how === 'heron'

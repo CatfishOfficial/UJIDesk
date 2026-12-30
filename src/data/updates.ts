@@ -27,9 +27,9 @@ export const UPDATES: Update[] = [
       'Graph it now asks where: a new graph, or one that’s already open. Each open graph shows its number so you can tell which is which.',
       'New on every answer: Use this in…, which opens a tool that goes with it, linked and already filled in.',
       'Linked solvers share a lot more, with units. If a number you used changes, its box shows the new one to click.',
-      'Link Distance, Transformations, Vectors, Circles or lots of others to a graph, and their points and shapes get drawn on it.',
-      'Click a crossing on the graph and a linked solver offers it. You can type shapes there too, like polygon((0, 0), (4, 0), (0, 3)).',
+      'Link Distance, Transformations, Vectors, Circles or lots of others to a graph to see their points and shapes. Click a crossing there to use it in a solver.',
       'Equations go from tool to tool: a derivative into Functions, a line off the graph into Quadratics, a rearranged formula into Formula.',
+      'Triangles and vectors move as a whole. One click puts a SOH CAH TOA triangle in Triangle laws, or the forces on a ramp in Vectors.',
     ],
   },
   {

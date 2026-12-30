@@ -30,6 +30,8 @@ export interface ShapeThing {
   also?: { at: Pt; name?: string }[];
   /** Only there to compare with (the shape before it moved): dashed, and not offered to boxes. */
   before?: boolean;
+  /** An arrow that's one of several to add up. */
+  adds?: boolean;
   /** Drawn over a function (slices, steps), so the graph may scale x and y apart. */
   stretch?: boolean;
 }
@@ -46,9 +48,31 @@ export interface EquationThing {
   typed?: boolean;
 }
 
-export type Thing = PointsThing | ShapeThing | EquationThing;
+export type TriPart = 'a' | 'b' | 'c' | 'A' | 'B' | 'C';
+/** A triangle: side a is across from corner A, and angles are in degrees. With no sides, it's only a shape. */
+export interface TriangleThing {
+  kind: 'triangle';
+  key: string;
+  label: string;
+  parts: Partial<Record<TriPart, number>>;
+}
+
+/** A size with a direction: a force, a velocity, a leg of a trip. Right (or east) is +x and up (or north) is +y. */
+export interface VectorThing {
+  kind: 'vector';
+  key: string;
+  label: string;
+  x: number;
+  y: number;
+  /** Or just 'length', for a trip in whatever unit the problem used. */
+  unit?: string;
+  /** One of several that add up to something: every force on a box, each leg of a trip. */
+  adds?: boolean;
+}
+
+export type Thing = PointsThing | ShapeThing | EquationThing | TriangleThing | VectorThing;
 /** What a box takes. A function is a rule in x, an equation has one letter to solve for, a curve has x and y. */
-export type Kind = 'point' | 'points' | 'function' | 'equation' | 'curve';
+export type Kind = 'point' | 'points' | 'function' | 'equation' | 'curve' | 'vector' | 'vectors';
 
 /** 0.30000000000000004 is 0.3, and a drawing doesn't need ten digits. */
 const tidy = (v: number, digits = 6) => Number(v.toPrecision(digits)) + 0;
@@ -76,8 +100,8 @@ export function pointsOf(t: PointsThing | ShapeThing): { at: Pt; name?: string; 
 
 /** How a graph draws a thing, or null when there's nothing to draw. */
 export function drawnRow(t: Thing): DrawnRow | null {
-  // Curves have their own way onto a graph (Feed.graph).
-  if (t.kind === 'equation' || !t.at.length || !t.at.flat().every(Number.isFinite)) return null;
+  // Curves have their own way onto a graph (Feed.graph), and a triangle or a force has no place of its own.
+  if (!('at' in t) || !t.at.length || !t.at.flat().every(Number.isFinite)) return null;
   const marked = pointsOf(t);
   if (t.kind === 'points') {
     const text = t.at.length === 1 ? coords(t.at[0]) : `[${t.at.map((p) => coords(p)).join(', ')}]`;
@@ -106,15 +130,26 @@ export interface ThingText {
  * use a line of math, since every solver takes different ones.
  */
 export function asText(t: Thing, wants: Kind, reads: (text: string) => boolean = () => true): ThingText[] {
-  if (t.kind === 'equation' || (wants !== 'point' && wants !== 'points')) {
-    if (t.kind !== 'equation' || wants === 'point' || wants === 'points') return [];
+  if (wants === 'vector' || wants === 'vectors') return vectorsOf(t).map((v, i) => ({ key: `${t.key}:v${i}`, say: `${v.name ? `${v.name}: ` : ''}${vectorText(v)}`, label: v.label, text: vectorText(v), name: v.name }));
+  if (t.kind === 'triangle' || t.kind === 'vector') return [];
+  if (t.kind === 'equation') {
+    if (wants === 'point' || wants === 'points') return [];
     const text = waysToType(t.text, wants).find(reads);
     const pretty = (text ?? '').replace(/\^2(?![\d.])/g, '²').replace(/\^3(?![\d.])/g, '³').replace(/-/g, '−').replace(/(?<=\d)\*(?=[a-z(])/g, '');
     return text ? [{ key: t.key, say: `${t.name ? `${t.name}: ` : ''}${pretty.length > 26 ? `${pretty.slice(0, 25)}…` : pretty}`, label: t.label, text: pretty, name: t.name }] : [];
   }
-  if (t.kind === 'shape' && t.before) return [];
+  if ((wants !== 'point' && wants !== 'points') || (t.kind === 'shape' && t.before)) return [];
   if (wants === 'point') return pointsOf(t).map((p, i) => ({ key: `${t.key}:${i}`, say: `${p.name ? `${p.name} ` : ''}${short(p.at)}`, label: p.name && (p.name.length < 3 || !t.label.toLowerCase().includes(p.name.toLowerCase())) ? `${p.name} (${t.label.charAt(0).toLowerCase()}${t.label.slice(1)})` : t.label, text: pointText(p.at), name: p.name, extra: p.extra }));
   if (t.at.length < 3) return [];
   return [{ key: t.key, say: t.names?.some(Boolean) ? t.names.join('') : `${t.at.length} points`, label: t.label, text: t.at.map(pointText).join(', ') }];
 }
 const short = ([x, y]: Pt) => `(${Number(x.toPrecision(4))}, ${Number(y.toPrecision(4))})`.replace(/-/g, '−');
+
+/** The vectors in a thing: one of its own, an arrow, or a point seen from the start of the axes. */
+export function vectorsOf(t: Thing): { x: number; y: number; label: string; name?: string; unit?: string; adds?: boolean }[] {
+  if (t.kind === 'vector') return [{ x: t.x, y: t.y, label: t.label, name: t.label, unit: t.unit, adds: t.adds }];
+  if (t.kind === 'shape' && t.shape === 'arrow' && t.at.length === 2) return [{ x: t.at[1][0] - t.at[0][0], y: t.at[1][1] - t.at[0][1], label: t.label, name: t.names?.[1] || t.label, adds: t.adds }];
+  return t.kind === 'points' ? t.at.map(([x, y], i) => ({ x, y, label: t.label, name: t.names?.[i] || undefined })) : [];
+}
+/** (3, −4): every vector box reads it. */
+export const vectorText = ({ x, y }: { x: number; y: number }) => `(${[x, y].map((v) => String(Math.abs(v) < 1e-9 * Math.hypot(x, y) ? 0 : tidy(v, 5))).join(', ')})`.replace(/-/g, '−');

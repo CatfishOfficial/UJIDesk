@@ -36,7 +36,7 @@ function sourceOf(kit: TopicKit): TopicSource {
   let s = sources.get(kit);
   if (!s) {
     const empty = topicEmpty(kit.topic);
-    s = { def: kit.topic, empty, examples: kit.examples.map((e) => ({ ...empty, ...e })), figure: kit.figure, series: kit.series };
+    s = { def: kit.topic, empty, examples: kit.examples.map((e) => ({ ...empty, ...e })), figure: kit.figure, series: kit.series, things: kit.things };
     sources.set(kit, s);
   }
   return s;

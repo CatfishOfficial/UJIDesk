@@ -491,6 +491,10 @@ the shared `ProblemShell` (`components/tools/problem/ProblemShell.tsx`):
   (`fills` in the window's data). If that number changes, a small chip shows
   the new one. Nothing changes until it's clicked. Fields need `name` (their
   input key) for this.
+- **A whole triangle or vector** is one chip above the boxes ("Triangle from
+  Right-triangle trig") that fills all of them at once. `links/sets.ts` has a
+  table of which tools take one and which boxes it goes in; "Use this in…"
+  uses the same table. The chip hides once the boxes match.
 - **Next problem** clears the inputs but keeps the last answer visible, and
   keeps the tool's settings (shape, answer form, units, modes). An "edited
   since solved" notice appears when the inputs change after solving.

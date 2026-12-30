@@ -1,3 +1,4 @@
+import { triangle } from '../../links/sets';
 import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
 import type { Quantity } from '../../links/types';
@@ -44,6 +45,7 @@ function solve(inputs: Inputs): SolvedView {
     decisions: () => buildTriangleAnglesLesson(r),
     guide: guideTriangleAngles(r),
     quantities: quantities(r),
+    things: r.angles.every(Boolean) ? [triangle({ A: r.angles[0]!.toNumber(), B: r.angles[1]!.toNumber(), C: r.angles[2]!.toNumber() })] : [],
     workHeader: `△${T} (${g}): find ${what}`,
     label: `△${T}, ${g}: ${what}`,
   };
