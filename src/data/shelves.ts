@@ -9,7 +9,7 @@ export const SHELVES: { subject: string; shelf: string; ids: string }[] = [
   {
     subject: 'Tools',
     shelf: 'Everyday tools',
-    ids: 'calculator sciCalc graph formula scratchpad sticky reference sigfigs ruler timer terminal',
+    ids: 'calculator sciCalc graph formula scratchpad sticky reference periodicTable sigfigs ruler timer terminal',
   },
   {
     subject: 'Math',
@@ -29,7 +29,7 @@ export const SHELVES: { subject: string; shelf: string; ids: string }[] = [
   { subject: 'Physics', shelf: 'Electricity & magnetism', ids: 'electrostatics capacitors circuits rc magnetism induction' },
   { subject: 'Physics', shelf: 'Waves & light', ids: 'waves sound optics interference' },
   { subject: 'Physics', shelf: 'Heat & modern physics', ids: 'heat expansion thermo modern nuclear relativity' },
-  { subject: 'Chemistry', shelf: 'Atoms & bonds', ids: 'periodicTable atomModel electronConfig bonding nuclearDecay' },
+  { subject: 'Chemistry', shelf: 'Atoms & bonds', ids: 'atomModel electronConfig bonding nuclearDecay' },
   { subject: 'Chemistry', shelf: 'Moles & mixtures', ids: 'moles composition balance stoich gases solutions beer' },
   { subject: 'Chemistry', shelf: 'Reactions', ids: 'thermochem kinetics equilibrium acids gibbs redox electrochem' },
   { subject: 'Biology', shelf: 'Biology', ids: 'microscope enzymes waterPotential dilution dna punnett hardyWeinberg popGrowth energyPyramid footprint' },
