@@ -59,6 +59,11 @@ const LOADERS: Record<KitType, Loader> = {
   thermochem: () => import('./science/thermochem'),
   acids: () => import('./science/acids'),
   equilibrium: () => import('./science/equilibrium'),
+  punnett: () => import('./science/punnett'),
+  hardyWeinberg: () => import('./science/hardyWeinberg'),
+  popGrowth: () => import('./science/popGrowth'),
+  dna: () => import('./science/dna'),
+  dating: () => import('./science/dating'),
 };
 
 const ready = new Map<KitType, KitModule>();

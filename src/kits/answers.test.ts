@@ -369,9 +369,9 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['thermo', { mode: 'work', find: 'W', P: '100', V1: '2', V2: '5', c_how: 'iso_p' }, '300 J'],
   // 2 × 8.314 × 300.15 × ln 2.5
   ['thermo', { mode: 'work', find: 'W', n: '2', T: '27', V1: '10', V2: '25', c_how: 'iso' }, /4570 J|4,570 J|4\.57/],
-  ['thermo', { mode: 'engine', find: 'eff', Qh: '1200', Wo: '360' }, '30 %'],
+  ['thermo', { mode: 'engine', find: 'eff', Qh: '1200', Wo: '360' }, '30%'],
   ['thermo', { mode: 'engine', find: 'eff', Qh: '1200', Wo: '1300' }, /can’t give out/],
-  ['thermo', { mode: 'engine', find: 'eff', Qh: '1000', Wo: '600', Th: '300', Tc: '25' }, '60 %'],
+  ['thermo', { mode: 'engine', find: 'eff', Qh: '1000', Wo: '600', Th: '300', Tc: '25' }, '60%'],
   // 33400 ÷ 273.15
   ['thermo', { mode: 'entropy', find: 'dS', Qe: '33.4', T: '0' }, '122 J/K'],
   ['thermo', { mode: 'speed', find: 'v', T: '20', c_gas: 'n2' }, '511 m/s'],
@@ -491,6 +491,66 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['equilibrium', { mode: 'shift', eq: 'H2(g) + I2(g) -> 2HI(g)', c_push: 'squeeze' }, 'It doesn’t shift.'],
   ['equilibrium', { mode: 'shift', eq: 'CaCO3(s) -> CaO(s) + CO2(g)', c_push: 'add', c_one: 'CaCO3' }, 'It doesn’t shift.'],
   ['equilibrium', { mode: 'shift', eq: 'N2(g) + 3H2(g) -> 2NH3(g)', c_push: 'hot', c_dH: 'exo' }, 'It shifts left, toward reactants.'],
+  ['punnett', { mode: 'cross', a: 'Pp', b: 'Pp', t: 'purple, white' }, '3 purple : 1 white'],
+  ['punnett', { mode: 'cross', a: 'AaBb', b: 'AaBb' }, '9 A_B_ : 3 A_bb : 3 aaB_ : 1 aabb'],
+  ['punnett', { mode: 'cross', a: 'Rr', b: 'Rr', c_how: 'blend', t: 'red, white' }, '1 red : 2 in between : 1 white'],
+  ['punnett', { mode: 'cross', a: 'AA', b: 'aa' }, 'all A_'],
+  // ½ × ¼
+  ['punnett', { mode: 'cross', a: 'TtYy', b: 'ttYy', want: 'ttyy' }, 'P(ttyy) = 1/8 (12.5%)'],
+  ['punnett', { mode: 'cross', a: 'AaBbCc', b: 'AaBbCc', want: 'aabbcc' }, 'P(aabbcc) = 1/64 (1.56%)'],
+  // ¾ × ¼
+  ['punnett', { mode: 'cross', a: 'AaBb', b: 'AaBb', want: 'A_bb' }, 'P(A_bb) = 3/16 (18.75%)'],
+  ['punnett', { mode: 'cross', a: 'Aa', b: 'Bb' }, /same genes/],
+  ['punnett', { mode: 'cross', a: 'AB', b: 'ab' }, /aren’t the same gene/],
+  ['punnett', { mode: 'sex', c_tr: 'color', c_mum: 'carrier', c_dad: 'no' }, 'half of the sons, none of the daughters'],
+  ['punnett', { mode: 'sex', c_tr: 'hemo', c_mum: 'carrier', c_dad: 'has' }, 'half of the sons, half of the daughters'],
+  ['punnett', { mode: 'sex', c_tr: 'eye', c_mum: 'has', c_dad: 'no' }, 'all of the males, none of the females'],
+  ['punnett', { mode: 'blood', c_m: 'AO', c_f: 'BO' }, '1 type A : 1 type B : 1 type AB : 1 type O'],
+  ['punnett', { mode: 'blood', c_m: 'AB', c_f: 'O' }, '1 type A : 1 type B'],
+  ['punnett', { mode: 'blood', c_m: 'A', c_f: 'B' }, 'any type: A, B, AB or O'],
+  ['punnett', { mode: 'blood', c_m: 'A', c_f: 'O' }, 'A or O'],
+  ['hardyWeinberg', { mode: 'freq', c_know: 'aff', x: '16%' }, 'p = 0.6, q = 0.4'],
+  ['hardyWeinberg', { mode: 'freq', c_know: 'aff', x: '1/2500' }, 'p = 0.98, q = 0.02'],
+  ['hardyWeinberg', { mode: 'freq', c_know: 'dom', x: '91%' }, 'p = 0.7, q = 0.3'],
+  ['hardyWeinberg', { mode: 'freq', c_know: 'aff', x: '16' }, /Is that 16%/],
+  // (2 × 298 + 489) ÷ 2000
+  ['hardyWeinberg', { mode: 'counts', AA: '298', Aa: '489', aa: '213' }, 'p = 0.5425, q = 0.4575; fits Hardy–Weinberg'],
+  // χ² = 121/49 + 484/42 + 121/9 = 27.4
+  ['hardyWeinberg', { mode: 'counts', AA: '60', Aa: '20', aa: '20' }, 'p = 0.7, q = 0.3; doesn’t fit Hardy–Weinberg'],
+  // 200e^0.4
+  ['popGrowth', { mode: 'exp', find: 'N', N0: '200', r: '4', t: '10' }, '298.4'],
+  // ln 16 ÷ 0.12
+  ['popGrowth', { mode: 'exp', find: 't', N0: '50', N: '800', r: '12' }, '23.1'],
+  // 500 ÷ (1 + 24e^-3.6)
+  ['popGrowth', { mode: 'logistic', find: 'N', N0: '20', K: '500', r: '30', t: '12' }, '302'],
+  // ln 81 ÷ 0.25
+  ['popGrowth', { mode: 'logistic', find: 't', N0: '100', N: '900', K: '1000', r: '25' }, '17.58'],
+  ['popGrowth', { mode: 'logistic', find: 't', N0: '100', N: '1000', K: '1000', r: '25' }, /never quite reaches/],
+  ['popGrowth', { mode: 'now', find: 'G', N: '150', K: '600', r: '20', c_lim: 'k' }, '22.5'],
+  ['popGrowth', { mode: 'births', N: '400', B: '60', D: '28', I: '5', E: '13' }, '6%'],
+  ['popGrowth', { mode: 'mark', find: 'N', M: '50', C: '60', R: '12' }, '250'],
+  ['dna', { mode: 'protein', s: 'TAC CGG AAA CTT ATT', c_s: 'template' }, 'Met–Ala–Phe–Glu'],
+  ['dna', { mode: 'protein', s: 'AUGGCUUACGGCUGA' }, 'Met–Ala–Tyr–Gly'],
+  ['dna', { mode: 'protein', s: '5’-CC ATG TTT CAC TAA GG-3’', c_s: 'coding' }, 'Met–Phe–His'],
+  ['dna', { mode: 'protein', s: 'GGG UUU', c_start: 'aug' }, 'Gly–Phe'],
+  ['dna', { mode: 'protein', s: 'ATG AUG' }, /can’t have both/],
+  ['dna', { mode: 'protein', s: 'ATX' }, /X isn’t a base/],
+  // The sickle cell change: GAG (Glu) to GTG (Val).
+  ['dna', { mode: 'mutate', s1: 'ATG GAG TAC TGA', s2: 'ATG GTG TAC TGA', c_s: 'coding' }, 'missense mutation'],
+  ['dna', { mode: 'mutate', s1: 'AUG UAC GGU UAA', s2: 'AUG UAA GGU UAA' }, 'nonsense mutation'],
+  ['dna', { mode: 'mutate', s1: 'AUG GCU UAC GGC UGA', s2: 'AUG GCC UAC GGC UGA' }, 'silent mutation'],
+  ['dna', { mode: 'mutate', s1: 'AUG GCU UAC GGC UGA', s2: 'AUG GUU ACG GCU GA' }, 'frameshift mutation'],
+  ['dna', { mode: 'mutate', s1: 'AUG GCU UAC UGA', s2: 'AUG UAC UGA' }, 'in-frame deletion'],
+  ['dna', { mode: 'pairs', c_b: 'A', pct: '30' }, 'T: 30%, G: 20%, C: 20%'],
+  ['dna', { mode: 'pairs', c_b: 'G', pct: '21' }, 'A: 29%, T: 29%, C: 21%'],
+  ['dating', { mode: 'age', c_iso: 'c14', c_have: 'pct', pct: '12.5' }, 't = 17,190 years'],
+  ['dating', { mode: 'age', c_iso: 'k40', c_have: 'ratio', pa: '1', da: '3' }, 't = 2.5 billion years'],
+  // log₂(1/0.3) = 1.737 half-lives
+  ['dating', { mode: 'age', c_iso: 'c14', c_have: 'pct', pct: '30' }, 't ≈ 9,953 years'],
+  ['dating', { mode: 'age', c_iso: 'other', h: '8', hU: 'million', c_have: 'amount', now: '5', was: '40' }, 't = 24 million years'],
+  ['dating', { mode: 'left', c_iso: 'c14', t: '11460', was: '80' }, '20 left'],
+  // 0.5^(2/4.47)
+  ['dating', { mode: 'left', c_iso: 'u238', t: '2', tU: 'billion' }, /73\.3\d?% left/],
 ];
 
 describe('worked by hand', () => {

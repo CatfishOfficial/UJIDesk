@@ -56,7 +56,12 @@ export type KitType =
   | 'solutions'
   | 'thermochem'
   | 'acids'
-  | 'equilibrium';
+  | 'equilibrium'
+  | 'punnett'
+  | 'hardyWeinberg'
+  | 'popGrowth'
+  | 'dna'
+  | 'dating';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -145,6 +150,11 @@ export const KITS: KitMeta[] = [
   kit('thermochem', 'Chemistry', 'Energy & balance', 'Heat of reactions', 'ΔH from formation enthalpies, bond energies, Hess’s law or a cup of water.', 'Some reactions just need to vent.', 'enthalpy hess thermochemistry', 'enthalpy, δh, heat of reaction, heat of formation, hess’s law, bond energy, bond enthalpy, calorimetry, exothermic, endothermic, thermochemistry'),
   kit('acids', 'Chemistry', 'Energy & balance', 'Acids & bases', 'pH and pOH, weak acids and bases, buffers, and titration curves.', 'All your base are belong to us.', 'ph acids buffer titration', 'ph, poh, acid, base, ka, kb, pka, weak acid, strong acid, buffer, henderson hasselbalch, titration, equivalence point, neutralization, hydronium, hydroxide'),
   kit('equilibrium', 'Chemistry', 'Energy & balance', 'Equilibrium', 'K and Q, ICE tables, and which way a push shifts it.', 'Busy going nowhere.', 'equilibrium ice lechatelier', 'equilibrium, equilibrium constant, kc, kp, keq, reaction quotient, ice table, le chatelier, shift, reversible reaction'),
+  kit('punnett', 'Biology & Earth', 'Genetics', 'Punnett squares', 'Crosses with one to three genes, traits on the X, and blood types.', 'Family planning, with letters.', 'punnett cross genetics', 'punnett square, genetics, genotype, phenotype, monohybrid, dihybrid, cross, dominant, recessive, codominance, incomplete dominance, sex-linked, x-linked, carrier, hemophilia, color blindness, blood type, alleles, heredity, mendel'),
+  kit('hardyWeinberg', 'Biology & Earth', 'Genetics', 'Hardy–Weinberg', 'Allele and genotype frequencies, carriers, and whether a population fits.', 'p² + 2pq + q² = everybody.', 'hardyweinberg alleles', 'hardy weinberg, allele frequency, genotype frequency, carriers, p and q, population genetics, evolution, chi-square'),
+  kit('dna', 'Biology & Earth', 'Genetics', 'DNA to protein', 'Transcribe and translate a strand, see what a mutation does, and count base pairs.', 'The original source code.', 'dna codon translate_dna', 'dna, rna, mrna, codon, amino acid, protein, transcription, translation, mutation, frameshift, missense, nonsense, silent, chargaff, base pairing, template strand, coding strand, genetic code'),
+  kit('popGrowth', 'Biology & Earth', 'Ecology', 'Population growth', 'Exponential and logistic growth, carrying capacity, and mark and recapture.', 'It starts with two rabbits.', 'population logistic', 'population growth, logistic growth, carrying capacity, exponential growth, dn/dt, per capita, birth rate, death rate, mark and recapture, lincoln index, ecology'),
+  kit('dating', 'Biology & Earth', 'Earth', 'Radiometric dating', 'How old a rock or a bone is, from what’s left of a radioactive element.', 'It’s not that kind of dating.', 'dating carbondating radiocarbon', 'radiometric dating, carbon dating, radiocarbon, carbon-14, half-life, age of a rock, parent, daughter, potassium-argon, uranium-lead, fossils, geology'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

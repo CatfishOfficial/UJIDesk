@@ -168,7 +168,7 @@ export function undust(n: number): number {
 }
 
 /** A unit as upright markup text, or nothing. */
-export const unitMarkup = (u: string): Markup => (!u ? '' : u === '°' ? '°' : ` "${u}"`);
+export const unitMarkup = (u: string): Markup => (!u ? '' : u === '°' || u === '%' ? u : ` "${u}"`);
 
 /**
  * A value standing in for a letter when substituting: how tightly it binds,

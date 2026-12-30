@@ -524,4 +524,48 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.line(2, 10, 5, 13, 'r');
     c.line(3, 10, 6, 13, 'r');
   },
+  punnett: (c) => {
+    // Four boxes, three of one colour.
+    c.rect(4, 4, 14, 14, 'd');
+    c.rect(5, 5, 8, 8, 'p');
+    c.rect(10, 5, 13, 8, 'p');
+    c.rect(5, 10, 8, 13, 'p');
+    c.rect(10, 10, 13, 13, 'W');
+    c.hline(5, 8, 5, 'P');
+    c.hline(10, 13, 5, 'P');
+    c.hline(5, 8, 10, 'P');
+    c.stamp(['.p.', 'p.p', 'ppp'], 5, 0);
+    c.stamp(['ww', '.w', 'ww'], 11, 0);
+    c.stamp(['.p.', 'p.p', 'ppp'], 0, 5);
+    c.stamp(['ww', '.w', 'ww'], 1, 10);
+  },
+  hardyWeinberg: (c) => {
+    // Little people, two kinds.
+    const who = (x: number, y: number, k: string) => { c.rect(x + 1, y, x + 2, y + 1, k); c.rect(x, y + 3, x + 3, y + 5, k); c.hline(x + 1, x + 2, y + 2, k); };
+    who(1, 1, 'b');
+    who(6, 1, 'b');
+    who(11, 1, 'p');
+    who(1, 9, 'p');
+    who(6, 9, 'r');
+    who(11, 9, 'b');
+  },
+  dna: (c) => {
+    // The twisted ladder.
+    const L = [3, 4, 6, 8, 10, 12, 12, 11, 9, 7, 5, 3, 3, 4, 6, 8];
+    const R = [12, 11, 9, 7, 5, 3, 3, 4, 6, 8, 10, 12, 12, 11, 9, 7];
+    for (const y of [0, 5, 6, 11, 12]) { const [a, b] = [Math.min(L[y], R[y]) + 1, Math.max(L[y], R[y]) - 1]; const m = Math.floor((a + b) / 2); c.hline(a, m, y, y % 2 ? 'y' : 'g'); c.hline(m + 1, b, y, y % 2 ? 'l' : 'O'); }
+    L.forEach((x, y) => { c.px(x, y, 'b'); c.px(x + 1, y, 'b'); });
+    R.forEach((x, y) => { c.px(x, y, 'r'); c.px(x - 1, y, 'r'); });
+  },
+  popGrowth: (c) => {
+    // A rabbit.
+    c.stamp(['.sw..sw.', '.sW..sW.', '.pW..pW.', '.pW..pW.', '.WWWWWW.', 'WWWWWWWW', 'WKWWWWKW', 'WKWWWWKW', 'pWWppWWp', 'sWWWWWWs', '.sWWWWs.', '.WWWWWW.', 'WWWWWWWW', 'WWWWWWWW', 'sWWWWWWs'], 4, 0);
+    c.hline(3, 12, 15, 'g');
+    c.px(2, 14, 'g');
+    c.px(13, 14, 'g');
+  },
+  dating: (c) => {
+    // A spiral fossil in a rock.
+    c.stamp(['....oooooo....', '..oOOOOOOOOo..', '.oOyyyyyyyOOo.', 'oOyyoooooyyOOo', 'oOyooyyyooyyOo', 'oOyoyyyyyoyyOo', 'oOyoyyoyyoyyOo', 'oOyoyyoooyyyOo', 'oOyooyyyyyyOOo', 'oOyyoooyyyOOOo', '.oOyyyyyyOOOo.', '..oOOOOOOOOo..', '....oooooo....'], 1, 1);
+  },
 };

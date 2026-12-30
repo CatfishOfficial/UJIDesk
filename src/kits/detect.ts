@@ -666,6 +666,85 @@ const RULES: Rule[] = [
     return null;
   },
 
+  // Genetics.
+  (s, _b, _v, raw) => {
+    const blood = [...raw.matchAll(/\btype\s+(AB|A|B|O)\b|\b(AB|A|B|O)\s+(?:blood|and|×|x)\b/g)].map((m) => m[1] ?? m[2]);
+    if (/blood/.test(s) && blood.length > 1) return hit('punnett', { mode: 'blood', c_m: blood[0], c_f: blood[1] });
+    const gene = String.raw`((?:([A-Za-z])\2)+|[A-Za-z]{2,6})`;
+    const m = new RegExp(`(?<![A-Za-z])${gene}\\s*(?:x|×|✕|crossed with|with|and|\\*)\\s*([A-Za-z]{2,6})(?![A-Za-z])`).exec(raw.replace(/crossed with an?|with an?/gi, (w) => w.replace(/\s+an?$/i, '')));
+    const paired = (g: string) => g.length % 2 === 0 && (g.match(/../g) ?? []).every((p) => p[0].toLowerCase() === p[1].toLowerCase());
+    if (m && paired(m[1]) && paired(m[3]) && m[1].toLowerCase() === m[3].toLowerCase() && /[A-Z]/.test(m[1] + m[3])) {
+      const want = /(?:chance|probability|odds|likely|fraction|percent)[^.?]*?(?<![A-Za-z])([A-Za-z_]{2,6})\s*(?:\?|$|offspring|child|genotype|baby|plant)/i.exec(raw.replace(m[0], ' '))?.[1] ?? '';
+      return hit('punnett', { mode: 'cross', a: m[1], b: m[3], want: want.length === m[1].length && paired(want.replace(/(.)_/g, '$1$1')) ? want : '', c_how: /incomplete|blend|in between/.test(s) ? 'blend' : /codominan/.test(s) ? 'both' : 'dom' });
+    }
+    const x = /colou?r.?blind/.test(s) ? 'color' : /h(?:a)?emophilia/.test(s) ? 'hemo' : /white.eyed/.test(s) ? 'eye' : '';
+    if (x && /carrier|mother|father|woman|man\b|female|male/.test(s)) {
+      const dad = /(?:father|man|male|dad)(?:\s+\w+){0,2}?\s+(?:who\s+)?(?:has|with|is)\s+(?!not|no\b|normal|un)/.test(s.replace(/woman|female/g, 'mum')) || /(?:affected|colou?r.?blind|hemophiliac|white.eyed)\s+(?:father|man|male)/.test(s.replace(/woman|female/g, 'mum'));
+      const mum = /carrier/.test(s) ? 'carrier' : /(?:affected|colou?r.?blind|white.eyed)\s+(?:mother|woman|female)/.test(s) ? 'has' : 'none';
+      return hit('punnett', { mode: 'sex', c_tr: x, c_mum: mum, c_dad: dad ? 'has' : 'no' });
+    }
+    if (/hardy|allele frequenc|genotype frequenc/.test(s) || (/recessive (?:trait|disease|disorder|condition|phenotype)|homozygous recessive/.test(s) && /population|people/.test(s))) {
+      const c = [...raw.matchAll(/(\d[\d,]*)\s*(AA|Aa|aa)\b/g)];
+      const of = (g: string) => clean(c.find((q) => q[2] === g)?.[1]);
+      if (c.length === 3) return hit('hardyWeinberg', { mode: 'counts', AA: of('AA'), Aa: of('Aa'), aa: of('aa') });
+      const one = /(?:1|one) (?:in|out of(?: every)?) (\d[\d,]*)/.exec(s)?.[1];
+      const pq = /\b([pq])\s*(?:=|is)\s*(0?\.\d+)/.exec(s);
+      if (pq) return hit('hardyWeinberg', { mode: 'freq', c_know: pq[1], x: pq[2] });
+      const share = one ? `1/${clean(one)}` : /(\d[\d.]*)\s*(?:%|percent)/.exec(s)?.[1];
+      const N = /population of (\d[\d,]*)|(\d[\d,]*) (?:people|individuals)/.exec(s);
+      if (share) return hit('hardyWeinberg', { mode: 'freq', c_know: /allele/.test(s) && !/show|have|affected|trait/.test(s) ? (/dominant/.test(s) ? 'p' : 'q') : /dominant/.test(s) && !/recessive/.test(s) ? 'dom' : 'aff', x: one ? share : `${share}%`, N: clean(N?.[1] ?? N?.[2]) });
+    }
+    return null;
+  },
+  // DNA: a run of bases, or a percent of one.
+  (s, _b, _v, raw) => {
+    const runs = (raw.match(/(?<![A-Za-z])[ATGCU]{3,}(?:[\s-]+[ATGCU]{3})*(?:[\s-]+[ATGCU]{1,2}(?![A-Za-z]))?(?![A-Za-z])/g) ?? []).filter((r) => (r.replace(/[^A-Z]/g, '').length >= 6 && (/[\s-]/.test(r) || r.length % 3 === 0)) || (/dna|rna|codon|strand|transl|transcri|amino/.test(s) && r.length >= 3));
+    if (runs.length) {
+      const kind = /u/i.test(runs[0].replace(/[^U]/g, '')) ? 'mrna' : /coding|non-?template|sense strand|same as the mrna/.test(s) ? 'coding' : 'template';
+      if (runs.length > 1 && /mutat|chang|become|instead|original|→|->|\bto\b/.test(s)) return hit('dna', { mode: 'mutate', c_s: kind, s1: runs[0].trim(), s2: runs[1].trim() });
+      return hit('dna', { mode: 'protein', c_s: kind, s: runs[0].trim() });
+    }
+    const b = /(\d[\d.]*)\s*(?:%|percent)\s*(?:of [^.?]*? )?(?:is |are )?(adenine|thymine|guanine|cytosine)/.exec(s) ?? /(adenine|thymine|guanine|cytosine)\s*(?:is|makes up|:|=)?\s*(\d[\d.]*)\s*(?:%|percent)/.exec(s);
+    if (b) { const [v, w] = /^\d/.test(b[1]) ? [b[1], b[2]] : [b[2], b[1]]; return hit('dna', { mode: 'pairs', c_b: w[0].toUpperCase(), pct: v }); }
+    return null;
+  },
+  // Populations with a limit, or counted by marking. (Plain percent growth is in Exponential models.)
+  (s) => {
+    if (/recaptur|(?:mark|tag|band)(?:s|ed)\b/.test(s) && /caught|captur|catch|population|estimate/.test(s)) {
+      const M = near(s, /mark(?:s|ed)|tag(?:s|ged)|band(?:s|ed)/, null) || /(\d+)\s+(?:\w+\s+){0,2}?(?:are|were|was)?\s*(?:marked|tagged|banded|caught,? (?:and )?(?:marked|tagged))/.exec(s)?.[1];
+      const all = [...s.matchAll(/\d[\d,]*/g)].map((m) => clean(m[0]));
+      if (all.length === 3) { const R = String(Math.min(...all.map(Number))); const rest = all.filter((_, j) => j !== all.indexOf(R)); const first = M && rest.includes(M) ? M : rest[0]!; return hit('popGrowth', { mode: 'mark', find: 'N', M: first, C: rest[rest[0] === first ? 1 : 0], R }); }
+    }
+    if (!/carrying capacity|logistic|\bk\s*=/.test(s) || !/popul|grow|capacity/.test(s)) return null;
+    const K = near(s, /carrying capacity|\bk\b/, /carrying capacity/);
+    const r = /(\d[\d.]*)\s*(?:%|percent)/.exec(s)?.[1];
+    const rd = /(?:\br|rate)\s*(?:=|is|of)\s*(0?\.\d+)/.exec(s)?.[1];
+    const N = near(s, /\bn_?0?\b|population|starts? (?:with|at)|initially|currently/, /(?:\w+ )?(?:rabbits|deer|fish|bacteria|people|animals|individuals|wolves|birds|mice)/);
+    const t = /(\d[\d.]*)\s*(?:years?|months?|days?|hours?|weeks?)/.exec(s)?.[1];
+    if (!K || !(r || rd) || !N) return null;
+    const rate = r ? { r, rU: '%' } : { r: rd!, rU: '' };
+    return t ? hit('popGrowth', { mode: 'logistic', find: 'N', N0: N, K, t, ...rate }) : hit('popGrowth', { mode: 'now', find: 'G', c_lim: 'k', N, K, ...rate });
+  },
+  // Radiometric dating.
+  (s) => {
+    const iso: [RegExp, string][] = [[/carbon.?14|c-14|14c|radiocarbon|carbon dat/, 'c14'], [/potassium.?40|k-40|potassium.argon/, 'k40'], [/uranium.?235|u-235/, 'u235'], [/uranium.?238|u-238/, 'u238'], [/thorium.?232/, 'th232'], [/rubidium.?87/, 'rb87']];
+    const which = iso.find(([re]) => re.test(s))?.[1];
+    if (!which && !/radiometric|(?:how old|age of).*(?:rock|fossil|bone)|(?:rock|fossil|bone).*how old/.test(s)) return null;
+    const t = s.replace(/carbon.?14|c-14|14c|[a-z]+.?(?:40|235|238|232|87)\b/g, ' ');
+    const h = /half-?life (?:is |of )?(?:about )?(\d[\d,.]*)\s*(thousand|million|billion)?/.exec(t);
+    const clock: Inputs = which ? { c_iso: which } : h ? { c_iso: 'other', h: clean(h[1]).replace(/\.$/, ''), hU: h[2] ?? 'years' } : {};
+    if (!clock.c_iso) return null;
+    const rest = h ? t.replace(h[0], ' ') : t;
+    const pct = /(\d[\d.]*)\s*(?:%|percent)/.exec(rest);
+    if (pct) return hit('dating', { mode: 'age', ...clock, c_have: 'pct', pct: /decayed|has turned|gone/.test(rest) ? String(100 - Number(pct[1])) : pct[1] });
+    const frac = /(\d+)\s*\/\s*(\d+)/.exec(rest) ?? (/a quarter|one.fourth/.test(rest) ? ['', '1', '4'] : /an eighth|one.eighth/.test(rest) ? ['', '1', '8'] : /\bhalf (?:of|its|the|as)/.test(rest) ? ['', '1', '2'] : null);
+    if (frac) return hit('dating', { mode: 'age', ...clock, c_have: 'pct', pct: String((Number(frac[1]) / Number(frac[2])) * 100) });
+    const ratio = /(\d[\d.]*)\s*(?::|to)\s*(\d[\d.]*)/.exec(rest);
+    if (ratio && /ratio|parent|daughter/.test(rest)) return hit('dating', { mode: 'age', ...clock, c_have: 'ratio', pa: ratio[1], da: ratio[2] });
+    const after = /(\d[\d,.]*)\s*(thousand|million|billion)?\s*(?:years|yr)/.exec(rest);
+    if (after && /left|remain|how much/.test(rest)) return hit('dating', { mode: 'left', ...clock, t: clean(after[1]), tU: after[2] ?? 'years', was: /(\d[\d.]*)\s*(?:g|grams|mg|kg)\b/.exec(rest)?.[1] ?? '' });
+    return null;
+  },
   // Reactions with a question about heat or balance points, before plain balancing.
   (s, _b, _v, raw) => {
     const eq = reactionIn(raw.replace(/⇌|⇄|↔/g, '->'));

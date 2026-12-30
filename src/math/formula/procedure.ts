@@ -771,7 +771,7 @@ function powerForm(raw: string, numText: string): Markup {
 
 function typedMarkup(s: string): Markup {
   // "v_0 = 36 km/h" → v_0 = 36 "km/h"
-  return s.replace(/^(.*?=\s*[-+]?[\d.eE+-]+(?:\s*\*\s*10\^\S+)?)\s*(.+)$/, (_, a: string, u: string) => (u === '°' ? `${a}°` : `${a} "${u.replace(/(?<=[A-Za-zµΩ)])\^\(?(-?\d+)\)?/g, (_m, d: string) => [...d].map((c) => (c === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)])).join(''))}"`));
+  return s.replace(/^(.*?=\s*[-+]?[\d.eE+-]+(?:\s*\*\s*10\^\S+)?)\s*(.+)$/, (_, a: string, u: string) => (u === '°' || u === '%' ? `${a}${u}` : `${a} "${u.replace(/(?<=[A-Za-zµΩ)])\^\(?(-?\d+)\)?/g, (_m, d: string) => [...d].map((c) => (c === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)])).join(''))}"`));
 }
 
 function rearrangeNote(e: Eq, u: string): string {
@@ -781,7 +781,7 @@ function rearrangeNote(e: Eq, u: string): string {
 
 function unitTail(q: Value): string {
   const u = formatDim(q.dim);
-  return u ? ` ${u}` : '';
+  return u ? (u === '%' ? u : ` ${u}`) : '';
 }
 
 /** Markup to plain text, for error messages. */

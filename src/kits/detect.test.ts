@@ -183,6 +183,23 @@ const TYPED: [string, KitType, string?][] = [
   ['titration: 25 mL of HCl takes 18.4 mL of 0.150 M NaOH', 'acids', 'titration'],
   ['equilibrium constant for N2 + 3H2 ⇌ 2NH3 with N2 0.40 M, H2 0.30 M, NH3 0.12 M', 'equilibrium', 'k'],
   ['N2(g) + 3H2(g) -> 2NH3(g): which way does it shift if you increase the pressure?', 'equilibrium', 'shift'],
+  ['Punnett square for Aa x Aa', 'punnett', 'cross'],
+  ['AaBb × AaBb', 'punnett', 'cross'],
+  ['cross TtYy with ttYy. what is the probability of ttyy?', 'punnett', 'cross'],
+  ['one parent has type A blood and the other has type B. what blood types can their children have?', 'punnett', 'blood'],
+  ['a carrier mother and a father who is color blind have children', 'punnett', 'sex'],
+  ['Hardy-Weinberg: 16% of a population shows the recessive trait', 'hardyWeinberg', 'freq'],
+  ['1 in 2500 people have a recessive disease. what is the allele frequency?', 'hardyWeinberg', 'freq'],
+  ['Hardy-Weinberg with 60 AA, 20 Aa and 20 aa', 'hardyWeinberg', 'counts'],
+  ['translate AUG GCU UAC GGC UGA', 'dna', 'protein'],
+  ['template strand TACCGGAAACTTATT', 'dna', 'protein'],
+  ['ATG GAG TAC TGA mutated to ATG GTG TAC TGA', 'dna', 'mutate'],
+  ['a DNA sample is 30% adenine. how much guanine is there?', 'dna', 'pairs'],
+  ['50 fish are marked. later 60 are caught and 12 of them are marked. estimate the population', 'popGrowth', 'mark'],
+  ['a population of 20 rabbits grows at 30% with a carrying capacity of 500. how many after 12 years?', 'popGrowth', 'logistic'],
+  ['a bone has 12.5% of its carbon-14 left. how old is it?', 'dating', 'age'],
+  ['how old is a rock with a quarter of its potassium-40 left?', 'dating', 'age'],
+  ['how much of an 80 g sample of carbon-14 is left after 11460 years?', 'dating', 'left'],
   ['A car worth $24000 depreciates 15% per year. What is it worth after 5 years?', 'expModels', 'growth'],
 ];
 
@@ -196,7 +213,7 @@ describe('typed problems', () => {
     expect(r.ok, `${JSON.stringify(d!.inputs)}: ${r.ok ? '' : r.error}`).toBe(true);
   });
   it('leaves everything else alone', () => {
-    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'that was a gas', 'buffering... please wait', 'the solution is x = 2', 'drive 5 L of paint to work', 'Hi there, As I said', 'F = ma', 'a mole ate my lawn', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
+    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'and', 'AND x OR', 'aa', 'carbon-14 beta decay', 'too x too', 'CAT', 'GATTACA is a movie', 'that was a gas', 'buffering... please wait', 'the solution is x = 2', 'drive 5 L of paint to work', 'Hi there, As I said', 'F = ma', 'a mole ate my lawn', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
       expect(isKitType(detectProblem(t)?.type ?? ''), t).toBe(false);
   });
 });
