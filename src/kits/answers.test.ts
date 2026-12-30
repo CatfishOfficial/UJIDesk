@@ -913,6 +913,28 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   // e^(32.9/2.4788)
   ['gibbs', { mode: 'K', G: '−32.9' }, 'K ≈ 581000'],
   ['gibbs', { mode: 'K', K: '1.8e-5' }, 'ΔG° ≈ 27.08 kJ/mol'],
+  // 12e-6 · 30 · 30
+  ['expansion', { mode: 'len', find: 'dL', c_solid: 'steel', L0: '30', T1: '10', T2: '40' }, /10\.8 mm/],
+  // 0.005/(25e-6 · 4) = 50
+  ['expansion', { mode: 'len', find: 'T2', c_solid: 'aluminum', dL: '5', L0: '4', T1: '20' }, /70(\.0)? °C/],
+  // 950e-6 · 60 · 25, and 36e-6 · 60 · 25 for the tank
+  ['expansion', { mode: 'vol', find: 'dV', c_liq: 'gasoline', c_in: 'steel', V0: '60', T1: '10', T2: '35' }, /1430 mL.*1370 mL|1425 mL.*1371 mL/],
+  // 0.84 · 2 · 5/0.004
+  ['expansion', { mode: 'cond', find: 'P', c_wall: 'glass', A: '2', d: '4', dU: 'mm', Th: '20', Tc: '15' }, /2100 W/],
+  ['expansion', { mode: 'cond', find: 'd', c_wall: 'wool', A: '20', P: '80', Th: '21', Tc: '-4' }, /26\.3 cm/],
+  // 0.97 · 5.67e-8 · 1.8 · (307.15⁴ − 293.15⁴)
+  ['expansion', { mode: 'rad', find: 'P', T: '34', TU: '°C', A: '1.8', Ts: '20', e: '0.97' }, /150 W/],
+  ['expansion', { mode: 'cond', find: 'P', c_wall: 'glass', A: '2', d: '4', Th: '10', Tc: '15' }, /warm side has to be hotter/],
+  ['nuclear', { mode: 'emc', m: '1', mU: 'g' }, 'E = 9 × 10¹³ J'],
+  // 26 · 1.007825 + 30 · 1.008665 − 55.934936 = 0.528464
+  ['nuclear', { mode: 'bind', nu: 'Fe-56' }, '492.3 MeV'],
+  ['nuclear', { mode: 'bind', nu: 'He-4' }, '28.3 MeV'],
+  // 236.052595 − 235.866554
+  ['nuclear', { mode: 'react', rx: 'U-235 + n -> Ba-141 + Kr-92 + 3 n' }, 'Q ≈ 173.3 MeV'],
+  ['nuclear', { mode: 'react', rx: 'H-2 + H-3 -> He-4 + n' }, 'Q ≈ 17.59 MeV'],
+  ['nuclear', { mode: 'react', rx: 'Ra-226 -> Rn-222 + He-4' }, 'Q ≈ 4.871 MeV'],
+  ['nuclear', { mode: 'react', rx: 'C-14 -> N-14 + e-' }, 'Q ≈ 0.1565 MeV'],
+  ['nuclear', { mode: 'react', rx: 'U-235 + n -> Ba-141 + Kr-92 + n' }, /2 more neutrons/],
 ];
 
 describe('worked by hand', () => {

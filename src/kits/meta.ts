@@ -86,7 +86,9 @@ export type KitType =
   | 'kinetics'
   | 'redox'
   | 'electrochem'
-  | 'gibbs';
+  | 'gibbs'
+  | 'expansion'
+  | 'nuclear';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -207,6 +209,8 @@ export const KITS: KitMeta[] = [
   kit('redox', 'Chemistry', 'Electrons', 'Redox', 'Oxidation numbers, who gets oxidized, and balancing by half-reactions in acid or base.', 'OIL RIG. That’s the whole joke.', 'redox oxidation', 'redox, oxidation number, oxidation state, reduction, oxidizing agent, reducing agent, half-reaction, balance in acid, balance in base'),
   kit('electrochem', 'Chemistry', 'Electrons', 'Batteries & plating', 'The voltage of a cell, the Nernst equation, and how many grams a current makes.', 'Has potential.', 'electrochem battery nernst plating', 'electrochemistry, cell potential, galvanic cell, voltaic cell, electrolytic cell, anode, cathode, standard reduction potential, nernst equation, faraday’s law, electroplating, electrolysis'),
   kit('gibbs', 'Chemistry', 'Energy & balance', 'Free energy', 'ΔG = ΔH − TΔS, when a reaction runs by itself, ΔG from tables, and ΔG° ↔ K.', 'Is it even worth it?', 'gibbs freeenergy', 'gibbs free energy, spontaneous, spontaneity, entropy, enthalpy, delta g, delta s, thermodynamics, equilibrium constant'),
+  kit('expansion', 'Physics', 'Heat & quantum', 'Heat & materials', 'How much things grow when they warm up, heat getting through walls, and what glowing gives off.', 'Why bridges have gaps.', 'expansion conduction radiation', 'thermal expansion, linear expansion, volume expansion, coefficient, thermal conductivity, conduction, insulation, radiation, stefan-boltzmann, blackbody, wien’s law, heat loss'),
+  kit('nuclear', 'Physics', 'Heat & quantum', 'Nuclear energy', 'E = mc², what holds a nucleus together, and the energy from fission, fusion and decay.', 'Tiny atom, big attitude.', 'nuclear fission fusion emc2', 'nuclear energy, e=mc2, mass energy, binding energy, mass defect, fission, fusion, q value, amu, mev, isotope'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

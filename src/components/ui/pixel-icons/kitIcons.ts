@@ -813,4 +813,26 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.line(8, 6, 12, 10, 'y');
     c.stamp(['..y', '.yy', 'yyy'], 11, 8);
   },
+  expansion: (c) => {
+    // A thermometer next to a bar that's grown.
+    c.rect(2, 1, 4, 10, 'w');
+    c.rect(3, 4, 3, 10, 'r');
+    c.stamp(['.rrr.', 'rpprr', 'rprrr', 'rrrrr', '.rrr.'], 1, 10);
+    c.rect(8, 3, 11, 5, 'b');
+    c.rect(8, 9, 14, 11, 'r');
+    c.hline(8, 14, 9, 'p');
+    c.hline(8, 11, 3, 'l');
+    c.vline(7, 1, 13, 'd');
+  },
+  nuclear: (c) => {
+    // A nucleus splitting.
+    c.ball(3, 8, RED);
+    c.ball(11, 4, BLUE);
+    c.ball(11, 11, BLUE);
+    c.line(6, 7, 8, 5, 'y');
+    c.line(6, 8, 8, 10, 'y');
+    c.px(15, 8, 'Y');
+    c.px(14, 0, 'Y');
+    c.px(14, 15, 'Y');
+  },
 };

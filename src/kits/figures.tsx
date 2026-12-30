@@ -199,6 +199,20 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
   // Labels go up and to the right of their point, or wherever else they don't land on another one.
   const dots = points.filter((p) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1);
   const taken: [number, number, number, number][] = dots.map((p) => [X(p.x) - 5, Y(p.y) - 5, X(p.x) + 5, Y(p.y) + 5]);
+  // Where the lines run, in the figure's own coordinates, so labels can stay off them.
+  const ink: [number, number][] = [];
+  if (dots.some((p) => p.label)) {
+    const run = (pts: [number, number][]) => pts.forEach(([a, b], k) => {
+      if (![a, b].every(Number.isFinite)) return;
+      const prev = pts[k - 1];
+      const n = prev && prev.every(Number.isFinite) && Math.abs(b - prev[1]) < h ? Math.min(60, Math.ceil(Math.hypot(a - prev[0], b - prev[1]) / 3)) : 1;
+      for (let q = 1; q <= n; q++) ink.push(prev ? [prev[0] + ((a - prev[0]) * q) / n, prev[1] + ((b - prev[1]) * q) / n] : [a, b]);
+    });
+    for (const c of curves) { const [a, b] = [Math.max(c.from ?? x0, x0), Math.min(c.to ?? x1, x1)]; if (b > a) run(Array.from({ length: 101 }, (_, k) => { const v = a + ((b - a) * k) / 100; return [X(v), Y(c.f(v))]; })); }
+    for (const q of paths) run(q.pts.map(([a, b]) => [X(a), Y(b)]));
+    for (const l of vlines) run([[X(l.x), P], [X(l.x), h - P]]);
+  }
+  if (xName) taken.push([w - 11 - xName.length * 5, axisY - 13, w - 11, axisY - 3]);
   const placed = dots.map((p, i) => {
     const [px, py] = [X(p.x), Y(p.y)];
     const wide = (p.label?.length ?? 0) * 6.4;
@@ -207,7 +221,8 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
       const box: [number, number, number, number] = [left, py + dy - 11, left + wide, py + dy + 2];
       const off = Math.max(0, 4 - box[0]) + Math.max(0, box[2] - w + 4) + Math.max(0, 4 - box[1]) + Math.max(0, box[3] - h + 2);
       const hits = taken.filter((t, j) => j !== i && box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]).length;
-      return { tx: px + dx, ty: py + dy, anchor, box, bad: off * 3 + hits * 40 };
+      const crossed = ink.reduce((c, [a, b]) => c + Number(a > box[0] && a < box[2] && b > box[1] + 1 && b < box[3]), 0);
+      return { tx: px + dx, ty: py + dy, anchor, box, bad: off * 3 + hits * 40 + (crossed ? 12 + Math.min(20, crossed) : 0) };
     });
     const best = spots.reduce((a, b) => (b.bad < a.bad ? b : a));
     if (p.label) taken.push(best.box);

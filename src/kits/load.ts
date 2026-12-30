@@ -89,6 +89,8 @@ const LOADERS: Record<KitType, Loader> = {
   redox: () => import('./science/redox'),
   electrochem: () => import('./science/electrochem'),
   gibbs: () => import('./science/gibbs'),
+  expansion: () => import('./science/expansion'),
+  nuclear: () => import('./science/nuclear'),
 };
 
 const ready = new Map<KitType, KitModule>();

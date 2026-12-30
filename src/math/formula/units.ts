@@ -79,6 +79,7 @@ def(['C', 'coulomb', 'coulombs'], { factor: 1, dim: CHARGE, prefix: true, label:
 def(['V', 'volt', 'volts'], { factor: 1, dim: VOLTS, prefix: true, label: 'V' });
 def(['Ω', 'ohm', 'ohms'], { factor: 1, dim: dim(2, 1, -3, -2), prefix: true, label: 'Ω' });
 def(['L', 'l', 'liter', 'liters', 'litre', 'litres'], { factor: 1e-3, dim: dim(3), prefix: true, label: 'L' });
+def(['gal', 'gallon', 'gallons'], { factor: 3.785411784e-3, dim: dim(3), label: 'gal' });
 def(['eV'], { factor: 1.602176634e-19, dim: ENERGY, prefix: true, label: 'eV' });
 // Electricity and magnetism. H (henry) lists its prefixes, so "pH" never reads as picohenry.
 const TESLA = dim(0, 1, -2, -1);

@@ -23,7 +23,8 @@ export const notZero = (...list: [key: string, what: string][]) => (c: Ctx) => {
   for (const [key, what] of list) if (c.find !== key && c.si(key) === 0) return { error: `${what} can’t be 0.`, field: key };
   return null;
 };
-export const n3 = (v: number) => (v === 0 ? 0 : Number(v.toPrecision(3)));
+/** Three figures, with halves rounded up (1.425 → 1.43) even when the computer stores them a hair low. */
+export const n3 = (v: number) => (v === 0 ? 0 : Number((v * (1 + 1e-12)).toPrecision(3)));
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 /** 3 significant figures with a unit, using the everyday prefix (2.5 µC, 340 kV). */
 export function eng(v: number, unit: string): string {

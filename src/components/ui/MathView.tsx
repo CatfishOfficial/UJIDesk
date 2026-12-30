@@ -1,6 +1,9 @@
 import { Fragment, useMemo, type ReactNode } from 'react';
 import { parseMarkup, splitMarkupList, toPlain, type MathNode } from '../../math/markup';
 
+/** 581000 → 581,000, for reading. Four digits stay as they are, and so does anything after a decimal point. */
+const grouped = (t: string) => t.replace(/(?<![\d.,])\d{5,}(?!\d)/g, (d) => d.replace(/\B(?=(\d{3})+$)/g, ','));
+
 function renderNodes(nodes: MathNode[], keyPrefix = ''): ReactNode[] {
   return nodes.map((n, i) => {
     // Spaces next to operators are handled by operator padding; others are kept.
@@ -57,7 +60,7 @@ function renderNodes(nodes: MathNode[], keyPrefix = ''): ReactNode[] {
         if (nodes[i + 1]?.k === 'op') t = t.trimEnd();
         return (
           <span key={key} className="m-text">
-            {t}
+            {grouped(t)}
           </span>
         );
       }

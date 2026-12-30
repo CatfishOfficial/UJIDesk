@@ -365,6 +365,45 @@ const RULES: Rule[] = [
     return null;
   },
 
+  // Things growing as they warm up, heat through walls, glowing, and nuclear energy.
+  (s, _b, _v, raw) => {
+    const TT = ['°C', '°F', 'K'];
+    const named = (list: Record<string, string>) => Object.entries(list).find(([w]) => new RegExp(`\\b(?:${w})\\b`).test(s))?.[1];
+    if (/expan(?:d|ds|sion)|gets? longer|grows? by|grow longer|contract|overflow|spill/.test(s) && !/polynomial|binomial|\(x|gas\b|cardiac/.test(s)) {
+      const liquid = named({ 'gasoline|gas tank|petrol': 'gasoline', water: 'water', mercury: 'mercury', 'alcohol|ethanol': 'alcohol' });
+      const solid = named({ 'alumini?um': 'aluminum', 'steel|iron': 'steel', copper: 'copper', brass: 'brass', concrete: 'concrete', pyrex: 'pyrex', glass: 'glass', lead: 'lead', gold: 'gold' });
+      if (liquid) { const f = fill(raw, { V0: ['L', 'mL', 'm^3', 'gal'], T1: TT, T2: TT }); if (f.got.V0 && f.got.T2) return hit('expansion', { mode: 'vol', find: 'dV', c_liq: liquid, c_in: solid && ['glass', 'steel', 'aluminum'].includes(solid) ? solid : 'none', ...f.got }); }
+      if (solid) {
+        const f = fill(raw, { L0: ['m', 'cm', 'km', 'ft'], T1: TT, T2: TT });
+        if (f.got.L0 && f.got.T2) return hit('expansion', { mode: 'len', find: 'dL', c_solid: solid, ...f.got });
+        const g = fill(raw, { dL: ['mm', 'cm'], L0: ['m', 'ft', 'km'], T1: TT });
+        if (g.got.dL && g.got.L0 && g.got.T1) return hit('expansion', { mode: 'len', find: 'T2', c_solid: solid, ...g.got });
+      }
+    }
+    if (/(?:heat|energy|power).*\b(?:through|conduct|lost|flows?)\b|conduction|conductivity|insulat/.test(s)) {
+      const wall = named({ window: 'glass', glass: 'glass', wood: 'wood', wooden: 'wood', 'brick|concrete': 'brick', 'fiberglass|insulation': 'wool', ice: 'ice', 'steel|iron': 'steel', 'alumini?um': 'aluminum', copper: 'copper' });
+      const f = fill(raw, { A: ['m^2', 'cm^2', 'ft^2'], d: ['mm', 'cm', 'm', 'in'], Th: TT, Tc: TT });
+      if (wall && f.got.A && f.got.d && f.got.Tc) {
+        const k = (v: string, u: string) => (u === 'K' ? Number(v) - 273.15 : u === '°F' ? ((Number(v) - 32) * 5) / 9 : Number(v));
+        const flip = k(f.got.Th, f.got.ThU) < k(f.got.Tc, f.got.TcU);
+        return hit('expansion', { mode: 'cond', find: 'P', c_wall: wall, ...f.got, ...(flip ? { Th: f.got.Tc, ThU: f.got.TcU, Tc: f.got.Th, TcU: f.got.ThU } : {}) });
+      }
+    }
+    if (/radiat|blackbody|stefan|glow/.test(s) && !/radioact|half-life|isotope/.test(s)) {
+      const f = fill(raw, { T: TT, Ts: TT, A: ['m^2', 'cm^2', 'mm^2'] });
+      if (f.got.T && f.got.A) return hit('expansion', { mode: 'rad', find: 'P', ...f.got, e: near(s, /emissivity/, null) });
+    }
+    if (/e\s*=\s*mc\s*(?:\^?2|²)|mass.*(?:turn|convert|into).*energy|energy.*mass.*(?:turn|convert)|mass[- ]energy/.test(s)) {
+      const f = fill(raw, { m: ['g', 'kg', 'mg', 'u'], E: ['J', 'kJ', 'MJ', 'MeV', 'kWh'] });
+      if (f.got.m || f.got.E) return hit('nuclear', { mode: 'emc', ...f.got });
+    }
+    const ISO = String.raw`(?:[A-Z][a-z]?-\d{1,3}|\d{1,3}[A-Z][a-z]?|[A-Za-z]{3,}-\d{1,3})`;
+    if (/binding energy|mass defect/.test(s)) { const m = new RegExp(ISO).exec(raw); if (m) return hit('nuclear', { mode: 'bind', nu: m[0], ma: near(s, /mass(?: of| is)*/, /u\b/) }); }
+    const rx = new RegExp(`((?:\\d+\\s+)?(?:${ISO}|n|p|e[+-]|α|β[+-])(?:\\s*\\+\\s*(?:\\d+\\s*)?(?:${ISO}|n|p|e[+-]|α|β[+-]))*\\s*(?:-+>|→)\\s*(?:\\d+\\s*)?(?:${ISO}|n|p)(?:\\s*\\+\\s*(?:\\d+\\s*)?(?:${ISO}|n|p|e[+-]|α|β[+-]))*)`).exec(raw.replace(/[−–]/g, '-'));
+    if (rx && new RegExp(ISO).test(rx[1]) && /-\d/.test(rx[1])) return hit('nuclear', { mode: 'react', rx: rx[1] });
+    return null;
+  },
+
   // Reaction rates, redox, batteries and free energy, by the words only they use.
   (s, _b, _v, raw) => {
     const t = raw.replace(/[−–]/g, '-');
