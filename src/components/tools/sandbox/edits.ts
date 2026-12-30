@@ -5,7 +5,10 @@
  */
 import {
   endPoint,
-  isBody,
+  isBar,
+  isSurface,
+  massOf,
+  isBody, isRound,
   makeEl,
   platformEnds,
   rampCorners,
@@ -39,7 +42,7 @@ export function moveEl(s: Setup, id: string, dx: number, dy: number, snap = 0): 
   const shift = (p: Vec): Vec => ({ x: tidy(round(p.x + dx, snap)), y: tidy(round(p.y + dy, snap)) });
   const shiftEnd = (end: End): End => ('world' in end ? { world: { x: tidy(end.world.x + dx), y: tidy(end.world.y + dy) } } : end);
   return replace(s, id, (e) => {
-    if (isBody(e) || e.kind === 'ramp' || e.kind === 'platform' || e.kind === 'gate' || e.kind === 'pulley') {
+    if (isBody(e) || isSurface(e) || e.kind === 'gate' || e.kind === 'pulley' || e.kind === 'fan') {
       const p = shift(e);
       if (e.kind === 'pulley') {
         const ddx = p.x - e.x;
@@ -62,7 +65,7 @@ export function bodyAt(s: Setup, p: Vec, reach = 0): BodyEl | null {
     const b = s.els[i];
     if (!isBody(b)) continue;
     const q = toLocal(b, p);
-    const inside = b.kind === 'ball' ? Math.hypot(q.x, q.y) <= b.r * 1.15 : Math.abs(q.x) <= b.w / 2 + 0.03 && Math.abs(q.y) <= b.h / 2 + 0.03;
+    const inside = isRound(b) ? Math.hypot(q.x, q.y) <= b.r * 1.15 : Math.abs(q.x) <= b.w / 2 + 0.03 && Math.abs(q.y) <= b.h / 2 + 0.03;
     if (inside) return b;
   }
   let near: BodyEl | null = null;
@@ -70,7 +73,7 @@ export function bodyAt(s: Setup, p: Vec, reach = 0): BodyEl | null {
   for (const b of s.els) {
     if (!isBody(b)) continue;
     const q = toLocal(b, p);
-    const d = b.kind === 'ball' ? Math.hypot(q.x, q.y) - b.r : Math.hypot(Math.max(0, Math.abs(q.x) - b.w / 2), Math.max(0, Math.abs(q.y) - b.h / 2));
+    const d = isRound(b) ? Math.hypot(q.x, q.y) - b.r : Math.hypot(Math.max(0, Math.abs(q.x) - b.w / 2), Math.max(0, Math.abs(q.y) - b.h / 2));
     if (d < best) {
       best = d;
       near = b;
@@ -84,7 +87,7 @@ export function endAt(s: Setup, p: Vec, snap = 0, reach = 0): End {
   const b = bodyAt(s, p, reach);
   if (!b) return { world: { x: tidy(round(p.x, snap)), y: tidy(round(p.y, snap)) } };
   const q = toLocal(b, p);
-  const size = b.kind === 'ball' ? b.r : Math.min(b.w, b.h) / 2;
+  const size = isRound(b) ? b.r : Math.min(b.w, b.h) / 2;
   // Near its middle, or not quite on it: its middle.
   if (Math.hypot(q.x, q.y) < size * 0.45 || bodyAt(s, p) !== b) return { body: b.id, at: { x: 0, y: 0 } };
   return { body: b.id, at: { x: tidy(q.x), y: tidy(q.y) } };
@@ -96,7 +99,7 @@ export function dragHandle(s: Setup, id: string, h: Handle, p: Vec, snap = 0, sc
     if (isBody(e)) {
       const q = toLocal(e, p);
       if (h === 'size') {
-        if (e.kind === 'ball') return { ...e, r: tidy(Math.min(5, Math.max(0.03, round(Math.hypot(q.x, q.y), snap / 2)))) };
+        if (isRound(e)) return { ...e, r: tidy(Math.min(5, Math.max(0.03, round(Math.hypot(q.x, q.y), snap / 2)))) };
         return { ...e, w: tidy(Math.min(20, Math.max(0.06, round(Math.abs(q.x) * 2, snap)))), h: tidy(Math.min(20, Math.max(0.06, round(Math.abs(q.y) * 2, snap)))) };
       }
       if (h === 'turn') {
@@ -112,8 +115,8 @@ export function dragHandle(s: Setup, id: string, h: Handle, p: Vec, snap = 0, sc
       const angle = Math.min(85, Math.max(1, Math.round(deg(Math.atan2(Math.max(0.001, dy), Math.abs(dx))))));
       return { ...e, length: tidy(round(len, snap)), angle, ...(dx > 0 ? { flip: true } : { flip: undefined }) };
     }
-    if ((e.kind === 'platform' || e.kind === 'gate') && (h === 'endA' || h === 'endB')) {
-      const [a, b] = e.kind === 'platform' ? platformEnds(e) : gateEnds(e);
+    if ((isBar(e) || e.kind === 'gate') && (h === 'endA' || h === 'endB')) {
+      const [a, b] = isBar(e) ? platformEnds(e) : gateEnds(e);
       const fixedEnd = h === 'endA' ? b : a;
       const moved = { x: round(p.x, snap), y: round(p.y, snap) };
       const len = Math.max(0.1, Math.hypot(moved.x - fixedEnd.x, moved.y - fixedEnd.y));
@@ -135,6 +138,10 @@ export function dragHandle(s: Setup, id: string, h: Handle, p: Vec, snap = 0, sc
         if (pa && pb) now.length = tidy(Math.max(0.05, Math.hypot(pa.x - pb.x, pa.y - pb.y)));
       }
       return now;
+    }
+    if (e.kind === 'fan' && h === 'turn') {
+      const a = deg(Math.atan2(p.y - e.y, p.x - e.x));
+      return { ...e, angle: snap ? Math.round(a / 15) * 15 : Math.round(a), reach: tidy(Math.max(0.5, round(Math.hypot(p.x - e.x, p.y - e.y), snap))) };
     }
     if (e.kind === 'push' && h === 'v0') {
       const b = s.els.find((x) => x.id === e.body);
@@ -161,12 +168,13 @@ export function gateEnds(g: { x: number; y: number; angle: number; length: numbe
 /** Where each handle of an element sits in the world. */
 export function handlesOf(s: Setup, el: El): { h: Handle; at: Vec }[] {
   if (isBody(el)) {
-    const out: { h: Handle; at: Vec }[] = [{ h: 'size', at: el.kind === 'ball' ? toWorld(el, { x: el.r, y: 0 }) : toWorld(el, { x: el.w / 2, y: el.h / 2 }) }];
+    const out: { h: Handle; at: Vec }[] = [{ h: 'size', at: isRound(el) ? toWorld(el, { x: el.r, y: 0 }) : toWorld(el, { x: el.w / 2, y: el.h / 2 }) }];
     if (el.kind !== 'ball') out.push({ h: 'turn', at: toWorld(el, { x: 0, y: el.h / 2 + Math.max(0.15, el.h * 0.4) }) });
     return out;
   }
   if (el.kind === 'ramp') return [{ h: 'top', at: rampCorners(el)[1] }];
-  if (el.kind === 'platform') {
+  if (el.kind === 'fan') return [{ h: 'turn', at: { x: el.x + Math.cos(rad(el.angle)) * el.reach, y: el.y + Math.sin(rad(el.angle)) * el.reach } }];
+  if (isBar(el)) {
     const [a, b] = platformEnds(el);
     return [
       { h: 'endA', at: a },
@@ -212,6 +220,12 @@ export function spawnEl(s: Setup, kind: Kind, p: Vec, opts: { snap?: number; fli
   return el;
 }
 
+/** Resizing something made of a material changes what it weighs. */
+export function reweigh(el: El, p: Partial<El>): Partial<El> {
+  if (!isBody(el) || !el.mat || !('r' in p || 'w' in p || 'h' in p)) return p;
+  return { ...p, m: massOf({ ...el, ...(p as Partial<BodyEl>) }, el.mat) } as Partial<El>;
+}
+
 /** What `after` changed about an element of `before`: only the numbers that differ. */
 export function changeOf(before: Setup, after: Setup, id: string): Partial<El> {
   const a = before.els.find((e) => e.id === id) as Record<string, unknown> | undefined;
@@ -232,17 +246,16 @@ export function addJoin(s: Setup, kind: 'spring' | 'rope' | 'rod', a: End, b: En
   return { setup: { ...s, els: [...s.els, el] }, id: el.id };
 }
 
-/** A pin, push or probe on a body (a pin at the clicked spot). */
-export function addOnBody(s: Setup, kind: 'pin' | 'push' | 'probe', body: BodyEl, p: Vec): { setup: Setup; id: string } | null {
+/** A pin, push, probe, thruster or motor on a body (at the clicked spot, or its middle if that's close). */
+export function addOnBody(s: Setup, kind: 'pin' | 'push' | 'probe' | 'thruster' | 'motor', body: BodyEl, p: Vec): { setup: Setup; id: string } | null {
   if (s.els.length >= MAX_ELS) return null;
   const base = makeEl(kind, p, s.els);
   const q = bodyAt(s, p) === body ? toLocal(body, p) : { x: 0, y: 0 };
-  const el: El =
-    base.kind === 'pin'
-      ? { ...base, body: body.id, at: Math.hypot(q.x, q.y) < 0.05 ? { x: 0, y: 0 } : { x: tidy(q.x), y: tidy(q.y) } }
-      : base.kind === 'push'
-        ? { ...base, body: body.id }
-        : { ...(base as El & { kind: 'probe' }), body: body.id };
+  const near = Math.hypot(q.x, q.y) < Math.max(0.05, (isRound(body) ? body.r : Math.min(body.w, body.h) / 2) * 0.35);
+  const at = near ? { x: 0, y: 0 } : { x: tidy(q.x), y: tidy(q.y) };
+  const el = { ...base, body: body.id, ...('at' in base ? { at } : {}) } as El;
+  // A thruster starts out pushing up, however its body is turned.
+  if (el.kind === 'thruster') el.angle = tidy(90 - (body.angle % 360));
   return { setup: { ...s, els: [...s.els, el] }, id: el.id };
 }
 
@@ -251,7 +264,7 @@ export function addPulley(s: Setup, c: Vec, a: BodyEl, b: BodyEl): { setup: Setu
   if (s.els.length >= MAX_ELS || a.id === b.id) return null;
   const base = makeEl('pulley', c, s.els);
   if (base.kind !== 'pulley') return null;
-  const top = (x: BodyEl): End => ({ body: x.id, at: { x: 0, y: x.kind === 'ball' ? x.r : x.h / 2 } });
+  const top = (x: BodyEl): End => ({ body: x.id, at: { x: 0, y: isRound(x) ? x.r : x.h / 2 } });
   const el: El = { ...base, a: top(a), b: top(b) };
   return { setup: { ...s, els: [...s.els, el] }, id: el.id };
 }

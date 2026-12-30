@@ -23,12 +23,16 @@
 import type * as PlanckNS from 'planck';
 import { compileLaws } from './laws';
 import {
+  isBar,
   isBody,
   isConnector,
+  isRound,
   onBody,
   platformEnds,
   rampCorners,
   toWorld,
+  FAN_WIDE,
+  MAGNET_NEAR,
   PLATFORM_THICK,
   ROOM,
   type BodyEl,
@@ -112,7 +116,7 @@ const VEL_ITERS = 20;
 const POS_ITERS = 10;
 const GROUND_HALF = 2000;
 
-type Role = { role: 'body'; id: string; mu: number; e: number; cart: boolean } | { role: 'surface'; id: string; mu: number };
+type Role = { role: 'body'; id: string; mu: number; e: number; cart: boolean; own?: boolean } | { role: 'surface'; id: string; mu: number; belt?: number };
 
 /**
  * Box2D only bounces hits faster than a threshold (1 m/s by default, which
@@ -125,13 +129,13 @@ function bounceThreshold(P: Planck, g: number, dt: number) {
   P.Settings.velocityThreshold = Math.max(0.02, 2.5 * Math.abs(g) * dt);
 }
 
-/** The contact rule: a surface's own friction against a body; between two bodies, the average. Carts roll, so they feel none. */
+/** The contact rule: a surface's own friction against a body, unless the body is made of a material (`own`); between two bodies, the average. Carts roll, so they feel none. */
 export function contactRule(a: Role, b: Role): { mu: number; e: number } {
   if (a.role === 'surface' && b.role === 'surface') return { mu: 0, e: 0 };
   if (a.role === 'body' && b.role === 'body') return { mu: a.cart || b.cart ? 0 : (a.mu + b.mu) / 2, e: (a.e + b.e) / 2 };
   const body = (a.role === 'body' ? a : b) as Extract<Role, { role: 'body' }>;
   const surf = a.role === 'surface' ? a : b;
-  return { mu: body.cart ? 0 : surf.mu, e: body.e };
+  return { mu: body.cart ? 0 : body.own ? body.mu : surf.mu, e: body.e };
 }
 
 /**
@@ -215,6 +219,8 @@ export class SandboxWorld {
       const r = contactRule(a, b);
       contact.setFriction(r.mu);
       contact.setRestitution(r.e);
+      const belt = (a.role === 'surface' && a.belt) || (b.role === 'surface' && b.belt);
+      if (belt) contact.setTangentSpeed(belt);
     });
     this.world.on('post-solve', (contact, impulse) => {
       if (!impulse.normalImpulses.some((x) => x > 1e-12)) return;
@@ -243,9 +249,9 @@ export class SandboxWorld {
   /** A body's shape, sized and weighted from its numbers. */
   private addShape(body: PBody, b: BodyEl) {
     const P = this.P;
-    const shape = b.kind === 'ball' ? new P.Circle(b.r) : new P.Box(b.w / 2, b.h / 2);
-    const area = b.kind === 'ball' ? Math.PI * b.r * b.r : b.w * b.h;
-    body.createFixture(shape, { density: b.m / area, friction: b.mu, restitution: b.e, userData: { role: 'body', id: b.id, mu: b.mu, e: b.e, cart: b.kind === 'cart' } satisfies Role });
+    const shape = isRound(b) ? new P.Circle(b.r) : new P.Box(b.w / 2, b.h / 2);
+    const area = isRound(b) ? Math.PI * b.r * b.r : b.w * b.h;
+    body.createFixture(shape, { density: b.m / area, friction: b.mu, restitution: b.e, userData: { role: 'body', id: b.id, mu: b.mu, e: b.e, cart: b.kind === 'cart', ...(b.mat ? { own: true } : {}) } satisfies Role });
   }
 
   private addBody(b: BodyEl) {
@@ -282,10 +288,11 @@ export class SandboxWorld {
         this.surfaces.set(el.id, { body, base: el });
         break;
       }
-      case 'platform': {
+      case 'platform':
+      case 'conveyor': {
         const [a, b] = platformEnds(el);
         const body = this.world.createBody({ position: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, angle: rad(el.angle) });
-        body.createFixture(new P.Box(el.length / 2, PLATFORM_THICK / 2), { friction: el.mu, userData: { role: 'surface', id: el.id, mu: el.mu } satisfies Role });
+        body.createFixture(new P.Box(el.length / 2, PLATFORM_THICK / 2), { friction: el.mu, userData: { role: 'surface', id: el.id, mu: el.mu, ...(el.belt && !el.off ? { belt: el.belt } : {}) } satisfies Role });
         this.surfaces.set(el.id, { body, base: el });
         break;
       }
@@ -306,11 +313,12 @@ export class SandboxWorld {
         this.joints.set(el.id, this.world.createJoint(new P.DistanceJoint({}, a.body, b.body, a.at, b.at))!);
         break;
       }
-      case 'pin': {
+      case 'pin':
+      case 'motor': {
         const body = this.bodies.get(el.body);
         const owner = this.els.get(el.body);
         if (!body || !owner || !isBody(owner)) break;
-        this.joints.set(el.id, this.world.createJoint(new P.RevoluteJoint({}, this.ground, body, toWorld(owner, el.at)))!);
+        this.joints.set(el.id, this.world.createJoint(new P.RevoluteJoint(el.kind === 'motor' ? { enableMotor: !el.off, motorSpeed: el.speed, maxMotorTorque: el.torque } : {}, this.ground, body, toWorld(owner, el.at)))!);
         break;
       }
       case 'pulley': {
@@ -400,7 +408,9 @@ export class SandboxWorld {
     for (const el of this.setup.els) {
       if (isBody(el)) {
         const body = this.bodies.get(el.id);
+        if (el.kind === 'magnet' && !el.off) this.applyMagnet(el);
         if (!body || !body.isDynamic()) continue;
+        if (el.lift) body.applyForceToCenter({ x: 0, y: el.lift }, true);
         const wLaw = this.laws[`${el.id}:W`];
         if (wLaw) body.applyForceToCenter({ x: 0, y: -wLaw({ m: el.m, g, t, y: body.getPosition().y }) }, true);
         const dLaw = this.laws[`${el.id}:drag`];
@@ -425,7 +435,43 @@ export class SandboxWorld {
         const law = this.laws[`${el.id}:F`];
         const F = law ? law({ F: el.F, t }) : el.F;
         body.applyForceToCenter({ x: F * Math.cos(rad(el.angle)), y: F * Math.sin(rad(el.angle)) }, true);
+      } else if (el.kind === 'thruster') {
+        const body = this.bodies.get(el.body);
+        if (el.off || !body || !body.isDynamic()) continue;
+        const a = body.getAngle() + rad(el.angle);
+        body.applyForce({ x: el.F * Math.cos(a), y: el.F * Math.sin(a) }, body.getWorldPoint(el.at), true);
+      } else if (el.kind === 'fan' && !el.off) {
+        const u = { x: Math.cos(rad(el.angle)), y: Math.sin(rad(el.angle)) };
+        for (const [, body] of this.dynamicBodies()) {
+          const p = body.getPosition();
+          const d = { x: p.x - el.x, y: p.y - el.y };
+          const along = d.x * u.x + d.y * u.y;
+          const across = Math.abs(d.x * u.y - d.y * u.x);
+          if (along > 0 && along <= el.reach && across <= FAN_WIDE / 2) body.applyForceToCenter({ x: el.F * u.x, y: el.F * u.y }, true);
+        }
       }
+    }
+  }
+
+  /**
+   * One magnet's force on every steel thing and every other magnet: strength/d²,
+   * between their middles, and as much back on the magnet (Newton's third law).
+   */
+  private applyMagnet(m: BodyEl) {
+    const me = this.bodies.get(m.id)!;
+    const p = me.getPosition();
+    for (const el of this.setup.els) {
+      if (el.id === m.id || !isBody(el) || !(el.kind === 'magnet' || el.mat === 'steel')) continue;
+      const it = this.bodies.get(el.id)!;
+      const q = it.getPosition();
+      const dx = p.x - q.x;
+      const dy = p.y - q.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 1e-6) continue;
+      const F = ((m.repel ? -1 : 1) * (m.strength ?? 0)) / Math.max(d, MAGNET_NEAR) ** 2;
+      const f = { x: (F * dx) / d, y: (F * dy) / d };
+      if (it.isDynamic()) it.applyForceToCenter(f, true);
+      if (me.isDynamic()) me.applyForceToCenter({ x: -f.x, y: -f.y }, true);
     }
   }
 
@@ -509,7 +555,7 @@ export class SandboxWorld {
     const length: Record<string, number> = {};
     for (const [id, j] of this.joints) {
       const el = this.els.get(id);
-      if (el?.kind === 'pin') continue;
+      if (el?.kind === 'pin' || el?.kind === 'motor') continue;
       pull[id] = this.unstepped.has(id) ? 0 : j.getReactionForce(1 / this.dt).length();
     }
     for (const el of this.setup.els) {
@@ -685,7 +731,7 @@ export class SandboxWorld {
         this.acc.set(id, { x: 0, y: 0, w: 0 });
         this.lastStep.delete(id);
       }
-      if (has('r', 'w', 'h', 'm', 'e', 'mu')) {
+      if (has('r', 'w', 'h', 'm', 'e', 'mu', 'mat')) {
         for (let f = body.getFixtureList(); f; ) {
           const next = f.getNext();
           body.destroyFixture(f);
@@ -703,14 +749,14 @@ export class SandboxWorld {
     }
     const s = this.surfaces.get(id);
     // Only moved: slide the same body along, so what's resting on it stays in touch.
-    if (s && Object.keys(p).every((k) => k === 'x' || k === 'y' || (k === 'angle' && el.kind === 'platform'))) return this.placeStill(el);
+    if (s && Object.keys(p).every((k) => k === 'x' || k === 'y' || (k === 'angle' && isBar(el)))) return this.placeStill(el);
     if (s) {
       this.world.destroyBody(s.body);
       this.surfaces.delete(id);
       this.addSurfaceOrJoint(el);
       return;
     }
-    if (this.joints.has(id) || isConnector(el) || el.kind === 'pin') {
+    if (this.joints.has(id) || isConnector(el) || el.kind === 'pin' || el.kind === 'motor') {
       this.dropJoint(id);
       this.addSurfaceOrJoint(el);
     }
@@ -770,7 +816,7 @@ export class SandboxWorld {
   /** After a body was put somewhere else: joins its rods, ropes, pulleys and pins again from there. */
   private refit(id: string) {
     for (const el of this.setup.els) {
-      const mine = el.kind === 'pin' ? el.body === id : isConnector(el) && el.kind !== 'spring' && [el.a, el.b].some((e) => 'body' in e && e.body === id);
+      const mine = el.kind === 'pin' || el.kind === 'motor' ? el.body === id : isConnector(el) && el.kind !== 'spring' && [el.a, el.b].some((e) => 'body' in e && e.body === id);
       if (!mine) continue;
       let now = el;
       if (el.kind === 'rope') {
@@ -807,7 +853,7 @@ export class SandboxWorld {
     const s = this.surfaces.get(el.id);
     if (!s) return;
     if (el.kind === 'ramp' && s.base.kind === 'ramp') s.body.setTransform({ x: el.x - s.base.x, y: el.y - s.base.y }, 0);
-    else if (el.kind === 'platform') {
+    else if (isBar(el)) {
       const [a, b] = platformEnds(el);
       s.body.setTransform({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, rad(el.angle));
     }

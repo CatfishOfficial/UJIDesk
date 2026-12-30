@@ -2,7 +2,7 @@
 import type { El, Kind } from '../../../physics/sandbox/model';
 import type { PixelIconName } from '../../ui/pixel-icons/PixelIcon';
 
-export type Group = 'Things' | 'Join and measure';
+export type Group = 'Things' | 'Machines' | 'Join and measure';
 
 export interface KindInfo {
   kind: Kind;
@@ -20,8 +20,14 @@ export const KINDS: KindInfo[] = [
   { kind: 'ball', name: 'Ball', group: 'Things', blurb: 'Rolls and bounces.', place: 'drop' },
   { kind: 'block', name: 'Block', group: 'Things', blurb: 'Slides, with friction.', place: 'drop' },
   { kind: 'cart', name: 'Cart', group: 'Things', blurb: 'Rolls on wheels: friction never slows it.', place: 'drop' },
+  { kind: 'balloon', name: 'Balloon', group: 'Things', blurb: 'Floats up. Tie it to something with a rope.', place: 'drop' },
   { kind: 'ramp', name: 'Ramp', group: 'Things', blurb: 'A slope. Drag its top to change the angle.', place: 'drop' },
   { kind: 'platform', name: 'Platform', group: 'Things', blurb: 'A shelf or a floor. Turn it upright for a wall.', place: 'drop' },
+  { kind: 'conveyor', name: 'Conveyor', group: 'Things', blurb: 'A platform with a moving belt. Carts just roll on it.', place: 'drop' },
+  { kind: 'thruster', name: 'Thruster', group: 'Machines', blurb: 'Sticks to a body and pushes, turning with it. Put it off-centre to make things spin.', place: 'onBody' },
+  { kind: 'motor', name: 'Motor', group: 'Machines', blurb: 'Pins a body and turns it.', place: 'onBody' },
+  { kind: 'fan', name: 'Fan', group: 'Machines', blurb: 'Blows on whatever is in front of it.', place: 'drop' },
+  { kind: 'magnet', name: 'Magnet', group: 'Machines', blurb: 'Pulls or pushes steel things and other magnets, with strength/d².', place: 'drop' },
   { kind: 'spring', name: 'Spring', group: 'Join and measure', blurb: 'Pulls back with F = k × stretch. Drag from one thing to another.', place: 'join' },
   { kind: 'rope', name: 'Rope', group: 'Join and measure', blurb: 'Pulls, never pushes, and can go slack. Drag from one thing to another.', place: 'join' },
   { kind: 'rod', name: 'Rod', group: 'Join and measure', blurb: 'A light stick that keeps two ends the same distance apart. Drag from one thing to another.', place: 'join' },
@@ -41,6 +47,8 @@ export function labelOf(el: Pick<El, 'id' | 'kind'>): string {
 }
 
 export type JoinKind = 'spring' | 'rope' | 'rod';
+/** What goes on a body. */
+export type OnBodyKind = 'pin' | 'push' | 'probe' | 'thruster' | 'motor';
 export type ToolId = 'hand' | JoinKind | 'pulley' | 'pin' | 'push' | 'probe' | 'measure';
 
 export interface ToolInfo {

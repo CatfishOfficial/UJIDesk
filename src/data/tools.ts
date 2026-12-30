@@ -408,14 +408,13 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
   simulation: {
     type: 'simulation',
     title: 'Physics Sandbox',
-    description: 'Build your own experiments: bring in balls, blocks, ramps, springs and ropes, set them up while time is paused, then run them and measure.',
+    description: 'Drop in balls, blocks, springs, fans and magnets and play with them while time runs. Freeze it, slow it down, and measure anything.',
     tip: 'The lab where nothing breaks. Except the laws of physics, if you ask nicely.',
-    // Big on purpose: a palette, a stage and an inspector side by side. Smaller screens shrink it to fit.
     size: { w: 1180, h: 780 },
     min: { w: 720, h: 520 },
     resizable: true,
-    // An empty stage with ground. The setup is saved in `setup` (physics/sandbox/model.ts); old windows' scenes open as starters.
-    initialData: () => ({ follow: true }),
+    // It takes the whole screen (state/store.ts enterSandbox). What's in it is saved in `setup` (physics/sandbox/model.ts); old windows' scenes still open.
+    initialData: () => ({}),
     hasContent: () => false,
   },
   terminal: {

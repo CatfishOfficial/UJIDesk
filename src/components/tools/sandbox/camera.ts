@@ -4,7 +4,7 @@
  * the camera (worldTransform), so shapes are written in metres; labels and
  * handles are drawn on top in pixels, through `px`.
  */
-import { isBody, platformEnds, rampCorners, toWorld, type El, type Setup, type Vec } from '../../../physics/sandbox/model';
+import { isBody, isRound, platformEnds, rampCorners, toWorld, type El, type Setup, type Vec } from '../../../physics/sandbox/model';
 
 export interface Camera {
   /** The world point at the middle of the stage. */
@@ -48,7 +48,7 @@ export function zoomAt(cam: Camera, w: number, h: number, at: Vec, factor: numbe
 /** The points an element covers, for fitting the camera round a setup. */
 export function extent(el: El, setup: Setup): Vec[] {
   if (isBody(el)) {
-    const r = el.kind === 'ball' ? el.r : Math.hypot(el.w, el.h) / 2;
+    const r = isRound(el) ? el.r : Math.hypot(el.w, el.h) / 2;
     return [
       { x: el.x - r, y: el.y - r },
       { x: el.x + r, y: el.y + r },
@@ -58,7 +58,13 @@ export function extent(el: El, setup: Setup): Vec[] {
     case 'ramp':
       return rampCorners(el);
     case 'platform':
+    case 'conveyor':
       return platformEnds(el);
+    case 'fan':
+      return [
+        { x: el.x - 0.45, y: el.y - 0.45 },
+        { x: el.x + 0.45, y: el.y + 0.45 },
+      ];
     case 'gate': {
       const a = (el.angle * Math.PI) / 180;
       const d = { x: (Math.cos(a) * el.length) / 2, y: (Math.sin(a) * el.length) / 2 };
@@ -90,7 +96,7 @@ export function fitCamera(setup: Setup, w: number, h: number, extra: Vec[] = [],
   const ow = Math.max(120, w - ins.left - ins.right);
   const oh = Math.max(120, h - ins.top - ins.bottom);
   const pts = [...setup.els.flatMap((e) => extent(e, setup)), ...extra];
-  if (!pts.length) pts.push({ x: -6, y: 0 }, { x: 6, y: 5 });
+  if (!pts.length) pts.push(...(ow < 500 ? [{ x: -2, y: 0 }, { x: 2, y: 5 }] : [{ x: -6, y: 0 }, { x: 6, y: 5 }]));
   // The ground under them shows too.
   if (setup.world.ground) pts.push({ x: (Math.min(...pts.map((p) => p.x)) + Math.max(...pts.map((p) => p.x))) / 2, y: 0 });
   let x0 = Math.min(...pts.map((p) => p.x));

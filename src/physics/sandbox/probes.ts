@@ -7,7 +7,7 @@
  * quadratic, not by waiting for the next step. That's what lets a measured
  * landing time match a solver to every digit it shows.
  */
-import { isBody, type BodyEl, type ChannelKey, type GateEl, type ProbeEl, type Setup, type Vec } from './model';
+import { isBody, isRound, type BodyEl, type ChannelKey, type GateEl, type ProbeEl, type Setup, type Vec } from './model';
 import type { Frame, SandboxWorld, StepInfo } from './world';
 
 export type { ChannelKey };
@@ -33,7 +33,7 @@ export const CHANNELS: ChannelDef[] = [
 
 /** How far a body's lowest point is below its middle, as it's turned now. */
 export function bottomDrop(b: BodyEl, angle: number): number {
-  if (b.kind === 'ball') return b.r;
+  if (isRound(b)) return b.r;
   return Math.abs((b.w / 2) * Math.sin(angle)) + Math.abs((b.h / 2) * Math.cos(angle));
 }
 

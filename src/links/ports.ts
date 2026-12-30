@@ -37,8 +37,6 @@ export const linkable = (type: WindowType) => portOf(type) !== null;
 export const isSolver = (type: WindowType) => SOLVER.has(type);
 /** Windows whose work draws on a linked graph: solvers, and the simulation's recordings. */
 export const drawsOnGraph = (type: WindowType) => SOLVER.has(type) || type === 'simulation';
-/** The solvers the Physics Sandbox can act out (physics/sandbox/presets.ts starterFor). */
-const ACTED_OUT = new Set<WindowType>(['kinematics', 'forces', 'oscillations', 'momentum']);
 
 /** True when anything useful can flow between the two, in either direction. */
 export function canLink(a: WindowType, b: WindowType): boolean {
@@ -52,9 +50,12 @@ export function canLink(a: WindowType, b: WindowType): boolean {
   return (pa.gives && pb.takes) || (pb.gives && pa.takes);
 }
 
-/** The helpers a window can open already linked, from its chain menu. */
+/**
+ * The helpers a window can open already linked, from its chain menu. Solvers
+ * don't offer the Physics Sandbox for now: it's a place of its own, and doesn't
+ * act problems out until its experiments are back.
+ */
 export function partnersToOpen(type: WindowType): WindowType[] {
-  if (ACTED_OUT.has(type)) return ['graph', 'simulation', 'calculator', 'formula', 'scratchpad'];
   if (SOLVER.has(type)) return ['graph', 'calculator', 'formula', 'scratchpad'];
   if (type === 'simulation') return ['graph', 'formula', 'calculator', 'scratchpad'];
   if (type === 'formula') return ['calculator', 'scratchpad'];

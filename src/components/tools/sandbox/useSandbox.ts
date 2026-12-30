@@ -57,7 +57,7 @@ export function useSandbox(winId: string) {
       (P) => {
         if (gone) return;
         const d = dataOf(winId);
-        s = new SandboxSession(P, { setup: savedSetup(d), frozen: d?.frozen === true, t: typeof d?.t === 'number' && d.t > 0 ? d.t : 0 });
+        s = new SandboxSession(P, { setup: savedSetup(d), frozen: d?.frozen === true, t: typeof d?.t === 'number' && d.t > 0 ? d.t : 0 }, `win:${winId}`);
         s.onChange = redraw;
         s.onFreeze = save;
         setSession(s);

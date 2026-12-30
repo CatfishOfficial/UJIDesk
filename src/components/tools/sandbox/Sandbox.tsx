@@ -12,14 +12,15 @@ import { ArrowLeft, ChevronDown, Keyboard, Maximize, ScanEye } from 'lucide-reac
 import { useWorkspace } from '../../../state/store';
 import { useUI } from '../../../state/ui';
 import { svgPoint } from '../physics/PhysicsStage';
-import { MAPS, isBody, mapOf, type El, type Kind, type Vec } from '../../../physics/sandbox/model';
+import { MAPS, isBody, isPowered, isRound, mapOf, type El, type Kind, type Vec } from '../../../physics/sandbox/model';
 import { withLaw } from '../../../physics/sandbox/laws';
 import { copyOf, inside } from '../../../physics/sandbox/session';
 import { ContextMenu, MenuItem, MenuSeparator } from '../../ui/ContextMenu';
 import { setSandboxActions } from './bridge';
 import { anyInView, extent, fitCamera, px, toWorldPt } from './camera';
 import { addOnBody, bodyAt, spawnEl } from './edits';
-import { TOOLS, infoOf, labelOf, type ToolId } from './kinds';
+import { TOOLS, infoOf, labelOf, type OnBodyKind, type ToolId } from './kinds';
+import { Glyph } from './Glyph';
 import { ObjectCard, type CardActions } from './ObjectCard';
 import { useSandboxPrefs } from './prefs';
 import { ProbeTag } from './ProbeTag';
@@ -39,7 +40,7 @@ const KEYS: [string, string][] = [
   ['.', 'A short step on, while frozen'],
   ['1 to 9', 'Tools'],
   ['A  D', 'Turn what’s picked or held'],
-  ['F', 'Hold a body in place, or switch a push off'],
+  ['F', 'Hold a body in place, or switch a machine on and off'],
   ['C  V', 'Copy, and paste at the pointer'],
   ['Delete', 'Remove'],
   ['Alt', 'Snap to the grid while dragging'],
@@ -123,8 +124,11 @@ export function Sandbox({ winId }: { winId: string }) {
       setCard(null);
       last.current = kind;
       setCarry({ kind, flip: false, drag: !!at });
-    } else if (at) setCarry({ kind, flip: false, drag: true });
-    else pickTool(kind as ToolId);
+    } else if (at || !TOOLS.some((x) => x.id === kind)) {
+      setTool('hand');
+      setCarry({ kind, flip: false, drag: !!at });
+      if (!at) setHint(`Click a body to put the ${infoOf(kind).name.toLowerCase()} on.`);
+    } else pickTool(kind as ToolId);
   };
   /** Let go of a thing dragged out of the bag. */
   const letGo = () => {
@@ -135,9 +139,15 @@ export function Sandbox({ winId }: { winId: string }) {
     const at = pointAt();
     const info = infoOf(c.kind);
     if (info.place === 'drop') return spawn(c.kind, c.flip, at);
-    const body = info.place === 'onBody' ? bodyAt(session.setup, at, 22 / (cam?.scale ?? 80)) : null;
-    if (!body) return pickTool(c.kind as ToolId);
-    const r = addOnBody(session.setup, c.kind as 'pin' | 'push' | 'probe', body, at);
+    if (info.place !== 'onBody') return pickTool(c.kind as ToolId);
+    putOn(c.kind as OnBodyKind, at);
+  };
+  /** Puts something on the body at (or near) a point. */
+  const putOn = (kind: OnBodyKind, at: Vec) => {
+    if (!session) return;
+    const body = bodyAt(session.setup, at, 22 / (cam?.scale ?? 80));
+    if (!body) return setHint(`Put the ${infoOf(kind).name.toLowerCase()} on a body.`);
+    const r = addOnBody(session.setup, kind, body, at);
     const el = r?.setup.els.find((e) => e.id === r.id);
     if (!el || !session.add([el.kind === 'push' ? { ...el, start: session.world.t } : el], `Added ${labelOf(el)}`)) return setHint(FULL);
     setPicked([el.id]);
@@ -173,12 +183,13 @@ export function Sandbox({ winId }: { winId: string }) {
     const fixed = !bodies.every((b) => b.fixed);
     session!.patch(Object.fromEntries(bodies.map((b) => [b.id, fixed ? { fixed } : { fixed, v0: 0, spin: 0 }])), `${fixed ? 'Held' : 'Let go of'} ${things(bodies.length, bodies[0])}`);
   };
-  const power = () => {
-    const pushes = els().filter((e) => e.kind === 'push');
-    if (!pushes.length) return;
-    const off = !pushes.every((e) => e.kind === 'push' && e.off);
+  const power = (only = (_: El) => true) => {
+    const on = els().filter(isPowered).filter(only);
+    if (!on.length) return false;
+    const off = !on.every((e) => e.off);
     // Switched on, a push that lasts a while starts its time from now.
-    session!.patch(Object.fromEntries(pushes.map((e) => [e.id, off ? { off } : { off: undefined, start: session!.world.t }])), `Switched ${things(pushes.length, pushes[0])} ${off ? 'off' : 'on'}`);
+    session!.patch(Object.fromEntries(on.map((e) => [e.id, { off: off || undefined, ...(e.kind === 'push' && !off ? { start: session!.world.t } : {}) }])), `Switched ${things(on.length, on[0])} ${off ? 'off' : 'on'}`);
+    return true;
   };
   const stop = () => session!.patch(Object.fromEntries(els().filter(isBody).map((b) => [b.id, { v0: 0, spin: 0 }])), 'Stopped it');
   const copy = () => {
@@ -246,7 +257,7 @@ export function Sandbox({ winId }: { winId: string }) {
       return act(() => setCam({ ...cam, cx: cam.cx + (k === 'ArrowLeft' ? -d : k === 'ArrowRight' ? d : 0), cy: cam.cy + (k === 'ArrowDown' ? -d : k === 'ArrowUp' ? d : 0) }));
     }
     if (k === 'Delete' || k === 'Backspace') return act(remove);
-    if (k === 'e' || k === 'q') return act(() => (carry ? (spawn(carry.kind, k === 'q'), setCarry(null)) : spawn(last.current, k === 'q')));
+    if (k === 'e' || k === 'q') return act(() => (spawn(carry && infoOf(carry.kind).place === 'drop' ? carry.kind : last.current, k === 'q'), setCarry(null)));
     if (k === 'a' || k === 'd') {
       if (e.repeat || !here.length) return;
       const dir = k === 'a' ? 1 : -1;
@@ -257,11 +268,16 @@ export function Sandbox({ winId }: { winId: string }) {
     if (k === ' ') act(() => session.freeze(!session.frozen));
     else if (k === 'g') act(goSlow);
     else if (k === '.' && session.frozen) act(() => session.nudge());
-    else if (k === 'f') act(() => (hold(), power()));
+    else if (k === 'f') act(() => void (power() || hold()));
     else if (k === 'c') act(copy);
     else if (k === 'v') act(() => paste());
     else if (k === 's') act(() => setDetails(!details));
   };
+  // Ctrl Z works on this window's own steps, without a toast each time: you can see what it did.
+  const focused = useUI((s) => s.focusedId);
+  useEffect(() => {
+    if (focused !== winId) useUI.getState().setFocused(winId);
+  }, [focused, winId]);
   const keyRef = useRef(onKey);
   keyRef.current = onKey;
   useEffect(() => {
@@ -278,7 +294,7 @@ export function Sandbox({ winId }: { winId: string }) {
     };
   }, [session]);
 
-  const openCard = (id: string | null, e: { clientX: number; clientY: number }) => {
+  const openCard = (id: string | null, e: { clientX: number; clientY: number }, tag?: DOMRect) => {
     const svg = stageEl();
     if (!svg) return;
     if (carry) return setCarry(null);
@@ -286,6 +302,10 @@ export function Sandbox({ winId }: { winId: string }) {
     if (id && !here.includes(id)) setPicked([id]);
     if (!id) setPicked([]);
     const at = svgPoint(svg, e);
+    if (tag) {
+      const y = svgPoint(svg, { clientX: tag.left, clientY: tag.top }).y;
+      return setCard({ x: svgPoint(svg, { clientX: tag.right, clientY: 0 }).x, left: svgPoint(svg, { clientX: tag.left, clientY: 0 }).x, y: y + 20 });
+    }
     // Beside the thing, not over it (unless it's so big there's no beside).
     const el = id ? session?.el(id) : undefined;
     const xs = el && cam ? extent(el, session!.setup).map((p) => px(cam, size.w, size.h, p).x) : [];
@@ -296,7 +316,7 @@ export function Sandbox({ winId }: { winId: string }) {
     patch: (id, p, merge) => session!.patch({ [id]: 'duration' in p ? { ...p, start: session!.world.t } : p }, `Changed ${labelOf(session!.el(id)!)}`, merge && `num:${id}:${merge}`),
     world: (p, merge) => session!.setWorld(p, 'Changed the world', merge && `world:${merge}`),
     hold,
-    power,
+    power: () => void power(),
     stop,
     copy,
     remove,
@@ -326,9 +346,11 @@ export function Sandbox({ winId }: { winId: string }) {
           frame={frame}
           tool={tool}
           carry={carry && infoOf(carry.kind).place === 'drop' ? ghost(carry.kind, carry.flip) : null}
+          carrying={!!carry}
           onDropCarry={(at) => {
             if (!carry || carry.drag) return;
-            spawn(carry.kind, carry.flip, at);
+            if (infoOf(carry.kind).place === 'drop') spawn(carry.kind, carry.flip, at);
+            else putOn(carry.kind as OnBodyKind, at);
             setCarry(null);
           }}
           selected={selected}
@@ -349,6 +371,13 @@ export function Sandbox({ winId }: { winId: string }) {
       )}
       {!session && <p className="sbx-empty">{failed ? 'The physics didn’t load. Check your connection, then go back to the desk and open the sandbox again.' : 'Getting the physics ready…'}</p>}
 
+      {/* A machine or tool in hand: its picture follows the pointer. */}
+      {carry && infoOf(carry.kind).place !== 'drop' && pointer.current && stageEl() && (
+        <span className="sbx-inhand" style={(({ x, y }) => ({ transform: `translate(${x - 16}px, ${y - 16}px)` }))(svgPoint(stageEl()!, { clientX: pointer.current.x, clientY: pointer.current.y }))}>
+          <Glyph kind={carry.kind} />
+        </span>
+      )}
+
       {session && setup && cam && frame && size.w > 0 && (
         <div className="sbx-tags">
           {setup.els.map((e) => {
@@ -356,8 +385,8 @@ export function Sandbox({ winId }: { winId: string }) {
             const b = setup.els.find((x) => x.id === e.body);
             if (!b || !isBody(b)) return null;
             const c = px(cam, size.w, size.h, b);
-            const r = (b.kind === 'ball' ? b.r : Math.max(b.w, b.h) / 2) * cam.scale;
-            return <ProbeTag key={e.id} probe={e} name={labelOf(b)} x={c.x + r * 0.7 + 6} y={c.y - r * 0.7 - 6} r={session.reading(e.id)} list={session.readings.get(e.id) ?? []} now={session.world.t} selected={selected.has(e.id)} onOpen={(at) => (setPicked([e.id]), setTool('hand'), openCard(e.id, at))} />;
+            const r = (isRound(b) ? b.r : Math.max(b.w, b.h) / 2) * cam.scale;
+            return <ProbeTag key={e.id} probe={e} name={labelOf(b)} x={c.x + r * 0.7 + 6} y={c.y - r * 0.7 - (selected.has(b.id) ? 26 : 6)} r={session.reading(e.id)} list={session.readings.get(e.id) ?? []} now={session.world.t} selected={selected.has(e.id)} onOpen={(at) => openCard(e.id, at, at.currentTarget.getBoundingClientRect())} />;
           })}
         </div>
       )}
@@ -430,7 +459,7 @@ export function Sandbox({ winId }: { winId: string }) {
       </div>
       {setup && !setup.els.length && !carry && (
         <p className="sbx-empty">
-          Open the backpack (<kbd>Tab</kbd>) and drag something in.
+          Open the backpack<span className="sbx-tab"> (<kbd>Tab</kbd>)</span> and drag something in.
         </p>
       )}
 

@@ -98,7 +98,22 @@ and with reduced motion, and work in light and dark.
 | **Flying ball**: the projectile path draws itself, then a ball flies it at the real pace (steady across, slowing at the top). | Kinematics | |
 | Not used: RubberSegment. UJI's own segmented control already stretches and squashes the same way, and swapping it would make two windows look different from the other 17. | | |
 
-## 7. Checks run
+## 7. Physics Sandbox, redesigned
+
+| What | OK? |
+| --- | --- |
+| Time just goes on. Freezing (Space) only stops the physics: you can still move, add and change things. No start, Reset, time slider or 120 s limit. | |
+| The backpack is the menu: Tab, then drag something out or click and place it. It closes by itself. | |
+| Nine tools down the right (1 to 9). Joining two things is one drag, even while they move. | |
+| Right-click opens a small card with a thing's numbers. The big side panels are gone. | |
+| New: balloon, conveyor, thruster, motor, fan and magnet, each tested against its formula. | |
+| Wood, Steel, Rubber and Ice for balls and blocks. | |
+| Maps: Room, Open field, Moon and Space. | |
+| **Taken out for now:** experiments, and a solver's "Try it in the Physics Sandbox". The code is kept. | |
+
+How it works is in `HOW-UJI-WORKS.md`, section 33.
+
+## 8. Checks run
 
 - 982 tests in 101 files pass. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.
@@ -107,7 +122,7 @@ and with reduced motion, and work in light and dark.
 - Headless Chromium: Formula and Kinematics in light and dark, at default
   and minimum size, on Max and Lite. No console errors.
 
-## 8. What only you can do
+## 9. What only you can do
 
 1. Run `supabase/migrations/0005_formulas.sql` in the Supabase SQL editor.
 2. With an `OPENAI_API_KEY` (preview deploy or `.env.local` with `vercel dev`):

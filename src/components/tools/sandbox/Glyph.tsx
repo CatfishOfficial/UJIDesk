@@ -1,6 +1,5 @@
-/** The pixel icon of each kind of sandbox element and each experiment, for the hotbar and the backpack. */
+/** The pixel icon of each kind of sandbox element, for the backpack. */
 import type { Kind } from '../../../physics/sandbox/model';
-import type { StarterId } from '../../../physics/sandbox/presets';
 import { PixelIcon, type PixelIconName } from '../../ui/pixel-icons/PixelIcon';
 
 export const KIND_ICON: Record<Kind, PixelIconName> = {
@@ -17,16 +16,12 @@ export const KIND_ICON: Record<Kind, PixelIconName> = {
   push: 'sbxPush',
   probe: 'sbxProbe',
   gate: 'sbxGate',
-};
-
-export const STARTER_ICON: Record<StarterId, PixelIconName> = {
-  projectile: 'sbxProjectile',
-  fall: 'sbxFall',
-  ramp: 'sbxRampScene',
-  spring: 'sbxSpringScene',
-  pendulum: 'sbxPendulum',
-  atwood: 'sbxAtwood',
-  collision: 'sbxCollision',
+  balloon: 'sbxBalloon',
+  magnet: 'sbxMagnet',
+  conveyor: 'sbxConveyor',
+  thruster: 'sbxThruster',
+  motor: 'sbxMotor',
+  fan: 'sbxFan',
 };
 
 export function Glyph({ kind, size = 32 }: { kind: Kind; size?: number }) {

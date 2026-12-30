@@ -22,8 +22,9 @@ export type Vec = { x: number; y: number };
 /** One end of a connector: a point on a body (in the body's own frame), or a fixed point in the world. */
 export type End = { body: string; at: Vec } | { world: Vec };
 
-export type BodyKind = 'ball' | 'block' | 'cart';
-export type SurfaceKind = 'ramp' | 'platform';
+export type BodyKind = 'ball' | 'block' | 'cart' | 'balloon' | 'magnet';
+export type SurfaceKind = 'ramp' | 'platform' | 'conveyor';
+export type MaterialId = 'wood' | 'steel' | 'rubber' | 'ice';
 export type ConnectorKind = 'spring' | 'rope' | 'rod' | 'pulley' | 'pin';
 
 export interface BodyEl {
@@ -50,6 +51,15 @@ export interface BodyEl {
   /** Starting spin, radians per second (counter-clockwise). */
   spin: number;
   color?: string;
+  /** What it's made of: its friction is then its own against everything (contactRule), and steel feels magnets. */
+  mat?: MaterialId;
+  /** A balloon's steady upward pull, N. */
+  lift?: number;
+  /** A magnet's force at 1 m, N (it falls off as 1/d²), and whether it pushes instead of pulling. */
+  strength?: number;
+  repel?: boolean;
+  /** A magnet switched off. */
+  off?: boolean;
 }
 
 export interface SurfaceEl {
@@ -65,6 +75,9 @@ export interface SurfaceEl {
   mu: number;
   /** A ramp that rises to the right instead of the left. */
   flip?: boolean;
+  /** A conveyor's belt speed, m/s: its top moves right, or left if it's negative. */
+  belt?: number;
+  off?: boolean;
 }
 
 export interface SpringEl {
@@ -129,6 +142,43 @@ export interface PushEl {
   off?: boolean;
 }
 
+/** Pushes a body from a spot on it, turning with it. */
+export interface ThrusterEl {
+  id: string;
+  kind: 'thruster';
+  body: string;
+  /** Where on the body, and which way it pushes, in the body's own frame. */
+  at: Vec;
+  angle: number;
+  F: number;
+  off?: boolean;
+}
+
+/** A pin that turns its body. */
+export interface MotorEl {
+  id: string;
+  kind: 'motor';
+  body: string;
+  at: Vec;
+  /** The speed it tries to turn at, rad/s (counter-clockwise), and the most torque it can use, N·m. */
+  speed: number;
+  torque: number;
+  off?: boolean;
+}
+
+/** Blows on moving bodies in front of it: a steady force while a body's middle is in its stream. */
+export interface FanEl {
+  id: string;
+  kind: 'fan';
+  x: number;
+  y: number;
+  /** Which way it blows. */
+  angle: number;
+  F: number;
+  reach: number;
+  off?: boolean;
+}
+
 export interface ProbeEl {
   id: string;
   kind: 'probe';
@@ -150,7 +200,7 @@ export interface GateEl {
   length: number;
 }
 
-export type El = BodyEl | SurfaceEl | SpringEl | RopeEl | RodEl | PulleyEl | PinEl | PushEl | ProbeEl | GateEl;
+export type El = BodyEl | SurfaceEl | SpringEl | RopeEl | RodEl | PulleyEl | PinEl | PushEl | ThrusterEl | MotorEl | FanEl | ProbeEl | GateEl;
 export type Kind = El['kind'];
 
 /** The places the sandbox can be. Setups from before there were maps have none, and are the open field. */
@@ -186,7 +236,7 @@ export interface Setup {
  * thin skin round its shapes (polygons 1 cm, settling 0.5 cm into it), so a
  * body placed at exactly this height starts at rest with no bump.
  */
-export const restHeight = (b: Pick<BodyEl, 'kind' | 'r' | 'h'>) => (b.kind === 'ball' ? b.r + 0.005 : b.h / 2 + 0.015);
+export const restHeight = (b: Pick<BodyEl, 'kind' | 'r' | 'h'>) => (isRound(b) ? b.r + 0.005 : b.h / 2 + 0.015);
 
 export const MAX_ELS = 60;
 export const GRAVITY = { earth: 9.8, moon: 1.62, mars: 3.71, none: 0 } as const;
@@ -210,15 +260,49 @@ export const MAPS: MapInfo[] = [
 ];
 export const mapOf = (w: WorldSettings): MapInfo => MAPS.find((m) => m.id === (w.map ?? 'field'))!;
 
-export const isBody = (e: El): e is BodyEl => e.kind === 'ball' || e.kind === 'block' || e.kind === 'cart';
-export const isSurface = (e: El): e is SurfaceEl => e.kind === 'ramp' || e.kind === 'platform';
+const BODIES = new Set<string>(['ball', 'block', 'cart', 'balloon', 'magnet']);
+export const isBody = (e: El): e is BodyEl => BODIES.has(e.kind);
+/** Drawn and bumped as a circle of radius r (the others are w by h boxes). */
+export const isRound = (b: { kind: string }) => b.kind === 'ball' || b.kind === 'balloon';
+export const isSurface = (e: El): e is SurfaceEl => e.kind === 'ramp' || e.kind === 'platform' || e.kind === 'conveyor';
+/** A straight bar: a platform, or a conveyor. */
+export const isBar = (e: El): e is SurfaceEl => e.kind === 'platform' || e.kind === 'conveyor';
+/** Things with a switch. */
+export type PoweredEl = PushEl | ThrusterEl | MotorEl | FanEl | SurfaceEl | BodyEl;
+export const isPowered = (e: El): e is PoweredEl => ['push', 'thruster', 'motor', 'fan', 'conveyor', 'magnet'].includes(e.kind);
+
+export interface Material {
+  id: MaterialId;
+  name: string;
+  /** kg/m³ */
+  density: number;
+  e: number;
+  mu: number;
+}
+export const MATERIALS: Material[] = [
+  { id: 'wood', name: 'Wood', density: 600, e: 0.4, mu: 0.4 },
+  { id: 'steel', name: 'Steel', density: 7850, e: 0.6, mu: 0.3 },
+  { id: 'rubber', name: 'Rubber', density: 1100, e: 0.85, mu: 0.9 },
+  { id: 'ice', name: 'Ice', density: 917, e: 0.1, mu: 0.03 },
+];
+/** How deep a block is, into the screen, for working out what it weighs. */
+export const BLOCK_DEEP = 0.1;
+/** What a ball or block of a material weighs: a solid sphere, or a slab 10 cm deep. */
+export function massOf(b: Pick<BodyEl, 'kind' | 'r' | 'w' | 'h'>, mat: MaterialId): number {
+  const v = isRound(b) ? (4 / 3) * Math.PI * b.r ** 3 : b.w * b.h * BLOCK_DEEP;
+  return Math.min(10000, Math.max(0.01, Number((MATERIALS.find((m) => m.id === mat)!.density * v).toPrecision(3))));
+}
+/** How wide a fan's stream is, m. */
+export const FAN_WIDE = 0.9;
+/** Closer than this, a magnet gets no stronger. */
+export const MAGNET_NEAR = 0.25;
 export const isConnector = (e: El): e is SpringEl | RopeEl | RodEl | PulleyEl => e.kind === 'spring' || e.kind === 'rope' || e.kind === 'rod' || e.kind === 'pulley';
-export const onBody = (e: El): e is PinEl | PushEl | ProbeEl => e.kind === 'pin' || e.kind === 'push' || e.kind === 'probe';
+export const onBody = (e: El): e is PinEl | PushEl | ThrusterEl | MotorEl | ProbeEl => e.kind === 'pin' || e.kind === 'push' || e.kind === 'thruster' || e.kind === 'motor' || e.kind === 'probe';
 
 const rad = (d: number) => (d * Math.PI) / 180;
 
 /** Half a body's height when it sits flat: how far its bottom is below its middle. */
-export const halfHeight = (b: BodyEl) => (b.kind === 'ball' ? b.r : b.h / 2);
+export const halfHeight = (b: BodyEl) => (isRound(b) ? b.r : b.h / 2);
 
 /** A point in a body's own frame, in the world. */
 export function toWorld(b: Pick<BodyEl, 'x' | 'y' | 'angle'>, at: Vec): Vec {
@@ -285,6 +369,18 @@ export function makeEl(kind: Kind, at: Vec, els: El[]): El {
       return { id, kind, x: at.x, y: at.y, angle: 30, length: 3, mu: 0.2 };
     case 'platform':
       return { id, kind, x: at.x, y: at.y, angle: 0, length: 2, mu: 0.3 };
+    case 'balloon':
+      return { id, kind, x: at.x, y: at.y, angle: 0, r: 0.25, w: 0.5, h: 0.5, m: 0.2, e: 0.5, mu: 0.3, fixed: false, v0: 0, v0Angle: 0, spin: 0, lift: 3 };
+    case 'magnet':
+      return { id, kind, x: at.x, y: at.y, angle: 0, r: 0.15, w: 0.5, h: 0.2, m: 3, e: 0.1, mu: 0.4, fixed: false, v0: 0, v0Angle: 0, spin: 0, strength: 50 };
+    case 'conveyor':
+      return { id, kind, x: at.x, y: at.y, angle: 0, length: 3, mu: 0.8, belt: 1.5 };
+    case 'thruster':
+      return { id, kind, body: '', at: { x: 0, y: 0 }, angle: 90, F: 20 };
+    case 'motor':
+      return { id, kind, body: '', at: { x: 0, y: 0 }, speed: 6, torque: 100 };
+    case 'fan':
+      return { id, kind, x: at.x, y: at.y, angle: 0, F: 8, reach: 3 };
     case 'spring':
       return { id, kind, a: { world: { x: at.x - 0.5, y: at.y } }, b: { world: { x: at.x + 0.5, y: at.y } }, k: 20, rest: 1, damping: 0 };
     case 'rope':
@@ -312,7 +408,7 @@ const vec = (v: unknown, def: Vec): Vec => {
   return o && typeof o === 'object' ? { x: num(o.x, def.x, -1000, 1000), y: num(o.y, def.y, -1000, 1000) } : def;
 };
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
-const KINDS = new Set<Kind>(['ball', 'block', 'cart', 'ramp', 'platform', 'spring', 'rope', 'rod', 'pulley', 'pin', 'push', 'probe', 'gate']);
+const KINDS = new Set<Kind>(['ball', 'block', 'cart', 'ramp', 'platform', 'spring', 'rope', 'rod', 'pulley', 'pin', 'push', 'probe', 'gate', 'balloon', 'magnet', 'conveyor', 'thruster', 'motor', 'fan']);
 
 function readEnd(raw: unknown, bodies: Set<string>, fallback: Vec): End | null {
   const o = raw as Record<string, unknown> | null;
@@ -328,10 +424,13 @@ function readEl(raw: unknown, bodies: Set<string>): El | null {
   const kind = o.kind as Kind;
   const base = makeEl(kind, vec({ x: o.x, y: o.y }, { x: 0, y: 1 }), []);
   const id = o.id;
+  const off = o.off === true ? { off: true } : {};
   switch (base.kind) {
     case 'ball':
     case 'block':
     case 'cart':
+    case 'balloon':
+    case 'magnet':
       return {
         ...base,
         id,
@@ -349,10 +448,14 @@ function readEl(raw: unknown, bodies: Set<string>): El | null {
         v0Angle: num(o.v0Angle, 0, -360, 360),
         spin: num(o.spin, 0, -500, 500),
         ...(typeof o.color === 'string' ? { color: o.color } : {}),
+        ...(MATERIALS.some((m) => m.id === o.mat) ? { mat: o.mat as MaterialId } : {}),
+        ...(base.kind === 'balloon' ? { lift: num(o.lift, base.lift!, 0, 100000) } : {}),
+        ...(base.kind === 'magnet' ? { strength: num(o.strength, base.strength!, 0, 100000), ...(o.repel === true ? { repel: true } : {}), ...off } : {}),
       };
     case 'ramp':
     case 'platform':
-      return { ...base, id, angle: num(o.angle, base.angle, base.kind === 'ramp' ? 1 : -180, base.kind === 'ramp' ? 85 : 180), length: num(o.length, base.length, 0.1, 200), mu: num(o.mu, base.mu, 0, 2), ...(o.flip === true ? { flip: true } : {}) };
+    case 'conveyor':
+      return { ...base, id, ...(base.kind === 'conveyor' ? { belt: num(o.belt, base.belt!, -50, 50), ...off } : {}), angle: num(o.angle, base.angle, base.kind === 'ramp' ? 1 : -180, base.kind === 'ramp' ? 85 : 180), length: num(o.length, base.length, 0.1, 200), mu: num(o.mu, base.mu, 0, 2), ...(o.flip === true ? { flip: true } : {}) };
     case 'spring': {
       const a = readEnd(o.a, bodies, { x: -0.5, y: 1 });
       const b = readEnd(o.b, bodies, { x: 0.5, y: 1 });
@@ -376,7 +479,13 @@ function readEl(raw: unknown, bodies: Set<string>): El | null {
     case 'pin':
       return bodies.has(str(o.body)) ? { ...base, id, body: str(o.body), at: vec(o.at, { x: 0, y: 0 }) } : null;
     case 'push':
-      return bodies.has(str(o.body)) ? { ...base, id, body: str(o.body), F: num(o.F, base.F, 0, 100000), angle: num(o.angle, 0, -360, 360), start: num(o.start, 0, 0, 1e9), duration: num(o.duration, 0, 0, 600), ...(o.off === true ? { off: true } : {}) } : null;
+      return bodies.has(str(o.body)) ? { ...base, id, body: str(o.body), F: num(o.F, base.F, 0, 100000), angle: num(o.angle, 0, -360, 360), start: num(o.start, 0, 0, 1e9), duration: num(o.duration, 0, 0, 600), ...off } : null;
+    case 'thruster':
+      return bodies.has(str(o.body)) ? { ...base, id, body: str(o.body), at: vec(o.at, { x: 0, y: 0 }), angle: num(o.angle, base.angle, -360, 360), F: num(o.F, base.F, 0, 100000), ...off } : null;
+    case 'motor':
+      return bodies.has(str(o.body)) ? { ...base, id, body: str(o.body), at: vec(o.at, { x: 0, y: 0 }), speed: num(o.speed, base.speed, -200, 200), torque: num(o.torque, base.torque, 0, 1e6), ...off } : null;
+    case 'fan':
+      return { ...base, id, angle: num(o.angle, 0, -360, 360), F: num(o.F, base.F, 0, 100000), reach: num(o.reach, base.reach, 0.2, 100), ...off };
     case 'probe':
       return bodies.has(str(o.body)) ? { ...base, id, body: str(o.body), ref: o.ref === 'bottom' ? 'bottom' : 'center', ...(Array.isArray(o.show) ? { show: CHANNEL_KEYS.filter((k) => (o.show as unknown[]).includes(k)) } : {}), ...(CHANNEL_KEYS.includes(o.graph as ChannelKey) ? { graph: o.graph as ChannelKey } : {}) } : null;
     case 'gate':
@@ -397,7 +506,7 @@ export function normalizeSetup(raw: unknown): Setup {
   for (const r of list) {
     const k = (r as { kind?: string; id?: string } | null)?.kind;
     const id = (r as { id?: string } | null)?.id;
-    if ((k === 'ball' || k === 'block' || k === 'cart') && typeof id === 'string') bodies.add(id);
+    if (k && BODIES.has(k) && typeof id === 'string') bodies.add(id);
   }
   const els: El[] = [];
   for (const r of list) {

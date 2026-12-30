@@ -3,7 +3,7 @@
  * group, in metres (strokes keep their pixel width); `Overlay` draws arrows,
  * badges and labels on top in pixels, so they stay crisp at any zoom.
  */
-import { endPoint, isBody, platformEnds, rampCorners, PLATFORM_THICK, ROOM, type BodyEl, type El, type Setup, type Vec } from '../../../physics/sandbox/model';
+import { endPoint, isBody, isRound, platformEnds, rampCorners, FAN_WIDE, PLATFORM_THICK, ROOM, isSurface, type BodyEl, type El, type Setup, type Vec } from '../../../physics/sandbox/model';
 import type { GatePass } from '../../../physics/sandbox/session';
 import { pulleyTangent, type Frame } from '../../../physics/sandbox/world';
 import { px, type Camera } from './camera';
@@ -41,8 +41,24 @@ function ropePath(a: Vec, b: Vec, length: number): string {
 }
 
 function BodyShape({ b, minR }: { b: BodyEl; minR: number }) {
+  if (b.kind === 'balloon')
+    return (
+      <>
+        <path className="sbx-knot" d={`M0 ${-b.r * 0.94} L${b.r * 0.16} ${-b.r * 1.2} L${-b.r * 0.16} ${-b.r * 1.2} Z`} />
+        <circle className="sbx-balloon" r={Math.max(b.r, minR)} />
+        <path className="sbx-shine" d={`M${-b.r * 0.55} ${b.r * 0.2} A${b.r * 0.6} ${b.r * 0.6} 0 0 0 ${-b.r * 0.1} ${b.r * 0.6}`} />
+      </>
+    );
+  if (b.kind === 'magnet')
+    return (
+      <>
+        <rect className={`sbx-magnet${b.repel ? ' is-repel' : ''}`} x={-b.w / 2} y={-b.h / 2} width={b.w} height={b.h} />
+        <rect className="sbx-pole" x={-b.w / 2} y={-b.h / 2} width={b.w * 0.22} height={b.h} />
+        <rect className="sbx-pole" x={b.w * 0.28} y={-b.h / 2} width={b.w * 0.22} height={b.h} />
+      </>
+    );
   const style = b.color ? { fill: b.color } : undefined;
-  if (b.kind === 'ball') {
+  if (isRound(b)) {
     // Zoomed far out, a small ball is still drawn big enough to see.
     const r = Math.max(b.r, minR);
     return (
@@ -68,10 +84,10 @@ function BodyShape({ b, minR }: { b: BodyEl; minR: number }) {
 
 /** Everything drawn in metres, bottom to top: surfaces, connectors, bodies, gates. */
 /** Each piece carries `data-id`, so the stage finds what was pressed from the event's target. */
-export function WorldShapes({ setup, selected, ghost, scale = 100 }: { setup: Setup; selected?: ReadonlySet<string>; ghost?: boolean; scale?: number }) {
+export function WorldShapes({ setup, selected, ghost, scale = 100, t = 0 }: { setup: Setup; selected?: ReadonlySet<string>; ghost?: boolean; scale?: number; t?: number }) {
   const sel = (id: string) => (selected?.has(id) ? ' is-selected' : '');
   const grab = (id: string) => (ghost ? {} : { 'data-id': id });
-  const order = (e: El) => (e.kind === 'ramp' || e.kind === 'platform' ? 0 : e.kind === 'gate' ? 3 : isBody(e) ? 2 : 1);
+  const order = (e: El) => (isSurface(e) ? 0 : e.kind === 'gate' || e.kind === 'motor' || e.kind === 'thruster' ? 3 : isBody(e) ? 2 : 1);
   const els = [...setup.els].sort((a, b) => order(a) - order(b));
   return (
     <g className={ghost ? 'sbx-world is-ghost' : 'sbx-world'}>
@@ -93,8 +109,10 @@ export function WorldShapes({ setup, selected, ghost, scale = 100 }: { setup: Se
           case 'ball':
           case 'block':
           case 'cart':
+          case 'balloon':
+          case 'magnet':
             return (
-              <g key={el.id} className={`sbx-el sbx-body${el.fixed ? ' is-fixed' : ''}${sel(el.id)}`} transform={`translate(${el.x} ${el.y}) rotate(${el.angle})`} {...grab(el.id)}>
+              <g key={el.id} className={`sbx-el sbx-body${el.fixed ? ' is-fixed' : ''}${el.mat ? ` mat-${el.mat}` : ''}${el.off ? ' is-off' : ''}${sel(el.id)}`} transform={`translate(${el.x} ${el.y}) rotate(${el.angle})`} {...grab(el.id)}>
                 <BodyShape b={el} minR={5 / scale} />
               </g>
             );
@@ -105,6 +123,52 @@ export function WorldShapes({ setup, selected, ghost, scale = 100 }: { setup: Se
             return (
               <g key={el.id} className={`sbx-el${sel(el.id)}`} transform={`translate(${(a.x + b.x) / 2} ${(a.y + b.y) / 2}) rotate(${el.angle})`} {...grab(el.id)}>
                 <rect className="sbx-surface" x={-el.length / 2} y={-PLATFORM_THICK / 2} width={el.length} height={PLATFORM_THICK} />
+              </g>
+            );
+          }
+          case 'conveyor': {
+            const n = Math.max(2, Math.round(el.length / 0.5) + 1);
+            const R = PLATFORM_THICK / 2;
+            return (
+              <g key={el.id} className={`sbx-el sbx-conveyor${el.off ? ' is-off' : ''}${sel(el.id)}`} transform={`translate(${el.x} ${el.y}) rotate(${el.angle})`} {...grab(el.id)}>
+                <rect className="sbx-surface" x={-el.length / 2} y={-R} width={el.length} height={2 * R} rx={R} />
+                {Array.from({ length: n }, (_, i) => (
+                  <circle key={i} className="sbx-roller" cx={-el.length / 2 + R + (i * (el.length - 2 * R)) / (n - 1)} cy={0} r={R * 0.5} />
+                ))}
+                {/* The belt's marks move with it (the dashes are in pixels: strokes don't scale). */}
+                <line className="sbx-belt" x1={-el.length / 2 + R} y1={R} x2={el.length / 2 - R} y2={R} strokeDasharray="10 8" strokeDashoffset={el.off ? 0 : -((el.belt ?? 0) * t * scale) % 18} />
+              </g>
+            );
+          }
+          case 'fan':
+            return (
+              <g key={el.id} className={`sbx-el sbx-fan${el.off ? ' is-off' : ''}${sel(el.id)}`} transform={`translate(${el.x} ${el.y}) rotate(${el.angle})`} {...grab(el.id)}>
+                {!el.off &&
+                  [-0.3, 0, 0.3].map((y, i) => <line key={y} className="sbx-wind" x1={0.12} y1={y} x2={el.reach} y2={y} strokeDasharray="22 26" strokeDashoffset={-((t * 160 + i * 17) % 48)} />)}
+                <rect className="sbx-fan-box" x={-0.14} y={-FAN_WIDE / 2} width={0.22} height={FAN_WIDE} rx={0.04} />
+                <ellipse className="sbx-blade" cx={0.08} cy={0} rx={0.035} ry={FAN_WIDE * 0.42 * (el.off ? 1 : 0.55 + 0.45 * Math.abs(Math.cos(t * 23)))} />
+              </g>
+            );
+          case 'thruster': {
+            const b = setup.els.find((x) => x.id === el.body);
+            if (!b || !isBody(b)) return null;
+            const p = endPoint(setup, { body: b.id, at: el.at })!;
+            const flame = 0.2 + 0.05 * Math.sin(t * 47);
+            return (
+              <g key={el.id} className={`sbx-el sbx-thruster${el.off ? ' is-off' : ''}${sel(el.id)}`} transform={`translate(${p.x} ${p.y}) rotate(${b.angle + el.angle})`} {...grab(el.id)}>
+                {!el.off && <path className="sbx-flame" d={`M-0.14 0.06 L${-0.14 - flame} 0 L-0.14 -0.06 Z`} />}
+                <path className="sbx-nozzle" d="M0.08 0.05 L-0.05 0.05 L-0.15 0.09 L-0.15 -0.09 L-0.05 -0.05 L0.08 -0.05 Z" />
+              </g>
+            );
+          }
+          case 'motor': {
+            const b = setup.els.find((x) => x.id === el.body);
+            if (!b || !isBody(b)) return null;
+            const p = endPoint(setup, { body: b.id, at: el.at })!;
+            return (
+              <g key={el.id} className={`sbx-el sbx-motor${el.off ? ' is-off' : ''}${sel(el.id)}`} transform={`translate(${p.x} ${p.y}) rotate(${b.angle})`} {...grab(el.id)}>
+                <circle className="sbx-motor-case" r={0.09} />
+                <path className="sbx-motor-mark" d="M-0.055 0 H0.055 M0 -0.055 V0.055" />
               </g>
             );
           }
@@ -243,7 +307,7 @@ export function Overlay({ setup, frame, cam, w, h, selected, frozen, details, ga
             {details && (
               <>
                 <circle className="sbx-com" cx={c.x} cy={c.y} r={2.5} />
-                <text x={c.x} y={c.y + ((el.kind === 'ball' ? el.r : el.h / 2) * cam.scale + 15)} textAnchor="middle">
+                <text x={c.x} y={c.y + ((isRound(el) ? el.r : el.h / 2) * cam.scale + 15)} textAnchor="middle">
                   {fmtN(v < 5e-3 ? 0 : v)} m/s{F > 0.05 ? `, ${fmtN(F)} N` : ''}
                 </text>
               </>

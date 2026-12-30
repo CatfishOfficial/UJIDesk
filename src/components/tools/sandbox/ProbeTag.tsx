@@ -1,4 +1,5 @@
 /** A probe's readings, in a small tag that stays beside its body, with a graph of the last ten seconds if asked. */
+import type { MouseEvent } from 'react';
 import type { ProbeEl } from '../../../physics/sandbox/model';
 import { CHANNELS, type ChannelKey } from '../../../physics/sandbox/probes';
 import type { Reading } from '../../../physics/sandbox/session';
@@ -44,7 +45,7 @@ function Graph({ list, k, now }: { list: Reading[]; k: ChannelKey; now: number }
   );
 }
 
-export function ProbeTag({ probe, name, x, y, r, list, now, selected, onOpen }: { probe: ProbeEl; name: string; x: number; y: number; r: Record<ChannelKey, number> | null; list: Reading[]; now: number; selected: boolean; onOpen: (at: { clientX: number; clientY: number }) => void }) {
+export function ProbeTag({ probe, name, x, y, r, list, now, selected, onOpen }: { probe: ProbeEl; name: string; x: number; y: number; r: Record<ChannelKey, number> | null; list: Reading[]; now: number; selected: boolean; onOpen: (at: MouseEvent<HTMLElement>) => void }) {
   return (
     <button type="button" className={`sbx-tag${selected ? ' is-on' : ''}`} style={{ transform: `translate(${x}px, ${y}px) translateY(-100%)` }} onClick={onOpen} onContextMenu={(e) => (e.preventDefault(), onOpen(e))} title="Choose what it reads">
       <span className="sbx-tag-name">{name}</span>

@@ -11,13 +11,14 @@
  * - Something out of the bag (`carry`) follows the pointer until a click.
  */
 import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
-import { endPoint, isBody, onBody, toLocal, toWorld, type BodyEl, type El, type End, type Setup, type Vec } from '../../../physics/sandbox/model';
+import { endPoint, isBody, isRound, mapOf, onBody, toLocal, toWorld, type BodyEl, type El, type End, type Setup, type Vec } from '../../../physics/sandbox/model';
 import { inside, type SandboxSession } from '../../../physics/sandbox/session';
 import type { Frame } from '../../../physics/sandbox/world';
 import { svgPoint } from '../physics/PhysicsStage';
+import { Backdrop, GroundFace } from './Backdrop';
 import { extent, gridStep, px, toWorldPt, worldTransform, zoomAt, type Camera } from './camera';
 import { Overlay, WorldShapes, fmtN, lenToPush, pushLen, speedLen } from './draw';
-import { addJoin, addOnBody, addPulley, bodyAt, changeOf, dragHandle, endAt, handlesOf, moveEl, setStart, type Handle } from './edits';
+import { addJoin, addOnBody, addPulley, bodyAt, changeOf, dragHandle, endAt, handlesOf, moveEl, reweigh, setStart, type Handle } from './edits';
 import { labelOf, type ToolId } from './kinds';
 
 export const GRID_SNAP = 0.05;
@@ -31,6 +32,8 @@ interface Props {
   tool: ToolId;
   /** From the bag, following the pointer. */
   carry: El | null;
+  /** Something's in hand, with an outline or not: the next click puts it down. */
+  carrying: boolean;
   onDropCarry: (at: Vec) => void;
   selected: ReadonlySet<string>;
   onSelect: (ids: string[]) => void;
@@ -63,16 +66,19 @@ const Grid = memo(function Grid({ cx, cy, scale, w, h }: Camera & { w: number; h
   let d = '';
   for (let x = Math.ceil(tl.x / step) * step; x <= br.x; x += step) d += `M${px(cam, w, h, { x, y: 0 }).x.toFixed(1)} 0V${h}`;
   for (let y = Math.ceil(br.y / step) * step; y <= tl.y; y += step) d += `M0 ${px(cam, w, h, { x: 0, y }).y.toFixed(1)}H${w}`;
+  return <path className="sbx-grid" d={d} aria-hidden />;
+});
+
+/** How long a grid square is. */
+const Scale = memo(function Scale({ scale, w, h }: { scale: number; w: number; h: number }) {
+  const step = gridStep(scale);
   return (
-    <>
-      <path className="sbx-grid" d={d} aria-hidden />
-      <g className="sbx-scale" aria-hidden>
-        <path d={`M14 ${h - 14}v-5m0 5h${(step * scale).toFixed(1)}m0 0v-5`} />
-        <text x={14 + step * scale + 6} y={h - 12}>
-          {fmtN(step)} m
-        </text>
-      </g>
-    </>
+    <g className="sbx-scale" aria-hidden pointerEvents="none">
+      <path d={`M${w - 16} ${h - 19}v5h${(-step * scale).toFixed(1)}v-5`} />
+      <text x={w - 22 - step * scale} y={h - 12} textAnchor="end">
+        {fmtN(step)} m
+      </text>
+    </g>
   );
 });
 
@@ -178,7 +184,7 @@ export function Stage(p: Props) {
       return pan(false);
     }
     p.onHint(null);
-    if (p.carry) return p.onDropCarry(q);
+    if (p.carrying) return p.onDropCarry(q);
     const target = e.target as Element;
     const id = target.closest('[data-id]')?.getAttribute('data-id') ?? null;
     const body = bodyAt(setup, q, REACH / cam.scale);
@@ -302,7 +308,7 @@ export function Stage(p: Props) {
         if (!x) return;
         const c = P(x as BodyEl);
         const next = g.h === 'v0' && isBody(x) ? setStart(now, g.id, Math.hypot(s.x - c.x, s.y - c.y), (Math.atan2(c.y - s.y, s.x - c.x) * 180) / Math.PI) : dragHandle(now, g.id, g.h, q, snapOf(e), cam.scale);
-        return session.patch({ [g.id]: changeOf(now, next, g.id) }, `Changed ${labelOf(x)}`, `handle:${g.id}`);
+        return session.patch({ [g.id]: reweigh(x, changeOf(now, next, g.id)) }, `Changed ${labelOf(x)}`, `handle:${g.id}`);
       }
       case 'measure':
         return setMeasure((m) => m && { ...m, b: q });
@@ -366,11 +372,12 @@ export function Stage(p: Props) {
     endGesture(e.type === 'pointerup', S(e));
   };
 
+  const map = mapOf(setup.world).id;
   const g = gesture.current;
   const only = p.selected.size === 1 ? el([...p.selected][0]) : undefined;
-  const busy = g?.k === 'move' || p.tool !== 'hand' || !!p.carry;
+  const busy = g?.k === 'move' || p.tool !== 'hand' || p.carrying;
   // On something tiny on screen, resize and turn handles would cover it: zoom in to get them.
-  const tiny = only && isBody(only) && (only.kind === 'ball' ? only.r : Math.min(only.w, only.h) / 2) * cam.scale < 14;
+  const tiny = only && isBody(only) && (isRound(only) ? only.r : Math.min(only.w, only.h) / 2) * cam.scale < 14;
   const handles = only && !busy ? handlesOf(setup, only).filter((x) => !(tiny && (x.h === 'size' || x.h === 'turn'))) : [];
   const joinFrom = g?.k === 'join' ? endPoint(setup, g.a) : null;
   const aimed = g?.k === 'push' ? el(g.body) : undefined;
@@ -378,7 +385,7 @@ export function Stage(p: Props) {
   return (
     <svg
       ref={svg}
-      className={`sbx-stage tool-${p.tool}${p.tool !== 'hand' ? ' is-aiming' : ''}${p.carry ? ' is-carrying' : ''}${g?.k === 'move' ? ' is-holding' : ''}${g?.k === 'pan' && g.moved ? ' is-panning' : ''}`}
+      className={`sbx-stage tool-${p.tool}${p.tool !== 'hand' ? ' is-aiming' : ''}${p.carrying ? ' is-carrying' : ''}${g?.k === 'move' ? ' is-holding' : ''}${g?.k === 'pan' && g.moved ? ' is-panning' : ''}`}
       viewBox={`0 0 ${w || 1} ${h || 1}`}
       role="application"
       aria-label={`The sandbox: ${setup.els.length} thing${setup.els.length === 1 ? '' : 's'}, time is ${session.frozen ? 'frozen' : 'running'}`}
@@ -400,11 +407,14 @@ export function Stage(p: Props) {
     >
       {w > 0 && (
         <>
+          <Backdrop map={map} {...cam} w={w} h={h} />
           <Grid {...cam} w={w} h={h} />
           <g transform={worldTransform(cam, w, h)}>
-            <WorldShapes setup={setup} selected={p.selected} scale={cam.scale} />
+            <WorldShapes setup={setup} selected={p.selected} scale={cam.scale} t={session.world.t} />
             {p.carry && at && <WorldShapes setup={{ ...setup, els: [p.carry] }} ghost scale={cam.scale} />}
           </g>
+          <GroundFace map={map} {...cam} w={w} h={h} />
+          <Scale scale={cam.scale} w={w} h={h} />
           <Overlay setup={setup} frame={p.frame} cam={cam} w={w} h={h} selected={p.selected} frozen={session.frozen} details={p.details} gates={session.gates} />
           <g className="sbx-handles">
             {handles.map((x) => (
@@ -424,7 +434,7 @@ export function Stage(p: Props) {
                 if (b.fixed || (b.v0 <= 0.05 && b.id !== only?.id)) return null;
                 const c = P(b);
                 const a = (b.v0Angle * Math.PI) / 180;
-                const len = b.v0 > 0.05 ? speedLen(b.v0) : (b.kind === 'ball' ? b.r : b.w / 2) * cam.scale + 22;
+                const len = b.v0 > 0.05 ? speedLen(b.v0) : (isRound(b) ? b.r : b.w / 2) * cam.scale + 22;
                 return <Dot key={b.id} id={b.id} hd="v0" q={{ x: c.x + Math.cos(a) * len, y: c.y - Math.sin(a) * len }} />;
               })}
           </g>

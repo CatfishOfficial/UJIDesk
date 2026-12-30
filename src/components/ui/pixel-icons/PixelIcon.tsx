@@ -837,6 +837,56 @@ const DRAW = {
   },
 
   /* Physics Sandbox: the elements */
+  sbxBalloon: (c: Canvas) => {
+    roundBody(c, 7.5, 5.5, 4.8, RED);
+    c.px(5, 3, 'W');
+    c.px(6, 3, 'p');
+    c.hline(7, 8, 11, 'R');
+    c.px(7, 12, 'x');
+    c.px(8, 13, 'x');
+    c.px(7, 14, 'x');
+  },
+  sbxMagnet: (c: Canvas) => {
+    c.rect(2, 3, 13, 9, 'r');
+    c.rect(3, 9, 12, 12, 'r');
+    c.rect(5, 12, 10, 13, 'R');
+    c.rect(6, 3, 9, 8, '.');
+    c.vline(2, 3, 9, 'p');
+    c.rect(2, 1, 5, 4, 'm');
+    c.rect(10, 1, 13, 4, 'm');
+    c.hline(2, 5, 1, 'n');
+    c.hline(10, 13, 1, 'n');
+  },
+  sbxConveyor: (c: Canvas) => {
+    c.rect(1, 6, 14, 11, 'd');
+    c.hline(2, 13, 6, 'M');
+    for (const x of [3, 7, 11]) c.rect(x, 8, x + 1, 9, 'm');
+    c.hline(5, 9, 3, 'g');
+    c.px(8, 2, 'g');
+    c.px(8, 4, 'g');
+  },
+  sbxThruster: (c: Canvas) => {
+    c.box(5, 1, 10, 6, METAL);
+    c.box(4, 7, 11, 9, DARK);
+    c.rect(5, 10, 10, 11, 'o');
+    c.rect(6, 10, 9, 12, 'y');
+    c.rect(7, 13, 8, 14, 'o');
+  },
+  sbxMotor: (c: Canvas) => {
+    c.rect(6, 1, 9, 14, 'M');
+    c.rect(1, 6, 14, 9, 'M');
+    roundBody(c, 7.5, 7.5, 5, METAL);
+    c.rect(6, 6, 9, 9, 'D');
+    c.px(6, 6, 'd');
+  },
+  sbxFan: (c: Canvas) => {
+    c.box(2, 1, 6, 14, BLUE);
+    c.rect(7, 3, 7, 12, 'd');
+    c.hline(9, 13, 4, 'A');
+    c.hline(9, 14, 7, 'A');
+    c.hline(9, 14, 8, 'A');
+    c.hline(9, 13, 11, 'A');
+  },
   sbxHand: (c: Canvas) => {
     // An open hand: four fingers, a thumb and the palm.
     c.rect(4, 3, 5, 8, 'w');

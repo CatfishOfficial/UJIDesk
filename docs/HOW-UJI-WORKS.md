@@ -45,6 +45,7 @@ for unfinished work.
 30. [Doing common tasks](#30-doing-common-tasks)
 31. [Known gaps and traps](#31-known-gaps-and-traps)
 32. [The formula engine and physics](#32-the-formula-engine-and-physics)
+33. [The Physics Sandbox](#33-the-physics-sandbox)
 
 ---
 
@@ -2122,3 +2123,69 @@ are listed in `src/vendor/SOURCE.md`.
 simultaneous systems (the Systems tool still covers 2×2 linear); no
 calculus; temperatures absolute only. Kinematics has no photo reading or
 Challenge practice yet, and 1D relative motion isn't in.
+
+---
+
+## 33. The Physics Sandbox
+
+A place of its own that fills the screen (`enterSandbox` in `state/store.ts`).
+You drop things in and play with them **while time runs**. There's no start to
+go back to: freezing time only stops the physics, and everything can still be
+moved, added and changed.
+
+**Playing:**
+
+- **Time:** Space freezes and unfreezes, G is slow motion, `.` steps 0.05 s
+  on while frozen.
+- **The backpack** (Tab) holds everything. Drag a thing out, or click it and
+  click the stage. E drops another of the last one at the pointer.
+- **The hand** drags, throws and turns (A and D) whatever's there. Tools 1 to
+  9 join things with one drag (spring, rope, rod, pulley) and measure.
+- **Right-click** (or press and hold) opens a thing's card with its numbers.
+  Changes apply at once, without restarting anything.
+- **Machines:** thruster, motor, fan and magnet, switched with F. Balloons and
+  conveyors are under Things.
+- **Materials:** Wood, Steel, Rubber and Ice set a ball's or block's mass
+  (from its size and density), bounciness and friction.
+- **Maps:** Room, Open field, Moon and Space. Gravity comes with the map, and
+  right-clicking empty space changes it.
+
+**How it's built:**
+
+- `physics/sandbox/model.ts`: what a setup is, and reading old saves.
+- `physics/sandbox/world.ts`: runs a setup in Planck (Box2D). `add`, `remove`
+  and `patch` change the live world without rebuilding it.
+- `physics/sandbox/session.ts`: the one going on now: freeze, speed, undo
+  steps, readings and saving.
+- `components/tools/sandbox/`: `Sandbox.tsx` (keys, picking, the bag's
+  things), `Stage.tsx` (drawing and the pointer), `ObjectCard.tsx` (the card),
+  `Backdrop.tsx` (how the maps look).
+- It saves itself every couple of seconds, on freezing and on leaving
+  (`state/sandboxSave.ts`), and opens at the same moment.
+
+**The rules machines follow:**
+
+| Thing | Force |
+| --- | --- |
+| Balloon | Lift, straight up |
+| Thruster | F at its spot, turning with the body |
+| Motor | A pin that turns at ω, with at most τ |
+| Fan | F on a body while its middle is in the stream |
+| Magnet | S/d² on steel and other magnets, and as much back on itself; no stronger inside 0.25 m |
+| Conveyor | Friction toward the belt's speed. Carts roll, so they feel none |
+
+Two bodies touching use the average of their frictions. A body against the
+ground or a ramp uses that surface's own friction, unless the body is made of
+a material, which brings its own.
+
+**Accuracy:** `consistency.test.ts` runs the same problems through the
+sandbox and the solvers and compares them. If it fails, the physics is wrong,
+not the test. `machines.test.ts` checks each machine against its formula.
+
+**Adding a thing:** its shape in `model.ts` (`El`, `makeEl`, `readEl`), its
+physics in `world.ts`, a drawing in `draw.tsx`, its numbers in `FIELDS`
+(`ObjectCard.tsx`), a line in `kinds.ts`, and a pixel icon.
+
+**Not back yet:** experiments, a solver's "Try it in the Physics Sandbox",
+and the Formula and graph windows. Their code and tests are kept
+(`presets.ts`, `laws.ts`, `links/sandboxLaws.ts`).

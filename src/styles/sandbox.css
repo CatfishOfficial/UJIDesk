@@ -9,6 +9,7 @@
 }
 .sbx {
   --sky: var(--surface-2);
+  --grid: var(--line);
   --soil: color-mix(in srgb, var(--green) 14%, var(--surface-2));
   --soil-edge: color-mix(in srgb, var(--green) 45%, var(--ink-3));
   container: sbx / inline-size;
@@ -187,6 +188,11 @@
   text-align: center;
   pointer-events: none;
   transform: translate(-50%, -50%);
+}
+@media (hover: none) {
+  .sbx-tab {
+    display: none;
+  }
 }
 .sbx-empty kbd {
   padding: 1px 7px 2px;
@@ -500,7 +506,7 @@
 }
 .sbx-grid {
   fill: none;
-  stroke: var(--line);
+  stroke: var(--grid);
   stroke-width: 1;
 }
 .sbx-scale path {
@@ -623,6 +629,148 @@ polygon.sbx-surface.is-selected {
 .sbx-gate-end {
   fill: var(--coral);
 }
+/* What things are made of. */
+.mat-wood {
+  --made: #b98a54;
+}
+.mat-steel {
+  --made: #8f9bab;
+}
+.mat-rubber {
+  --made: #4d4a57;
+}
+/* Rubber is dark, so on a dark stage it's a lighter grey. */
+:root[data-theme='dark'] .mat-rubber {
+  --made: #77728a;
+}
+.mat-ice {
+  --made: #a9d8ee;
+}
+.sbx-body[class*='mat-'] :is(.sbx-ball, .sbx-block) {
+  fill: var(--made);
+  stroke: color-mix(in srgb, var(--made) 60%, black);
+}
+.sbx-body[class*='mat-'] .sbx-spin {
+  stroke: color-mix(in srgb, var(--made) 50%, black);
+}
+.sbx-body.mat-rubber .sbx-spin {
+  stroke: color-mix(in srgb, var(--made) 55%, white);
+}
+.sbx-body[class*='mat-']:is(.is-selected, .is-fixed) :is(.sbx-ball, .sbx-block) {
+  stroke: var(--ink);
+}
+.sbx-mats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-top: 8px;
+}
+.sbx-mat {
+  padding: 4px 0;
+  border: 1px solid var(--line);
+  border-bottom: 3px solid var(--made);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.sbx-mat:hover {
+  background: var(--surface-2);
+}
+.sbx-mat.is-on {
+  border-color: var(--made);
+  background: color-mix(in srgb, var(--made) 28%, var(--surface));
+  color: var(--ink);
+}
+
+/* Machines. */
+.sbx-balloon {
+  fill: #e4728f;
+  stroke: #a8435f;
+  stroke-width: 1.2;
+}
+.sbx-knot {
+  fill: #a8435f;
+}
+.sbx-shine {
+  fill: none;
+  stroke: white;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.sbx-magnet {
+  fill: #d4553c;
+  stroke: #8f3220;
+  stroke-width: 1.2;
+}
+.sbx-magnet.is-repel {
+  fill: #4a7bd0;
+  stroke: #2c4f92;
+}
+.sbx-pole {
+  fill: #c9ced6;
+  stroke: #7d8590;
+  stroke-width: 1;
+}
+.sbx-roller,
+.sbx-motor-case,
+.sbx-nozzle {
+  fill: #5a606b;
+  stroke: #33383f;
+  stroke-width: 1;
+}
+.sbx-belt {
+  stroke: var(--green);
+  stroke-width: 3;
+}
+.sbx-fan-box {
+  fill: #5b8fe0;
+  stroke: #2f5fb8;
+  stroke-width: 1.2;
+}
+.sbx-blade {
+  fill: #dbe3ee;
+  stroke: #5a606b;
+  stroke-width: 1;
+}
+.sbx-wind {
+  stroke: color-mix(in srgb, #5b8fe0 60%, transparent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.sbx-flame {
+  fill: #f39a3c;
+  stroke: #f6cf4a;
+  stroke-width: 1.5;
+}
+.sbx-motor-mark {
+  stroke: #f6cf4a;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.sbx-el.is-off :is(.sbx-magnet, .sbx-belt, .sbx-fan-box, .sbx-nozzle, .sbx-motor-case) {
+  opacity: 0.45;
+}
+.sbx-el.is-selected :is(.sbx-balloon, .sbx-magnet, .sbx-fan-box, .sbx-nozzle, .sbx-motor-case),
+.sbx-body.is-fixed :is(.sbx-balloon, .sbx-magnet) {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.sbx-body.is-fixed :is(.sbx-balloon, .sbx-magnet) {
+  stroke-dasharray: 4 3;
+}
+.sbx-inhand {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
 /* Something out of the bag, before it's put down. */
 .sbx-world.is-ghost {
   opacity: 0.6;
@@ -726,13 +874,58 @@ polygon.sbx-surface.is-selected {
   --soil: var(--surface-3);
   --soil-edge: var(--line-strong);
 }
+.sbx[data-map='field'] {
+  --sky: color-mix(in srgb, #6fb3e8 13%, var(--surface-2));
+  --grid: color-mix(in srgb, #6fb3e8 12%, var(--line));
+  --soil: color-mix(in srgb, var(--green) 24%, var(--surface-2));
+}
 .sbx[data-map='moon'] {
   --sky: color-mix(in srgb, var(--ink-3) 12%, var(--surface-2));
+  --grid: color-mix(in srgb, var(--ink-3) 24%, var(--surface-2));
   --soil: color-mix(in srgb, var(--ink-3) 38%, var(--surface-2));
   --soil-edge: var(--ink-3);
 }
 .sbx[data-map='space'] {
-  --sky: color-mix(in srgb, var(--accent) 11%, var(--surface-2));
+  --sky: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+  --grid: color-mix(in srgb, var(--accent) 21%, var(--surface-2));
+}
+:root[data-theme='dark'] .sbx[data-map='moon'] {
+  --sky: #1a1a1f;
+  --grid: #28282f;
+}
+:root[data-theme='dark'] .sbx[data-map='space'] {
+  --sky: #171624;
+  --grid: #252338;
+}
+.sbx-scenery {
+  pointer-events: none;
+}
+.sbx-stars {
+  fill: color-mix(in srgb, var(--accent) 62%, var(--sky));
+}
+.sbx-stars.is-far {
+  fill: color-mix(in srgb, var(--accent) 34%, var(--sky));
+}
+.sbx[data-map='moon'] .sbx-stars {
+  fill: color-mix(in srgb, var(--ink-3) 65%, var(--sky));
+}
+.sbx[data-map='moon'] .sbx-stars.is-far {
+  fill: color-mix(in srgb, var(--ink-3) 38%, var(--sky));
+}
+.sbx-cloud {
+  fill: color-mix(in srgb, var(--surface) 70%, var(--sky));
+}
+:root[data-theme='dark'] .sbx-cloud {
+  fill: color-mix(in srgb, var(--ink-3) 12%, var(--sky));
+}
+.sbx-grass {
+  fill: color-mix(in srgb, var(--green) 70%, var(--soil));
+}
+.sbx-craters {
+  fill: color-mix(in srgb, var(--ink-3) 22%, var(--soil));
+}
+.sbx[data-map='field'] .sbx-craters {
+  fill: color-mix(in srgb, var(--green) 16%, var(--soil));
 }
 
 /* Narrow screens. */

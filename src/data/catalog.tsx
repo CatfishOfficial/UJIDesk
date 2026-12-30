@@ -44,7 +44,7 @@ const topic = (id: string, first: WindowType, description: string, tip: string, 
 const BOND_WORDS = ['bond', 'bonding', 'ionic', 'covalent', 'lewis', 'dot diagram', 'lewis structure', 'molecule', 'compound', 'formula', 'polarity', 'polar', 'vsepr', 'shape', 'molar mass', 'ions', 'electron transfer', 'crisscross', 'salt', 'shared electrons', 'molecule shape', 'chemistry'];
 
 /** What a student might type when looking for the simulation. */
-const SIM_WORDS = ['physics', 'sandbox', 'simulation', 'sim', 'lab', 'experiment', 'projectile', 'ramp', 'incline', 'spring', 'pendulum', 'air resistance', 'drag', 'measure', 'friction', 'energy'];
+const SIM_WORDS = ['physics', 'sandbox', 'simulation', 'sim', 'lab', 'experiment', 'projectile', 'ramp', 'incline', 'spring', 'pendulum', 'air resistance', 'drag', 'measure', 'friction', 'energy', 'magnet', 'fan', 'motor', 'balloon', 'conveyor', 'moon', 'space'];
 
 export const BACKPACK_ITEMS: BackpackItem[] = [
   // Math: one window per topic (data/mathTopics.ts); each opens on its first mode and switches inside.
@@ -184,7 +184,7 @@ export const MATH_CATALOG: CatalogItem[] = [
   {
     id: 'simulation',
     name: 'Physics Sandbox',
-    description: 'Build your own experiments: bring in balls, blocks, ramps, springs and ropes, run them, and measure. Starters act out the solvers.',
+    description: 'Drop in balls, blocks, springs, fans and magnets and play with them while time runs. Freeze it, slow it down, and measure anything.',
     icon: icon('simulation'),
     category: 'Physics',
     keywords: SIM_WORDS,
