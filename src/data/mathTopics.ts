@@ -20,7 +20,6 @@ export const MATH_TOPICS: MathTopic[] = [
       { type: 'standardToSlope', label: 'Standard form', title: 'Ax + By = C to y = mx + b' },
       { type: 'slopeFromPoints', label: 'Two points', title: 'The slope (and line) through two points' },
       { type: 'pointSlope', label: 'Point-slope', title: 'A line from a point and a slope' },
-      { type: 'distance', label: 'Distance', title: 'How far apart, and the point halfway' },
     ],
   },
   {
@@ -39,20 +38,55 @@ export const MATH_TOPICS: MathTopic[] = [
     ],
   },
   {
-    id: 'triangles',
-    title: 'Triangles',
+    id: 'rightTriangles',
+    title: 'Right triangles',
     modes: [
       { type: 'pythag', label: 'Pythagorean', title: 'a² + b² = c²' },
-      { type: 'trig', label: 'Trig', title: 'SOH CAH TOA: sides and angles of a right triangle' },
-      { type: 'anyTriangle', label: 'Any triangle', title: 'Law of sines and law of cosines' },
       { type: 'specialRight', label: 'Special right', title: '45-45-90 and 30-60-90' },
+    ],
+  },
+  {
+    id: 'triangleBasics',
+    title: 'Triangle basics',
+    modes: [
+      { type: 'triangleAngles', label: 'Angles', title: 'Angles that add to 180°, and exterior angles' },
+      { type: 'isosceles', label: 'Isosceles', title: 'Equal sides, equal base angles' },
+      { type: 'triInequality', label: 'Inequality', title: 'Which lengths make a triangle' },
+    ],
+  },
+  {
+    id: 'similarity',
+    title: 'Similar & congruent',
+    modes: [
       { type: 'similar', label: 'Similar', title: 'Scale factor and matching sides' },
       { type: 'congruence', label: 'Congruent', title: 'Which rule proves it, and matching parts' },
-      { type: 'triInequality', label: 'Inequality', title: 'Which lengths make a triangle' },
-      { type: 'triangleAngles', label: 'Angles', title: 'Angle sum and exterior angles' },
-      { type: 'isosceles', label: 'Isosceles', title: 'Equal sides, equal base angles' },
+    ],
+  },
+  {
+    id: 'triangleCenters',
+    title: 'Midpoints & medians',
+    modes: [
       { type: 'midsegment', label: 'Midsegments', title: 'Half the third side, and parallel to it' },
       { type: 'centroid', label: 'Centroids', title: 'Where the medians cross' },
+    ],
+  },
+  {
+    id: 'rightTrig',
+    title: 'Right-triangle trig',
+    modes: [
+      { type: 'trig', label: 'SOH CAH TOA', title: 'Missing sides and angles of a right triangle' },
+      { type: 'trigRatios', label: 'Six ratios', title: 'sin, cos, tan, csc, sec and cot, exact' },
+      { type: 'sightings', label: 'Heights & bearings', title: 'Angles of elevation and depression, and trips' },
+    ],
+  },
+  {
+    id: 'triangleLaws',
+    title: 'Triangle laws',
+    modes: [
+      { type: 'anyTriangle', label: 'Any triangle', title: 'Any three parts in, the rest out' },
+      { type: 'lawSines', label: 'Law of sines', title: 'Sides and the angles across from them' },
+      { type: 'lawCosines', label: 'Law of cosines', title: 'Two sides and the angle between, or three sides' },
+      { type: 'triArea', label: 'Area', title: '½ab sin C, and Heron’s formula' },
     ],
   },
   {

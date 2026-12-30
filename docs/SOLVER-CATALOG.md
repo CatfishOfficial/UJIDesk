@@ -117,7 +117,10 @@ sends is in `src/links`:
 | **Binomial theorem** | Expand (a + b)ⁿ, a given term | Pascal's triangle | — | ✅ |
 | **Unit circle** | Exact trig values, reference angles, radians ↔ degrees | Interactive unit circle | Graph, Trig | ✅ |
 | **Trig equations & identities** | Solve on an interval, verify identities | Graph crossings | Graph | ✅ |
-| **Law of sines & cosines** | Any triangle (SSA ambiguous case too) | Triangle drawn to scale | Trig | ✅ |
+| **Law of sines & cosines** | Any triangle (SSA ambiguous case too), or each law on its own; parts can have x in them | Triangle to type on, drawn to scale | Trig | ✅ |
+| **Triangle area** | ½ab sin C, Heron, and a side or angle from the area | Triangle to type on | Trig | ✅ |
+| **Six trig ratios** | All six, exact, from two sides or one ratio and a quadrant | Triangle in its quadrant | Unit circle | ✅ |
+| **Heights & bearings** | Elevation and depression, a height from two spots, two-leg trips | Scenes to type on, a map | Vectors | ✅ |
 | **Polar & parametric** | Convert, graph, eliminate the parameter | Polar grid | Graph | ✅ |
 | **Vectors (math)** | Magnitude, direction, dot product, angle between | Arrows | Graph, Vectors | ✅ |
 | **Sinusoid modeling** | Amplitude, period, phase, midline from a description or data | Curve with its parts marked | Graph | ✅ |

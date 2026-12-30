@@ -97,6 +97,15 @@ export function similarProblem(type: ProblemType, current: Inputs, seed = Math.f
       // Same shape as the one just solved, and the answer asked for the same way.
       const mode = pyMode(current);
       const base = { ...PYTHAG_EMPTY, form: current.form ?? '' };
+      const inX = (k: string) => /[a-z]/i.test(current[k] ?? '');
+      if (mode === 'one' && ['a', 'b', 'c'].some(inX)) {
+        // Sides in x that come from a triple: x, x + 2 and 10 is 6, 8, 10.
+        return fresh(() => {
+          const [p, q, h] = TRIPLES[Math.floor(r() * TRIPLES.length)];
+          const e = (v: number) => (v === p ? 'x' : `x + ${v - p}`);
+          return { ...base, a: 'x', b: e(q), c: r() < 0.5 ? String(h) : e(h) };
+        });
+      }
       const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
       const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
       if (mode === 'two') {
@@ -125,6 +134,13 @@ export function similarProblem(type: ProblemType, current: Inputs, seed = Math.f
       return { ...AREA_EMPTY, ...spec, unit: current.unit || spec.unit };
     }
     case 'trig': {
+      if (['angle', 'opp', 'adj', 'hyp'].some((k) => /[a-z]/i.test(current[k] ?? '')))
+        return fresh(() => {
+          const [m, c] = [2 + Math.floor(r() * 2), 1 + Math.floor(r() * 9)];
+          const sides = [['opp', 'hyp'], ['adj', 'hyp'], ['opp', 'adj']][Math.floor(r() * 3)];
+          // A steep enough ratio always has an x that works: x + c over m·x.
+          return { angle: String(sides[0] === 'adj' ? 25 + Math.floor(r() * 30) : 35 + Math.floor(r() * 20)), opp: '', adj: '', hyp: '', [sides[0]]: `x + ${c}`, [sides[1]]: `${m}x` };
+        });
       const byAngle = !!(current.angle ?? '').trim();
       const spec = until(
         () => TOPICS.trig.generate(r, byAngle ? 'regular' : 'spicy'),

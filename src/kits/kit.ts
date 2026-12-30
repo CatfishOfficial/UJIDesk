@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import type { SolvedView } from '../components/tools/problem/types';
 import type { LessonDecision } from '../math/lessons';
 import type { LessonGuide } from '../math/teaching';
@@ -29,7 +29,7 @@ export type Rng = () => number;
 
 export type KitField =
   | { kind: 'expr'; key: string; label: string; placeholder: string; optional?: boolean; hint?: string; /** How it was understood, shown under the box; null while it doesn't read. */ reads?: (v: string) => Markup | null }
-  | { kind: 'num'; key: string; label: string; placeholder?: string; optional?: boolean; suffix?: string }
+  | { kind: 'num'; key: string; label: string; placeholder?: string; optional?: boolean; suffix?: string; /** Typed on the mode's `picture` instead of in the row of boxes. */ inPicture?: boolean }
   | { kind: 'unit'; key: string; label: string; units: string[]; placeholder?: string }
   /** A setting. Its key starts with "c_" so it never counts as a problem being typed. */
   | { kind: 'choice'; key: `c_${string}`; label: string; options: { id: string; label: string; title?: string }[]; /** The live picture has its own buttons for this one. */ inPicture?: boolean; /** Goes under the long boxes, because what it offers depends on them. */ below?: boolean }
@@ -42,6 +42,16 @@ export type KitOk = Omit<Extract<SolvedView, { ok: true }>, 'decisions' | 'workH
   guide: Omit<LessonGuide, 'khan'>;
 };
 export type KitResult = KitOk | { ok: false; error: string; field?: string };
+
+/** What a picture with boxes on it gets to work with. */
+export interface Picture {
+  inputs: Inputs;
+  setInput: (key: string, v: string) => void;
+  /** Several boxes at once. */
+  set: (patch: Inputs) => void;
+  invalidField?: string;
+  firstRef?: RefObject<HTMLInputElement>;
+}
 
 export interface KitMode {
   id: string;
@@ -56,6 +66,10 @@ export interface KitMode {
   khan?: KhanLink[];
   /** A picture above the boxes while typing. `set` changes boxes from it (a dial, a slider). */
   live?: (i: Inputs, set: (patch: Inputs) => void) => ReactNode;
+  /** Boxes that go together two by two (a direction and a distance). */
+  pairs?: boolean;
+  /** A figure to type on, holding the boxes marked `inPicture` (components/tools/figures.tsx has the parts). */
+  picture?: (p: Picture) => ReactNode;
 }
 
 export interface KitDef {

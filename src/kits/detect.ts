@@ -266,10 +266,43 @@ const RULES: Rule[] = [
     return null;
   },
 
+  // Trig ratios: "sin A = 3/5 in quadrant II, find the other ratios".
+  (s) => {
+    const m = /\b(sin|cos|tan|csc|sec|cot)\s*\(?\s*(?:a|x|θ|theta|the angle)?\s*\)?\s*(?:=|is)\s*(-?\s*[\d.√/]+)/.exec(s);
+    const q = /quadrant\s*(iv|iii|ii|i|[1-4])\b/.exec(s);
+    if (!m || !/\d/.test(m[2]) || /\b(?:sin|cos|tan)\s*\(?\s*(?:2|½|half)/.test(s) || !(q || /(?:other|remaining|all)\s+(?:five|six|trig|ratios)/.test(s))) return null;
+    const c_quad = q ? ({ i: '1', ii: '2', iii: '3', iv: '4' } as Record<string, string>)[q[1]] ?? q[1] : '1';
+    return hit('trigRatios', { mode: 'ratio', c_fn: m[1], c_quad, v: m[2].replace(/\s/g, '') });
+  },
+  // Angles of elevation and depression, and bearings.
+  (s) => {
+    if (/angles? of (?:elevation|depression)/.test(s)) {
+      const c_look = /depression/.test(s) ? 'down' : 'up';
+      const angles = [...s.matchAll(/(\d+(?:\.\d+)?)\s*(?:°|deg)/g)].map((m) => m[1]);
+      const unit = '(?:feet|foot|ft|meters?|metres?|m|yards?|yd|miles?|mi|km|cm|inches|in)\\b';
+      const lengths = [...s.matchAll(new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)[\\s-]*${unit}`, 'g'))].map((m) => clean(m[1]));
+      if (angles.length === 2 && lengths.length) { const [p, q] = [...angles].sort((a, b) => Number(a) - Number(b)); return hit('sightings', { mode: 'two', c_side: /opposite sides|either side|both sides/.test(s) ? 'both' : 'same', A: p, B: q, d: lengths[0] }); }
+      const tall = new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)[\\s-]*${unit}[\\s-]*(?:tall|high|cliff|tower|building|lighthouse|tree|above)|(?:height|tall|top of an?)\\D{0,20}?(\\d[\\d,]*(?:\\.\\d+)?)`).exec(s);
+      const h = clean(tall?.[1] ?? tall?.[2]);
+      const l = clean(new RegExp(`(?:string|cable|wire|ladder|line of sight|kite)\\D{0,20}?(\\d[\\d,]*(?:\\.\\d+)?)|(\\d[\\d,]*(?:\\.\\d+)?)[\\s-]*${unit}[\\s-]*(?:string|cable|wire|ladder)`).exec(s)?.slice(1).find(Boolean));
+      const d = lengths.find((v) => v !== h && v !== l) ?? '';
+      if ((angles[0] ? 1 : 0) + (h ? 1 : 0) + (l ? 1 : 0) + (d ? 1 : 0) >= 2) return hit('sightings', { mode: 'look', c_look, A: angles[0] ?? '', ...(angles[0] ? (h ? { h } : l ? { l } : { d }) : { h, l, d }) });
+    }
+    const legs = [...s.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(?:km|miles?|mi|m|nautical miles?|nm)\b[^.;]*?((?:n|s)\s*\d+(?:\.\d+)?\s*°?\s*(?:e|w)\b|(?:bearing|heading)(?:\s+of)?\s*\d{1,3}(?:\.\d+)?|due (?:north|south|east|west))/g)];
+    if (legs.length === 2 && /bearing|heading|sail|ship|boat|plane|flies|fly|hik|walk|travel/.test(s)) return hit('sightings', { mode: 'trip', d1: clean(legs[0][1]), b1: legs[0][2].replace(/[^\d]*(?=\d+(?:\.\d+)?$)/, (t) => (/^[ns]\s*$/.test(t) ? t : '')).toUpperCase(), d2: clean(legs[1][1]), b2: legs[1][2].replace(/[^\d]*(?=\d+(?:\.\d+)?$)/, (t) => (/^[ns]\s*$/.test(t) ? t : '')).toUpperCase() });
+    return null;
+  },
+
   // Triangles: "a = 8, b = 11, C = 37", 30-60-90.
   (s, body) => {
     const parts = [...body.matchAll(/(?<![a-z])(angle\s+)?([abcABC])\s*=\s*(\d+(?:\.\d+)?)\s*(°|deg)?/g)].map((m) => ({ k: m[1] || m[4] ? m[2].toUpperCase() : m[2], v: m[3] }));
-    if (parts.length === 3 && new Set(parts.map((p) => p.k)).size === 3 && (parts.some((p) => /[ABC]/.test(p.k)) || /law of|triangle/.test(s)) && parts.some((p) => /[abc]/.test(p.k)) && !/x|y/.test(s.replace(/[a-z]{3,}/g, ''))) return hit('anyTriangle', Object.fromEntries(parts.map((p) => [/[ABC]/.test(p.k) ? `${p.k.toLowerCase()}A` : p.k, p.v])));
+    if (parts.length === 3 && new Set(parts.map((p) => p.k)).size === 3 && (parts.some((p) => /[ABC]/.test(p.k)) || /law of|triangle/.test(s)) && parts.some((p) => /[abc]/.test(p.k)) && !/x|y/.test(s.replace(/[a-z]{3,}/g, ''))) {
+      const boxes = Object.fromEntries(parts.map((p) => [/[ABC]/.test(p.k) ? `${p.k.toLowerCase()}A` : p.k, p.v]));
+      if (/\barea\b|heron/.test(s)) return hit('triArea', { mode: 'area', ...boxes });
+      if (/law of sines|sine rule/.test(s)) return hit('lawSines', { mode: parts.filter((p) => /[ABC]/.test(p.k)).length === 2 ? 'side' : 'angle', ...boxes });
+      if (/law of cosines|cosine rule/.test(s)) return hit('lawCosines', { mode: parts.some((p) => /[ABC]/.test(p.k)) ? 'side' : 'angle', ...boxes });
+      return hit('anyTriangle', boxes);
+    }
     const special = /(45-45-90|30-60-90)/.exec(s.replace(/\s*[-–°]\s*/g, '-'));
     if (special) {
       const v = /(?:leg|hypotenuse|side)\s*(?:is|of|=|length)?\s*(\d[\d.]*(?:√\d+)?)|(\d[\d.]*(?:√\d+)?)\s*(?:short|long)?\s*(?:leg|hypotenuse)/.exec(s.replace(/30-60-90|45-45-90|30\s*-\s*60\s*-\s*90|45\s*-\s*45\s*-\s*90/g, ''));

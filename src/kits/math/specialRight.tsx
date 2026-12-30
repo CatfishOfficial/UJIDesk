@@ -1,14 +1,16 @@
 import type { Markup } from '../../math/markup';
 import type { Surd } from '../../math/surd';
-import { askNum, askPick, choiceOf, fail, int, khan, n, np, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
-import { TriFig, divSurd, fmtSurd, mulSurd, plain, readSurd, surd, surdValue } from './geo';
+import { askNum, askPick, choiceOf, fail, int, khan, n, np, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, type Picture } from '../kit';
+import { RightTriangle, type Label } from '../../components/tools/figures';
+import { Typed } from '../triPicture';
+import { divSurd, fmtSurd, mulSurd, plain, readSurd, surd, surdValue } from './geo';
 
 /** 45-45-90 and 30-60-90 triangles, with exact answers. */
 
 type Field = Extract<KitField, { kind: 'choice' }>;
-const K45: Field = { kind: 'choice', key: 'c_45', label: 'You know', options: [{ id: 'leg', label: 'A leg' }, { id: 'hyp', label: 'The hypotenuse' }] };
-const K30: Field = { kind: 'choice', key: 'c_30', label: 'You know', options: [{ id: 'short', label: 'Short leg', title: 'Across from 30°' }, { id: 'long', label: 'Long leg', title: 'Across from 60°' }, { id: 'hyp', label: 'Hypotenuse' }] };
-const V: KitField = { kind: 'num', key: 'v', label: 'Its length', placeholder: '6 or 5√2' };
+const K45: Field = { kind: 'choice', key: 'c_45', label: 'You know', inPicture: true, options: [{ id: 'leg', label: 'A leg' }, { id: 'hyp', label: 'The hypotenuse' }] };
+const K30: Field = { kind: 'choice', key: 'c_30', label: 'You know', inPicture: true, options: [{ id: 'short', label: 'Short leg', title: 'Across from 30°' }, { id: 'long', label: 'Long leg', title: 'Across from 60°' }, { id: 'hyp', label: 'Hypotenuse' }] };
+const V: KitField = { kind: 'num', key: 'v', label: 'Its length', inPicture: true };
 const known = (i: Inputs) => {
   const v = readSurd(text(i, 'v', 'Type the length you know.'), 'v', 'The length');
   if (surdValue(v) <= 0) fail('A length has to be more than 0.', 'v');
@@ -35,7 +37,7 @@ function s45(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: `${legGiven ? 'hypotenuse' : 'each leg'} = ${wide(out)}`, steps, label: `45-45-90 with ${legGiven ? 'leg' : 'hypotenuse'} ${wide(v)}`,
     caption: out.r === 1n ? undefined : `About ${np(surdValue(out))}.`,
-    figure: <TriFig a={1} b={1} c={Math.SQRT2} right="C" marks={{ a: { text: wide(leg), found: !legGiven }, b: { text: wide(leg), found: !legGiven }, c: { text: wide(hyp), found: legGiven }, A: { text: '45°' }, B: { text: '45°' } }} names={['', '', '']} label="A 45-45-90 triangle with its sides" h={170} />,
+    figure: <Special kind="45" side={(k) => ({ text: wide(k === 'hyp' ? hyp : leg), unknown: (k === 'hyp') === legGiven })} />,
     details: [{ label: 'Legs', value: fmtSurd(leg) }, { label: 'Hypotenuse', value: fmtSurd(hyp) }],
     quantities: [{ key: 'leg', label: 'Leg', symbol: 'a', value: surdValue(leg) }, { key: 'hyp', label: 'Hypotenuse', symbol: 'c', value: surdValue(hyp) }],
     asks: [
@@ -71,7 +73,7 @@ function s30(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: rest.map((k) => `${names[k]} = ${wide(val[k])}`).join(', '), answerSize: 'lg', steps, label: `30-60-90 with ${names[which]} ${wide(v)}`,
     caption: rest.some((k) => val[k].r !== 1n) ? `About ${rest.filter((k) => val[k].r !== 1n).map((k) => np(surdValue(val[k]))).join(' and ')}.` : undefined,
-    figure: <TriFig a={1} b={Math.sqrt(3)} c={2} right="C" marks={{ a: { text: wide(short), found: which !== 'short' }, b: { text: wide(long), found: which !== 'long' }, c: { text: wide(hyp), found: which !== 'hyp' }, A: { text: '30°' }, B: { text: '60°' } }} names={['', '', '']} label="A 30-60-90 triangle with its sides" h={170} />,
+    figure: <Special kind="30" side={(k) => ({ text: wide(val[k as keyof typeof val]), unknown: k !== which })} />,
     quantities: [{ key: 'short', label: 'Short leg', symbol: 'a', value: surdValue(short) }, { key: 'long', label: 'Long leg', symbol: 'b', value: surdValue(long) }, { key: 'hyp', label: 'Hypotenuse', symbol: 'c', value: surdValue(hyp) }],
     asks: [
       askPick({ id: 'pat', teach: 'Cut an equilateral triangle down the middle: the bottom splits in half. So the short leg is **half** the hypotenuse, and Pythagoras gives the other: √3 of them.', prompt: 'Which side is across from the 30° angle?', options: ['The short leg', 'The long leg', 'The hypotenuse'], why: 'The smallest angle faces the shortest side.', after: '1 : √{3} : 2' }),
@@ -81,10 +83,39 @@ function s30(i: Inputs): KitOk {
   };
 }
 
+type Which = 'leg' | 'short' | 'long' | 'hyp';
+/** The triangle with its angles, and whatever goes on each side. */
+function Special({ kind, side }: { kind: '45' | '30'; side: (k: Which) => Label }) {
+  return kind === '45' ? (
+    <RightTriangle base={1} height={1} angleLabel={{ text: '45°' }} topLabel={{ text: '45°' }} baseLabel={side('leg')} heightLabel={side('leg')} hypLabel={side('hyp')} />
+  ) : (
+    <RightTriangle base={Math.sqrt(3)} height={1} angleLabel={{ text: '30°' }} topLabel={{ text: '60°' }} baseLabel={side('long')} heightLabel={side('short')} hypLabel={side('hyp')} />
+  );
+}
+const SAYS: Record<Which, string> = { leg: 'leg', short: 'short leg', long: 'long leg', hyp: 'hypotenuse' };
+/** One length to type, on whichever side it belongs to. Typing on another side moves it there. */
+function SpecialPicture({ p, kind }: { p: Picture; kind: '45' | '30' }) {
+  const field = kind === '45' ? K45 : K30;
+  const known = choiceOf(field, p.inputs);
+  const v = p.inputs.v ?? '';
+  let first = true;
+  const side = (k: Which): Label => {
+    const mine = k === known && !!v.trim();
+    const ref = first ? p.firstRef : undefined;
+    first = false;
+    return { text: SAYS[k], unknown: !mine, edit: { value: mine ? v : '', onChange: (t) => p.set({ [field.key]: k, v: t }), ariaLabel: SAYS[k], prefix: k === 'leg' ? undefined : k, invalid: p.invalidField === 'v' && k === known, inputRef: ref } };
+  };
+  return (
+    <Typed hint={kind === '45' ? 'Click a side to type its length, like 6 or 5√2. The two legs always match.' : 'Click any side to type its length, like 6 or 5√3. One is enough.'}>
+      <Special kind={kind} side={side} />
+    </Typed>
+  );
+}
+
 const kit: KitDef = {
   modes: [
-    { id: '45', label: '45-45-90', title: 'Half a square', fields: [K45, V], solve: s45, examples: [{ c_45: 'leg', v: '7' }, { c_45: 'hyp', v: '10' }, { c_45: 'leg', v: '3√2' }], make: (r, cur) => ({ c_45: cur.c_45 || 'leg', v: `${int(r, 2, 16)}${pick(r, ['', '', '√2'])}` }) },
-    { id: '30', label: '30-60-90', title: 'Half an equilateral triangle', fields: [K30, V], solve: s30, examples: [{ c_30: 'short', v: '5' }, { c_30: 'hyp', v: '14' }, { c_30: 'long', v: '9' }, { c_30: 'long', v: '4√3' }], make: (r, cur) => ({ c_30: cur.c_30 || 'short', v: `${int(r, 2, 16)}${pick(r, ['', '', '√3'])}` }) },
+    { id: '45', label: '45-45-90', title: 'Half a square', fields: [K45, V], picture: (p) => <SpecialPicture p={p} kind="45" />, solve: s45, examples: [{ c_45: 'leg', v: '7' }, { c_45: 'hyp', v: '10' }, { c_45: 'leg', v: '3√2' }], make: (r, cur) => ({ c_45: cur.c_45 || 'leg', v: `${int(r, 2, 16)}${pick(r, ['', '', '√2'])}` }) },
+    { id: '30', label: '30-60-90', title: 'Half an equilateral triangle', fields: [K30, V], picture: (p) => <SpecialPicture p={p} kind="30" />, solve: s30, examples: [{ c_30: 'short', v: '5' }, { c_30: 'hyp', v: '14' }, { c_30: 'long', v: '9' }, { c_30: 'long', v: '4√3' }], make: (r, cur) => ({ c_30: cur.c_30 || 'short', v: `${int(r, 2, 16)}${pick(r, ['', '', '√3'])}` }) },
   ],
   khan: [khan('unit', 'Right triangles & trigonometry', 'https://www.khanacademy.org/math/geometry/hs-geo-trig')],
 };

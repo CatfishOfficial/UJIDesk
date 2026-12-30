@@ -516,3 +516,16 @@
   .kit-grid { border-spacing: 2px; }
   .kit-grid :is(th, td) { padding: 4px 5px; min-width: 0; font-size: 12.5px; }
 }
+
+/* ─── Triangles to type on, and looking up at things ─── */
+.kin-fields.is-pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fig-any { max-width: 320px; }
+.kit-row > .fig-half { flex: 1 1 190px; max-width: 240px; margin: 0 auto; }
+.sight-thing { fill: color-mix(in srgb, var(--ink-4) 30%, var(--surface)); stroke: var(--ink-3); stroke-width: 1.3; stroke-linejoin: round; }
+.sight-boat { fill: var(--coral); }
+.sight-person { fill: var(--ink-2); stroke: var(--ink-2); stroke-width: 1.8; stroke-linecap: round; }
+.sight-line { stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.sight-dim { fill: none; stroke: var(--ink-4); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.sight-trip { stroke: none; }
+.sight-out { stroke: var(--coral); stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }
+.sight-end { fill: var(--coral); }

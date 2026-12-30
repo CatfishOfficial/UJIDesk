@@ -510,8 +510,8 @@ The window data shape for problem tools is:
 - `steps.ts`: the `Step` type.
 
 Each solver is deterministic and tested (`math/*.test.ts`). The quiet,
-theme-aware diagrams are in `components/tools/figures.tsx`: right triangle,
-two triangles, right trapezoid, shapes, dot plot, term strip, line plots,
+theme-aware diagrams are in `components/tools/figures.tsx`: right triangle
+(also used by the trig kits, through `Fig` and `Tag`), two triangles, right trapezoid, shapes, dot plot, term strip, line plots,
 midsegment, isosceles and angle-sum figures.
 
 ---
@@ -2230,11 +2230,23 @@ copying, undo and links work the same everywhere.
 (Circuits: Ohm's law, a network, two batteries, the bill). Don't add a new
 window for something that fits as a mode.
 
+**Triangles are split by subject**, and share their insides:
+
+- `math/triangle.tsx` is the engine (SSS, SAS, ASA, AAS and the two-answer
+  SSA) behind Any triangle, Law of sines, Law of cosines and Triangle area.
+- `triPicture.tsx` is the triangle you type on. It redraws to match the
+  numbers.
+- `math/triangleX.ts` and `math/rightX.ts` let a side or angle be an
+  expression like `x + 45`. They find x, put it back, and throw out any x
+  that makes a side or angle zero or less.
+
 **Two shapes** (`kit.ts`):
 
 - `KitDef { modes, khan }`. A mode has its boxes (`fields`), `solve`, worked
   `examples`, `make` (another problem like this one) and sometimes `live`, a
   picture above the boxes while typing.
+  - `picture` draws the boxes on the drawing itself: a field marked `inPicture`
+    must have its box there (a test checks). `pairs` lays boxes out two by two.
 - `TopicKit { topic, examples, figure, series }`, for subjects that are
   formulas to plug into. The formula engine (§32) does the working.
 

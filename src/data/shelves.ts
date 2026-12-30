@@ -20,9 +20,9 @@ export const SHELVES: { subject: string; shelf: string; ids: string }[] = [
   {
     subject: 'Math',
     shelf: 'Geometry',
-    ids: 'triangles pythag triangleAngles isosceles specialRight similar congruence triInequality midsegment centroid area circles solids angles quads distance',
+    ids: 'angles triangleBasics triangleAngles isosceles triInequality rightTriangles pythag specialRight similarity similar congruence triangleCenters midsegment centroid distance quads area circles solids',
   },
-  { subject: 'Math', shelf: 'Trigonometry', ids: 'trig anyTriangle unitCircle sinusoid trigEq polar' },
+  { subject: 'Math', shelf: 'Trigonometry', ids: 'rightTrig trig trigRatios sightings triangleLaws anyTriangle lawSines lawCosines triArea unitCircle sinusoid trigEq polar' },
   { subject: 'Math', shelf: 'Statistics', ids: 'data stats spread probability counting distributions sampling confidence hypothesis chiSquare' },
   { subject: 'Calculus', shelf: 'Calculus', ids: 'derivatives motionCalc relatedRates optimization integrals riemann areaVolume diffEq series' },
   { subject: 'Physics', shelf: 'Motion & forces', ids: 'simulation kinematics vectors forces energy momentum circular rotation oscillations fluids' },

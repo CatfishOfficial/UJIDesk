@@ -57,7 +57,7 @@ const FigCtx = createContext<{ W: number; H: number; layer: HTMLDivElement | nul
  * which some browsers misplace under the desk's scale transform. `className` sizes
  * the whole frame (fig-mid, fig-iso), so the layer always matches the drawing.
  */
-function Fig({ W, H, className = '', label, children }: { W: number; H: number; className?: string; label: string; children: ReactNode }) {
+export function Fig({ W, H, className = '', label, children }: { W: number; H: number; className?: string; label: string; children: ReactNode }) {
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
   return (
     <div className={`fig-wrap ${className}`}>
@@ -110,7 +110,8 @@ function FigInput({ edit, unknown, x, y, W, H, anchor }: { edit: FigEdit; unknow
   );
 }
 
-function Tag({ x, y, label, anchor = 'middle' }: { x: number; y: number; label: Label; anchor?: Anchor }) {
+/** A label on a figure: plain text, or a box to type in when it has `edit`. */
+export function Tag({ x, y, label, anchor = 'middle' }: { x: number; y: number; label: Label; anchor?: Anchor }) {
   const fig = useContext(FigCtx);
   if (label.edit && fig) return fig.layer ? createPortal(<FigInput edit={label.edit} unknown={label.unknown} x={x} y={y} W={fig.W} H={fig.H} anchor={anchor} />, fig.layer) : null;
   return (
@@ -131,6 +132,7 @@ export function RightTriangle({
   heightLabel,
   hypLabel,
   angleLabel,
+  topLabel,
 }: {
   base: number;
   height: number;
@@ -139,6 +141,8 @@ export function RightTriangle({
   hypLabel: Label;
   /** Shown at the bottom-left corner (angle A for trig). */
   angleLabel?: Label;
+  /** Shown above the top corner. */
+  topLabel?: Label;
 }) {
   const W = 260;
   const H = 150;
@@ -161,6 +165,7 @@ export function RightTriangle({
           <Tag x={x0 + 36 * Math.cos(angle / 2) + 8} y={y0 - 36 * Math.sin(angle / 2) + 1} label={angleLabel} anchor="start" />
         </>
       )}
+      {topLabel && <Tag x={x1} y={y1 - 10} label={topLabel} />}
       <Tag x={(x0 + x1) / 2} y={y0 + 13} label={baseLabel} />
       <Tag x={x1 + 8} y={(y0 + y1) / 2} label={heightLabel} anchor="start" />
       <Tag x={(x0 + x1) / 2 - 10 * Math.sin(angle) - 4} y={(y0 + y1) / 2 - 10 * Math.cos(angle) - 4} label={hypLabel} anchor="end" />

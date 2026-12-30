@@ -123,6 +123,57 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.rect(3, 11, 5, 12, 'y');
     c.px(5, 11, 'Y');
   },
+  lawSines: (c) => {
+    // A side and the angle across from it, matched by color.
+    for (let y = 2; y <= 13; y++) { const t = (y - 2) / 11; c.hline(Math.round(5 - 4 * t), Math.round(5 + 9 * t), y, 'l'); }
+    c.line(5, 2, 14, 13, 'r');
+    c.line(6, 2, 14, 12, 'r');
+    c.rect(1, 11, 4, 13, 'r');
+    c.px(4, 11, 'R');
+    c.line(5, 2, 1, 13, 'B');
+    c.hline(5, 14, 13, 'B');
+  },
+  lawCosines: (c) => {
+    // Two sides and the angle between them; the third is dashed.
+    for (let y = 2; y <= 13; y++) { const t = (y - 2) / 11; c.hline(Math.round(5 - 4 * t), Math.round(5 + 9 * t), y, 'e'); }
+    for (let k = 0; k <= 9; k += 3) c.line(5 + k, 2 + Math.round((k * 11) / 9), 6 + k, 3 + Math.round((k * 11) / 9), 'G');
+    c.line(5, 2, 1, 13, 'g');
+    c.line(6, 2, 2, 13, 'g');
+    c.rect(1, 12, 14, 13, 'g');
+    c.hline(1, 14, 13, 'G');
+    c.rect(3, 9, 5, 11, 'y');
+    c.px(5, 9, '.');
+    c.px(5, 9, 'e');
+  },
+  triArea: (c) => {
+    // A triangle filled with unit squares.
+    for (let y = 2; y <= 13; y++) { const t = (y - 2) / 11; for (let x = Math.round(8 - 7 * t); x <= Math.round(8 + 6 * t); x++) c.px(x, y, (Math.floor(x / 3) + Math.floor(y / 3)) % 2 ? 'y' : 'u'); }
+    c.line(8, 2, 1, 13, 'Y');
+    c.line(8, 2, 14, 13, 'Y');
+    c.hline(1, 14, 13, 'Y');
+  },
+  trigRatios: (c) => {
+    // One side over another.
+    for (let y = 3; y <= 13; y++) c.hline(1, Math.round((y - 3) * 0.75) + 1, y, 'l');
+    c.vline(1, 3, 13, 'r');
+    c.vline(2, 4, 12, 'r');
+    c.line(1, 3, 9, 13, 'B');
+    c.hline(1, 9, 13, 'g');
+    c.rect(11, 3, 14, 6, 'r');
+    c.hline(10, 15, 8, 'd');
+    c.rect(11, 10, 14, 13, 'B');
+  },
+  sightings: (c) => {
+    // A line of sight up to the top of a tree.
+    c.hline(0, 15, 14, 'G');
+    c.disc(11.5, 5, 3.2, 'g');
+    c.disc(10.8, 4.2, 1.6, 'e');
+    c.rect(11, 8, 12, 13, 't');
+    c.vline(12, 8, 13, 'T');
+    for (const [x, y] of [[4, 9], [5, 8], [7, 6], [8, 5]]) c.px(x, y, 'r');
+    c.ball(2, 9, YELLOW);
+    c.rect(2, 11, 3, 13, 'b');
+  },
   specialRight: (c) => {
     // A set square with its window.
     for (let y = 1; y <= 14; y++) c.hline(2, 1 + y, y, y === 14 ? 'Y' : 'y');
@@ -169,16 +220,17 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.px(7, 7, 'Y');
   },
   angles: (c) => {
-    // A protractor.
-    c.disc(7.5, 12, 7.2, 'A');
-    c.disc(7.5, 12, 5.8, 'a');
-    c.disc(7.5, 12, 2.4, 'A');
-    c.rect(0, 13, 15, 15, '.');
-    c.hline(1, 14, 12, 'q');
-    c.line(7, 11, 12, 5, 'r');
-    c.px(2, 9, 'q');
-    c.px(4, 7, 'q');
-    c.px(7, 6, 'q');
+    // Two parallel lines, one crossing them, and an angle at each.
+    c.rect(7, 2, 10, 4, 'y');
+    c.rect(4, 8, 7, 10, 'y');
+    c.px(10, 2, '.');
+    c.px(7, 8, '.');
+    for (const y of [5, 11]) {
+      c.hline(1, 14, y, 'b');
+      c.hline(1, 14, y + 1, 'B');
+    }
+    c.line(9, 1, 3, 14, 'r');
+    c.line(10, 1, 4, 14, 'R');
   },
   percent: (c) => {
     // A price tag with a percent sign.

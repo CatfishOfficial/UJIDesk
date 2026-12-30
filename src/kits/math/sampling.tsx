@@ -21,16 +21,24 @@ function Pile({ draw, lo, hi, bins, curve, word, mid }: { draw: (r: () => number
   const left = useRef(0); const smooth = useSmooth();
   useEffect(() => () => cancelAnimationFrame(run.current), []);
   const w = (hi - lo) / bins;
-  const take = (k: number) => {
-    cancelAnimationFrame(run.current); left.current += k; const pace = Math.max(1, Math.ceil(left.current / 45));
-    const go = () => { const now = smooth ? Math.min(left.current, pace) : left.current; left.current -= now; const got = Array.from({ length: now }, () => draw(r)); setCounts((c) => { const d = [...c]; for (const v of got) d[Math.min(bins - 1, Math.max(0, Math.floor((v - lo) / w + 1e-9)))]++; return d; }); setStats((s) => ({ n: s.n + now, sum: s.sum + got.reduce((a, b) => a + b, 0) })); if (left.current > 0) run.current = requestAnimationFrame(go); };
-    go();
+  /** Keeps throwing until it's told to stop. */
+  const [on, setOn] = useState(false); const forever = useRef(false);
+  const stop = () => { cancelAnimationFrame(run.current); left.current = 0; forever.current = false; setOn(false); };
+  const go = () => {
+    // As many as fit in part of a frame, so a million samples pile up without freezing the page.
+    const got: number[] = []; const t0 = performance.now(); const pace = !smooth ? Infinity : forever.current ? 2000 : Math.max(1, Math.ceil(left.current / 45));
+    while ((forever.current || left.current > 0) && got.length < pace && (got.length % 16 || performance.now() - t0 < 7)) { got.push(draw(r)); if (!forever.current) left.current--; }
+    setCounts((c) => { const d = [...c]; for (const v of got) d[Math.min(bins - 1, Math.max(0, Math.floor((v - lo) / w + 1e-9)))]++; return d; });
+    let sum = 0; for (const v of got) sum += v; setStats((s) => ({ n: s.n + got.length, sum: s.sum + sum }));
+    if (forever.current || left.current > 0) run.current = requestAnimationFrame(go);
   };
+  const take = (k: number) => { cancelAnimationFrame(run.current); left.current += k; go(); };
+  const keep = () => { if (forever.current) return stop(); cancelAnimationFrame(run.current); left.current = 0; forever.current = true; setOn(true); go(); };
   const peak = Math.max(1, ...counts); const share = stats.n * w; const top = Math.max(peak, curve && stats.n > 20 ? curve(mid) * share : 0) * 1.12;
   return (
     <div className="kit-live">
       <Plot label={`${stats.n} samples so far`} x={[lo, hi]} y={[-top * 0.02, top]} yAxis={false} h={170} bars={counts.map((c, j) => ({ x0: lo + j * w, x1: lo + (j + 1) * w, y: c }))} curves={curve && stats.n > 20 ? [{ f: (v) => curve(v) * share, tone: 'coral' }] : []} />
-      <div className="kit-mover-row">{[1, 100, 1000].map((k) => <button key={k} type="button" className="btn btn-sm" onClick={() => take(k)}>{k === 1 ? 'Take 1' : `Take ${k}`}</button>)}{stats.n > 0 && <button type="button" className="btn btn-sm" onClick={() => { cancelAnimationFrame(run.current); left.current = 0; setCounts(Array(bins).fill(0)); setStats({ n: 0, sum: 0 }); }}>Clear</button>}</div>
+      <div className="kit-mover-row">{[1, 100, 1000].map((k) => <button key={k} type="button" className="btn btn-sm" onClick={() => take(k)}>{k === 1 ? 'Take 1' : `Take ${k}`}</button>)}<button type="button" className="btn btn-sm" aria-pressed={on} onClick={keep}>{on ? 'Stop' : 'Keep going'}</button>{stats.n > 0 && <button type="button" className="btn btn-sm" onClick={() => { stop(); setCounts(Array(bins).fill(0)); setStats({ n: 0, sum: 0 }); }}>Clear</button>}</div>
       <span className="kit-note">{stats.n ? word(stats.n, stats.sum / stats.n) : 'Press a button to take samples and watch them pile up.'}</span>
     </div>
   );
@@ -62,15 +70,36 @@ function meanOf(i: Inputs): KitOk {
 }
 
 const THING: Choice = { kind: 'choice', key: 'c_what', label: 'Throw', options: [{ id: 'coin', label: 'coins' }, { id: 'dice', label: 'dice, add them' }, { id: 'six', label: 'dice, count sixes' }] };
+/** The chance of exactly v out of k, as a natural log: stays right however big k gets. */
+function logBinom(k: number, v: number, p: number): number {
+  if (v === 0) return k * Math.log1p(-p);
+  if (v === k) return k * Math.log(p);
+  const q = v / k; const off = v - k * p;
+  const spread = v * Math.log1p(off / (k * p)) + (k - v) * Math.log1p(-off / (k * (1 - p)));
+  return -spread - 0.5 * Math.log(2 * Math.PI * k * q * (1 - q)) + (1 / k - 1 / v - 1 / (k - v)) / 12;
+}
+/** The chance of k dice adding to v, as a natural log (tilt the dice until v is their average, then use the bell curve there). */
+function logDice(k: number, v: number): number {
+  if (v === k || v === 6 * k) return -k * Math.log(6);
+  const m = v / k;
+  const at = (t: number) => { const f = [1, 2, 3, 4, 5, 6].map((x) => Math.exp(t * (x - 3.5))); const z = f.reduce((a, b) => a + b, 0); const u = f.reduce((a, b, j) => a + b * (j + 1), 0) / z; return { z, u, s: f.reduce((a, b, j) => a + b * (j + 1 - u) ** 2, 0) / z }; };
+  let [lo, hi] = [-60, 60];
+  for (let j = 0; j < 90; j++) { const mid = (lo + hi) / 2; if (at(mid).u < m) lo = mid; else hi = mid; }
+  const t = (lo + hi) / 2; const { z, s } = at(t);
+  return k * (Math.log(z / 6) - t * (m - 3.5)) - 0.5 * Math.log(2 * Math.PI * k * s);
+}
+/** "P ≈ 0.02", or a power of ten when it's too small to be anything else. */
+const prob = (p: number, log: number): Markup => (p < 1e-300 ? `P ≈ 10^{${n(Math.round(log / Math.LN10))}}` : `P ${eqn(p)}`);
 function toss(i: Inputs): KitOk {
-  const what = choiceOf(THING, i); const max = what === 'dice' ? 20 : 200; const k = num(i, 'n', 'how many you throw', { int: true, min: 1, max }); const p = what === 'coin' ? 0.5 : 1 / 6; const lo = what === 'dice' ? k : 0; const hi = what === 'dice' ? 6 * k : k; const T0 = has(i, 't') ? num(i, 't', 'the total', { int: true }) : null; if (T0 !== null && (T0 < lo || T0 > hi)) fail(`It can only be from ${lo} to ${hi}.`, 't');
+  const what = choiceOf(THING, i); const k = num(i, 'n', 'how many you throw', { int: true, min: 1 }); const p = what === 'coin' ? 0.5 : 1 / 6; const lo = what === 'dice' ? k : 0; const hi = what === 'dice' ? 6 * k : k; const T0 = has(i, 't') ? num(i, 't', 'the total', { int: true }) : null; if (T0 !== null && (T0 < lo || T0 > hi)) fail(`It can only be from ${lo} to ${hi}.`, 't');
   // Chances of each total, one die at a time.
-  let ways = [1]; if (what === 'dice') for (let j = 0; j < k; j++) { const w = Array(ways.length + 5).fill(0) as number[]; ways.forEach((v, s) => { for (let f = 0; f < 6; f++) w[s + f] += v / 6; }); ways = w; } const P = (v: number) => (what === 'dice' ? ways[v - k] ?? 0 : binomPmf(k, v, p)); const mean = what === 'dice' ? 3.5 * k : k * p; const sd = what === 'dice' ? Math.sqrt((35 / 12) * k) : Math.sqrt(k * p * (1 - p)); const name = what === 'coin' ? 'heads' : what === 'dice' ? 'total' : 'sixes'; const { steps, add } = stepList();
+  const lots = k > (what === 'dice' ? 300 : 1000); let ways = [1]; if (what === 'dice' && !lots) for (let j = 0; j < k; j++) { const w = Array(ways.length + 5).fill(0) as number[]; ways.forEach((v, s) => { for (let f = 0; f < 6; f++) w[s + f] += v / 6; }); ways = w; } const logP = (v: number) => (what === 'dice' ? logDice(k, v) : logBinom(k, v, p)); const P = (v: number) => (lots ? Math.exp(logP(v)) : what === 'dice' ? ways[v - k] ?? 0 : binomPmf(k, v, p)); const mean = what === 'dice' ? 3.5 * k : k * p; const sd = what === 'dice' ? Math.sqrt((35 / 12) * k) : Math.sqrt(k * p * (1 - p)); const name = what === 'coin' ? 'heads' : what === 'dice' ? 'total' : 'sixes'; const { steps, add } = stepList();
   add('On average', what === 'dice' ? `${n(k)} · 3.5 = ${n(mean)}` : `${n(k)} · ${what === 'coin' ? '{1/2}' : '{1/6}'} ${eqn(mean)}`, what === 'dice' ? 'One die averages 3.5: halfway from 1 to 6.' : undefined, 'm'); add('Give or take', what === 'dice' ? `√{${n(k)} · {35/12}} ${eqn(sd)}` : `√{${n(k)} · ${what === 'coin' ? '{1/2} · {1/2}' : '{1/6} · {5/6}'}} ${eqn(sd)}`, 'The standard deviation.', 's');
-  if (T0 !== null) add(`Exactly ${T0}`, what === 'dice' ? (k <= 6 ? `{${n(Math.round(P(T0) * 6 ** k))}/${n(6 ** k)}} ${eqn(P(T0))}` : `P ≈ ${n(P(T0))}`) : `C(${k}, ${T0}) · ${what === 'coin' ? `({1/2})^{${k}}` : `({1/6})^{${T0}} · ({5/6})^{${k - T0}}`} ${eqn(P(T0))}`, what === 'dice' ? 'Ways to roll it, over all the ways the dice can land.' : `${k <= 40 ? `${choose(k, T0)} ways to pick which ones.` : 'All the ways to pick which ones.'}`, 'p');
-  const answer: Markup = T0 !== null ? `P ≈ ${P(T0) < 0.0001 && P(T0) ? n(P(T0), 3) : P4(P(T0))}` : `"about" ${n(Number(mean.toPrecision(4)))}`; const a = Math.max(lo, Math.floor(mean - 4.2 * sd)); const b = Math.min(hi, Math.ceil(mean + 4.2 * sd)); const per = Math.max(1, Math.ceil((b - a + 1) / 40)); const bins = Math.ceil((b - a + 1) / per);
+  if (T0 !== null) add(`Exactly ${T0}`, what === 'dice' ? (k <= 6 ? `{${n(Math.round(P(T0) * 6 ** k))}/${n(6 ** k)}} ${eqn(P(T0))}` : prob(P(T0), logP(T0))) : `C(${k}, ${T0}) · ${what === 'coin' ? `({1/2})^{${k}}` : `({1/6})^{${T0}} · ({5/6})^{${k - T0}}`} ${prob(P(T0), logP(T0)).slice(2)}`, what === 'dice' ? 'Ways to roll it, over all the ways the dice can land.' : `${k <= 40 ? `${choose(k, T0)} ways to pick which ones.` : 'All the ways to pick which ones.'}`, 'p');
+  // Too unlikely for a computer's smallest number, but its zeros can still be counted.
+  const tiny = T0 !== null && P(T0) < 1e-300; const answer: Markup = tiny ? `P ≈ 10^{${n(Math.round(logP(T0) / Math.LN10))}}` : T0 !== null ? `P ≈ ${P(T0) < 0.0001 ? n(P(T0), 3) : P4(P(T0))}` : `"about" ${n(Number(mean.toPrecision(4)))}`; const a = Math.max(lo, Math.floor(mean - 4.2 * sd)); const b = Math.min(hi, Math.ceil(mean + 4.2 * sd)); const per = Math.max(1, Math.ceil((b - a + 1) / 40)); const bins = Math.ceil((b - a + 1) / per);
   return { ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, label: what === 'coin' ? 'Tossing coins' : 'Rolling dice', caption: T0 !== null ? `The chance of exactly ${T0}${what === 'dice' ? '' : ` ${name}`}${P(T0) > 0 ? `: about 1 in ${np(Number((1 / P(T0)).toPrecision(3)))}` : ''}.` : `${what === 'dice' ? 'The usual total' : `The usual number of ${name}`}, give or take ${np(Number(sd.toPrecision(3)))}.`, details: T0 !== null ? [{ label: 'On average', value: n(Number(mean.toPrecision(4))) }, { label: 'Give or take', value: n(Number(sd.toPrecision(3))) }] : [{ label: 'Give or take', value: n(Number(sd.toPrecision(3))) }],
-    figure: <Pile key={`${what}|${k}`} lo={a - 0.5} hi={a - 0.5 + bins * per} bins={bins} mid={mean} draw={(r) => { let s = 0; for (let j = 0; j < k; j++) s += what === 'dice' ? 1 + Math.floor(r() * 6) : r() < p ? 1 : 0; return s; }} curve={k >= 10 ? (x) => normPdf((x - mean) / sd) / sd : undefined} word={(t, m) => `${t.toLocaleString('en-US')} throw${t === 1 ? '' : 's'}, averaging ${np(Number(m.toPrecision(4)))}.`} />, quantities: [{ key: 'm', label: 'Average', symbol: 'μ', value: mean }],
+    figure: <Pile key={`${what}|${k}`} lo={a - 0.5} hi={a - 0.5 + bins * per} bins={bins} mid={mean} draw={(r) => { if (k > 5000) return Math.max(lo, Math.min(hi, Math.round(mean + sd * gauss(r)))); let s = 0; for (let j = 0; j < k; j++) s += what === 'dice' ? 1 + Math.floor(r() * 6) : r() < p ? 1 : 0; return s; }} curve={k >= 10 ? (x) => normPdf((x - mean) / sd) / sd : undefined} word={(t, m) => `${t.toLocaleString('en-US')} throw${t === 1 ? '' : 's'}, averaging ${np(Number(m.toPrecision(4)))}.`} />, quantities: [{ key: 'm', label: 'Average', symbol: 'μ', value: mean }],
     asks: [askNum({ id: 'm', teach: what === 'dice' ? 'One die averages **3.5**. Dice don’t affect each other, so just multiply.' : 'Multiply how many you throw by the chance of each one.', prompt: what === 'dice' ? 'What total do you expect on average?' : `How many ${name} do you expect?`, answer: mean, why: what === 'dice' ? `${k} × 3.5.` : `${k} × ${what === 'coin' ? '½' : '1/6'}.`, after: n(Number(mean.toPrecision(4))) }), askPick({ id: 'l', teach: 'Real throws wobble around that number.', prompt: 'You’ve had 5 heads in a row. What’s the chance the next is heads?'.replace(/heads/g, what === 'coin' ? 'heads' : 'sixes').replace('is sixes', 'is a six'), options: [what === 'coin' ? 'Still 1/2' : 'Still 1/6', 'Less: it’s due to change', 'More: it’s on a streak'], why: 'Coins and dice don’t remember.', after: what === 'coin' ? '{1/2}' : '{1/6}' })],
     guide: { goal: 'See what coins and dice really do.', idea: 'Any one throw is a surprise. But **lots of throws** always make the same shape. Try it: press Take 1000.', plan: ['Expected = how many × chance.', 'Spread = √(n × p × (1 − p)).'], watch: ['The average doesn’t have to be a number you can throw.'], check: 'The pile should be tallest near the average.' } };
 }

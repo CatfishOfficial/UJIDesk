@@ -8,8 +8,13 @@ import { Rational } from '../../math/rational';
 import { round } from '../../math/surd';
 import { detectProblem } from '../../math/detect';
 import { guideTrig } from '../../math/teaching';
+import { dropLone, needsX, rightShape, rightWithX, type RightNames } from '../../kits/math/rightX';
 
-function solve(inputs: Inputs): SolvedView {
+const NAMES: RightNames = { parts: { angle: { key: 'angle', say: 'angle', sym: 'A' }, opp: { key: 'opp', say: 'opposite side', sym: 'opp' }, adj: { key: 'adj', say: 'adjacent side', sym: 'adj' }, hyp: { key: 'hyp', say: 'hypotenuse', sym: 'hyp' } } };
+
+function solve(typed: Inputs): SolvedView {
+  if (needsX(typed, NAMES)) return rightWithX(typed, NAMES);
+  const inputs = dropLone(typed, ['angle', 'opp', 'adj', 'hyp']);
   const r = solveTrig(inputs);
   if (r.kind === 'error') return { ok: false, error: r.message, field: r.field };
   const given = [inputs.angle?.trim() && `A = ${inputs.angle.trim().replace(/°$/, '')}°`, ...(['opp', 'adj', 'hyp'] as const).filter((k) => inputs[k]?.trim()).map((k) => `${k} ${inputs[k].trim()}`)].filter(Boolean).join(', ');
@@ -36,6 +41,7 @@ const EXAMPLES: Inputs[] = [
   { angle: '52', opp: '', adj: '8', hyp: '' },
   { angle: '', opp: '7', adj: '', hyp: '12' },
   { angle: '20', opp: '5', adj: '', hyp: '' },
+  { angle: '30', opp: 'x + 2', adj: '', hyp: '3x' },
 ];
 
 function fromRecognized(text: string): Inputs | null {
@@ -60,6 +66,8 @@ export function TrigTool({ winId }: { winId: string }) {
 
 function TrigInputs({ inputs, setInput, invalidField, firstRef }: { inputs: Inputs; setInput: (k: string, v: string) => void; invalidField?: string; firstRef: React.RefObject<HTMLInputElement> }) {
   const shape = useMemo(() => {
+    const real = rightShape(inputs, NAMES);
+    if (real) return real;
     const n = (k: string) => {
       const r = Rational.parse((inputs[k] ?? '').replace('°', ''));
       return r && r.sign() > 0 ? r.toNumber() : null;
@@ -86,7 +94,7 @@ function TrigInputs({ inputs, setInput, invalidField, firstRef }: { inputs: Inpu
         heightLabel={side('opp')}
         hypLabel={side('hyp')}
       />
-      <p className="muted small geo-hint">Click the figure to type two things: angle A and a side, or two sides. Sides are named from A.</p>
+      <p className="muted small geo-hint">Click the figure to type two things: angle A and a side, or two sides. Sides are named from A. With x in it, like 2x + 10, type three.</p>
     </div>
   );
 }

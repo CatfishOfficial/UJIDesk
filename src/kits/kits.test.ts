@@ -127,12 +127,16 @@ describe.each(kits)('$meta.title', ({ kit, meta }) => {
       expect(kitMode(kit, i).id).toBe(mode.id);
       checkSolved(kit, i, mode.label);
       mode.live?.(i, () => {});
+      mode.picture?.({ inputs: i, setInput: () => {}, set: () => {} });
     }
     // Empty boxes ask for something instead of breaking.
     const none = { ...kitEmpty(kit), mode: mode.id };
     const r = runKit(kit, none);
     if (!r.ok) expect(r.error, mode.label).not.toMatch(/couldn’t work that one out/);
     mode.live?.(none, () => {});
+    mode.picture?.({ inputs: none, setInput: () => {}, set: () => {} });
+    // A box that's only on the picture needs a picture to be on.
+    if (fieldsOf(mode, none).some((f) => f.kind === 'num' && f.inPicture)) expect(mode.picture, mode.label).toBeDefined();
     for (const f of fieldsOf(mode, none)) if (f.kind === 'expr') f.reads && expect(() => f.reads!('2')).not.toThrow(TypeError);
   });
   it.each(kit.modes)('$label: made-up problems', (mode) => {

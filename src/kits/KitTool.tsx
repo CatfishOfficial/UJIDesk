@@ -79,7 +79,7 @@ function KitBody({ winId, type, kit }: { winId: string; type: KitType; kit: KitD
         const mode = kitMode(kit, inputs);
         const fields = fieldsOf(mode, inputs);
         const choices = fields.filter((f): f is Extract<KitField, { kind: 'choice' }> => f.kind === 'choice' && !f.inPicture);
-        const boxes = fields.filter((f) => f.kind !== 'choice');
+        const boxes = fields.filter((f) => f.kind !== 'choice' && !(f.kind === 'num' && f.inPicture));
         const small = boxes.filter((f) => f.kind === 'num' || f.kind === 'unit');
         const bar = (list: typeof choices) => list.length > 0 && (
           <div className="kin-bar">
@@ -107,6 +107,7 @@ function KitBody({ winId, type, kit }: { winId: string; type: KitType; kit: KitD
               <Seg label="What kind of problem" className="seg-grid kin-modes" value={mode.id} onChange={(v) => setInputs({ ...inputs, mode: v })} options={kit.modes.map((m) => ({ id: m.id, label: m.label, title: m.title }))} />
             )}
             {bar(choices.filter((c) => !c.below))}
+            {mode.picture?.({ inputs, setInput, set: (patch) => setInputs({ ...inputs, ...patch }), invalidField, firstRef: ref() })}
             {mode.live?.(inputs, (patch) => setInputs({ ...inputs, ...patch }))}
             {boxes.map((f) => {
               if (f.kind === 'expr')
@@ -128,7 +129,7 @@ function KitBody({ winId, type, kit }: { winId: string; type: KitType; kit: KitD
             })}
             {bar(choices.filter((c) => c.below))}
             {small.length > 0 && (
-              <div className="kin-fields">
+              <div className={`kin-fields ${mode.pairs ? 'is-pairs' : ''}`}>
                 {small.map((f) =>
                   f.kind === 'unit' ? (
                     <UnitField key={`${mode.id}-${f.key}`} label={f.label} value={inputs[f.key] ?? ''} unit={f.units.includes(inputs[`${f.key}U`]) ? inputs[`${f.key}U`] : f.units[0]} units={f.units} onChange={(v) => setInput(f.key, v)} onUnit={(u) => setInput(`${f.key}U`, u)} invalid={invalidField === f.key} inputRef={ref()} placeholder={f.placeholder} />

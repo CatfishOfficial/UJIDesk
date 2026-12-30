@@ -36,6 +36,9 @@ export function readSurd(raw: string, key: string, what: string): Surd {
   const s = raw.replace(/[−–]/g, '-').replace(/\s|\*|·/g, '').replace(/sqrt/gi, '√');
   const plainNumber = Rational.parse(s);
   if (plainNumber) return surd(plainNumber);
+  // 1/√2, 3/2√5
+  const under = /^(-?\d+(?:\.\d+)?)\/\(?(\d*)√\(?(\d+)\)*$/.exec(s);
+  if (under && Number(under[3]) && under[2] !== '0') return divSurd(surd(frac(under[1])), mulSurd(surd(frac(under[2] || '1')), surd(1, BigInt(under[3]))));
   const m = /^(-?)(\d+(?:\.\d+)?(?:\/\d+)?)?√\(?(\d+)\)?(?:\/(\d+))?$/.exec(s);
   if (!m) return fail(`${what} should be a number, like 12, 3.5 or 5√2.`, key);
   const root = sqrtRational(R(BigInt(m[3])));

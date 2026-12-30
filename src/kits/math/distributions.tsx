@@ -3,7 +3,7 @@ import { parseNumberList } from '../../math/surd';
 import { askNum, askPick, choiceOf, eqn, fail, has, int, khan, n, np, num, pick, pn, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Bars, Plot } from '../figures';
 import { Wave } from '../toys';
-import { bigText, binomPmf, choose, normCdf, normInv, normPdf } from './dist';
+import { lnGamma, bigText, binomPmf, choose, normCdf, normInv, normPdf } from './dist';
 import { plain } from './geo';
 
 /** The normal curve, the binomial distribution and expected value. */
@@ -115,7 +115,7 @@ function inverse(i: Inputs): KitOk {
 const HOW: Choice = { kind: 'choice', key: 'c_how', label: 'How many times it works', options: [{ id: 'eq', label: 'Exactly' }, { id: 'le', label: 'At most' }, { id: 'ge', label: 'At least' }, { id: 'bt', label: 'From … to …' }] };
 function binomial(i: Inputs): KitOk {
   const how = choiceOf(HOW, i);
-  const N = num(i, 'n', 'the number of tries', { int: true, min: 1, max: 1000 });
+  const N = num(i, 'n', 'the number of tries', { int: true, min: 1, max: 100000 });
   const p = num({ ...i, p: (i.p ?? '').trim().endsWith('%') ? String(Number(i.p.replace('%', '')) / 100) : i.p ?? '' }, 'p', 'the chance each time', { min: 0, max: 1 });
   const k = num(i, 'k', 'how many', { int: true, min: 0, max: N });
   const k2 = how === 'bt' ? num(i, 'k2', 'the top end', { int: true, min: 0, max: N }) : k;
@@ -125,10 +125,12 @@ function binomial(i: Inputs): KitOk {
   const total = pm.slice(from, to + 1).reduce((a, b) => a + b, 0);
   const [mean, sd] = [N * p, Math.sqrt(N * p * (1 - p))];
   const { steps, add } = stepList();
-  const C = choose(N, k);
-  const cText = C < 10n ** 12n ? `"${bigText(C)}"` : n(Number(C));
+  // Past a thousand tries the count has hundreds of digits, so only its size is shown.
+  const C = N <= 1000 ? choose(N, k) : null;
+  const small = C !== null && C < 10n ** 12n;
+  const cText = C === null ? `10^{${n(Math.round((lnGamma(N + 1) - lnGamma(k + 1) - lnGamma(N - k + 1)) / Math.LN10))}}` : small ? `"${bigText(C)}"` : n(Number(C));
   const one = `"C"(${N}, ${k}) · ${n(p)}^{${k}} · ${n(1 - p)}^{${N - k}}`;
-  add('Ways to choose which tries work', `"C"(${N}, ${k}) = ${cText}`, undefined, 'c');
+  add('Ways to choose which tries work', `"C"(${N}, ${k}) ${C === null ? '≈' : '='} ${cText}`, undefined, 'c');
   add(`Chance of exactly ${k}`, `${one} ${near(pm[k])} ${P4(pm[k])}`, `Each way has ${k} working and ${N - k} not.`, 'one');
   const flip = how === 'ge' && k > 0 && k <= N - k;
   if (how !== 'eq') {
@@ -146,8 +148,8 @@ function binomial(i: Inputs): KitOk {
     figure: <Plot label="Chance of each number of successes" x={[lo - 0.7, hi + 0.7]} y={[-Math.max(...pm) * 0.12, Math.max(...pm) * 1.12]} h={170} yAxis={false} bars={pm.slice(lo, hi + 1).map((y, j) => ({ x0: lo + j - 0.42, x1: lo + j + 0.42, y, tone: lo + j >= from && lo + j <= to ? 'accent' as const : 'ink' as const }))} xName="successes" />,
     quantities: [{ key: 'P', label: 'Probability', symbol: 'P', value: total }, { key: 'mean', label: 'Mean', symbol: 'μ', value: mean }, { key: 'sd', label: 'Standard deviation', symbol: 'σ', value: sd }],
     asks: [
-      ...(C < 10n ** 12n ? [askNum({ id: 'c', teach: `${k} of the ${N} tries work, but **which** ones? Count the ways with a combination.`, prompt: `What’s C(${N}, ${k})?`, answer: Number(C), why: `${N} choose ${k}.`, after: `"C"(${N}, ${k}) = ${cText}` })] : []),
-      askNum({ id: 'one', teach: `Each of those ways has the same chance: ${np(p)} for every one that works, ${np(1 - p)} for every one that doesn’t.`, prompt: `What’s the chance of exactly ${k}?`, context: one, answer: pm[k], places: 3, calc: C < 10n ** 12n ? `${C} × ${np(p)}^${k} × ${np(1 - p)}^${N - k}` : undefined, why: `${plain(P4(pm[k]))}.`, after: `P(X = ${k}) ${near(pm[k])} ${P4(pm[k])}` }),
+      ...(small ? [askNum({ id: 'c', teach: `${k} of the ${N} tries work, but **which** ones? Count the ways with a combination.`, prompt: `What’s C(${N}, ${k})?`, answer: Number(C), why: `${N} choose ${k}.`, after: `"C"(${N}, ${k}) = ${cText}` })] : []),
+      askNum({ id: 'one', teach: `Each of those ways has the same chance: ${np(p)} for every one that works, ${np(1 - p)} for every one that doesn’t.`, prompt: `What’s the chance of exactly ${k}?`, context: one, answer: pm[k], places: 3, calc: small ? `${C} × ${np(p)}^${k} × ${np(1 - p)}^${N - k}` : undefined, why: `${plain(P4(pm[k]))}.`, after: `P(X = ${k}) ${near(pm[k])} ${P4(pm[k])}` }),
       ...(how !== 'eq' ? [askNum({ id: 'sum', teach: flip ? '“At least” is quicker the other way: find what you **don’t** want and take it from 1.' : 'Do the same for every number that counts, and add them up.', prompt: `What’s the chance of ${what}?`, answer: total, places: 3, why: `${plain(P4(total))}.`, after: answer })] : []),
       askNum({ id: 'mean', teach: 'The average number is tries × chance.', prompt: 'How many would you expect on average?', answer: mean, places: 2, why: `${N} × ${np(p)}.`, after: `μ = ${n(mean)}` }),
     ],

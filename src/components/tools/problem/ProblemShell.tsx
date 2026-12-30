@@ -209,6 +209,10 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
 
   if (locked) return <PracticePause />;
   const topic = topicOfType(type);
+  const tabs: { id: ProblemType; label: string; title: string }[] = (topic?.modes ?? []).map((m) => ({ id: m.type as ProblemType, label: m.label, title: m.title }));
+  // Work in a tab that has since moved to another window (Triangles used to be one) stays within reach.
+  for (const [t, d] of Object.entries(data.modes ?? {})) if (!tabs.some((o) => o.id === t) && TOOLS[t as ProblemType]?.hasContent?.(d)) tabs.push({ id: t as ProblemType, label: topicOfType(t as ProblemType)?.modes.find((m) => m.type === t)?.label ?? TOOLS[t as ProblemType].title, title: 'Has work in it from before' });
+  if (tabs.length && !tabs.some((o) => o.id === type)) tabs.unshift({ id: type as ProblemType, label: TOOLS[type].title, title: TOOLS[type].description });
 
   const solverCtx: SolverCtx = {
     winId,
@@ -248,13 +252,13 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
         )}
       </div>
 
-      {topic && topic.modes.length > 1 && (
+      {tabs.length > 1 && (
         <Seg
-          label={`${topic.title}: what kind of problem`}
+          label={`${topic?.title ?? TOOLS[type].title}: what kind of problem`}
           className="seg-grid kin-modes topic-modes"
           value={type}
           onChange={(t) => useWorkspace.getState().switchMode(winId, t)}
-          options={topic.modes.map((m) => ({ id: m.type, label: m.label, title: m.title }))}
+          options={tabs}
         />
       )}
 

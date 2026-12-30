@@ -11,6 +11,9 @@ import { guidePythag } from '../../math/teaching';
 import { PYTHAG_EMPTY, buildPythagMultiLesson, formatAnswer, guidePythagMulti, pyForm, pyMode, solvePythagMulti, type PyForm, type PyMode } from '../../math/pythagMulti';
 import { useWorkspace } from '../../state/store';
 import { bringOnScreen } from '../../state/placement';
+import { needsX, rightShape, rightWithX, type RightNames } from '../../kits/math/rightX';
+
+const NAMES: RightNames = { parts: { opp: { key: 'a', say: 'leg a', sym: 'a' }, adj: { key: 'b', say: 'leg b', sym: 'b' }, hyp: { key: 'c', say: 'hypotenuse', sym: 'c' } } };
 
 /** How much room each mode needs (matches sizeFor in data/tools.ts). */
 export const PYTHAG_SIZE: Record<PyMode, { w: number; h: number }> = {
@@ -37,6 +40,7 @@ function solve(inputs: Inputs): SolvedView {
       guide: guidePythagMulti(r, form),
     };
   }
+  if (needsX(inputs, NAMES)) return rightWithX(inputs, NAMES);
   const r = solvePythag({ a: inputs.a ?? '', b: inputs.b ?? '', c: inputs.c ?? '' });
   if (r.kind === 'error') return { ok: false, error: r.message, field: r.field };
   const show = (k: 'a' | 'b' | 'c') => (inputs[k]?.trim() ? inputs[k].trim() : '?');
@@ -79,6 +83,7 @@ const EXAMPLES: Inputs[] = [
   { ...PYTHAG_EMPTY, mode: 'trap', h1: '9', h2: '5', w: '6', form: 'radical' },
   { ...PYTHAG_EMPTY, b: '8', c: '17' },
   { ...PYTHAG_EMPTY, a: '1', b: '1' },
+  { ...PYTHAG_EMPTY, a: 'x', b: 'x + 2', c: '10' },
 ];
 
 /** Settings New problem keeps: the shape (one triangle, two, a trapezoid) and the answer form. */
@@ -163,6 +168,8 @@ function PythagInputs(props: FieldProps) {
   const { inputs, firstRef } = props;
   // Draw the triangle to scale when the numbers allow it.
   const shape = useMemo(() => {
+    const real = rightShape(inputs, NAMES);
+    if (real) return real;
     const a = num(inputs, 'a');
     const b = num(inputs, 'b');
     const c = num(inputs, 'c');
@@ -176,7 +183,7 @@ function PythagInputs(props: FieldProps) {
   return (
     <>
       <RightTriangle base={shape.base} height={shape.height} heightLabel={lab('a', true)} baseLabel={lab('b')} hypLabel={lab('c')} />
-      <p className="muted small geo-hint">Click a side to type it. Leave the one to find as ?, or fill all three to check for a right triangle.</p>
+      <p className="muted small geo-hint">Click a side to type it. Leave the one to find as ?, or fill all three to check for a right triangle. Sides with x, like x + 2, work too.</p>
     </>
   );
 }
