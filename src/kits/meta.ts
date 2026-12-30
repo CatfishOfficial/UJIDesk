@@ -92,7 +92,12 @@ export type KitType =
   | 'microscope'
   | 'waterPotential'
   | 'dilution'
-  | 'energyPyramid';
+  | 'energyPyramid'
+  | 'plates'
+  | 'quakes'
+  | 'weather'
+  | 'sky'
+  | 'maps';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -219,6 +224,11 @@ export const KITS: KitMeta[] = [
   kit('gibbs', 'Chemistry', 'Energy & balance', 'Free energy', 'ΔG = ΔH − TΔS, when a reaction runs by itself, ΔG from tables, and ΔG° ↔ K.', 'Is it even worth it?', 'gibbs freeenergy', 'gibbs free energy, spontaneous, spontaneity, entropy, enthalpy, delta g, delta s, thermodynamics, equilibrium constant'),
   kit('expansion', 'Physics', 'Heat & quantum', 'Heat & materials', 'How much things grow when they warm up, heat getting through walls, and what glowing gives off.', 'Why bridges have gaps.', 'expansion conduction radiation', 'thermal expansion, linear expansion, volume expansion, coefficient, thermal conductivity, conduction, insulation, radiation, stefan-boltzmann, blackbody, wien’s law, heat loss'),
   kit('nuclear', 'Physics', 'Heat & quantum', 'Nuclear energy', 'E = mc², what holds a nucleus together, and the energy from fission, fusion and decay.', 'Tiny atom, big attitude.', 'nuclear fission fusion emc2', 'nuclear energy, e=mc2, mass energy, binding energy, mass defect, fission, fusion, q value, amu, mev, isotope'),
+  kit('plates', 'Biology & Earth', 'Earth', 'Plate motion', 'How fast plates move, from ridges, rocks and chains of islands.', 'About as fast as your fingernails.', 'plates tectonics', 'plate tectonics, plate motion, spreading ridge, sea floor spreading, hot spot, hawaii, cm per year, rate, continental drift, geology'),
+  kit('quakes', 'Biology & Earth', 'Earth', 'Earthquakes', 'How far, where and how strong, from P and S waves.', 'Shaky evidence.', 'quake earthquake epicenter', 'earthquake, epicenter, s-p time, p wave, s wave, seismic, seismograph, richter, magnitude, moment magnitude, seismogram, triangulate'),
+  kit('weather', 'Biology & Earth', 'Earth', 'Weather', 'Humidity, dew point, where clouds start, wind chill and heat index.', 'It’s not the heat, it’s the humidity.', 'weather humidity dewpoint windchill', 'relative humidity, dew point, psychrometer, wet bulb, lapse rate, rain shadow, cloud base, wind chill, heat index, feels like, orographic, climate'),
+  kit('maps', 'Biology & Earth', 'Earth', 'Maps', 'Map scale, how steep the land is, and reading contour lines.', 'Never fold it back the same way.', 'mapscale contour topo', 'map scale, topographic map, contour lines, contour interval, gradient, elevation, relief, 1:24000, distance on a map'),
+  kit('sky', 'Biology & Earth', 'Space', 'Stars & orbits', 'Kepler’s laws, brightness, light-years and scale models.', 'Mostly nothing, beautifully arranged.', 'astronomy stars lightyears', 'astronomy, space, kepler, orbit, period, au, light-year, parsec, parallax, luminosity, brightness, inverse square, scale model, solar system, planets, stars'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

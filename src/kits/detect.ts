@@ -365,6 +365,52 @@ const RULES: Rule[] = [
     return null;
   },
 
+  // Plates, earthquakes, weather, maps and space.
+  (s, _b, _v, raw) => {
+    const t = raw.replace(/\bmillion (?:years|yrs)\b|\bMya?\b|\bMyr\b/gi, 'My').replace(/\b(cm|mm)\s*(?:\/|per |a |each )\s*(?:yr|year)\b/gi, '$1/yr').replace(/(\d)\s*°\s*([CF])/g, '$1 °$2').replace(/\bkilomet(?:er|re)s?\b/gi, 'km').replace(/\bmiles?\b/gi, 'mi').replace(/\b(?:feet|foot)\b/gi, 'ft').replace(/(?<=\d\s?)\b(?:meters?|metres?)\b/gi, 'm').replace(/\bseconds?\b/gi, 's');
+    const get = (u: string) => [...t.matchAll(new RegExp(`(-?\\d[\\d,]*(?:\\.\\d+)?)\\s*(${u})(?![\\w/])`, 'g'))].map((m) => ({ v: clean(m[1]), u: m[2] }));
+    if (/plate|ridge|hot ?spot|sea ?floor|island|tectonic/.test(s) && /million|\bmya?\b|(?:cm|mm)\s*(?:\/|per|a|each)/.test(s) && !/license/.test(s)) {
+      const age = get('My'), d = get('km|mi'), v = get('cm/yr|mm/yr');
+      const kind = /ridge|spread/.test(s) ? 'ridge' : 'plate';
+      if ([age, d, v].filter((x) => x.length).length === 2) return hit('plates', { mode: 'move', c_kind: kind, ...(age[0] ? { t: age[0].v, tU: 'million years' } : {}), ...(d[0] ? { d: d[0].v, dU: d[0].u } : {}), ...(v[0] ? { v: v[0].v, vU: v[0].u } : {}) });
+    }
+    if (/earthquakes?|quakes?|magnitude \d|seism|\bp[- ]waves?\b.*\bs[- ]waves?\b|s\s*[-−–]\s*p\b/.test(s)) {
+      const lag = near(s, /s\s*[-−–]\s*p(?:\s*(?:time|gap|lag|interval|difference|wave))*/, null) || (/later|after|behind/.test(s) ? get('s')[0]?.v ?? '' : '');
+      if (lag && !/magnitude/.test(s)) return hit('quakes', { mode: 'gap', lag });
+      const m = [...s.matchAll(/(?<![\d.])(\d(?:\.\d)?)(?![\d.]*\d|\s*(?:km|s\b|m\b|times))/g)].map((x) => x[1]);
+      if (/magnitude|richter|stronger|energy/.test(s) && m.length === 2) return hit('quakes', { mode: 'mag', a: m[0], b: m[1] });
+    }
+    const deg = get('°[CF]');
+    if (/wind ?chill/.test(s) && deg[0]) { const w = get('mph|km/h|m/s|knots')[0]; if (w) return hit('weather', { mode: 'feels', c_feel: 'cold', T: deg[0].v, TU: deg[0].u, V: w.v, VU: w.u }); }
+    if (/heat index/.test(s) && deg[0]) { const h = percent(s); if (h) return hit('weather', { mode: 'feels', c_feel: 'hot', T: deg[0].v, TU: deg[0].u, h }); }
+    if (/wet[- ]bulb|wet thermometer|psychrometer/.test(s) && deg.length === 2) { const [a, b] = Number(deg[0].v) >= Number(deg[1].v) ? deg : [deg[1], deg[0]]; return hit('weather', { mode: 'psy', T: a.v, TU: a.u, Tw: b.v, TwU: b.u }); }
+    if (/dew ?point|relative humidity/.test(s) && deg[0]) {
+      const h = percent(s); const high = get('km|ft|m')[0];
+      if (deg.length === 1 && h) return hit('weather', { mode: 'rh', ...(/dew ?point (?:is|of|=)/.test(s) ? { Td: deg[0].v, TdU: deg[0].u } : { T: deg[0].v, TU: deg[0].u }), h });
+      if (deg.length === 2) { const [a, b] = Number(deg[0].v) >= Number(deg[1].v) ? deg : [deg[1], deg[0]]; return hit('weather', { mode: high || /cloud|rise|mountain|lift/.test(s) ? 'lift' : 'rh', T: a.v, TU: a.u, Td: b.v, TdU: b.u, ...(high ? { H: high.v, HU: high.u } : {}) }); }
+    }
+    if (/contour/.test(s)) {
+      const k = near(s, null, /(?:\w+\s+)?(?:lines?|contours?)/); const l = [...s.matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => clean(m[0]));
+      if (/between/.test(s) && l.length === 3 && k) { const rest = l.filter((_x, j) => j !== l.indexOf(k)); if (rest.length === 2) return hit('maps', { mode: 'interval', a: rest[0], b: rest[1], k }); }
+      const I = near(s, /interval/, null); const u = get('m|ft').find((x) => x.v !== I);
+      if (I && k && u) return hit('maps', { mode: 'contour', e0: u.v, e0U: u.u, I, k, c_way: /down|below|lower/.test(s) ? 'down' : 'up' });
+    }
+    const R = /\b1\s*:\s*(\d[\d,]{2,})/.exec(raw)?.[1].replace(/,/g, '');
+    if (R && /\bmap\b|scale/.test(s)) {
+      const m = get('cm|in|mm')[0] ?? (() => { const x = /(\d*\.?\d+)\s*inch/.exec(s); return x ? { v: x[1], u: 'in' } : undefined; })(); const g = get('km|mi|m|ft')[0];
+      if (m && !g) return hit('maps', { mode: 'scale', R, m: m.v, mU: m.u, ...(m.u === 'in' ? { gU: 'mi' } : {}) }); if (g && !m) return hit('maps', { mode: 'scale', R, g: g.v, gU: g.u });
+    }
+    if (/gradient|how steep/.test(s) && /elevation|height|hill|stream|river|trail|slope of the land|topo/.test(s)) { const e = get('m|ft'), d = get('km|mi'); if (e.length === 2 && d[0]) return hit('maps', { mode: 'grad', e1: e[0].v, e1U: e[0].u, e2: e[1].v, e2U: e[1].u, D: d[0].v, DU: d[0].u }); }
+    if (/parallax/.test(s)) { const p = near(s, /parallax(?: angle)?/, null) || near(s, null, /arc ?sec\w*|″|"/); if (p) return hit('sky', { mode: 'far', p }); }
+    if (/light[- ]?years?|parsecs?/.test(s) && /\bkm\b|kilomet|\bau\b|convert|how (?:far|long)|parsecs?.*light|light.*parsecs?/.test(s) && !/luminos|bright/.test(s)) { const x = /(\d[\d,]*(?:\.\d+)?)\s*(light[- ]?years?|ly\b|parsecs?|pc\b|au\b|km\b)/.exec(s); if (x) return hit('sky', { mode: 'far', d: clean(x[1]), dU: /^l/.test(x[2]) ? 'ly' : /^p/.test(x[2]) ? 'pc' : x[2] === 'au' ? 'AU' : 'km' }); }
+    if (/kepler|orbit|planet|asteroid|comet/.test(s) && !/satellite|km\/s|\bkg\b|electron/.test(s)) {
+      const a = /(\d*\.?\d+)\s*(?:AU\b|astronomical)/i.exec(raw)?.[1]; const T = /(\d[\d,]*(?:\.\d+)?)\s*(?:earth\s+)?(years?|days?)\b/i.exec(raw);
+      if (a && !T) return hit('sky', { mode: 'kepler', a }); if (T && !a && /kepler|\bau\b|how far|distance|orbit/.test(s)) return hit('sky', { mode: 'kepler', T: clean(T[1]), TU: /^d/i.test(T[2]) ? 'days' : 'years' });
+    }
+    if (/scale model|if the sun (?:were|was)/.test(s)) { const x = get('cm|mm|in|ft|m')[0]; if (x) return hit('sky', { mode: 'model', s: x.v, sU: x.u, c_a: /if (?:the )?earth/.test(s) ? 'earth' : 'sun', c_b: /how far|distance/.test(s) ? 'earthD' : /if (?:the )?earth/.test(s) ? 'moon' : 'earth' }); }
+    return null;
+  },
+
   // Microscopes, water in and out of cells, dilutions and food chains.
   (s, _b, _v, raw) => {
     const LEN = ['mm', 'cm', 'µm', 'nm'];

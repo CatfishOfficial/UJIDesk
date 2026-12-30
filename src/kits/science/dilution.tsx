@@ -95,6 +95,6 @@ const kit: KitDef = {
     { id: 'cfu', label: 'Plate count', title: 'Colonies to cells', solve: cfu, fields: [N('c', 'Colonies'), N('V', 'Spread on the plate', 'mL'), N('e', 'Dilution, 10 to the −', undefined, false, '5')], examples: [{ c: '156', V: '0.1', e: '5' }, { c: '42', V: '1', e: '6' }], make: (r) => ({ c: String(pick(r, [37, 48, 84, 125, 156, 210, 264, 12, 410])), V: String(pick(r, [0.1, 0.2, 1])), e: String(pick(r, [3, 4, 5, 6])) }) },
     { id: 'chamber', label: 'Count grid', title: 'Hemocytometer', solve: chamber, fields: [N('c', 'Cells counted'), SQ, N('d', 'Dilution factor', '×', true, '1')], examples: [{ c: '148', d: '2' }], make: (r, ch) => ({ c: String(pick(r, [22, 26, 31, 38]) * Number(choiceOf(SQ, ch))), d: String(pick(r, [1, 2, 5, 10])) }) },
   ],
-  khan: [khan('unit', 'Biology: Bacteria', 'https://www.khanacademy.org/science/biology/bacteria-archaea')],
+  khan: [khan('unit', 'Biology', 'https://www.khanacademy.org/science/biology')],
 };
 export default kit;

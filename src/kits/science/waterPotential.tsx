@@ -113,6 +113,6 @@ const kit: KitDef = {
     { id: 'flow', label: 'Which way?', title: 'Cell in a solution', solve: flow, fields: [N('s', 'Cell: solute', 'bar'), N('p', 'Cell: pressure', 'bar', true, '0'), N('o', 'Outside', 'bar'), CELL], examples: [{ s: '-8', p: '3', o: '-2' }, { s: '-7.5', o: '-12', c_c: 'animal' }, { s: '-6', p: '4', o: '-9' }], make: (r, c): Inputs => ({ s: String(-pick(r, [5, 6, 7, 8, 9])), p: String(choiceOf(CELL, c) === 'plant' ? pick(r, [0, 1, 2, 3, 4]) : 0), o: String(-pick(r, [0, 1, 2, 4, 6, 10, 12])) }) },
     { id: 'iso', label: 'Potato lab', title: 'Where nothing changes', solve: iso, fields: [N('c1', 'Weaker solution', 'M'), N('m1', 'Its mass change', '%'), N('c2', 'Stronger solution', 'M'), N('m2', 'Its mass change', '%'), N('T', 'Temperature', '°C', true, '25')], examples: [{ c1: '0.2', m1: '6', c2: '0.4', m2: '-4', T: '21' }], make: (r) => { const at = pick(r, [0.24, 0.28, 0.3, 0.32, 0.36]); const k = pick(r, [25, 40, 50]); return { c1: '0.2', m1: String(s4((at - 0.2) * k)), c2: '0.4', m2: String(s4((at - 0.4) * k)), T: String(pick(r, [20, 22, 25])) }; } },
   ],
-  khan: [khan('unit', 'Biology: Membranes and transport', 'https://www.khanacademy.org/science/biology/membranes-and-transport')],
+  khan: [khan('video', 'Osmosis', 'https://www.khanacademy.org/science/ap-biology/cell-structure-and-function/mechanisms-of-transport-tonicity-and-osmoregulation/v/osmosis')],
 };
 export default kit;

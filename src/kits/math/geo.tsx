@@ -6,7 +6,7 @@ import { fail, n } from '../kit';
 /** Shared by the geometry subjects: exact π and √ values, points, and triangles drawn to scale. */
 
 export const R = Rational.of;
-export const plain = (m: Markup) => toPlain(m).replace(/-/g, '−').replace(/'/g, '′').replace(/ {2,}/g, ' ');
+export const plain = (m: Markup) => toPlain(m).replace(/(?<![A-Za-z]{2})-|-(?![A-Za-z]{2})/g, '−').replace(/'/g, '′').replace(/ {2,}/g, ' ');
 export const DEG = 180 / Math.PI;
 
 // ─── Exact values ──────────────────────────────────────────────────────

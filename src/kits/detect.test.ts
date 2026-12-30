@@ -303,6 +303,18 @@ const TYPED: [string, KitType, string?][] = [
   ['Serial dilution: 1 mL into 9 mL, repeated in 4 tubes', 'dilution', 'serial'],
   ['The producers have 20,000 kcal. How much reaches the tertiary consumers?', 'energyPyramid', 'levels'],
   ['GPP is 20810 and respiration is 11977. Find NPP.', 'energyPyramid', 'npp'],
+  ['Rock 500 km from a mid-ocean ridge is 10 million years old. How fast is the plate moving?', 'plates', 'move'],
+  ['A plate moves 7 cm per year. How far does it go in 50 million years?', 'plates', 'move'],
+  ['The S-P time is 24 seconds. How far away was the earthquake?', 'quakes', 'gap'],
+  ['How much stronger is a magnitude 7 earthquake than a magnitude 5?', 'quakes', 'mag'],
+  ['The temperature is 25 °C and the dew point is 15 °C. Find the relative humidity.', 'weather', 'rh'],
+  ['What is the wind chill at 20 °F with a 15 mph wind?', 'weather', 'feels'],
+  ['On a 1:50,000 map two towns are 6.4 cm apart. How far is that?', 'maps', 'scale'],
+  ['The contour interval is 20 m. Starting at 200 m, you go up 6 lines. How high are you?', 'maps', 'contour'],
+  ['4 contour lines lie between the 100 and 200 lines. Find the interval.', 'maps', 'interval'],
+  ['A star has a parallax of 0.768 arcseconds. How far is it?', 'sky', 'far'],
+  ['A planet orbits at 5.2 AU. How long is its year?', 'sky', 'kepler'],
+  ['If the sun were 24 cm wide, how big would Earth be?', 'sky', 'model'],
   ['A car worth $24000 depreciates 15% per year. What is it worth after 5 years?', 'expModels', 'growth'],
 ];
 
@@ -316,7 +328,7 @@ describe('typed problems', () => {
     expect(r.ok, `${JSON.stringify(d!.inputs)}: ${r.ok ? '' : r.error}`).toBe(true);
   });
   it('leaves everything else alone', () => {
-    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'consumer', 'water', 'cells', 'nuclear', 'expand', 'redox', 'oxidation', 'battery', 'polar bear', 'mix it up', 'cosine', 'pieces of cake', 'this varies a lot', 'triangle of friends', 'confidence is key', 'test tomorrow at 9', 'the ladder to success', 'a shadow of a doubt', 'max volume', 'integral part of the team', 'derivative work', 'the area of a circle', 'left at 5', 'and', 'AND x OR', 'aa', 'carbon-14 beta decay', 'too x too', 'CAT', 'GATTACA is a movie', 'that was a gas', 'buffering... please wait', 'the solution is x = 2', 'drive 5 L of paint to work', 'Hi there, As I said', 'F = ma', 'a mole ate my lawn', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
+    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'scale', 'distance', 'map', 'planet', 'star', 'consumer', 'water', 'cells', 'nuclear', 'expand', 'redox', 'oxidation', 'battery', 'polar bear', 'mix it up', 'cosine', 'pieces of cake', 'this varies a lot', 'triangle of friends', 'confidence is key', 'test tomorrow at 9', 'the ladder to success', 'a shadow of a doubt', 'max volume', 'integral part of the team', 'derivative work', 'the area of a circle', 'left at 5', 'and', 'AND x OR', 'aa', 'carbon-14 beta decay', 'too x too', 'CAT', 'GATTACA is a movie', 'that was a gas', 'buffering... please wait', 'the solution is x = 2', 'drive 5 L of paint to work', 'Hi there, As I said', 'F = ma', 'a mole ate my lawn', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
       expect(isKitType(detectProblem(t)?.type ?? ''), t).toBe(false);
   });
 });

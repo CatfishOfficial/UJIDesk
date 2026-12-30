@@ -261,7 +261,7 @@ export function Seg<T extends string>({ value, options, onChange, label, classNa
 
 /** A number with its unit: a box for the number and a menu of units (one unit shows as plain text). */
 /** A unit as it's printed: m/s², kg·m/s, kg/m³. */
-export const showUnit = (u: string) => u.replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/ /g, '·');
+export const showUnit = (u: string) => (/^[a-z]+ [a-z]{4,}$/.test(u) ? u : u.replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/ /g, '·'));
 
 export function UnitField({
   label,

@@ -968,6 +968,62 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['dilution', { mode: 'cfu', c: '42', V: '1', e: '-6' }, /4\.2 × 10⁷ CFU/],
   // 148/4 · 2 · 10⁴
   ['dilution', { mode: 'chamber', c: '148', d: '2' }, /7\.4 × 10⁵ cells|740[, ]?000 cells/],
+  // 500 km/10 Myr = 50 km/Myr = 5 cm/yr
+  ['plates', { mode: 'move', c_kind: 'ridge', d: '500', t: '10' }, '5 cm/yr'],
+  ['plates', { mode: 'move', c_kind: 'plate', v: '7', t: '50' }, '3500 km'],
+  ['plates', { mode: 'move', c_kind: 'plate', v: '2.5', d: '5500' }, '220 million years'],
+  ['plates', { mode: 'chain', ts: '0, 5, 10', ds: '0, 400, 800' }, '8 cm/yr'],
+  ['plates', { mode: 'chain', ts: '0, 5, 10', ds: '0, 400' }, /3 ages and 2 distances/],
+  // 1/3.5 − 1/6 = 0.119048 s/km; 24/0.119048
+  ['quakes', { mode: 'gap', lag: '24' }, '201.6 km'],
+  ['quakes', { mode: 'gap', d: '84' }, '10 s'],
+  ['quakes', { mode: 'gap', lag: '24', vp: '3', vs: '5' }, /always faster/],
+  // (30, 40): 50 from the origin, √6500 from (100, 0), √3400 from (0, 90)
+  ['quakes', { mode: 'epi', st: '0 0 50; 100 0 80.62; 0 90 58.31' }, '(30, 40)'],
+  ['quakes', { mode: 'epi', st: '0 0 5; 1 1 5; 2 2 5' }, /straight line/],
+  ['quakes', { mode: 'mag', a: '7', b: '5' }, '1000× the energy'],
+  // 10^(1.5 · 1) = 31.6
+  ['quakes', { mode: 'mag', a: '5', b: '6' }, '31.6× the energy'],
+  // 17.04/31.67
+  ['weather', { mode: 'rh', T: '25', Td: '15' }, '54%'],
+  // 86 °F at 70%: dew point 75 °F
+  ['weather', { mode: 'rh', T: '86', TU: '°F', h: '70' }, /^75\.\d °F/],
+  ['weather', { mode: 'rh', T: '20', Td: '25' }, /can’t be above/],
+  ['weather', { mode: 'rh', T: '20', Td: '20' }, '100%'],
+  // Psychrometer table: 20 dry, 6 apart → 51%
+  ['weather', { mode: 'psy', T: '20', Tw: '14' }, /^5[0-2]%/],
+  // base 1000 m; 25 − 10 − 12 = 3, then + 30
+  ['weather', { mode: 'lift', T: '25', Td: '17', H: '3000' }, '3 °C at the top'],
+  ['weather', { mode: 'lift', T: '28', Td: '12' }, '2000 m'],
+  // National Weather Service charts: 20 °F and 15 mph → 6; 90 °F and 70% → 105 or 106
+  ['weather', { mode: 'feels', c_feel: 'cold', T: '20', TU: '°F', V: '15' }, '6 °F'],
+  ['weather', { mode: 'feels', c_feel: 'cold', T: '0', TU: '°F', V: '30' }, '−26 °F'],
+  ['weather', { mode: 'feels', c_feel: 'hot', T: '90', TU: '°F', h: '70' }, /10[56] °F/],
+  ['weather', { mode: 'feels', c_feel: 'hot', T: '100', TU: '°F', h: '50' }, /11[89] °F/],
+  ['maps', { mode: 'scale', R: '50000', m: '6.4' }, '3.2 km'],
+  // 3.5 · 24000/63360
+  ['maps', { mode: 'scale', R: '24000', m: '3.5', mU: 'in', gU: 'mi' }, '1.326 mi'],
+  ['maps', { mode: 'scale', m: '4', g: '10' }, '1:250,000'],
+  ['maps', { mode: 'scale', R: '100000', g: '7.5' }, '7.5 cm'],
+  ['maps', { mode: 'grad', e1: '320', e2: '560', D: '4' }, '60 m/km'],
+  ['maps', { mode: 'grad', e1: '1200', e1U: 'ft', e2: '950', e2U: 'ft', D: '2.5', DU: 'mi' }, '100 ft/mi'],
+  ['maps', { mode: 'contour', e0: '200', I: '20', k: '6', D: '1.5' }, '320 m'],
+  ['maps', { mode: 'contour', e0: '850', e0U: 'ft', I: '10', k: '7', c_way: 'down' }, '780 ft'],
+  ['maps', { mode: 'interval', a: '100', b: '200', k: '4' }, '20'],
+  // 5.2³ = 140.6
+  ['sky', { mode: 'kepler', a: '5.2' }, '11.86 years'],
+  ['sky', { mode: 'kepler', a: '1' }, '365.3 days'],
+  ['sky', { mode: 'kepler', T: '687', TU: 'days' }, '1.524 AU'],
+  ['sky', { mode: 'kepler', T: '8' }, '4 AU'],
+  // The sun from Earth: 1361 W/m²
+  ['sky', { mode: 'bright', L: '1', d: '1', dU: 'AU' }, '1361 W/m²'],
+  ['sky', { mode: 'bright', b: '1361', d: '1', dU: 'AU' }, /^1 suns?|0\.9999? suns|0\.9998 suns/],
+  // Proxima: 1/0.768 = 1.302 pc = 4.247 ly
+  ['sky', { mode: 'far', p: '0.768' }, '4.247 light-years'],
+  ['sky', { mode: 'far', d: '1', dU: 'AU' }, /1\.496 × 10⁸ km/],
+  // 24 cm · 12742/1392700
+  ['sky', { mode: 'model', s: '24' }, '2.2 mm'],
+  ['sky', { mode: 'model', s: '24', c_b: 'earthD' }, '25.8 m'],
 ];
 
 describe('worked by hand', () => {

@@ -113,6 +113,6 @@ const kit: KitDef = {
     { id: 'real', label: 'Real size', title: 'Picture, real thing, magnification', solve: real, fields: [L('im', 'Size in the picture', ['mm', 'cm', 'µm']), L('ac', 'Real size', ['µm', 'nm', 'mm']), N('M', 'Magnification', '×', true)], examples: [{ im: '40', ac: '50' }, { im: '3', imU: 'cm', M: '1200' }, { ac: '80', acU: 'nm', M: '50000' }], make: (r): Inputs => (r() < 0.5 ? { im: String(pick(r, [20, 30, 45, 60])), imU: 'mm', M: String(pick(r, [100, 400, 1000, 1500])) } : { im: String(pick(r, [20, 30, 45, 60])), imU: 'mm', ac: String(pick(r, [5, 10, 25, 50, 75])), acU: 'µm' }) },
     { id: 'bar', label: 'Scale bar', title: 'Measure with the bar', solve: scale, fields: [N('bar', 'Bar on the page', 'mm'), L('says', 'The bar says', ['µm', 'nm', 'mm']), N('obj', 'Object on the page', 'mm')], examples: [{ bar: '20', says: '10', obj: '65' }, { bar: '15', says: '500', saysU: 'nm', obj: '48' }], make: (r) => ({ bar: String(pick(r, [10, 15, 20, 25])), says: String(pick(r, [1, 2, 5, 10, 20, 50])), saysU: 'µm', obj: String(pick(r, [12, 28, 35, 48, 66, 80])) }) },
   ],
-  khan: [khan('unit', 'Biology: Cells', 'https://www.khanacademy.org/science/biology/structure-of-a-cell')],
+  khan: [khan('unit', 'Biology: Cells', 'https://www.khanacademy.org/science/biology/cell-structure-and-function')],
 };
 export default kit;

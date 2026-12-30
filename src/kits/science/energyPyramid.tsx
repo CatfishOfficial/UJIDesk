@@ -88,6 +88,6 @@ const kit: KitDef = {
     { id: 'eff', label: 'Efficiency', title: 'What percent was passed on?', solve: efficiency, fields: [N('a', 'Lower level'), N('b', 'Next level up')], examples: [{ a: '8000', b: '1000' }], make: (r) => { const a = pick(r, [4000, 8000, 12500, 20000]); return { a: String(a), b: String((a * pick(r, [5, 8, 10, 12, 16])) / 100) }; } },
     { id: 'npp', label: 'GPP & NPP', title: 'What plants keep', solve: primary, fields: [N('G', 'Gross (GPP)', true), N('R', 'Respiration (R)', true), N('Np', 'Net (NPP)', true)], examples: [{ G: '20810', R: '11977' }, { Np: '8000', R: '12000' }], make: (r): Inputs => { const [G, R] = [pick(r, [20000, 24000, 9000]), pick(r, [4000, 6500, 8000])]; return r() < 0.5 ? { G: String(G), R: String(R) } : { Np: String(G - R), R: String(R) }; } },
   ],
-  khan: [khan('unit', 'Biology: Ecology', 'https://www.khanacademy.org/science/biology/ecology')],
+  khan: [khan('unit', 'AP Biology: Ecology', 'https://www.khanacademy.org/science/ap-biology/ecology-ap/community-ecology')],
 };
 export default kit;

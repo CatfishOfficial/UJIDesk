@@ -498,3 +498,27 @@
 .dilute-water { fill: color-mix(in srgb, var(--accent) 12%, transparent); }
 .dilute-dye { fill: var(--coral); }
 .dilute-hop { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ─── Earth: plates, quakes, weather, maps and space ─── */
+.plate-sea { fill: color-mix(in srgb, var(--accent) 22%, transparent); }
+.plate-old { fill: color-mix(in srgb, var(--ink) 34%, var(--surface)); }
+.plate-rock { fill: color-mix(in srgb, var(--green) 62%, var(--surface)); }
+.plate-rock[data-alt='1'] { fill: color-mix(in srgb, var(--green) 28%, var(--surface)); }
+.plate-magma { fill: var(--coral); }
+.plate-isle { fill: color-mix(in srgb, var(--green) 55%, var(--surface)); stroke: color-mix(in srgb, var(--green) 70%, var(--ink)); stroke-width: 1.2; }
+.quake-ink { fill: none; stroke: var(--coral); stroke-width: 1.3; stroke-linejoin: round; }
+.quake-ink.is-small { stroke: var(--ink); stroke-width: 1.8; }
+.lift-hill { fill: color-mix(in srgb, #c89b5a 55%, var(--surface)); }
+.lift-wet { fill: color-mix(in srgb, var(--green) 55%, var(--surface)); }
+.lift-cloud { fill: color-mix(in srgb, var(--ink) 16%, var(--surface)); stroke: var(--line-strong); }
+.lift-rain { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+.lift-air { fill: color-mix(in srgb, var(--accent) 30%, var(--surface)); stroke: var(--accent); stroke-width: 2; }
+.air-say { display: grid; gap: 4px; max-width: 170px; font-size: 14px; color: var(--ink-2); }
+.air-say b { font: 400 34px/1 var(--font-math); color: var(--ink); }
+.map-land { fill: color-mix(in srgb, var(--green) 16%, var(--surface)); }
+.map-river { fill: none; stroke: color-mix(in srgb, var(--accent) 50%, transparent); stroke-width: 5; }
+.map-road { fill: none; stroke: var(--line-strong); stroke-width: 3; }
+.map-ring { fill: var(--green); stroke: color-mix(in srgb, #a9713a 80%, var(--ink)); }
+.sky-star { fill: #f2b63c; }
+.sky-beam { fill: color-mix(in srgb, #f2b63c 18%, transparent); }
+.sky-cell { fill: #f2b63c; stroke: color-mix(in srgb, #f2b63c 60%, var(--ink)); stroke-width: 1; }

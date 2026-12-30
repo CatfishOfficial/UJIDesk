@@ -871,4 +871,61 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
       c.hline(x + 1, x + 2, 14, 'd');
     }
   },
+  plates: (c) => {
+    // Two plates coming apart over hot rock.
+    c.rect(0, 5, 6, 8, 'g');
+    c.rect(9, 5, 15, 8, 'g');
+    c.rect(0, 9, 6, 11, 'n');
+    c.rect(9, 9, 15, 11, 'n');
+    c.rect(7, 6, 8, 11, 'r');
+    c.stamp(['..yrry..', '.yrrrry.', 'yrrrrrry'], 4, 12);
+    c.hline(1, 5, 2, 'd');
+    c.hline(10, 14, 2, 'd');
+    c.px(2, 1, 'd');
+    c.px(2, 3, 'd');
+    c.px(13, 1, 'd');
+    c.px(13, 3, 'd');
+  },
+  quakes: (c) => {
+    // A seismogram on paper.
+    c.rect(0, 1, 15, 14, 'w');
+    c.rect(0, 1, 15, 1, 'x');
+    c.rect(0, 14, 15, 14, 'x');
+    for (const [x, a, b] of [[1, 7, 8], [2, 7, 8], [3, 6, 9], [4, 7, 8], [5, 6, 9], [6, 7, 8], [7, 3, 11], [8, 5, 9], [9, 2, 12], [10, 4, 10], [11, 5, 9], [12, 6, 9], [13, 7, 8], [14, 7, 8]] as const) c.vline(x, a, b, 'r');
+  },
+  weather: (c) => {
+    // Sun behind a rain cloud.
+    c.stamp(['...yy...', '.yyyyyy.', 'yyYYyyyy', 'yYYyyyyy', 'yyyyyyyy'], 7, 0);
+    c.stamp(['....www.....', '..wwwwwww...', '.wwwwwwwwww.', 'wwwwwwwwwwww', 'xxxxxxxxxxxx'], 0, 5);
+    c.line(3, 12, 2, 14, 'b');
+    c.line(7, 12, 6, 14, 'b');
+    c.line(11, 12, 10, 14, 'b');
+  },
+  maps: (c) => {
+    // A folded map with a route.
+    c.rect(1, 2, 5, 13, 'g');
+    c.rect(6, 3, 10, 14, 'G');
+    c.rect(11, 2, 15, 13, 'g');
+    c.line(1, 11, 5, 8, 'b');
+    c.line(6, 9, 10, 11, 'b');
+    c.px(3, 5, 'r');
+    c.px(5, 5, 'r');
+    c.px(7, 6, 'r');
+    c.px(9, 6, 'r');
+    c.px(11, 5, 'r');
+    c.stamp(['r.r', '.r.', 'r.r'], 12, 3);
+  },
+  sky: (c) => {
+    // A ringed planet and two stars.
+    c.ball(7, 8, YELLOW);
+    c.line(1, 11, 4, 10, 'p');
+    c.line(11, 6, 14, 4, 'p');
+    c.line(5, 10, 10, 7, 'p');
+    c.px(13, 12, 'y');
+    c.px(12, 12, 'y');
+    c.px(14, 12, 'y');
+    c.px(13, 11, 'y');
+    c.px(13, 13, 'y');
+    c.px(2, 2, 'y');
+  },
 };
