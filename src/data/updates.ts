@@ -29,7 +29,7 @@ export const UPDATES: Update[] = [
       'Linked solvers share a lot more, with units. If a number you used changes, its box shows the new one to click.',
       'Link Distance, Transformations, Vectors, Circles or lots of others to a graph to see their points and shapes. Click a crossing there to use it in a solver.',
       'Equations go from tool to tool: a derivative into Functions, a line off the graph into Quadratics, a rearranged formula into Formula.',
-      'Triangles and vectors move as a whole. One click puts a SOH CAH TOA triangle in Triangle laws, or the forces on a ramp in Vectors.',
+      'Whole sets move in one click: a triangle into Triangle laws, forces into Vectors, a list’s mean, SD and n into Confidence, lab readings onto a graph.',
     ],
   },
   {

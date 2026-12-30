@@ -1,3 +1,4 @@
+import { dataList } from '../../links/sets';
 import type { Markup } from '../../math/markup';
 import { askNum, askPick, eqn, fail, has, int, khan, n, np, num, pick, stepList, type Inputs, type KitDef, type KitOk } from '../kit';
 import { Bars } from '../figures';
@@ -77,6 +78,7 @@ function freq(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `Hardy–Weinberg from ${(i.x ?? '').trim()} ${KNOW.find((k) => k.id === know)?.label ?? ''}`, caption: `${pc(Aa)} carry it without showing it${Aa > 0 && Aa <= 0.5 ? `: about 1 in ${np(Math.round(1 / Aa))}` : ''}.`,
     details: [{ label: 'AA', value: `${pc(AA)}${counts ? ` "(${np(counts[0])})"` : ''}` }, { label: 'Aa, carriers', value: `${pc(Aa)}${counts ? ` "(${np(counts[1])})"` : ''}` }, { label: 'aa, show it', value: `${pc(aa)}${counts ? ` "(${np(counts[2])})"` : ''}` }],
     figure: <Crowd q={q} />,
+    things: AA > 0 && aa > 0 ? [dataList('geno', 'Expected AA, Aa and aa', [['Expected', [AA, Aa, aa]]], { as: 'ratio' })] : [],
     quantities: [{ key: 'p', label: 'Dominant alleles', symbol: 'p', value: p }, { key: 'q', label: 'Recessive alleles', symbol: 'q', value: q }, { key: 'Aa', label: 'Carriers', symbol: '2pq', value: Aa }],
     asks,
     guide: { goal: 'Find the allele and genotype frequencies.', idea: 'Put every allele in one big bag, and draw two for each baby. If a share **q** of the bag is a, then aa happens q × q of the time. That’s all Hardy–Weinberg is.', plan: ['Start from aa: it’s the only group you can see for sure.', '$q = √{q^2}$, then $p = 1 - q$.', '$p^2 + 2pq + q^2 = 1$.'], watch: ['People who show the dominant trait are AA **or** Aa.', 'q² is people, q is alleles.'], check: `${pc(AA)} + ${pc(Aa)} + ${pc(aa)} should be about 100%.` },

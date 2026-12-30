@@ -75,7 +75,8 @@ function KitBody({ winId, type, kit }: { winId: string; type: KitType; kit: KitD
       }}
       keepOnNew={settings}
       exampleFor={(i) => examples.filter((e) => e.mode === kitMode(kit, i).id)}
-      renderInputs={({ inputs, setInput, setInputs, invalidField, firstRef }) => {
+      placesSets
+      renderInputs={({ inputs, setInput, setInputs, invalidField, firstRef, sets }) => {
         const mode = kitMode(kit, inputs);
         const fields = fieldsOf(mode, inputs);
         const choices = fields.filter((f): f is Extract<KitField, { kind: 'choice' }> => f.kind === 'choice' && !f.inPicture);
@@ -106,6 +107,7 @@ function KitBody({ winId, type, kit }: { winId: string; type: KitType; kit: KitD
             {kit.modes.length > 1 && (
               <Seg label="What kind of problem" className="seg-grid kin-modes" value={mode.id} onChange={(v) => setInputs({ ...inputs, mode: v })} options={kit.modes.map((m) => ({ id: m.id, label: m.label, title: m.title }))} />
             )}
+            {sets}
             {bar(choices.filter((c) => !c.below))}
             {mode.picture?.({ inputs, setInput, set: (patch) => setInputs({ ...inputs, ...patch }), invalidField, firstRef: ref() })}
             {mode.live?.(inputs, (patch) => setInputs({ ...inputs, ...patch }))}

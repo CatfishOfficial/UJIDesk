@@ -134,13 +134,15 @@ export function KinematicsTool({ winId }: { winId: string }) {
       recognition="any"
       fromRecognized={fromRecognized}
       keepOnNew={['mode', 'find', 'g', ...Object.keys(KIN_EMPTY).filter((k) => k.endsWith('U'))]}
-      renderInputs={({ inputs, setInput, setInputs, invalidField, firstRef }) => {
+      placesSets
+      renderInputs={({ inputs, setInput, setInputs, invalidField, firstRef, sets }) => {
         const mode = (inputs.mode ?? 'suvat') as KinMode;
         const finds = KIN_FINDS[mode];
         const find = finds?.includes(inputs.find) ? inputs.find : finds?.[0];
         return (
           <>
             <Seg label="Kind of motion" className="seg-grid kin-modes" value={mode} onChange={(v) => setInputs({ ...inputs, mode: v, find: KIN_FINDS[v]?.includes(inputs.find) ? inputs.find : (KIN_FINDS[v]?.[0] ?? inputs.find) })} options={KIN_MODES.map((m) => ({ id: m.id, label: m.label, title: m.title }))} />
+            {sets}
             <div className="kin-bar">
               {finds && (
                 <div className="kin-find">

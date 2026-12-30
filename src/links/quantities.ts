@@ -196,3 +196,21 @@ export function graphPoints(rows: { link?: unknown; label?: string }[], results:
   });
   return at.length ? [{ kind: 'points', key: 'points', label: 'A point on the graph', at, names }] : [];
 }
+
+/** The student's own tables and lists on a graph, as data. Ones a linked window drew stay out. */
+export function graphLists(rows: { id: string; text: string; kind?: string; link?: unknown; label?: string; table?: { cols: { name: string; cells: string[] }[] } }[], results: { computed?: Record<number, number[]> }[]): Thing[] {
+  const read = (c: string) => { const t = c.trim().replace(/−/g, '-'); return t ? Number(t) : NaN; };
+  return rows.flatMap((r, i): Thing[] => {
+    if (r.link) return [];
+    if (r.kind === 'table') {
+      const cols = (r.table?.cols ?? []).map((c, k) => ({ name: prettyName(c.name), symbol: c.name.match(/[A-Za-z]/)?.[0], values: results[i]?.computed?.[k] ?? c.cells.map(read) })).filter((c, k) => k === 0 || c.values.some(Number.isFinite));
+      // Only whole rows: one that's half typed isn't a measurement yet.
+      const whole = (cols[0]?.values ?? []).map((_, k) => k).filter((k) => cols.every((c) => Number.isFinite(c.values[k])));
+      return whole.length > 1 ? [{ kind: 'list', key: `table:${r.id}`, label: r.label || 'A table on the graph', cols: cols.map((c) => ({ ...c, values: whole.map((k) => c.values[k]) })) }] : [];
+    }
+    const m = /^(?:([A-Za-z]\w*)\s*=)?\s*\[([-−\d.,\s]+)\]$/.exec(r.text.trim());
+    const values = m?.[2].split(',').map(read);
+    return values && values.length > 1 && values.every(Number.isFinite) ? [{ kind: 'list', key: `list:${r.id}`, label: 'A list on the graph', cols: [{ name: prettyName(m![1] ?? 'List'), values }] }] : [];
+  });
+}
+const prettyName = (n: string) => n.replace(/[{}\s]/g, '').replace(/_(\d+)/, (_, d: string) => [...d].map((c) => '₀₁₂₃₄₅₆₇₈₉'[Number(c)]).join('')).replace(/_/, '');

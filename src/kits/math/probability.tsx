@@ -1,3 +1,4 @@
+import { dataList } from '../../links/sets';
 import { fmtR, type Markup } from '../../math/markup';
 import { Rational } from '../../math/rational';
 import { askNum, askPick, choiceOf, fail, has, int, khan, n, np, num, pick, readGrid, stepList, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
@@ -136,6 +137,7 @@ function table(i: Inputs): KitOk {
     caption: ind ? 'A and B are independent.' : 'A and B are not independent.',
     details: [{ label: 'P(A)', value: both(r1.div(N)) }, { label: 'P(B)', value: both(c1.div(N)) }, { label: 'P(A and B)', value: both(a.div(N)) }, { label: 'P(A or B)', value: both(r1.add(c1).sub(a).div(N)) }, { label: 'P(A given B)', value: both(a.div(c1)) }],
     figure: <MathGrid label="The table with its totals" corner="" top={['"B"', '"not B"', '"total"']} side={['"A"', '"not A"', '"total"']} cells={[[fmtR(a), fmtR(b), fmtR(r1)], [fmtR(c), fmtR(d), fmtR(r2)], [fmtR(c1), fmtR(c2), fmtR(N)]]} tones={[['accent', 'accent', 'accent'], [undefined, undefined, undefined], [undefined, undefined, undefined]]} />,
+    things: [dataList('table', 'The two-way table', [['B', [a.toNumber(), c.toNumber()]], ['Not B', [b.toNumber(), d.toNumber()]]], { as: 'table' })],
     quantities: [{ key: 'ba', label: 'B given A', symbol: 'P', value: bGivenA.toNumber(), dim: 'fraction' }, { key: 'b', label: 'P(B)', symbol: 'P', value: c1.div(N).toNumber(), dim: 'fraction' }],
     asks: [
       askNum({ id: 'tot', teach: 'Before anything else, find the totals.', prompt: 'How many are there altogether?', answer: N.toNumber(), why: 'All four boxes.', after: fmtR(N) }),

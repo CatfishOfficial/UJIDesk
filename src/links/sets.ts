@@ -1,9 +1,10 @@
 import type { WindowType } from '../state/types';
 import type { Inputs } from '../components/tools/problem/types';
-import { vectorsOf, vectorText, type Pt, type Thing, type TriangleThing, type TriPart, type VectorThing } from './things';
+import { listText, vectorsOf, vectorText, type ListThing, type Pt, type ShareThing, type StatsThing, type Thing, type TriangleThing, type TriPart, type VectorThing } from './things';
 
 /**
- * Whole sets: a triangle or a vector fills several boxes at once, so it's one
+ * Whole sets: a triangle, a vector, a table of data or a mean with its SD and
+ * n fills several boxes at once, so it's one
  * chip above the boxes ("Triangle from SOH CAH TOA") instead of one per box.
  * `setsFor` says what a tool would fill from what's shared with it, and both
  * the chip and "Use this in…" use it.
@@ -118,6 +119,51 @@ const LISTS: Partial<Record<WindowType, Record<string, Fill<Vec[]>>>> = {
   sightings: { trip: (vs) => (vs.length === 2 && vs.every(length) ? { b1: bearing(vs[0]), d1: say(size(vs[0])), b2: bearing(vs[1]), d2: say(size(vs[1])) } : null) },
 };
 
+/** A list to share, or a table: ['Time', times, 't'], ['Amount', amounts, 'y']. */
+export const dataList = (key: string, label: string, cols: [name: string, values: number[], symbol?: string][], more: Pick<ListThing, 'as' | 'drawn'> = {}): ListThing => ({ kind: 'list', key, label, cols: cols.map(([name, values, symbol]) => ({ name, values, symbol })), ...more });
+export const meanAndSD = (mean: number, sd: number, n?: number, sample?: boolean, label = n ? 'Mean, SD and n' : 'Mean and SD', key = 'stats'): StatsThing => ({ kind: 'stats', key, label, mean, sd, n, sample });
+export const yesOutOf = (yes: number, of: number, label = `${yes} out of ${of}`, key = 'share'): ShareThing => ({ kind: 'share', key, label, yes, of });
+
+const pairs = (x: string, y: string): Fill<ListThing> => (l) => (l.as || l.cols.length !== 2 || l.cols[0].values.length < 2 ? null : { [x]: listText(l.cols[0].values), [y]: listText(l.cols[1].values) });
+const grid = (l: ListThing) => l.cols[0].values.map((_, r) => l.cols.map((c) => say(c.values[r])).join(' ')).join('; ');
+const ratio = (l: ListThing) => l.cols[0].values.map(say).join(':');
+/** Tools that take a table of data. */
+const DATA: Partial<Record<WindowType, Record<string, Fill<ListThing>>>> = {
+  enzymes: { rate: pairs('ts', 'ys') },
+  kinetics: { which: pairs('ts', 'as') },
+  beer: { calib: pairs('xs', 'ys') },
+  variation: { table: pairs('xs', 'ys') },
+  riemann: { table: pairs('xs', 'ys') },
+  probability: { table: (l) => (l.as === 'table' && l.cols.length === 2 && l.cols[0].values.length === 2 ? { grid: grid(l) } : null) },
+  chiSquare: {
+    // Its names for the offspring only fit a cross.
+    cross: (l) => (l.as === 'ratio' && l.key === 'cross' && ['9:3:3:1', '3:1', '1:2:1', '1:1', '1:1:1:1'].includes(ratio(l)) ? { c_ratio: ratio(l) } : null),
+    fit: (l) => (l.as === 'ratio' ? { e: ratio(l) } : null),
+    table: (l) => (l.as === 'table' && l.cols.length <= 4 && l.cols[0].values.length <= 4 ? { c_r: String(l.cols[0].values.length), c_c: String(l.cols.length), t: grid(l) } : null),
+  },
+};
+const inTest: Fill<StatsThing> = (s) => (s.n ? { c_sd: s.sample ? 's' : 'o', m: say(s.mean), s: say(s.sd), n: String(s.n) } : null);
+/** Tools that take a mean and an SD, with or without n. */
+const STATS: Partial<Record<WindowType, Record<string, Fill<StatsThing>>>> = {
+  distributions: { area: (s) => ({ m: say(s.mean), s: say(s.sd) }), inv: (s) => ({ m: say(s.mean), s: say(s.sd) }) },
+  // Its n is how many the next sample takes.
+  sampling: { mean: (s) => (s.ofSamples ? null : { mu: say(s.mean), sg: say(s.sd) }) },
+  confidence: { mean: inTest, size: (s) => (s.ofSamples ? null : { c_for: 'm', s: say(s.sd) }) },
+  hypothesis: { mean: inTest },
+};
+const SHARES: Partial<Record<WindowType, Record<string, Fill<ShareThing>>>> = {
+  confidence: { prop: (s) => ({ x: String(s.yes), n: String(s.of) }) },
+  hypothesis: { prop: (s) => ({ x: String(s.yes), n: String(s.of) }) },
+};
+/** Two groups to compare, from one window. */
+function groups(type: WindowType, things: Thing[]): Inputs | null {
+  if (type !== 'confidence' && type !== 'hypothesis') return null;
+  const [a, b, ...rest] = things.filter((t) => (t.kind === 'stats' && !!t.n) || t.kind === 'share');
+  if (!a || !b || rest.length) return null;
+  if (a.kind === 'share' && b.kind === 'share') return { c_two: 'p', x1: String(a.yes), n1: String(a.of), x2: String(b.yes), n2: String(b.of) };
+  return a.kind === 'stats' && b.kind === 'stats' ? { c_two: 'm', m1: say(a.mean), s1: say(a.sd), n1: String(a.n), m2: say(b.mean), s2: say(b.sd), n2: String(b.n) } : null;
+}
+
 export interface SetFill {
   key: string;
   /** What it is: "Triangle", "Launch velocity", "All 4". */
@@ -152,6 +198,17 @@ export function setsFor(type: WindowType, things: Thing[]): SetFill[] {
         const [a, b] = [0, 1].map((k) => Math.abs(g.at[1][k] - g.at[0][k]));
         if (a && b) add('one', g.key, 'Across and up', { a: say(a), b: say(b), c: '' });
       }
+  add('two', 'both', 'Both groups', groups(type, things));
+  for (const g of things) {
+    // A table with several columns of results is several tables.
+    if (g.kind === 'list')
+      for (const [mode, fill] of Object.entries(DATA[type] ?? {})) {
+        const parts = g.as || g.cols.length < 3 ? [g] : g.cols.slice(1).map((c) => ({ ...g, cols: [g.cols[0], c] }));
+        parts.forEach((l, i) => add(mode, `${g.key}${i || ''}`, l.as === 'ratio' ? `${l.cols[0].values.map((v) => round(v, 3)).join(' : ')} ratio` : l.as ? l.label : l.cols.map((c) => c.name).join(' and '), fill(l)));
+      }
+    if (g.kind === 'stats') for (const [mode, fill] of Object.entries(STATS[type] ?? {})) add(mode, g.key, mode === 'size' ? 'SD' : fill === inTest || !g.n ? g.label : 'Mean and SD', fill(g));
+    if (g.kind === 'share') for (const [mode, fill] of Object.entries(SHARES[type] ?? {})) add(mode, g.key, g.label, fill(g));
+  }
   if (!VECTORS[type] && !LISTS[type]) return out;
   // Points can be vectors too, but only where a box asks for one: here it would be a guess.
   const vecs = things.filter((t) => t.kind !== 'points').flatMap(vectorsOf).filter((v) => size(v) > 0);

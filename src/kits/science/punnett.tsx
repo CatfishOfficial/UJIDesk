@@ -1,3 +1,4 @@
+import { dataList } from '../../links/sets';
 import { useState } from 'react';
 import type { Markup } from '../../math/markup';
 import { askNum, askPick, fail, has, khan, np, pick, stepList, text, type Inputs, type KitDef, type KitOk, type Rng } from '../kit';
@@ -22,6 +23,9 @@ function tally<T>(xs: T[], key: (x: T) => string): [string, number][] {
   for (const x of xs) m.set(key(x), (m.get(key(x)) ?? 0) + 1);
   return [...m];
 }
+
+/** The chance of each kind, for a linked window. */
+const chances = (looks: [string, number][]) => { const all = looks.reduce((s, l) => s + l[1], 0); return looks.slice(0, 8).map(([l, k], j) => ({ key: `l${j}`, label: `Chance of ${l}`, value: k / all, dim: 'fraction' as const })); };
 
 /** The square, with a box for rolling real offspring under it: chance is lumpy until you roll a lot. */
 function Square({ top, side, cells, looks, all }: { top: Markup[]; side: Markup[]; cells: Kid[][]; looks: string[]; all: [string, number][] }) {
@@ -136,6 +140,8 @@ function cross(i: Inputs): KitOk {
   }
   return {
     ok: true, answer, answerPlain, answerSize: 'lg', steps, label: `${A} × ${B}`, caption: has(i, 'want') ? undefined : `Each offspring has the same chance, every time.`, details,
+    things: looks.length > 1 ? [dataList('cross', 'The ratio', [['Offspring', lowest(looks.map((l) => l[1]))]], { as: 'ratio' })] : [],
+    quantities: chances(looks),
     figure: genes < 3 ? <Square top={gp.map((g) => `"${g}"`)} side={gq.map((g) => `"${g}"`)} cells={cells} looks={looks.map((l) => l[0])} all={looks} /> : <Roll looks={looks} />,
     asks,
     guide: { goal: `Cross ${A} with ${B}.`, idea: 'Every parent flips a coin for each gene, and the child gets one letter from each side. The square just lists **every way the coins can land**.', plan: ['Write what each parent can pass on.', 'One parent along the top, the other down the side.', 'Fill in the boxes and count.'], watch: ['A gamete carries **one** letter of each gene, never two.', ...(genes > 1 ? ['For AaBb the gametes are AB, Ab, aB, ab. Not Aa.'] : [])], check: `The boxes should add up to ${flat.length}.` },
@@ -211,6 +217,7 @@ function blood(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: answer.replace(/"/g, ''), answerSize: 'lg', steps, label: `Blood types: ${types[0]} × ${types[1]}`, caption: no.length ? `Never type ${list(no)}.` : 'Nothing is ruled out.',
     details: [{ label: 'The parents’ letters', value: `${m.map((g) => g.map(allele).join(' ')).join(' "or" ')}  ×  ${f.map((g) => g.map(allele).join(' ')).join(' "or" ')}` }],
+    ...(unsure ? { things: [] } : { things: looks.length > 1 ? [dataList('types', 'The ratio', [['Types', lowest(looks.map((l) => l[1]))]], { as: 'ratio' as const })] : [], quantities: chances(looks) }),
     figure: <Square top={x.map(allele)} side={y.map(allele)} cells={cells} looks={looks.map((l) => l[0])} all={looks} />,
     asks: [
       askPick({ id: 'let', teach: 'Blood type has three letters: **Iᴬ** and **Iᴮ** both show, and **i** hides behind either one.', prompt: 'What does type O have to be?', options: ['ii', 'Iᴬi', 'IᴬIᴮ'], why: 'i only shows when there’s nothing to hide behind.', after: '"type O" = i i' }),

@@ -81,6 +81,14 @@ async function olderAlgebra(type: WindowType): Promise<{ forms: Form[]; empty: I
     const { solveFactoring } = await import('../math/factoring');
     return one('expr', 'Expression', 'function', (t) => solveFactoring(t).kind !== 'error');
   }
+  if (type === 'stats') {
+    const { solveStats } = await import('../math/stats');
+    return one('list', 'Numbers', 'list', (t) => solveStats(t).kind !== 'error');
+  }
+  if (type === 'sequences') {
+    const { solveSequence } = await import('../math/sequences');
+    return one('terms', 'Terms', 'list', (t) => solveSequence(t, '').kind !== 'error');
+  }
   if (type === 'standardToSlope') {
     const [{ parseLinearEquation }, { solveFromEquation }] = await Promise.all([import('../math/linear'), import('../math/standardToSlope')]);
     return one('eq', 'Equation', 'curve', (t) => { const r = parseLinearEquation(t); return r.ok && solveFromEquation(r.value).kind !== 'error'; });
@@ -170,7 +178,7 @@ function fillForm(form: Form, offers: Offer[], things: Thing[], from: string, tr
     got.push({ box, fill: { from, key: t.key, label: t.label, text: t.text }, patch: box.also ? { [box.key]: x, [box.also]: y } : { [box.key]: x }, weight: 3, name: t.name ?? t.say });
   }
   // One of the two is no use on its own.
-  if (pair && got.length < lines.filter((b) => !b.optional).length) got.splice(0);
+  if ((pair || (lines.length > 1 && lines.every((b) => b.kind === 'list'))) && got.length < lines.filter((b) => !b.optional).length) got.splice(0);
   // Two curves that cross at two places have an area between them, from one to the other.
   const cross = offers.filter((o) => /^x of point \d$/.test(o.label)).sort((a, b) => a.value - b.value);
   const marked = things.find((t) => t.kind === 'points' && t.key === 'marked');

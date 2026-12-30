@@ -9,7 +9,7 @@ import { linkFlow } from './fx';
 import { linkWindows, linksOf } from './links';
 import type { Feed, Series } from './types';
 import { num } from './series';
-import { drawnRow } from './things';
+import { drawnRow, tableOf } from './things';
 
 /**
  * Keeps linked graphs in step with the windows they're linked to: each giver
@@ -93,7 +93,7 @@ export function applyFeed(eqs: GraphEquation[], from: string, feed: Feed): Graph
 }
 
 /** Whether a tool's answer has something for a graph besides values over time. */
-export const canDraw = (feed: Pick<Feed, 'graph' | 'things'>) => !!feed.graph || !!feed.things?.some(drawnRow);
+export const canDraw = (feed: Pick<Feed, 'graph' | 'things'>) => !!feed.graph || !!feed.things?.some((t) => drawnRow(t) || tableOf(t));
 
 /** The keys of the rows drawCurve makes. */
 const DRAWN = /^(graph$|more:|thing:)/;
@@ -112,6 +112,14 @@ function drawCurve(eqs: GraphEquation[], from: string, feed: Feed, patch: Partia
   if (g) row('graph', { text: g.text, points: g.points, domain: g.domain });
   (g?.more ?? []).forEach((t, i) => row(`more:${i}`, { text: t }));
   for (const t of feed.things ?? []) {
+    const data = tableOf(t);
+    // A table that came from this graph is on it already.
+    const here = (c: string) => Number(c.replace(/−/g, '-'));
+    if (data && !out.some((e) => !e.link && e.kind === 'table' && data.cols.every((c) => e.table?.cols.some((o) => { const cells = o.cells.filter((x) => x.trim()); return cells.length === c.values.length && c.values.every((v, i) => here(cells[i]) === v); })))) {
+      const cur = out.find(isRow(from, `thing:${t.key}`))?.table?.cols.map((c) => c.name);
+      const names = cur?.length === data.cols.length ? cur : freeNames(out, data.cols.map((c, i) => c.symbol ?? (i ? 'y' : 'x')));
+      row(`thing:${t.key}`, { kind: 'table', text: '', label: t.label, table: { cols: data.cols.map((c, i) => ({ name: names[i], cells: c.values.map(num) })) } });
+    }
     const d = drawnRow(t);
     if (d) row(`thing:${d.key}`, { text: d.text, points: d.points, pointNames: d.pointNames, ...(d.dashed ? { style: { dash: 'dashed', fill: 0.06 } } : {}) });
   }
@@ -125,7 +133,7 @@ export const lookFor = (feed: Pick<Feed, 'graph' | 'things'>): LookAt => {
   const rows = (feed.things ?? []).flatMap((t) => drawnRow(t) ?? []);
   return {
     look: [...(feed.graph ? [feed.graph.text, ...(feed.graph.more ?? [])] : []), ...rows.map((r) => r.text)],
-    points: [...(feed.graph?.points ?? []), ...rows.flatMap((r) => r.points ?? [])],
+    points: [...(feed.graph?.points ?? []), ...rows.flatMap((r) => r.points ?? []), ...(feed.things ?? []).flatMap((t) => { const d = tableOf(t); return d ? d.cols.slice(1).flatMap((c) => c.values.map((y, i): [number, number] => [d.cols[0].values[i], y])) : []; })],
     // Circles and shapes shouldn't come out squashed. Loose points (a sequence) may.
     square: !!feed.graph?.around || !!feed.things?.some((t) => t.kind === 'shape' && !t.stretch),
     around: feed.graph?.around,
@@ -183,6 +191,12 @@ function seriesPatch(s: Series, eqs: GraphEquation[], from: string): Partial<Gra
  * letter the value is written with, and the first number no other row uses.
  */
 export function tableNames(eqs: GraphEquation[], s: Pick<Series, 'symbol' | 'key'>): [string, string] {
+  const first = (s.symbol ?? s.key).match(/[A-Za-zα-ω]/)?.[0] ?? 'y';
+  const [t, v] = freeNames(eqs, ['t', first === 't' ? 'T' : first]);
+  return [t, v];
+}
+/** x_2 and y_2: each letter, and the first number none of them is used with yet. */
+function freeNames(eqs: GraphEquation[], letters: string[]): string[] {
   const taken = new Set<string>();
   const strip = (n: string) => n.replace(/[\s{}]/g, '');
   for (const e of eqs) {
@@ -190,9 +204,7 @@ export function tableNames(eqs: GraphEquation[], s: Pick<Series, 'symbol' | 'key
     const left = strip(e.text).split('=')[0];
     if (left) taken.add(left);
   }
-  const first = (s.symbol ?? s.key).match(/[A-Za-zα-ω]/)?.[0] ?? 'y';
-  const letter = first === 't' ? 'T' : first;
-  for (let n = 1; ; n++) if (!taken.has(`t_${n}`) && !taken.has(`${letter}_${n}`)) return [`t_${n}`, `${letter}_${n}`];
+  for (let n = 1; ; n++) if (letters.every((l) => !taken.has(`${l}_${n}`))) return letters.map((l) => `${l}_${n}`);
 }
 
 /**

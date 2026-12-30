@@ -1,3 +1,5 @@
+import { meanAndSD, yesOutOf } from '../../links/sets';
+import type { Thing } from '../../links/things';
 import { useState } from 'react';
 import type { Markup } from '../../math/markup';
 import { askNum, askPick, choiceOf, fail, has, int, khan, n, np, num, stepList, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
@@ -34,7 +36,7 @@ function Tails({ stat, df, tail, al }: { stat: number; df?: number; tail: Tail; 
   );
 }
 
-interface Test { i: Inputs; h0: Markup; ha: Markup; stat: number; statM: Markup; statF: Markup; se: number; seF: Markup; df?: number; label: string; checks: Markup; checkNote: string; claim: string; none: string; asks0: KitOk['asks']; pre?: (add: ReturnType<typeof stepList>['add']) => void; seNote: string }
+interface Test { things: Thing[]; i: Inputs; h0: Markup; ha: Markup; stat: number; statM: Markup; statF: Markup; se: number; seF: Markup; df?: number; label: string; checks: Markup; checkNote: string; claim: string; none: string; asks0: KitOk['asks']; pre?: (add: ReturnType<typeof stepList>['add']) => void; seNote: string }
 function run(o: Test): KitOk {
   const tail = choiceOf(TAIL, o.i) as Tail;
   const al = has(o.i, 'al') ? pct(o.i, 'al', 'α') : 0.05;
@@ -57,6 +59,7 @@ function run(o: Test): KitOk {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, label: o.label, caption: yes ? `Reject H₀. There’s good evidence that ${o.claim}.` : `Don’t reject H₀. There isn’t enough evidence that ${o.claim}.`,
     details: [{ label: 'Decision at α', value: `${yes ? '"reject" H_0' : '"don’t reject" H_0'} "at" ${n(al)}` }, { label: 'Standard error', value: P4(o.se) }, ...(o.df !== undefined ? [{ label: 'Degrees of freedom', value: n(Number(o.df.toFixed(2))) }] : [])],
     figure: <Tails key={`${o.stat}${tail}${o.df}`} stat={o.stat} df={o.df} tail={tail} al={al} />,
+    things: o.things,
     quantities: [{ key: 'stat', label: 'Test statistic', symbol: s, value: o.stat }, { key: 'p', label: 'p-value', symbol: 'p', value: p }],
     asks: [
       ...o.asks0,
@@ -80,7 +83,7 @@ function oneProp(i: Inputs): KitOk {
   const p = x / N;
   const se = Math.sqrt((p0 * (1 - p0)) / N);
   const least = Math.min(N * p0, N * (1 - p0));
-  return run({ i, h0: `p = ${n(p0)}`, ha: `p ${SIGN[tail]} ${n(p0)}`, stat: (p - p0) / se, statM: '', statF: `{p̂ - p_0/SE} = {${P4(p)} - ${n(p0)}/${P4(se)}}`, se, seF: `√{{p_0(1 - p_0)/n}} = √{{${n(p0)} · ${n(1 - p0)}/${n(N)}}}`, seNote: 'Use the claimed p here, because we’re pretending H₀ is true.', label: `Testing ${np(x)} out of ${np(N)} against ${np(p0)}`, checks: `np_0 = ${n(N * p0)},   n(1 - p_0) = ${n(N * (1 - p0))}`, checkNote: least >= 10 ? 'Both are at least 10, so the normal curve fits.' : 'One is under 10, so take this as a rough answer.', claim: `the real proportion ${tail === 'ne' ? 'isn’t' : tail === 'gt' ? 'is more than' : 'is less than'} ${np(p0)}`, none: '', pre: (add) => add('The sample’s proportion', `p̂ = {${n(x)}/${n(N)}} ≈ ${P4(p)}`, undefined, 'est'), asks0: [askNum({ id: 'est', teach: 'First, what did the sample actually show?', prompt: 'What’s p̂?', answer: p, why: `${np(x)} ÷ ${np(N)}`, after: `p̂ ≈ ${P4(p)}` })] });
+  return run({ things: [yesOutOf(x, N)], i, h0: `p = ${n(p0)}`, ha: `p ${SIGN[tail]} ${n(p0)}`, stat: (p - p0) / se, statM: '', statF: `{p̂ - p_0/SE} = {${P4(p)} - ${n(p0)}/${P4(se)}}`, se, seF: `√{{p_0(1 - p_0)/n}} = √{{${n(p0)} · ${n(1 - p0)}/${n(N)}}}`, seNote: 'Use the claimed p here, because we’re pretending H₀ is true.', label: `Testing ${np(x)} out of ${np(N)} against ${np(p0)}`, checks: `np_0 = ${n(N * p0)},   n(1 - p_0) = ${n(N * (1 - p0))}`, checkNote: least >= 10 ? 'Both are at least 10, so the normal curve fits.' : 'One is under 10, so take this as a rough answer.', claim: `the real proportion ${tail === 'ne' ? 'isn’t' : tail === 'gt' ? 'is more than' : 'is less than'} ${np(p0)}`, none: '', pre: (add) => add('The sample’s proportion', `p̂ = {${n(x)}/${n(N)}} ≈ ${P4(p)}`, undefined, 'est'), asks0: [askNum({ id: 'est', teach: 'First, what did the sample actually show?', prompt: 'What’s p̂?', answer: p, why: `${np(x)} ÷ ${np(N)}`, after: `p̂ ≈ ${P4(p)}` })] });
 }
 const SD: Choice = { kind: 'choice', key: 'c_sd', label: 'The standard deviation is', options: [{ id: 's', label: 'from the sample (t)' }, { id: 'o', label: 'known for everyone (z)' }] };
 function oneMean(i: Inputs): KitOk {
@@ -89,7 +92,7 @@ function oneMean(i: Inputs): KitOk {
   const t = choiceOf(SD, i) === 's';
   const tail = choiceOf(TAIL, i) as Tail;
   const se = s / Math.sqrt(N);
-  return run({ i, h0: `μ = ${n(m0)}`, ha: `μ ${SIGN[tail]} ${n(m0)}`, stat: (m - m0) / se, statM: '', statF: `{x̄ - μ_0/SE} = {${n(m)} - ${m0 < 0 ? `(${n(m0)})` : n(m0)}/${P4(se)}}`, se, seF: `{${t ? 's' : 'σ'}/√{n}} = {${n(s)}/√{${n(N)}}}`, seNote: 'Averages bounce around less than single values do.', df: t ? N - 1 : undefined, label: `Testing a mean of ${np(m)} against ${np(m0)}`, checks: `n = ${n(N)}`, checkNote: N >= 30 ? 'At least 30, so the averages follow a bell curve.' : 'Under 30, so the data itself needs to be roughly bell-shaped.', claim: `the real mean ${tail === 'ne' ? 'isn’t' : tail === 'gt' ? 'is more than' : 'is less than'} ${np(m0)}`, none: '', asks0: [] });
+  return run({ things: [meanAndSD(m, s, N, t)], i, h0: `μ = ${n(m0)}`, ha: `μ ${SIGN[tail]} ${n(m0)}`, stat: (m - m0) / se, statM: '', statF: `{x̄ - μ_0/SE} = {${n(m)} - ${m0 < 0 ? `(${n(m0)})` : n(m0)}/${P4(se)}}`, se, seF: `{${t ? 's' : 'σ'}/√{n}} = {${n(s)}/√{${n(N)}}}`, seNote: 'Averages bounce around less than single values do.', df: t ? N - 1 : undefined, label: `Testing a mean of ${np(m)} against ${np(m0)}`, checks: `n = ${n(N)}`, checkNote: N >= 30 ? 'At least 30, so the averages follow a bell curve.' : 'Under 30, so the data itself needs to be roughly bell-shaped.', claim: `the real mean ${tail === 'ne' ? 'isn’t' : tail === 'gt' ? 'is more than' : 'is less than'} ${np(m0)}`, none: '', asks0: [] });
 }
 const KIND: Choice = { kind: 'choice', key: 'c_two', label: 'Compare', options: [{ id: 'p', label: 'two proportions' }, { id: 'm', label: 'two means' }] };
 function two(i: Inputs): KitOk {
@@ -103,12 +106,12 @@ function two(i: Inputs): KitOk {
     const se = Math.sqrt(c * (1 - c) * (1 / n1 + 1 / n2));
     if (se === 0) fail('With all or none in both groups, there’s nothing to compare.', 'x1');
     const least = Math.min(n1 * c, n1 * (1 - c), n2 * c, n2 * (1 - c));
-    return run({ i, h0: 'p_1 = p_2', ha: `p_1 ${SIGN[tail]} p_2`, stat: (p - q) / se, statM: '', statF: `{p̂_1 - p̂_2/SE} = {${P4(p)} - ${P4(q)}/${P4(se)}}`, se, seF: `√{${P4(c)} · ${P4(1 - c)}({1/${n(n1)}} + {1/${n(n2)}})}`, seNote: 'H₀ says both groups are the same, so pool them into one proportion.', label: `Comparing ${np(x1)}/${np(n1)} with ${np(x2)}/${np(n2)}`, checks: `"smallest expected count" ${n(Number(least.toFixed(1)))}`, checkNote: least >= 10 ? 'At least 10, so the normal curve fits.' : 'Under 10, so take this as a rough answer.', claim: word, none: '', pre: (add) => { add('Each proportion', `p̂_1 ≈ ${P4(p)},   p̂_2 ≈ ${P4(q)}`); add('Pool them', `p̂ = {${n(x1)} + ${n(x2)}/${n(n1)} + ${n(n2)}} ≈ ${P4(c)}`, 'If H₀ is true there’s really only one proportion, so use everybody.', 'pool'); }, asks0: [askNum({ id: 'pool', teach: 'H₀ says the groups are the same. So mix them together and find **one** proportion.', prompt: 'What’s the pooled proportion?', answer: c, slip: [[(p + q) / 2, 'Don’t average the two. Add the counts, then divide by everybody.']], why: 'All the “yes” over everybody.', after: `p̂ ≈ ${P4(c)}` })] });
+    return run({ things: [yesOutOf(x1, n1, 'First group', 'g1'), yesOutOf(x2, n2, 'Second group', 'g2')], i, h0: 'p_1 = p_2', ha: `p_1 ${SIGN[tail]} p_2`, stat: (p - q) / se, statM: '', statF: `{p̂_1 - p̂_2/SE} = {${P4(p)} - ${P4(q)}/${P4(se)}}`, se, seF: `√{${P4(c)} · ${P4(1 - c)}({1/${n(n1)}} + {1/${n(n2)}})}`, seNote: 'H₀ says both groups are the same, so pool them into one proportion.', label: `Comparing ${np(x1)}/${np(n1)} with ${np(x2)}/${np(n2)}`, checks: `"smallest expected count" ${n(Number(least.toFixed(1)))}`, checkNote: least >= 10 ? 'At least 10, so the normal curve fits.' : 'Under 10, so take this as a rough answer.', claim: word, none: '', pre: (add) => { add('Each proportion', `p̂_1 ≈ ${P4(p)},   p̂_2 ≈ ${P4(q)}`); add('Pool them', `p̂ = {${n(x1)} + ${n(x2)}/${n(n1)} + ${n(n2)}} ≈ ${P4(c)}`, 'If H₀ is true there’s really only one proportion, so use everybody.', 'pool'); }, asks0: [askNum({ id: 'pool', teach: 'H₀ says the groups are the same. So mix them together and find **one** proportion.', prompt: 'What’s the pooled proportion?', answer: c, slip: [[(p + q) / 2, 'Don’t average the two. Add the counts, then divide by everybody.']], why: 'All the “yes” over everybody.', after: `p̂ ≈ ${P4(c)}` })] });
   }
   const [m1, s1, n1] = [num(i, 'm1', 'the first mean'), num(i, 's1', 'the first standard deviation', { above: 0 }), num(i, 'n1', 'the first sample size', { int: true, min: 2 })];
   const [m2, s2, n2] = [num(i, 'm2', 'the second mean'), num(i, 's2', 'the second standard deviation', { above: 0 }), num(i, 'n2', 'the second sample size', { int: true, min: 2 })];
   const se = Math.sqrt(s1 ** 2 / n1 + s2 ** 2 / n2);
-  return run({ i, h0: 'μ_1 = μ_2', ha: `μ_1 ${SIGN[tail]} μ_2`, stat: (m1 - m2) / se, statM: '', statF: `{x̄_1 - x̄_2/SE} = {${n(m1)} - ${m2 < 0 ? `(${n(m2)})` : n(m2)}/${P4(se)}}`, se, seF: `√{{${n(s1)}^2/${n(n1)}} + {${n(s2)}^2/${n(n2)}}}`, seNote: 'Both samples bounce around, so both add to it.', df: welch(s1, n1, s2, n2), label: `Comparing means ${np(m1)} and ${np(m2)}`, checks: `n_1 = ${n(n1)},   n_2 = ${n(n2)}`, checkNote: Math.min(n1, n2) >= 30 ? 'Both are at least 30, so the averages follow a bell curve.' : 'One is under 30, so the data needs to be roughly bell-shaped.', claim: word, none: '', asks0: [] });
+  return run({ things: [meanAndSD(m1, s1, n1, true, 'First group', 'g1'), meanAndSD(m2, s2, n2, true, 'Second group', 'g2')], i, h0: 'μ_1 = μ_2', ha: `μ_1 ${SIGN[tail]} μ_2`, stat: (m1 - m2) / se, statM: '', statF: `{x̄_1 - x̄_2/SE} = {${n(m1)} - ${m2 < 0 ? `(${n(m2)})` : n(m2)}/${P4(se)}}`, se, seF: `√{{${n(s1)}^2/${n(n1)}} + {${n(s2)}^2/${n(n2)}}}`, seNote: 'Both samples bounce around, so both add to it.', df: welch(s1, n1, s2, n2), label: `Comparing means ${np(m1)} and ${np(m2)}`, checks: `n_1 = ${n(n1)},   n_2 = ${n(n2)}`, checkNote: Math.min(n1, n2) >= 30 ? 'Both are at least 30, so the averages follow a bell curve.' : 'One is under 30, so the data needs to be roughly bell-shaped.', claim: word, none: '', asks0: [] });
 }
 
 const kit: KitDef = {

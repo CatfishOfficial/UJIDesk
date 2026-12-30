@@ -8,6 +8,9 @@ import { fmtR } from '../../math/markup';
 import { parseNumberList } from '../../math/surd';
 import { detectProblem } from '../../math/detect';
 import { guideStats } from '../../math/teaching';
+import { dataList, meanAndSD } from '../../links/sets';
+
+const sampleSD = (x: number[]) => { const m = x.reduce((a, b) => a + b, 0) / x.length; return Math.sqrt(x.reduce((a, b) => a + (b - m) ** 2, 0) / (x.length - 1)); };
 
 function solve(inputs: Inputs): SolvedView {
   const raw = (inputs.list ?? '').trim();
@@ -28,6 +31,7 @@ function solve(inputs: Inputs): SolvedView {
       { label: 'Count · sum', value: `n = ${r.n},  sum = ${fmtR(r.sum)}` },
     ],
     figure: <DotPlot values={r.values} mean={r.mean.toNumber()} median={r.median.toNumber()} />,
+    things: [dataList('data', 'The data', [['The data', r.values.map((v) => v.toNumber())]]), ...(r.n > 1 ? [meanAndSD(r.mean.toNumber(), sampleSD(r.values.map((v) => v.toNumber())), r.n, true)] : [])],
     steps: r.steps,
     workHeader: `Mean, median, mode and range of ${label}`,
     label: label.replace(/-/g, '−'),
@@ -68,6 +72,8 @@ function ListField({ value, onChange, invalid, inputRef }: { value: string; onCh
   return (
     <ExprField
       label="Numbers"
+      name="list"
+      wants="list"
       value={value}
       onChange={onChange}
       placeholder="3, 7, 7, 2, 9"

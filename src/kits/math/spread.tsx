@@ -4,10 +4,12 @@ import { parseNumberList } from '../../math/surd';
 import { askNum, askPick, choiceOf, eqn, fail, int, khan, n, np, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { niceStep } from '../../components/tools/figures';
 import { R, neatR, plain } from './geo';
+import { dataList, meanAndSD } from '../../links/sets';
+import type { Thing } from '../../links/things';
 
 /** How spread out data is: the five-number summary, box plots, outliers and standard deviation. */
 
-const LIST: KitField = { kind: 'expr', key: 'list', label: 'Your data', placeholder: '12, 15, 11, 20, 18, 14, 35' };
+const LIST: KitField = { kind: 'expr', key: 'list', label: 'Your data', placeholder: '12, 15, 11, 20, 18, 14, 35', wants: 'list' };
 function data(i: Inputs, least = 4): Rational[] {
   const p = parseNumberList(text(i, 'list', 'Type some numbers, separated by commas.'));
   if (!p.ok) return fail(p.error, 'list');
@@ -15,6 +17,12 @@ function data(i: Inputs, least = 4): Rational[] {
   if (p.values.length > 500) fail('Up to 500 numbers at a time.', 'list');
   return p.values;
 }
+/** The numbers, and what they come down to. */
+const shares = (v: Rational[], sample = true): Thing[] => {
+  const x = v.map((q) => q.toNumber());
+  const mean = x.reduce((a, b) => a + b, 0) / x.length;
+  return [dataList('data', 'The data', [['The data', x]]), meanAndSD(mean, Math.sqrt(x.reduce((a, b) => a + (b - mean) ** 2, 0) / (sample ? x.length - 1 : x.length)), x.length, sample)];
+};
 const sorted = (v: Rational[]) => [...v].sort((a, b) => a.sub(b).sign());
 const show = (v: Rational[]): Markup => (v.length <= 16 ? v.map(neatR).join(', ') : `${v.slice(0, 7).map(neatR).join(', ')}, …, ${v.slice(-4).map(neatR).join(', ')}`);
 const mid = (v: Rational[]) => (v.length % 2 ? v[(v.length - 1) / 2] : v[v.length / 2 - 1].add(v[v.length / 2]).div(R(2)));
@@ -75,6 +83,7 @@ function box(i: Inputs): KitOk {
     caption: 'Smallest, Q1, median, Q3, biggest.',
     details: [{ label: 'IQR', value: neatR(iqr) }, { label: 'Range', value: neatR(f.max.sub(f.min)) }, { label: 'Outliers', value: `"${outText}"` }],
     figure: <BoxPlot f={f} out={out} fences={[lf.toNumber(), uf.toNumber()]} />,
+    things: shares(v),
     quantities: [{ key: 'min', label: 'Smallest', value: f.min.toNumber() }, { key: 'max', label: 'Biggest', value: f.max.toNumber() }, { key: 'q1', label: 'Q1', symbol: 'Q₁', value: f.q1.toNumber() }, { key: 'med', label: 'Median', symbol: 'M', value: f.med.toNumber() }, { key: 'q3', label: 'Q3', symbol: 'Q₃', value: f.q3.toNumber() }, { key: 'iqr', label: 'IQR', symbol: 'IQR', value: iqr.toNumber() }],
     asks: [
       askNum({ id: 'med', teach: 'Line the numbers up smallest to biggest. The **median** is the one in the middle; with an even count, halfway between the middle two.', prompt: 'What’s the median?', context: show(f.s), answer: f.med.toNumber(), why: v.length % 2 ? `It’s number ${(v.length + 1) / 2} of ${v.length}.` : `Halfway between numbers ${v.length / 2} and ${v.length / 2 + 1}.`, after: `"median" = ${neatR(f.med)}` }),
@@ -127,6 +136,7 @@ function deviation(i: Inputs): KitOk {
         {X(m) - X(m - sd) > 34 && <><text x={X(m - sd)} y={88} textAnchor="middle" className="fig-tick">{np(Number((m - sd).toPrecision(4)))}</text><text x={X(m + sd)} y={88} textAnchor="middle" className="fig-tick">{np(Number((m + sd).toPrecision(4)))}</text></>}
       </svg>
     ),
+    things: shares(v, sample),
     quantities: [{ key: 'sd', label: 'Standard deviation', symbol: letter, value: sd }, { key: 'mean', label: 'Mean', symbol: 'x̄', value: m }, { key: 'var', label: 'Variance', symbol: `${letter}²`, value: vr }],
     asks: [
       askNum({ id: 'mean', teach: 'Spread is measured from the middle, so start with the **mean**.', prompt: 'What’s the mean?', answer: m, places: 2, why: `${np(sum.toNumber())} ÷ ${N}.`, after: `"mean" ${eqn(m)}` }),

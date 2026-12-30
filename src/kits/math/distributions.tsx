@@ -1,3 +1,4 @@
+import { meanAndSD } from '../../links/sets';
 import type { Markup } from '../../math/markup';
 import { parseNumberList } from '../../math/surd';
 import { askNum, askPick, choiceOf, eqn, fail, has, int, khan, n, np, num, pick, pn, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
@@ -64,6 +65,7 @@ function area(i: Inputs): KitOk {
     details: [{ label: two ? 'z-scores' : 'z-score', value: two ? `${n(z(a))},  ${n(z(b))}` : n(z(a)) }, { label: 'Out of 1,000', value: `"about ${np(Math.round(val * 1000))}"` }],
     figure: <Bell m={m} s={s} from={side === 'below' ? -Infinity : a} to={side === 'above' ? Infinity : side === 'below' ? a : b} outside={side === 'out'} label={`Bell curve, shaded ${what}`} />,
     graph: bellText(m, s, two ? [a, b] : [a]),
+    things: [meanAndSD(m, s)],
     quantities: [{ key: 'P', label: 'Probability', symbol: 'P', value: val, dim: 'fraction' }, { key: 'z', label: 'z-score', symbol: 'z', value: z(a) }],
     asks,
     guide: { goal: `Find how much of the curve is ${what}.`, idea: 'In a normal curve, distance from the mean is measured in standard deviations. About **68%** is within 1 SD, **95%** within 2 and **99.7%** within 3.', plan: ['Turn the value into a z-score.', 'Look up the area to its left.', ...(side === 'below' ? [] : ['Subtract to get the piece you want.'])], watch: ['Tables give the area to the **left**.', 'Sketch the curve and shade it first.'], check: 'Does the number match the shaded picture: more than half, or less?' },
@@ -100,6 +102,7 @@ function inverse(i: Inputs): KitOk {
     figure: <Bell m={m} s={s} from={tail === 'low' ? -Infinity : tail === 'top' ? x : lo} to={tail === 'low' ? x : tail === 'top' ? Infinity : x} label={`Bell curve with ${what} shaded`} />,
     details: [{ label: 'z-score', value: n(z) }, { label: 'Percentile', value: `${n(left * 100)}` }],
     graph: bellText(m, s, tail === 'mid' ? [lo, x] : [x]),
+    things: [meanAndSD(m, s)],
     quantities: [{ key: 'x', label: 'Value', symbol: 'x', value: x }, { key: 'z', label: 'z-score', symbol: 'z', value: z }],
     asks: [
       ...(tail !== 'low' ? [askNum({ id: 'left', teach: 'Tables and calculators count from the **left**, so work out how much is below the edge.', prompt: 'What’s the area to the left of the edge, as a decimal?', answer: left, places: 3, why: tail === 'top' ? `1 − ${np(p)}.` : `The middle ${np(p)} plus one tail of ${np((1 - p) / 2)}.`, after: `"left" = ${n(left)}` })] : [askPick({ id: 'left', teach: 'Tables and calculators count from the **left**.', prompt: `The lowest ${np(p * 100)}% is which area?`, options: [`${np(p)} to the left`, `${np(p)} to the right`], why: 'Lowest means the left end.', after: `"left" = ${n(left)}` })]),
@@ -146,6 +149,7 @@ function binomial(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), steps, label: `Binomial: ${what} of ${N}, chance ${np(p)}`, caption: `A ${pc(total)} chance of ${what}.`,
     details: [{ label: 'Mean', value: n(mean) }, { label: 'Standard deviation', value: n(sd) }],
     figure: <Plot label="Chance of each number of successes" x={[lo - 0.7, hi + 0.7]} y={[-Math.max(...pm) * 0.12, Math.max(...pm) * 1.12]} h={170} yAxis={false} bars={pm.slice(lo, hi + 1).map((y, j) => ({ x0: lo + j - 0.42, x1: lo + j + 0.42, y, tone: lo + j >= from && lo + j <= to ? 'accent' as const : 'ink' as const }))} xName="successes" />,
+    things: sd > 0 ? [meanAndSD(mean, sd)] : [],
     quantities: [{ key: 'P', label: 'Probability', symbol: 'P', value: total, dim: 'fraction' }, { key: 'mean', label: 'Mean', symbol: 'μ', value: mean }, { key: 'sd', label: 'Standard deviation', symbol: 'σ', value: sd }],
     asks: [
       ...(small ? [askNum({ id: 'c', teach: `${k} of the ${N} tries work, but **which** ones? Count the ways with a combination.`, prompt: `What’s C(${N}, ${k})?`, answer: Number(C), why: `${N} choose ${k}.`, after: `"C"(${N}, ${k}) = ${cText}` })] : []),
@@ -180,6 +184,7 @@ function expected(i: Inputs): KitOk {
     caption: `Over many tries, it averages ${np(Number(E.toPrecision(5)))} each time.${Math.abs(E) < 1e-9 ? ' That’s a fair game.' : ''}`,
     details: [{ label: 'Variance', value: n(V) }, { label: 'Standard deviation', value: n(Math.sqrt(V)) }],
     figure: <Bars label="Each value and its chance" items={xs.slice(0, 10).map((x, j) => ({ label: np(x), value: ps[j], note: np(ps[j]) }))} />,
+    things: V > 0 ? [meanAndSD(E, Math.sqrt(V))] : [],
     quantities: [{ key: 'E', label: 'Expected value', symbol: 'E', value: E }, { key: 'sd', label: 'Standard deviation', symbol: 'σ', value: Math.sqrt(V) }],
     asks: [
       askNum({ id: 'first', teach: 'The **expected value** is an average where likely things count more. Multiply each value by its chance.', prompt: `What’s ${np(xs[0])} × ${np(ps[0])}?`, answer: xs[0] * ps[0], places: 3, why: 'Do that for each one.', after: `${pn(xs[0])} · ${n(ps[0])} ${eqn(xs[0] * ps[0])}` }),

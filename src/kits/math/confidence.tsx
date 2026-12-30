@@ -1,3 +1,5 @@
+import { meanAndSD, yesOutOf } from '../../links/sets';
+import type { Thing } from '../../links/things';
 import { useState } from 'react';
 import type { Markup } from '../../math/markup';
 import { rng } from '../../math/challenge';
@@ -44,7 +46,7 @@ function Interval({ mid, me, pdf, label, share }: { mid: number; me: number; pdf
 }
 const scaled = (pdf: (z: number) => number, zs: number) => (q: number) => pdf((q / 0.55) * zs) / pdf(0);
 
-interface Common { est: number; estM: Markup; estName: Markup; se: number; seM: Markup; seF: Markup; crit: number; df?: number; c: number; what: string; about: string; label: string; share?: boolean; extra?: KitOk['details']; checks: Markup[]; checkNote: string; asks0: KitOk['asks']; zeroNote?: boolean }
+interface Common { things: Thing[]; est: number; estM: Markup; estName: Markup; se: number; seM: Markup; seF: Markup; crit: number; df?: number; c: number; what: string; about: string; label: string; share?: boolean; extra?: KitOk['details']; checks: Markup[]; checkNote: string; asks0: KitOk['asks']; zeroNote?: boolean }
 function finish(o: Common, add: ReturnType<typeof stepList>['add'], steps: KitOk['steps']): KitOk {
   const me = o.crit * o.se;
   const [lo, hi] = [o.est - me, o.est + me];
@@ -60,6 +62,7 @@ function finish(o: Common, add: ReturnType<typeof stepList>['add'], steps: KitOk
     ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, label: o.label, caption: `We’re ${pc(o.c, 1)} confident ${o.about} is between ${o.share ? pc(lo) : np(Number(lo.toPrecision(5)))} and ${o.share ? pc(hi) : np(Number(hi.toPrecision(5)))}.`,
     details: [{ label: 'Margin of error', value: `± ${P4(me)}` }, { label: 'Standard error', value: P4(o.se) }, { label: 'Critical value', value: `${s}* = ${S3(o.crit)}` }, ...(o.extra ?? []), ...(o.zeroNote ? [{ label: 'Is there a real difference?', value: lo > 0 || hi < 0 ? '"Yes: 0 isn’t inside"' : '"Can’t tell: 0 is inside"' }] : [])],
     figure: <Stack><Interval mid={o.est} me={me} pdf={scaled((z) => (t ? tPdf(z, o.df!) : normPdf(z)), o.crit)} label="The interval, with the estimate in the middle" share={o.share} /><Catch mid={o.est} me={me} c={o.c} what={o.what} /></Stack>,
+    things: o.things,
     quantities: [{ key: 'lo', label: 'Lower end', symbol: 'L', value: lo }, { key: 'hi', label: 'Upper end', symbol: 'U', value: hi }],
     asks: [
       ...o.asks0,
@@ -83,7 +86,7 @@ function prop(i: Inputs): KitOk {
   const { steps, add } = stepList();
   add('The sample’s proportion', `p̂ = {${n(x)}/${n(N)}} ${near(p)} ${P4(p)}`, undefined, 'est');
   const ok = x >= 10 && N - x >= 10;
-  return finish({ est: p, estM: P4(p), estName: 'p̂', se: Math.sqrt((p * (1 - p)) / N), seM: '', seF: `√{{p̂(1 - p̂)/n}} = √{{${P4(p)} · ${P4(1 - p)}/${n(N)}}}`, crit: star(c), c, what: 'proportion', about: 'the real proportion', label: `${pc(c, 1)} interval for ${np(x)} out of ${np(N)}`, share: true, checks: [`${n(x)} "yes"`, `${n(N - x)} "no"`], checkNote: ok ? 'Both are at least 10, so the normal curve fits. The sample should also be random.' : 'One of these is under 10, so the normal curve isn’t a great fit. Take the answer as a rough one.', asks0: [askNum({ id: 'est', teach: 'Start with your best guess: the proportion in the sample. It’s called **p-hat**.', prompt: 'What’s p̂, as a decimal?', answer: p, why: `${np(x)} ÷ ${np(N)}`, after: `p̂ ${near(p)} ${P4(p)}` })] }, add, steps);
+  return finish({ things: [yesOutOf(x, N)], est: p, estM: P4(p), estName: 'p̂', se: Math.sqrt((p * (1 - p)) / N), seM: '', seF: `√{{p̂(1 - p̂)/n}} = √{{${P4(p)} · ${P4(1 - p)}/${n(N)}}}`, crit: star(c), c, what: 'proportion', about: 'the real proportion', label: `${pc(c, 1)} interval for ${np(x)} out of ${np(N)}`, share: true, checks: [`${n(x)} "yes"`, `${n(N - x)} "no"`], checkNote: ok ? 'Both are at least 10, so the normal curve fits. The sample should also be random.' : 'One of these is under 10, so the normal curve isn’t a great fit. Take the answer as a rough one.', asks0: [askNum({ id: 'est', teach: 'Start with your best guess: the proportion in the sample. It’s called **p-hat**.', prompt: 'What’s p̂, as a decimal?', answer: p, why: `${np(x)} ÷ ${np(N)}`, after: `p̂ ${near(p)} ${P4(p)}` })] }, add, steps);
 }
 const SD: Choice = { kind: 'choice', key: 'c_sd', label: 'The standard deviation is', options: [{ id: 's', label: 'from the sample (t)' }, { id: 'o', label: 'known for everyone (z)' }] };
 function mean(i: Inputs): KitOk {
@@ -93,7 +96,7 @@ function mean(i: Inputs): KitOk {
   const c = level(i);
   const t = choiceOf(SD, i) === 's';
   const { steps, add } = stepList();
-  return finish({ est: m, estM: n(m), estName: 'x̄', se: s / Math.sqrt(N), seM: '', seF: `{${t ? 's' : 'σ'}/√{n}} = {${n(s)}/√{${n(N)}}}`, crit: star(c, t ? N - 1 : undefined), df: t ? N - 1 : undefined, c, what: 'mean', about: 'the real mean', label: `${pc(c, 1)} interval for a mean of ${np(m)}`, checks: [`n = ${n(N)}`], checkNote: N >= 30 ? 'At least 30, so the averages follow a bell curve whatever the data looks like.' : 'Under 30, so this only works if the data itself is roughly bell-shaped with no wild outliers.', asks0: [askPick({ id: 'which', teach: 'If you only know the **sample’s** standard deviation, there’s extra doubt. The t curve allows for that.', prompt: 'Which curve do you need here?', options: t ? ['t', 'z'] : ['z', 't'], why: t ? 'The standard deviation came from the sample.' : 'The real σ is known.', after: `SE = {${t ? 's' : 'σ'}/√{n}}` })] }, add, steps);
+  return finish({ things: [meanAndSD(m, s, N, t)], est: m, estM: n(m), estName: 'x̄', se: s / Math.sqrt(N), seM: '', seF: `{${t ? 's' : 'σ'}/√{n}} = {${n(s)}/√{${n(N)}}}`, crit: star(c, t ? N - 1 : undefined), df: t ? N - 1 : undefined, c, what: 'mean', about: 'the real mean', label: `${pc(c, 1)} interval for a mean of ${np(m)}`, checks: [`n = ${n(N)}`], checkNote: N >= 30 ? 'At least 30, so the averages follow a bell curve whatever the data looks like.' : 'Under 30, so this only works if the data itself is roughly bell-shaped with no wild outliers.', asks0: [askPick({ id: 'which', teach: 'If you only know the **sample’s** standard deviation, there’s extra doubt. The t curve allows for that.', prompt: 'Which curve do you need here?', options: t ? ['t', 'z'] : ['z', 't'], why: t ? 'The standard deviation came from the sample.' : 'The real σ is known.', after: `SE = {${t ? 's' : 'σ'}/√{n}}` })] }, add, steps);
 }
 const KIND: Choice = { kind: 'choice', key: 'c_two', label: 'Compare', options: [{ id: 'p', label: 'two proportions' }, { id: 'm', label: 'two means' }] };
 /** Welch's degrees of freedom. */
@@ -111,13 +114,13 @@ function two(i: Inputs): KitOk {
     add('Each proportion', `p̂_1 = {${n(x1)}/${n(n1)}} ${near(p)} ${P4(p)},   p̂_2 = {${n(x2)}/${n(n2)}} ${near(q)} ${P4(q)}`);
     add('The difference', `p̂_1 - p̂_2 ${near(p - q)} ${P4(p - q)}`, undefined, 'est');
     const least = Math.min(x1, n1 - x1, x2, n2 - x2);
-    return finish({ est: p - q, estM: P4(p - q), estName: '', se, seM: '', seF: `√{{${P4(p)} · ${P4(1 - p)}/${n(n1)}} + {${P4(q)} · ${P4(1 - q)}/${n(n2)}}}`, crit: star(c), c, what: 'difference', about: 'the real difference', share: true, zeroNote: true, label: `Difference between ${np(x1)}/${np(n1)} and ${np(x2)}/${np(n2)}`, checks: [`"smallest count" ${n(least)}`], checkNote: least >= 10 ? 'Every “yes” and “no” count is at least 10, so the normal curve fits.' : 'One of the counts is under 10, so take this as a rough answer.', asks0: [askNum({ id: 'est', teach: 'Work out each proportion, then subtract. That difference is your best guess.', prompt: 'What’s p̂₁ − p̂₂?', answer: p - q, why: 'First minus second.', after: `p̂_1 - p̂_2 ${near(p - q)} ${P4(p - q)}` })] }, add, steps);
+    return finish({ things: [yesOutOf(x1, n1, 'First group', 'g1'), yesOutOf(x2, n2, 'Second group', 'g2')], est: p - q, estM: P4(p - q), estName: '', se, seM: '', seF: `√{{${P4(p)} · ${P4(1 - p)}/${n(n1)}} + {${P4(q)} · ${P4(1 - q)}/${n(n2)}}}`, crit: star(c), c, what: 'difference', about: 'the real difference', share: true, zeroNote: true, label: `Difference between ${np(x1)}/${np(n1)} and ${np(x2)}/${np(n2)}`, checks: [`"smallest count" ${n(least)}`], checkNote: least >= 10 ? 'Every “yes” and “no” count is at least 10, so the normal curve fits.' : 'One of the counts is under 10, so take this as a rough answer.', asks0: [askNum({ id: 'est', teach: 'Work out each proportion, then subtract. That difference is your best guess.', prompt: 'What’s p̂₁ − p̂₂?', answer: p - q, why: 'First minus second.', after: `p̂_1 - p̂_2 ${near(p - q)} ${P4(p - q)}` })] }, add, steps);
   }
   const [m1, s1, n1] = [num(i, 'm1', 'the first mean'), num(i, 's1', 'the first standard deviation', { above: 0 }), num(i, 'n1', 'the first sample size', { int: true, min: 2 })];
   const [m2, s2, n2] = [num(i, 'm2', 'the second mean'), num(i, 's2', 'the second standard deviation', { above: 0 }), num(i, 'n2', 'the second sample size', { int: true, min: 2 })];
   const df = welch(s1, n1, s2, n2);
   add('The difference', `x̄_1 - x̄_2 = ${n(m1)} - ${m2 < 0 ? `(${n(m2)})` : n(m2)} = ${n(m1 - m2)}`, undefined, 'est');
-  return finish({ est: m1 - m2, estM: n(m1 - m2), estName: '', se: Math.sqrt(s1 ** 2 / n1 + s2 ** 2 / n2), seM: '', seF: `√{{${n(s1)}^2/${n(n1)}} + {${n(s2)}^2/${n(n2)}}}`, crit: star(c, df), df, c, what: 'difference', about: 'the real difference in means', zeroNote: true, label: `Difference between means ${np(m1)} and ${np(m2)}`, checks: [`n_1 = ${n(n1)}`, `n_2 = ${n(n2)}`], checkNote: Math.min(n1, n2) >= 30 ? 'Both are at least 30, so the averages follow a bell curve.' : 'One is under 30, so this needs data that’s roughly bell-shaped with no wild outliers.', extra: [{ label: 'Degrees of freedom', value: n(Number(df.toFixed(2))) }], asks0: [askNum({ id: 'est', teach: 'Your best guess for the real difference is the difference in the samples.', prompt: 'What’s x̄₁ − x̄₂?', answer: m1 - m2, why: 'First minus second.', after: `x̄_1 - x̄_2 = ${n(m1 - m2)}` })] }, add, steps);
+  return finish({ things: [meanAndSD(m1, s1, n1, true, 'First group', 'g1'), meanAndSD(m2, s2, n2, true, 'Second group', 'g2')], est: m1 - m2, estM: n(m1 - m2), estName: '', se: Math.sqrt(s1 ** 2 / n1 + s2 ** 2 / n2), seM: '', seF: `√{{${n(s1)}^2/${n(n1)}} + {${n(s2)}^2/${n(n2)}}}`, crit: star(c, df), df, c, what: 'difference', about: 'the real difference in means', zeroNote: true, label: `Difference between means ${np(m1)} and ${np(m2)}`, checks: [`n_1 = ${n(n1)}`, `n_2 = ${n(n2)}`], checkNote: Math.min(n1, n2) >= 30 ? 'Both are at least 30, so the averages follow a bell curve.' : 'One is under 30, so this needs data that’s roughly bell-shaped with no wild outliers.', extra: [{ label: 'Degrees of freedom', value: n(Number(df.toFixed(2))) }], asks0: [askNum({ id: 'est', teach: 'Your best guess for the real difference is the difference in the samples.', prompt: 'What’s x̄₁ − x̄₂?', answer: m1 - m2, why: 'First minus second.', after: `x̄_1 - x̄_2 = ${n(m1 - m2)}` })] }, add, steps);
 }
 const FOR: Choice = { kind: 'choice', key: 'c_for', label: 'For a', options: [{ id: 'p', label: 'proportion' }, { id: 'm', label: 'mean' }] };
 function sizeOf(i: Inputs): KitOk {

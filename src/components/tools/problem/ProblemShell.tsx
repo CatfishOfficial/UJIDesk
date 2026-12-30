@@ -42,6 +42,8 @@ export interface InputRenderArgs {
   setInputs: (inputs: Inputs) => void;
   invalidField?: string;
   firstRef: RefObject<HTMLInputElement>;
+  /** "Triangle from Right-triangle trig": for a tool with `placesSets` to put under its tabs. */
+  sets: ReactNode;
 }
 
 interface Props {
@@ -57,6 +59,8 @@ interface Props {
   keepOnNew?: string[];
   /** Narrows "Try an example" to the kind of problem that's picked. */
   exampleFor?: (inputs: Inputs) => Inputs[];
+  /** It puts the chips for whole sets itself, under its tabs. */
+  placesSets?: boolean;
 }
 
 const sameInputs = (a: Inputs | null, b: Inputs) => !!a && Object.keys(b).every((k) => (a[k] ?? '').trim() === (b[k] ?? '').trim());
@@ -65,7 +69,7 @@ const sameInputs = (a: Inputs | null, b: Inputs) => !!a && Object.keys(b).every(
  * Shared shell for reusable problem instruments: input, solve, result, work,
  * lesson, next problem and history. A single window handles problem after problem.
  */
-export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, examples, recognition, fromRecognized, keepOnNew = [], exampleFor }: Props) {
+export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, examples, recognition, fromRecognized, keepOnNew = [], exampleFor, placesSets }: Props) {
   const [data, update] = useWindowData<ProblemData>(winId);
   const mode = useWorkspace((s) => s.mode);
   const setMode = useWorkspace((s) => s.setMode);
@@ -238,6 +242,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
     replay,
   };
 
+  const sets = <SetChips winId={winId} type={type} inputs={inputs} empty={emptyInputs} solved={data.solved ?? null} solve={solve} onFill={setInputs} />;
   return (
     <SolverContext.Provider value={solverCtx}>
     <div className="problem">
@@ -308,13 +313,14 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
       >
         <LinkOffers winId={winId}>
         <FillContext.Provider value={fillCtx}>
-          <SetChips winId={winId} type={type} inputs={inputs} empty={emptyInputs} solved={data.solved ?? null} solve={solve} onFill={setInputs} />
+          {!placesSets && sets}
           {renderInputs({
             inputs,
             setInputs,
             setInput: (k, v) => setInputs({ ...inputs, [k]: v }),
             invalidField: error?.field,
             firstRef,
+            sets,
           })}
         </FillContext.Provider>
         </LinkOffers>

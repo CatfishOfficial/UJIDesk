@@ -70,9 +70,45 @@ export interface VectorThing {
   adds?: boolean;
 }
 
-export type Thing = PointsThing | ShapeThing | EquationThing | TriangleThing | VectorThing;
+/** Numbers in a row, or a table of them: data, times and amounts, the counts in a two-way table. */
+export interface ListThing {
+  kind: 'list';
+  key: string;
+  label: string;
+  /** Every column is as long as the others. `symbol` names it on a graph. */
+  cols: { name: string; symbol?: string; values: number[] }[];
+  /** A ratio (9 : 3 : 3 : 1) or a two-way table of counts isn't data to average or draw. */
+  as?: 'ratio' | 'table';
+  /** The tool's own curve already marks these points on a graph. */
+  drawn?: boolean;
+}
+
+/** What a set of data comes down to. With no n, it's a whole distribution. */
+export interface StatsThing {
+  kind: 'stats';
+  key: string;
+  label: string;
+  mean: number;
+  sd: number;
+  n?: number;
+  /** The SD is a sample's (s), not everyone's (σ). */
+  sample?: boolean;
+  /** How sample results spread out (a standard error), not single values. Only good for finding chances. */
+  ofSamples?: boolean;
+}
+
+/** So many yes out of so many asked. */
+export interface ShareThing {
+  kind: 'share';
+  key: string;
+  label: string;
+  yes: number;
+  of: number;
+}
+
+export type Thing = PointsThing | ShapeThing | EquationThing | TriangleThing | VectorThing | ListThing | StatsThing | ShareThing;
 /** What a box takes. A function is a rule in x, an equation has one letter to solve for, a curve has x and y. */
-export type Kind = 'point' | 'points' | 'function' | 'equation' | 'curve' | 'vector' | 'vectors';
+export type Kind = 'point' | 'points' | 'function' | 'equation' | 'curve' | 'vector' | 'vectors' | 'list';
 
 /** 0.30000000000000004 is 0.3, and a drawing doesn't need ten digits. */
 const tidy = (v: number, digits = 6) => Number(v.toPrecision(digits)) + 0;
@@ -97,6 +133,12 @@ export function pointsOf(t: PointsThing | ShapeThing): { at: Pt; name?: string; 
   const own = t.at.map((at, i) => ({ at, name: t.names?.[i] }));
   return t.kind === 'shape' ? [...own.filter((p) => p.name), ...(t.also ?? []).map((p) => ({ ...p, extra: true }))] : own;
 }
+
+/** A thing a graph shows as a table: pairs of measurements, ready to fit a line to. */
+export const tableOf = (t: Thing): ListThing | null => (t.kind === 'list' && !t.as && !t.drawn && t.cols.length > 1 && t.cols[0].values.length <= 500 ? t : null);
+
+/** Numbers the way a list box reads them. */
+export const listText = (values: number[]) => values.map((v) => (Math.abs(v) < 1e-6 && v ? v.toFixed(16).replace(/0+$/, '') : String(tidy(v, 8)))).join(', ').replace(/-/g, '−');
 
 /** How a graph draws a thing, or null when there's nothing to draw. */
 export function drawnRow(t: Thing): DrawnRow | null {
@@ -131,7 +173,16 @@ export interface ThingText {
  */
 export function asText(t: Thing, wants: Kind, reads: (text: string) => boolean = () => true): ThingText[] {
   if (wants === 'vector' || wants === 'vectors') return vectorsOf(t).map((v, i) => ({ key: `${t.key}:v${i}`, say: `${v.name ? `${v.name}: ` : ''}${vectorText(v)}`, label: v.label, text: vectorText(v), name: v.name }));
-  if (t.kind === 'triangle' || t.kind === 'vector') return [];
+  if (t.kind === 'list') {
+    if (wants !== 'list' || t.as || t.cols[0].values.length < 2) return [];
+    // What was measured comes before when it was measured.
+    return t.cols.map((c, i) => ({ c, i })).reverse().flatMap(({ c, i }) => {
+      const text = listText(c.values);
+      const first = c.values.slice(0, 4).map((v) => tidy(v, 4)).join(', ').replace(/-/g, '−');
+      return reads(text) ? [{ key: `${t.key}:${i}`, say: `${t.cols.length > 1 ? `${c.name}: ` : ''}${first}${c.values.length > 4 ? '…' : ''}`, label: t.cols.length > 1 ? `${c.name} (${t.label.charAt(0).toLowerCase()}${t.label.slice(1)})` : t.label, text, name: c.name }] : [];
+    });
+  }
+  if (t.kind === 'triangle' || t.kind === 'vector' || t.kind === 'stats' || t.kind === 'share' || wants === 'list') return [];
   if (t.kind === 'equation') {
     if (wants === 'point' || wants === 'points') return [];
     const text = waysToType(t.text, wants).find(reads);

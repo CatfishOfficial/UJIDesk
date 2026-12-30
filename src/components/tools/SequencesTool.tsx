@@ -7,6 +7,7 @@ import { fmtR, toPlain } from '../../math/markup';
 import { plainR } from '../../math/surd';
 import { detectProblem } from '../../math/detect';
 import { guideSequence } from '../../math/teaching';
+import { dataList } from '../../links/sets';
 
 function solve(inputs: Inputs): SolvedView {
   const raw = (inputs.terms ?? '').trim();
@@ -30,7 +31,7 @@ function solve(inputs: Inputs): SolvedView {
     caption: arith ? 'Arithmetic: the same amount is added each time.' : 'Geometric: each term is multiplied by the same amount.',
     details,
     figure: <TermStrip terms={r.terms.map((t) => toPlain(fmtR(t)).replace(/-/g, '−'))} op={arith ? `${r.step.isNegative() ? '−' : '+'}${plainR(r.step.abs())}` : `×${plainR(r.step)}`} next={plainR(r.next)} />,
-    things: [{ kind: 'points', key: 'terms', label: 'The terms', at: [...r.terms, r.next].map((t, j) => [j + 1, t.toNumber()]) }],
+    things: [{ kind: 'points', key: 'terms', label: 'The terms', at: [...r.terms, r.next].map((t, j) => [j + 1, t.toNumber()]) }, dataList('list', 'The terms', [['The terms', r.terms.map((t) => t.toNumber())]])],
     steps: r.steps,
     workHeader: `The sequence ${label}`,
     label,
@@ -67,6 +68,8 @@ export function SequencesTool({ winId }: { winId: string }) {
         <div className="seq-inputs">
           <ExprField
             label="Terms"
+            name="terms"
+            wants="list"
             value={inputs.terms ?? ''}
             onChange={(v) => setInput('terms', v)}
             placeholder="3, 7, 11, 15, …"

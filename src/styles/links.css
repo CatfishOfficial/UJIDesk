@@ -241,7 +241,7 @@ html.is-linking * {
 }
 /* A whole triangle or vector, above the boxes it fills. */
 .link-chips.is-sets {
-  margin: 0 0 8px;
+  margin: 0;
 }
 .calc .link-chips {
   flex: none;
