@@ -200,6 +200,7 @@ function convert(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label,
     details: toRad ? [{ label: 'As a decimal', value: `${n(rad(a.deg))} "rad"` }] : undefined,
+    quantities: [toRad ? { key: 'rad', label: 'In radians', symbol: 'θ', value: rad(a.deg), unit: 'rad', dim: 'angle' } : { key: 'deg', label: 'In degrees', symbol: 'θ', value: a.deg, unit: '°', dim: 'angle' }],
     figure: <Circle deg={((a.deg % 360) + 360) % 360} />,
     asks: [
       askPick({ id: 'by', teach: 'Half a turn is 180°, and it’s also **π radians**. So multiply by whichever fraction cancels the unit you have.', prompt: `To get ${toRad ? 'radians' : 'degrees'}, multiply by…`, options: toRad ? ['π / 180', '180 / π', 'π / 360'] : ['180 / π', 'π / 180', '360 / π'], why: 'The unit you started with has to cancel.', after: steps[0].eq }),

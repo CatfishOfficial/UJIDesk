@@ -25,7 +25,7 @@ function percent(i: Inputs): KitOk {
     caption: `By mass, in ${nameOf(f) ?? pretty(f.text)}.`,
     details: [{ label: 'Molar mass', value: `${gmol(m)} "g/mol"` }, ...(g !== null ? rows.map((c) => ({ label: `${c.el.name} in ${np(g)} g`, value: `${n((g * c.percent) / 100)} "g"` })) : [])],
     figure: <Bars label="Each element's share of the mass" unit="%" items={rows.map((c, j) => ({ label: c.el.symbol, value: pc(c.percent), tone: (['accent', 'coral', 'green', 'ink'] as const)[j % 4] }))} />,
-    quantities: rows.map((c) => ({ key: c.el.symbol, label: `${c.el.name}, percent`, symbol: c.el.symbol, value: pc(c.percent) })),
+    quantities: rows.map((c) => ({ key: c.el.symbol, label: `${c.el.name}, percent`, value: pc(c.percent), unit: '%' })),
     asks: [
       askNum({ id: 'M', teach: 'You need the whole before you can find a share of it.', prompt: `What’s the molar mass of ${pretty(f.text)}?`, context: fm(f.text), answer: m, places: 1, why: 'Every atom’s mass, added up.', after: `${gmol(m)} "g/mol"` }),
       askNum({ id: 'one', teach: 'Percent is **part ÷ whole × 100**. The part is all of that element’s atoms, not just one.', prompt: `What percent of the mass is ${a.el.name.toLowerCase()}?`, context: `{${n(a.grams, 5)}/${gmol(m)}} · 100`, answer: pc(a.percent), places: 1, calc: `${a.grams}/${m}*100`, slip: a.n > 1 ? [[(a.el.mass / m) * 100, `That’s just one ${a.el.symbol}. There are ${a.n}.`]] : [], why: `${n(a.grams, 5)} of every ${gmol(m)} grams.`, after: `${n(pc(a.percent))}% "${a.el.symbol}"` }),

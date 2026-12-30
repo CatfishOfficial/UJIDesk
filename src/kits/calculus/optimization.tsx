@@ -78,6 +78,8 @@ function interval(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: `max ${plain(tops[0].y.m)} at x = ${where(tops)}, min ${plain(lows[0].y.m)} at x = ${where(lows)}`, answerSize: 'lg', steps, label: `Highest and lowest of ${str(f)} from ${plain(show(a))} to ${plain(show(b))}`,
     caption: tops.every((r) => r.end) || lows.every((r) => r.end) ? 'An end can win, so always check the ends.' : undefined, details: [],
+    quantities: [{ key: 'max', label: 'Highest value', symbol: 'M', value: tops[0].y.v }, { key: 'xmax', label: 'Where it’s highest', symbol: 'x', value: tops[0].x }, { key: 'min', label: 'Lowest value', symbol: 'm', value: lows[0].y.v }, { key: 'xmin', label: 'Where it’s lowest', symbol: 'x', value: lows[0].x },
+      ...tops.slice(1).map((t, j) => ({ key: `xmax${j + 2}`, label: 'Also highest here', symbol: 'x', value: t.x })), ...lows.slice(1).map((t, j) => ({ key: `xmin${j + 2}`, label: 'Also lowest here', symbol: 'x', value: t.x }))],
     figure: (
       <Stack>
         <Hunt key={show(f) + A + B} f={F} start={A} x={[A, B]} name="x" extra={{ x: [A - pad, B + pad], curves: [{ f: F, faint: true }, { f: F, from: A, to: B }], vlines: [{ x: A }, { x: B }], points: [...tops.map((r) => ({ x: r.x, y: r.y.v, label: 'max', tone: 'green' as const })), ...lows.map((r) => ({ x: r.x, y: r.y.v, label: 'min' }))] }} note={(v) => `At x = ${short(v)} the height is ${short(F(v))} and the slope is ${Number.isFinite(at(d, v)) ? short(at(d, v)) : 'undefined'}.`} />
@@ -143,6 +145,7 @@ function shape(i: Inputs): KitOk {
   const answer = say.join(';  ') || '"no turning points"';
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `The shape of ${str(f)}`, caption: p ? undefined : 'Looking from −10 to 10.',
+    quantities: kinds.filter((k) => k.what !== 'flat').slice(0, 4).flatMap((k, j) => [{ key: `x${j}`, label: `x of the ${k.what === 'max' ? 'high' : 'low'} point`, symbol: 'x', value: k.x }, { key: `y${j}`, label: `y of the ${k.what === 'max' ? 'high' : 'low'} point`, symbol: 'y', value: k.y }]),
     details: [{ label: 'Going up', value: join(slopes, 1) }, { label: 'Going down', value: join(slopes, -1) }, { label: 'Bends up', value: join(curves, 1) }, { label: 'Bends down', value: join(curves, -1) }, { label: 'Inflection points', value: bends.length ? bends.slice(0, 5).map(pt).join(', ') : '"none"' }],
     figure: <Hunt key={show(f)} f={F} start={window[0] + (window[1] - window[0]) * 0.25} x={window} name="x" extra={{ points: [...mx.map((k) => ({ x: k.x, y: k.y, label: 'max', tone: 'green' as const })), ...mn.map((k) => ({ x: k.x, y: k.y, label: 'min' })), ...bends.map((x) => ({ x, y: F(x), open: true, tone: 'ink' as const }))] }} note={(v) => (Number.isFinite(G(v)) ? `Slope ${short(G(v))}: ${Math.abs(G(v)) < 0.02 ? 'flat' : G(v) > 0 ? 'going up' : 'going down'}${Number.isFinite(H(v)) && Math.abs(H(v)) > 1e-9 ? `, bending ${H(v) > 0 ? 'up like a cup' : 'down like a cap'}` : ''}.` : 'It isn’t there.')} />,
     graph: { text: `y = ${graphText(f)}`, more: [`y = ${graphText(d)}`], points: kinds.slice(0, 6).map((k): [number, number] => [k.x, k.y]) },

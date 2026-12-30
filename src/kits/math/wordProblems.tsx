@@ -254,7 +254,7 @@ function consecutive(i: Inputs): KitOk {
   const answer = list.map((v) => n(v)).join(',  ');
   return done(answer, {
     steps, label: `${k} ${word}numbers in a row adding to ${np(S)}`, caption: `They’re all close to ${np(Number((S / k).toPrecision(5)))}, which is the total ÷ ${k}.`,
-    quantities: [{ key: 'x', label: 'First number', symbol: 'x', value: x }],
+    quantities: list.map((v, j) => ({ key: j ? `x${j + 1}` : 'x', label: `${['First', 'Second', 'Third', 'Fourth', 'Fifth'][j]} number`, symbol: j ? undefined : 'x', value: v })),
     asks: [
       askPick({ id: 'name', teach: g === 1 ? 'Numbers in a row go up by **1**, so you only need one letter.' : `${kind === 'even' ? 'Even' : 'Odd'} numbers go up by **2** each time.`, prompt: 'If the first is x, what’s the second?', options: [`x + ${g}`, g === 1 ? 'x + 2' : 'x + 1', '2x'], why: g === 1 ? 'One more.' : 'Two more: 1 more would change even to odd.', after: names.join(',  ') }),
       askNum({ id: 'eq', teach: 'Add them all and collect the plain numbers.', prompt: `Together that’s ${k}x plus what?`, answer: extra, why: `${list.slice(1).map((_, j) => (j + 1) * g).join(' + ')}.`, after: `${k}x + ${extra} = ${n(S)}` }),

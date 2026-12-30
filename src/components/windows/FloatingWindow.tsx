@@ -15,6 +15,7 @@ import { Pixel } from '../../data/pixel';
 import { LinkButton } from '../../links/LinkButton';
 import { linkable } from '../../links/ports';
 import { useLinkTargetState } from '../../links/drag';
+import { usePickLift, usePickNumber, useWindowPick } from '../../links/pick';
 
 /** The casino's window keys are pixel art, like the rest of it. */
 const GLYPH = {
@@ -55,6 +56,8 @@ export function FloatingWindow({ win, title, headerExtra, children, bodyClassNam
   const pulsing = useUI((s) => !!s.pulse[win.id]);
   const drawMode = useUI((s) => s.drawMode);
   const linkState = useLinkTargetState(win.id);
+  const pickNumber = usePickNumber(win.id);
+  const pickLift = usePickLift(win.id);
 
   const free = !compact && !win.maximized;
   const name = title ?? topicOfType(win.type)?.title ?? meta.title;
@@ -173,6 +176,7 @@ export function FloatingWindow({ win, title, headerExtra, children, bodyClassNam
     pulsing && 'is-pulsing',
     drawMode && 'is-ghosted',
     linkState && `is-link-${linkState}`,
+    pickLift && 'is-picked',
   ]
     .filter(Boolean)
     .join(' ');
@@ -245,6 +249,12 @@ export function FloatingWindow({ win, title, headerExtra, children, bodyClassNam
       </div>
       <div className={`win-body ${bodyClassName}`}>{children}</div>
       <AttachedStickers winId={win.id} />
+      {/* The number it has in the list it can be picked from (links/pick.ts). Clicking it picks it too. */}
+      {pickNumber > 0 && !compact && (
+        <button type="button" className="win-pick-no" tabIndex={-1} aria-hidden="true" onClick={() => useWindowPick.getState().pick?.(win.id)} onPointerEnter={() => useWindowPick.getState().set({ over: win.id })}>
+          {pickNumber}
+        </button>
+      )}
       {free &&
         meta.resizable &&
         DIRS.map((d) => (

@@ -666,3 +666,77 @@ html.is-linking * {
   18% { transform: rotate(calc(var(--swing) * -0.12)); opacity: 0.6; }
   100% { transform: rotate(var(--swing)) translateY(26px); opacity: 0; }
 }
+
+/* "Graph it on": the same drawer, listing the open graphs by number. */
+.graph-choice {
+  z-index: 100001;
+  max-height: 340px;
+  max-width: 230px;
+}
+.graph-choice .link-tray-item {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 30px;
+}
+.graph-choice-no,
+.win-pick-no {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+  font-weight: 700;
+}
+.graph-choice-no {
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+}
+.graph-choice-no.is-new {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+.graph-choice-note {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+/* The same number, on the graph itself. */
+.win-pick-no {
+  position: absolute;
+  z-index: 6;
+  top: 46px;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  padding: 0;
+  font-family: inherit;
+  font-size: 19px;
+  box-shadow: var(--shadow-2, var(--shadow-1));
+  cursor: pointer;
+}
+
+/* A linked graph with nothing drawn from its partner says why. */
+.gp-link-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.gp-link-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* While picking a graph: the one pointed at comes forward, right under the list. */
+.win.is-picked {
+  z-index: 100000 !important;
+}

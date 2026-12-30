@@ -20,6 +20,16 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-30-b',
+    date: '2026-12-30',
+    title: 'Tools that work together',
+    items: [
+      'Graph it now asks where: a new graph, or one that’s already open. Each open graph shows its number so you can tell which is which.',
+      'Whatever you graph stays linked, so it redraws when you solve something else.',
+      'Linked solvers share a lot more of their answers, with units, and convert them to fit the box you’re filling in.',
+    ],
+  },
+  {
     id: '2026-12-30',
     date: '2026-12-30',
     title: 'A lot more solvers',

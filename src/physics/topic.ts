@@ -312,7 +312,9 @@ export function topicQuantities(r: TopicOk): Quantity[] {
       continue;
     }
     const unit = d ? formatDim(d.dim) : '';
-    out.push({ key: name, label, symbol: namePlain(name), value, unit: unit || undefined });
+    // An efficiency is worked with as 0.3, but its box can be in %.
+    const share = !unit && r.mode.fields.some((f) => f.name === name && f.units.includes('%'));
+    out.push({ key: name, label, symbol: namePlain(name), value, unit: unit || undefined, ...(share ? { dim: 'fraction' } : {}) });
   }
   return out;
 }

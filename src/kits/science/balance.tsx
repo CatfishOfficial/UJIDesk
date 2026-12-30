@@ -59,7 +59,7 @@ function solve(i: Inputs): KitOk {
     caption: wasDone && typed.join() !== c.join() ? 'What you typed does balance. These are the smallest numbers.' : wasDone ? 'It was already balanced.' : `${KIND[kind].name}. ${KIND[kind].why}`,
     details: [{ label: 'Type', value: q(KIND[kind].name) }, ...all.map((x) => ({ x, name: x.charge || !x.parts.length ? null : nameOf({ text: x.text, parts: x.parts }) })).filter((y) => y.name).slice(0, 4).map((y) => ({ label: cap(y.name!), value: q(show(y.x)) }))],
     figure: <MathGrid label="Atoms on each side" top={top} side={rows.map((el) => q(el === 'charge' ? 'charge' : el.symbol))} cells={rows.map((el) => sides(e, c, el).map((v) => signed(el, v)))} tones={rows.map(() => ['green', 'green'])} />,
-    quantities: all.map((x, j) => ({ key: `c${j}`, label: `Number of ${show(x)}`, symbol: x.text, value: c[j] })), asks,
+    quantities: [], asks,
     guide: { goal: 'Make both sides have the same atoms.', idea: 'Atoms aren’t made or destroyed in a reaction. They just **swap partners**. So everything that goes in has to come out.', plan: ['Count every element on both sides.', 'Give the most complicated formula a 1.', 'Match one element at a time, leaving lone elements for last.', 'Clear any fractions.', 'Count again.'], watch: ['Never touch the small numbers.', 'A number in front multiplies the **whole** formula.', 'If a group like SO₄ stays together, count it as one thing.'], check: `Count again with the numbers in: ${rows.slice(0, 3).map((el) => { const [a] = sides(e, c, el); return `${signed(el, a)} ${el === 'charge' ? 'charge' : el.symbol}`; }).join(', ')} on each side.` },
   };
 }

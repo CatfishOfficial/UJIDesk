@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { Link2 } from 'lucide-react';
-import { fromSI, parseUnit, toSI, dimEq, type Unit } from '../math/formula/units';
+import { fromSI, toSI, dimEq } from '../math/formula/units';
+import { linkUnit } from './units';
 import { useFeed } from './feed';
 import { useLinksOf } from './links';
 import type { Quantity } from './types';
@@ -43,13 +44,8 @@ export interface FieldOffer {
   unit?: string;
 }
 
-const tryUnit = (u: string): Unit | null => {
-  try {
-    return parseUnit(u);
-  } catch {
-    return null;
-  }
-};
+/** A percent is a plain number too: 25% is 0.25 anywhere that isn't asking for a percent. */
+const percent = (unit: string | null | undefined) => unit === '%';
 
 /** Four significant figures, no float dust, a plain minus a field can read. */
 export const fieldNumber = (n: number) => {
@@ -60,27 +56,29 @@ export const fieldNumber = (n: number) => {
 /**
  * The offers that fit a field. With a unit, only quantities of the same kind
  * (converted to that unit) and plain numbers; without one, plain numbers only.
- * Ones whose symbol appears in the field's label come first.
+ * The same kind of quantity comes first, then ones whose symbol is in the
+ * field's label: volts go before a volume in a box for volts, both called V.
  */
 export function offersFor(offers: Offer[], unit: string | null, label: string, max = 4): FieldOffer[] {
-  const fu = unit ? tryUnit(unit) : null;
+  const fu = unit ? linkUnit(unit) : null;
   const out: (FieldOffer & { rank: number })[] = [];
   for (const o of offers) {
     let value: number | null = null;
-    if (!o.unit) value = o.value;
+    if (percent(o.unit)) value = percent(unit) ? o.value : o.value / 100;
+    else if (!o.unit) value = percent(unit) && o.dim === 'fraction' ? o.value * 100 : o.value;
     else if (fu) {
-      const ou = tryUnit(o.unit);
+      const ou = linkUnit(o.unit);
       if (ou && dimEq(ou.dim, fu.dim) && !!ou.angle === !!fu.angle) value = fromSI(toSI(o.value, ou), fu);
     }
     if (value === null || !Number.isFinite(value)) continue;
-    // Same letter first, then values with a unit; a zero (nothing typed yet, often) goes last.
-    const rank = (o.symbol && label.includes(o.symbol) ? 0 : 2) + (o.unit ? 0 : 1) + (value === 0 ? 4 : 0);
-    out.push({ offer: o, text: fieldNumber(value), unit: o.unit ? unit ?? undefined : undefined, rank });
+    // A zero (nothing typed yet, often) goes last.
+    const rank = (fu && o.unit ? 0 : 2) + (o.symbol && label.includes(o.symbol) ? 0 : 1) + (value === 0 ? 4 : 0);
+    out.push({ offer: o, text: fieldNumber(value), unit: o.unit && unit ? unit : undefined, rank });
   }
   return out.sort((a, b) => a.rank - b.rank).slice(0, max);
 }
 
-const LENGTH = tryUnit('m')!;
+const LENGTH = linkUnit('m')!;
 
 /**
  * Offers for a value typed on a figure (a shape's side, a triangle's angle).
@@ -91,7 +89,7 @@ const LENGTH = tryUnit('m')!;
 export function figureOffers(offers: Offer[], angle: boolean, label: string, max = 4): FieldOffer[] {
   if (angle) return offersFor(offers, '°', label, max);
   const plain = offers.map((o) => {
-    const u = o.unit ? tryUnit(o.unit) : null;
+    const u = o.unit ? linkUnit(o.unit) : null;
     return u && !u.angle && dimEq(u.dim, LENGTH.dim) ? { ...o, unit: undefined, label: `${o.label} (${o.unit})` } : o;
   });
   return offersFor(plain, null, label, max);

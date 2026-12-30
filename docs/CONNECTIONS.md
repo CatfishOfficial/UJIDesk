@@ -1,7 +1,11 @@
 # Connecting the tools: a plan
 
-Nothing here is built. It lists every tool in UJI, what each one shares with a
-linked window today, and what it should share and take in later.
+Every tool in UJI, what each one shares with a linked window, and what it
+should share and take in later. It's being built, in the order below.
+
+**Progress (2026-12-30):** step 1 is done. `src/links/scan.test.ts` now solves
+every example and fails if a number in an answer isn't shared, or has a unit
+UJI doesn't know. The "Shares today" column is from before step 1.
 
 "Shares today" isn't a guess: every worked example in every solver was run,
 and what it sent out was written down (2026-12-30).
@@ -32,7 +36,7 @@ Link two windows and four kinds of things can move between them:
 - **Every link offers the same four partners** (Graph, Calculator, Formula,
   Scratchpad), whatever the tool is.
 
-## Fix first: things shared wrong today
+## Fix first: things shared wrong (done)
 
 Small, and worth doing before anything new:
 
@@ -116,12 +120,13 @@ the midpoint, each with its label. The Graph frames them and redraws when you
 solve again. Going back, clicking a point on the Graph offers it to Distance's
 point boxes, both coordinates at once.
 
-## Questions
+## Decided
 
-1. When a tool changes, should the boxes filled from it update by themselves,
-   or show a small "now 14" to click? This plan says click.
-2. Is "Use this in…" on every answer welcome, or one button too many?
-3. Is the Physics Sandbox fine to wait until step 8?
+1. A box filled from another tool never changes by itself. It shows a small
+   "now 14" to click. Graph, Formula and Calculator do update live.
+2. "Use this in…" goes on answers.
+3. The Physics Sandbox waits until step 8.
+4. "Graph it" asks which graph: a new one, or one that's open. Then it's linked.
 
 ## Every tool
 

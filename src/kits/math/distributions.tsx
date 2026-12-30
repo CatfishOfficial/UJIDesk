@@ -64,7 +64,7 @@ function area(i: Inputs): KitOk {
     details: [{ label: two ? 'z-scores' : 'z-score', value: two ? `${n(z(a))},  ${n(z(b))}` : n(z(a)) }, { label: 'Out of 1,000', value: `"about ${np(Math.round(val * 1000))}"` }],
     figure: <Bell m={m} s={s} from={side === 'below' ? -Infinity : a} to={side === 'above' ? Infinity : side === 'below' ? a : b} outside={side === 'out'} label={`Bell curve, shaded ${what}`} />,
     graph: bellText(m, s, two ? [a, b] : [a]),
-    quantities: [{ key: 'P', label: 'Probability', symbol: 'P', value: val }, { key: 'z', label: 'z-score', symbol: 'z', value: z(a) }],
+    quantities: [{ key: 'P', label: 'Probability', symbol: 'P', value: val, dim: 'fraction' }, { key: 'z', label: 'z-score', symbol: 'z', value: z(a) }],
     asks,
     guide: { goal: `Find how much of the curve is ${what}.`, idea: 'In a normal curve, distance from the mean is measured in standard deviations. About **68%** is within 1 SD, **95%** within 2 and **99.7%** within 3.', plan: ['Turn the value into a z-score.', 'Look up the area to its left.', ...(side === 'below' ? [] : ['Subtract to get the piece you want.'])], watch: ['Tables give the area to the **left**.', 'Sketch the curve and shade it first.'], check: 'Does the number match the shaded picture: more than half, or less?' },
   };
@@ -146,7 +146,7 @@ function binomial(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), steps, label: `Binomial: ${what} of ${N}, chance ${np(p)}`, caption: `A ${pc(total)} chance of ${what}.`,
     details: [{ label: 'Mean', value: n(mean) }, { label: 'Standard deviation', value: n(sd) }],
     figure: <Plot label="Chance of each number of successes" x={[lo - 0.7, hi + 0.7]} y={[-Math.max(...pm) * 0.12, Math.max(...pm) * 1.12]} h={170} yAxis={false} bars={pm.slice(lo, hi + 1).map((y, j) => ({ x0: lo + j - 0.42, x1: lo + j + 0.42, y, tone: lo + j >= from && lo + j <= to ? 'accent' as const : 'ink' as const }))} xName="successes" />,
-    quantities: [{ key: 'P', label: 'Probability', symbol: 'P', value: total }, { key: 'mean', label: 'Mean', symbol: 'μ', value: mean }, { key: 'sd', label: 'Standard deviation', symbol: 'σ', value: sd }],
+    quantities: [{ key: 'P', label: 'Probability', symbol: 'P', value: total, dim: 'fraction' }, { key: 'mean', label: 'Mean', symbol: 'μ', value: mean }, { key: 'sd', label: 'Standard deviation', symbol: 'σ', value: sd }],
     asks: [
       ...(small ? [askNum({ id: 'c', teach: `${k} of the ${N} tries work, but **which** ones? Count the ways with a combination.`, prompt: `What’s C(${N}, ${k})?`, answer: Number(C), why: `${N} choose ${k}.`, after: `"C"(${N}, ${k}) = ${cText}` })] : []),
       askNum({ id: 'one', teach: `Each of those ways has the same chance: ${np(p)} for every one that works, ${np(1 - p)} for every one that doesn’t.`, prompt: `What’s the chance of exactly ${k}?`, context: one, answer: pm[k], places: 3, calc: small ? `${C} × ${np(p)}^${k} × ${np(1 - p)}^${N - k}` : undefined, why: `${plain(P4(pm[k]))}.`, after: `P(X = ${k}) ${near(pm[k])} ${P4(pm[k])}` }),

@@ -168,6 +168,7 @@ function chargaff(i: Inputs): KitOk {
   const answer = BASES.filter((y) => y !== b).map((y) => `"${y}": ${n(v(y))}%`).join(',  ');
   return {
     ok: true, answer, answerPlain: answer.replace(/"/g, '').replace(/ {2}/g, ' '), answerSize: 'lg', steps, label: `${np(x)}% ${b}`, caption: `G–C pairs hold on with 3 bonds and A–T with 2, so ${v('G') > v('A') ? 'this DNA is harder to pull apart than most' : v('G') < v('A') ? 'this DNA comes apart a bit more easily than most' : 'this is a middle-of-the-road strand'}.`,
+    quantities: [...BASES.map((y) => ({ key: y, label: `Percent ${y}`, value: v(y), unit: '%' })), { key: 'gc', label: 'Percent G + C', value: 2 * v('G'), unit: '%' }, ...(len ? [{ key: 'h', label: 'Hydrogen bonds', value: h }] : [])],
     details: [{ label: 'G + C', value: `${n(2 * v('G'))}%` }, ...(len ? [{ label: 'Hydrogen bonds', value: n(h) }] : [])],
     figure: <Bars label="How much of each base" unit="%" items={BASES.map((y) => ({ label: y, value: v(y), lit: y === b, tone: y === b || y === mate ? 'accent' : 'coral' }))} />,
     asks: [

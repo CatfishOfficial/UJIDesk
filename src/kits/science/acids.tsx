@@ -70,7 +70,7 @@ function ph(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), steps, label: `pH ${np(p2(pH))}`, caption: `${kind}${Math.abs(nv - pH) < 0.7 ? `, about like ${name}` : ''}.${(from === 'acid' || from === 'base') && v * k < 1e-6 ? ' This weak, water’s own ions matter too, so the real pH is closer to 7.' : ''}`,
     details: [{ label: 'pH', value: n(p2(pH)) }, { label: 'pOH', value: n(p2(pOH)) }, { label: '[H⁺]', value: `${n(H)} "M"` }, { label: '[OH⁻]', value: `${n(OH)} "M"` }].filter((d) => !(asked ? d.label === '[H⁺]' : d.label === 'pH')),
-    figure: <Scale pH={pH} />, quantities: [{ key: 'pH', label: 'pH', symbol: 'pH', value: pH }, { key: 'H', label: 'H⁺ concentration', symbol: 'H', value: H }], asks,
+    figure: <Scale pH={pH} />, quantities: [{ key: 'pH', label: 'pH', symbol: 'pH', value: pH }, { key: 'H', label: 'H⁺ concentration', symbol: '[H⁺]', value: H, unit: 'M' }], asks,
     guide: { goal: 'Go between pH, pOH and concentrations.', idea: 'pH counts **powers of ten**. One step down on the scale means ten times more H⁺. So pH 3 is a hundred times more acidic than pH 5.', plan: ['$pH = -log[H⁺]$, and $[H⁺] = 10^{-pH}$.', '$pH + pOH = 14$.', '[H⁺] × [OH⁻] = 1.0 × 10⁻¹⁴.'], watch: ['Low pH means **more** H⁺.', 'Bases give you OH⁻, so go through pOH.'], check: `Below 7 is acidic, above 7 is basic. This one’s ${kind.toLowerCase()}.` },
   };
 }
@@ -169,7 +169,7 @@ function buffer(i: Inputs): KitOk {
   const answer: Markup = HA !== null ? `"[A⁻]" ${eqn(HA * r)}` : A !== null ? `"[HA]" ${eqn(A / r)}` : `{"[A⁻]"/"[HA]"} ${eqn(r)}`;
   return {
     ok: true, answer, answerPlain: plain(answer), steps, label: `Buffer for pH ${np(want)}`, caption: Math.abs(want - pKa) <= 1 ? `About ${np(Number(r.toPrecision(2)))} parts base to 1 part acid.` : 'That’s more than 1 away from the pKa. Pick an acid whose pKa is closer to the pH you want.',
-    details: [{ label: 'pKa', value: n(p2(pKa)) }, ...(HA !== null || A !== null ? [{ label: '[A⁻] ÷ [HA]', value: n(r) }] : [])], figure: <BufferFig pKa={pKa} pH={want} />, quantities: [{ key: 'r', label: 'Base to acid', symbol: 'r', value: r }],
+    details: [{ label: 'pKa', value: n(p2(pKa)) }, ...(HA !== null || A !== null ? [{ label: '[A⁻] ÷ [HA]', value: n(r) }] : [])], figure: <BufferFig pKa={pKa} pH={want} />, quantities: [...(HA !== null ? [{ key: 'A', label: 'Base needed', symbol: '[A⁻]', value: HA * r, unit: 'M' }] : A !== null ? [{ key: 'HA', label: 'Acid needed', symbol: '[HA]', value: A / r, unit: 'M' }] : []), { key: 'r', label: 'Base to acid', symbol: 'r', value: r }],
     asks: [askNum({ id: 'rule', teach: 'How far the pH is from the pKa tells you the mix.', prompt: 'What’s pH − pKa?', answer: want - pKa, why: 'That’s the log of the ratio.', after: n(p2(want - pKa)) }), askNum({ id: 'out', teach: 'Undo the log with 10 to that power.', prompt: 'So how many times more base than acid?', answer: r, why: '10 to the difference.', after: `${eqn(r)}` })],
     guide: { goal: `Mix a buffer at pH ${np(want)}.`, idea: 'Pick a weak acid whose pKa is near the pH you want, then fine-tune with the mix.', plan: ['pH − pKa.', '10 to that power is base ÷ acid.'], check: 'Equal parts gives pH = pKa.' },
   };
@@ -230,7 +230,7 @@ function titration(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), steps, label: `Titration: ${plain(answer)}`, caption: Ca0 === null ? 'The molarity of the acid you started with.' : V !== null ? `After ${np(V)} mL of base. It takes ${np(Number(Veq.toPrecision(4)))} mL to finish.` : 'That much base uses up all the acid.',
     details: [{ label: 'Equivalence point', value: `${n(Veq)} "mL, pH" ${n(p2(pEq))}` }, ...(weakA ? [{ label: 'Halfway: pH = pKa', value: `${n(Veq / 2)} "mL, pH" ${n(p2(-lg(Ka!)))}` }] : []), { label: 'A good indicator', value: pEq > 8 ? '"phenolphthalein"' : pEq < 6 ? '"methyl red"' : '"bromothymol blue"' }],
     figure: <Plot label="pH as base is added" x={[-end * 0.08, end]} y={[-1.2, 14.6]} curves={[{ f: at, from: 0 }]} vlines={[{ x: Veq, label: '', tone: 'coral' }]} points={[{ x: Veq, y: pEq, label: 'equivalence', tone: 'coral' }, ...(weakA ? [{ x: Veq / 2, y: at(Veq / 2), label: 'pH = pKa' }] : []), ...(V !== null ? [{ x: V, y: at(V), label: `${np(V)} mL`, tone: 'green' as const }] : [])]} xName="mL" yName="pH" />,
-    quantities: [{ key: 'Veq', label: 'Base to finish', symbol: 'V_b', value: Veq, unit: 'mL' }, { key: 'Ca', label: 'Acid molarity', symbol: 'M_a', value: Ca }], asks,
+    quantities: [{ key: 'Veq', label: 'Base to finish', symbol: 'V_b', value: Veq, unit: 'mL' }, { key: 'Ca', label: 'Acid molarity', symbol: 'M_a', value: Ca, unit: 'M' }], asks,
     guide: { goal: Ca0 === null ? 'Find how strong the acid was.' : 'Follow the pH as base goes in.', idea: 'Drip in base until the acid is **used up**. The pH creeps along, then suddenly jumps. That jump is how you know you’re there.', plan: ['Equivalence: $M_a V_a = M_b V_b$.', 'Weak acid: halfway, pH = pKa.', 'What’s left at the end sets the pH.'], watch: ['The equivalence point isn’t always pH 7. Only for strong with strong.'], check: 'The curve should be steepest right at the equivalence point.' },
   };
 }

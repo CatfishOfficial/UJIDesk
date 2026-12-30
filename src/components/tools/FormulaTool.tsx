@@ -17,6 +17,7 @@ import { copyText } from './bridge';
 import { GlowCard, ResultMark, RollingValue, SmoothCheck } from '../ui/Smooth';
 import { FormulaLines } from './formula/FormulaLines';
 import { useFeed } from '../../links/feed';
+import { engineUnit } from '../../links/units';
 import { LinkOffers, OfferChips, fieldNumber, useLinkOffers, useOffers } from '../../links/offers';
 import { linkedNames } from '../../links/linkedNames';
 import { useNameSuggest } from '../../links/NameSuggest';
@@ -103,7 +104,7 @@ export function FormulaTool({ winId }: { winId: string }) {
     onPick: (next, s) => {
       const name = canonicalName(s.name);
       const have = name ? sheet.values[name] : undefined;
-      const fill = name && !have?.value.trim() ? { values: { ...sheet.values, [name]: { value: fieldNumber(s.offer.value), unit: s.offer.unit ?? '' } } } : {};
+      const fill = name && !have?.value.trim() ? { values: { ...sheet.values, [name]: { value: fieldNumber(s.offer.value), unit: engineUnit(s.offer.unit ?? '') } } } : {};
       update({ lines: next, ...fill }, { merge: false });
     },
   });

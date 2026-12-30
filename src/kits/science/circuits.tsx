@@ -330,7 +330,7 @@ function bill(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: `$${cost.toFixed(2)}`, steps, label: `Cost of running ${eng(w, 'W')} for ${np(h)} hours a day`, caption: `${np(Number(kwh.toPrecision(4)))} kWh over ${np(d)} day${d === 1 ? '' : 's'}.`,
     details: [{ label: 'Energy', value: `${n(kwh)} "kWh"` }, { label: 'In joules', value: em(kwh * 3.6e6, 'J') }, { label: 'Over a whole year', value: `"$${((cost / d) * 365).toFixed(2)}"` }],
-    quantities: [{ key: 'E', label: 'Energy', symbol: 'E', value: kwh * 3.6e6, unit: 'J' }],
+    quantities: [{ key: 'E', label: 'Energy used', symbol: 'E', value: kwh, unit: 'kWh' }, { key: 'cost', label: 'Cost in dollars', value: cost }],
     asks: [
       askNum({ id: 'kwh', teach: 'You pay for **energy**, not power. Energy is power × time, and the bill counts it in **kilowatt-hours**.', prompt: 'How many kWh does it use in all?', answer: kwh, slip: [[kwh * 1000, 'That’s watt-hours. Divide by 1000.']], why: `${np(w / 1000)} kW × ${np(h * d)} h.`, after: `${n(kwh)} "kWh"` }),
       askNum({ id: 'cost', teach: 'Each kWh has a price.', prompt: 'So what does it cost, in dollars?', answer: cost, why: `${np(kwh)} × ${np(p)}.`, after: answer }),

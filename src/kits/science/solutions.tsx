@@ -56,7 +56,7 @@ function molarity(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), steps, label: `Molarity: ${plain(answer)}`, caption: f ? `${pretty(f.text)} dissolved in water.` : undefined,
     details: [...(want === 'g' ? [{ label: 'Moles', value: `${n(value)} "mol"` }] : []), ...(find !== 'n' && m ? [{ label: 'Grams dissolved', value: `${n((N ?? c * v) * m)} "g"` }] : [])],
     figure: <Row><Beaker level={72} c={c} name={f ? pretty(f.text) : 'the solution'} value={`${np(Number(c.toPrecision(3)))} M`} /></Row>,
-    quantities: [{ key: find, label: { C: 'Molarity', V: 'Volume', n: want === 'g' ? 'Mass' : 'Moles' }[find], symbol: want === 'g' ? 'm' : s, value: out, ...(find === 'C' ? {} : { unit: want }) }], asks,
+    quantities: [{ key: find, label: { C: 'Molarity', V: 'Volume', n: want === 'g' ? 'Mass' : 'Moles' }[find], symbol: want === 'g' ? 'm' : s, value: out, unit: find === 'C' ? 'M' : want }], asks,
     guide: { goal: `Find the ${{ C: 'molarity', V: 'volume', n: 'amount' }[find]}.`, idea: 'Molarity is how **crowded** a solution is. A spoon of sugar in a cup is stronger than the same spoon in a bathtub.', plan: ['Grams → moles.', 'mL → L.', '$M = {n/V}$, turned around if you need n or V.'], watch: ['V is the volume of the whole solution, not just the water you poured.'], check: 'Everyday solutions run from about 0.001 M to 18 M.' },
   };
 }
@@ -90,7 +90,7 @@ function dilute(i: Inputs): KitOk {
     caption: `Take ${np(Number(fromLitres(all.V1, volU).toPrecision(4)))} ${volU.replace('^3', '³')} of the strong one and add water up to ${np(Number(fromLitres(all.V2, volU).toPrecision(4)))} ${volU.replace('^3', '³')}.`,
     details: [{ label: 'Water to add', value: `${n(water)} "${volU.replace('^3', '³')}"` }, { label: 'Times weaker', value: `${n(all.C1 / all.C2)}×` }],
     figure: <Row><Beaker level={Math.max(9, (88 * all.V1) / top)} c={all.C1} name="before" value={`${np(Number(all.C1.toPrecision(3)))} M`} /><Beaker level={Math.max(9, (88 * all.V2) / top)} c={all.C2} name="after" value={`${np(Number(all.C2.toPrecision(3)))} M`} /></Row>,
-    quantities: [{ key: k, label: k[0] === 'V' ? 'Volume' : 'Molarity', symbol: sym[k], value, ...(k[0] === 'V' ? { unit: volU } : {}) }],
+    quantities: [{ key: k, label: k[0] === 'V' ? 'Volume' : 'Molarity', symbol: sym[k], value, unit: k[0] === 'V' ? volU : 'M' }],
     asks: [
       askPick({ id: 'rule', teach: 'When you add water, the solution gets weaker, but what’s dissolved is still all there. Moles = M × V, so **M × V stays the same**.', prompt: 'What doesn’t change?', options: ['The moles dissolved', 'The molarity', 'The volume'], why: 'You only added water.', after: 'M_1 V_1 = M_2 V_2' }),
       askNum({ id: 'out', teach: 'Put in the three you know and divide.', prompt: `What’s ${plain(sym[k])}, in ${u}?`, context: `{${n(inU(a, v[a]!))} · ${n(inU(b, v[b]!))}/${n(inU(mate, v[mate]!))}}`, answer: value, why: 'Multiply the pair you have, divide by the lone one.', after: answer }),

@@ -1,5 +1,6 @@
 import { useId, useState, type ClipboardEvent, type ReactNode, type RefObject } from 'react';
 import { OfferChips, offersFor, useOffers } from '../../../links/offers';
+import { linkUnit } from '../../../links/units';
 import { MathView, subs } from '../../ui/MathView';
 import type { FigEdit, PlotLine } from '../figures';
 import { readNumber } from '../../../math/surd';
@@ -91,7 +92,7 @@ export function NumField({
   optional?: boolean;
 }) {
   const [focus, setFocus] = useState(false);
-  const offers = offersFor(useOffers(), null, typeof label === 'string' ? label : '');
+  const offers = offersFor(useOffers(), suffix && linkUnit(suffix) ? suffix : null, typeof label === 'string' ? label : '');
   return (
     <label className={`num-field ${optional ? 'is-optional' : ''}`} onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
       <span className="field-label">

@@ -474,8 +474,12 @@ the shared `ProblemShell` (`components/tools/problem/ProblemShell.tsx`):
   - "Show work" lists the steps (`StepsList`).
   - Each step has a **why?** link that jumps to the matching lesson step.
   - Copy answer and copy work.
-- **Graph it:** `sendToGraph` puts the line or curve, and any points, on the
-  front-most graph, opening one beside the tool if needed.
+- **Graph it:** asks which graph (`links/GraphChoice.tsx`), then links it and
+  draws the answer (`graphIt` in `links/sync.ts`), so it redraws on every
+  solve. The list slides out of the window's side: New graph, then each open
+  graph with a number, and the graphs wear the same numbers
+  (`links/pick.ts`). With no graph open, it just opens one. On a phone it's
+  a small menu. "Over time" asks the same way when nothing is linked yet.
 - **Next problem** clears the inputs but keeps the last answer visible, and
   keeps the tool's settings (shape, answer form, units, modes). An "edited
   since solved" notice appears when the inputs change after solving.
@@ -916,8 +920,10 @@ with its engine in `src/math/graph/`. It replaced the graphing calculator.
 
   `GraphCanvas.tsx` turns pointer input into pan, zoom, pick, trace and drag.
   The view while panning isn't recorded as undo steps.
-- **Tools talk to it** through `sendToGraph(fromWindowId, text, points?)` in
-  `tools/bridge.ts`. It sends to the front-most graph, or opens one beside the
+- **A linked graph with nothing drawn says why** in one line (`links/LinkNote.tsx`).
+- **The backpack and the Terminal send to it** through
+  `sendToGraph(fromWindowId, text, points?)` in `tools/bridge.ts`. Solvers link
+  instead (see "Graph it" above). `sendToGraph` sends to the front-most graph, or opens one beside the
   tool. `GRAPH_COLORS` are the muted default line colours.
 
 ---

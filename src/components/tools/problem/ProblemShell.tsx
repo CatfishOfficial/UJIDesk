@@ -9,7 +9,9 @@ import { StepsList } from './StepsList';
 import { LessonPanel } from './LessonPanel';
 import { RecognitionDialog, type RecognitionKind, type RecognitionResult } from './RecognitionDialog';
 import { PhotoChip, PhotoView } from './PhotoChip';
-import { copyText, openHelper, sendToGraph } from '../bridge';
+import { copyText, openHelper } from '../bridge';
+import { useGraphChoice } from '../../../links/GraphChoice';
+import { graphIt } from '../../../links/sync';
 import { freshLesson, type Inputs, type LessonState, type ProblemData, type SolvedView } from './types';
 import type { WindowType } from '../../../state/types';
 import { PRACTICE_TOPIC, similarProblem } from '../../../math/similar';
@@ -18,7 +20,7 @@ import { KhanLinks } from './KhanLinks';
 import { dropPhoto, keepPhoto, useImportedPhoto } from '../../../state/importPhoto';
 import { TOOLS } from '../../../data/tools';
 import { useFeed } from '../../../links/feed';
-import { quantitiesFromView } from '../../../links/quantities';
+import { sharedQuantities } from '../../../links/quantities';
 import { OverTime } from '../../../links/OverTime';
 import { LinkOffers } from '../../../links/offers';
 import { SolverContext, type SolverCtx } from './solverContext';
@@ -86,7 +88,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
     }
     useFeed.getState().publish(winId, {
       title,
-      quantities: solvedView.quantities ?? quantitiesFromView(solvedView, data.solved ?? {}),
+      quantities: sharedQuantities(solvedView, data.solved ?? {}),
       series: solvedView.series ?? [],
       graph: solvedView.graph,
       ...sheetFields(solvedView.sheet ?? mathSheet(type, data.solved)),
@@ -470,6 +472,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
 
 /** The answer's own small tools, in the corner of the card: copy it, copy the work, graph it. */
 function ResultTools({ winId, view }: { winId: string; view: Extract<SolvedView, { ok: true }> }) {
+  const graphs = useGraphChoice(winId);
   return (
     <div className="result-tools">
       <button type="button" className="btn btn-quiet btn-sm" onClick={() => copyText(view.answerPlain, 'Answer copied')} title="Copy answer" aria-label="Copy answer">
@@ -484,12 +487,10 @@ function ResultTools({ winId, view }: { winId: string; view: Extract<SolvedView,
       {view.graph && (
         <button
           type="button"
-          className="btn btn-quiet btn-sm"
-          onClick={() => {
-            const g = view.graph!;
-            for (const t of g.more ?? []) sendToGraph(winId, t);
-            sendToGraph(winId, g.text, g.points, g.domain, [g.text, ...(g.more ?? [])]);
-          }}
+          className={`btn btn-quiet btn-sm ${graphs.open ? 'is-on' : ''}`}
+          onClick={(e) => graphs.ask(e.currentTarget, (g) => graphIt(winId, g))}
+          aria-haspopup="menu"
+          aria-expanded={graphs.open}
           title="Graph it"
           aria-label="Graph it"
         >
@@ -497,6 +498,7 @@ function ResultTools({ winId, view }: { winId: string; view: Extract<SolvedView,
           <span className="rt-label">Graph</span>
         </button>
       )}
+      {graphs.node}
     </div>
   );
 }

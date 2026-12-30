@@ -40,6 +40,8 @@ function solve(inputs: Inputs): SolvedView {
       { label: 'Vertex', value: `(${fmtR(r.vertex.h)}, ${fmtR(r.vertex.k)})` },
       { label: 'Axis of symmetry', value: `x = ${fmtR(r.vertex.h)}` },
     ],
+    // An answer with no real roots shares its vertex, so a linked window still has something to use.
+    quantities: [...real.map((x, i) => ({ key: `${r.v}${real.length > 1 ? i + 1 : ''}`, label: real.length > 1 ? (i ? 'Bigger root' : 'Smaller root') : 'Root', symbol: `${r.v}${real.length > 1 ? '₁₂'[i] : ''}`, value: x })), { key: 'h', label: 'Vertex x', symbol: 'h', value: r.vertex.h.toNumber() }, { key: 'k', label: 'Vertex y', symbol: 'k', value: r.vertex.k.toNumber() }, { key: 'D', label: 'Discriminant', symbol: 'D', value: Number(r.D) }],
     graph: { text: quadGraphText(q.value.poly), points },
   };
 }

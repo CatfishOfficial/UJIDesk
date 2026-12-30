@@ -65,7 +65,7 @@ export function applyFeed(eqs: GraphEquation[], from: string, feed: Feed): Graph
   // The solver moved on to a new problem: clear what it drew, but remember
   // which values were picked, so the next problem draws the same ones.
   if (feed.empty) {
-    const picks = out.filter((e) => e.link?.from === from && e.link.key.startsWith('series:')).map((e) => e.link!.key.slice(7));
+    const picks = out.filter((e) => e.link?.from === from && (e.link.key === 'graph' || e.link.key.startsWith('series:'))).map((e) => e.link!.key.replace('series:', ''));
     if (picks.length) lastPicks.set(from, picks);
     return out.some((e) => e.link?.from === from) ? out.filter((e) => e.link?.from !== from) : out;
   }
@@ -78,17 +78,60 @@ export function applyFeed(eqs: GraphEquation[], from: string, feed: Feed): Graph
     // Linking says "show me": draw straight away, the picks from last time or the tool's main values.
     const remembered = feed.series.filter((s) => lastPicks.get(from)?.includes(s.key));
     const main = feed.series.filter((s) => s.first);
-    for (const s of remembered.length ? remembered : main.length ? main : [feed.series[0]]) out = upsert(out, from, feed.title, `series:${s.key}`, seriesPatch(s, out, from));
+    // Its path was sent with "Graph it": that again, not values over time.
+    const path = !!feed.graph && !!lastPicks.get(from)?.includes('graph');
+    if (path) out = drawCurve(out, from, feed);
+    for (const s of path ? remembered : remembered.length ? remembered : main.length ? main : [feed.series[0]]) out = upsert(out, from, feed.title, `series:${s.key}`, seriesPatch(s, out, from));
   }
-  else if (feed.graph && !feed.series.length) {
-    out = upsert(out, from, feed.title, 'graph', { text: feed.graph.text, points: feed.graph.points, ...(feed.graph.domain ? { domain: feed.graph.domain } : {}) });
-    (feed.graph.more ?? []).forEach((t, i) => (out = upsert(out, from, feed.title, `more:${i}`, { text: t })));
-  }
+  else if (feed.graph && (!feed.series.length || out.some(isRow(from, 'graph')))) out = drawCurve(out, from, feed);
   // Only the series already picked are redrawn; picking happens in "Graph over time".
   for (const s of feed.series) {
     if (out.some(isRow(from, `series:${s.key}`))) out = upsert(out, from, feed.title, `series:${s.key}`, seriesPatch(s, out, from));
   }
   return out;
+}
+
+/** The tool's main curve, with its other curves and marked points. */
+function drawCurve(eqs: GraphEquation[], from: string, feed: Feed, patch: Partial<GraphEquation> = {}): GraphEquation[] {
+  const g = feed.graph!;
+  const more = g.more ?? [];
+  let out = upsert(eqs, from, feed.title, 'graph', { text: g.text, points: g.points, domain: g.domain, ...patch });
+  more.forEach((t, i) => (out = upsert(out, from, feed.title, `more:${i}`, { text: t, ...patch })));
+  // Curves the last answer had and this one doesn't.
+  const old = (e: GraphEquation) => e.link?.from === from && e.link.key.startsWith('more:') && Number(e.link.key.slice(5)) >= more.length;
+  return out.some(old) ? out.filter((e) => !old(e)) : out;
+}
+
+/**
+ * "Graph it": links the graph (a new one when none is given) and draws the
+ * answer on it, framed. From then on it redraws whenever the tool solves.
+ */
+export function graphIt(from: string, graph: string | null) {
+  const feed = useFeed.getState().feeds[from];
+  if (!feed?.graph) return;
+  const ws = useWorkspace.getState();
+  const g = linkGraph(from, graph);
+  const { text, more = [], points } = feed.graph;
+  const eqs = ((ws.windows[g] ?? useWorkspace.getState().windows[g]).data as GraphData).equations ?? [];
+  ws.updateData(g, { equations: drawCurve(eqs, from, feed, { visible: true }), fitTo: { look: [text, ...more], points } });
+  showGraph(from, g);
+  linkFlow(from, g);
+}
+
+/** Links a window to the graph picked for it, or to a new one beside it. */
+export function linkGraph(from: string, graph: string | null): string {
+  const ws = useWorkspace.getState();
+  const g = graph ?? ws.openWindow('graph', { near: from, focus: false });
+  if (ws.windows[g]?.minimized) ws.restore(g);
+  linkWindows(from, g);
+  return g;
+}
+
+/** Brings a graph up where it can be seen, leaving the keyboard with the student's work. */
+export function showGraph(from: string, graph: string) {
+  useWorkspace.getState().focusWindow(graph);
+  useUI.getState().setFocused(from);
+  useUI.getState().pulseWindow(graph);
 }
 
 function seriesPatch(s: Series, eqs: GraphEquation[], from: string): Partial<GraphEquation> {

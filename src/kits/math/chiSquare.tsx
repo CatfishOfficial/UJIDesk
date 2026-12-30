@@ -60,7 +60,7 @@ function finish(o: Done, add: ReturnType<typeof stepList>['add'], steps: KitOk['
     ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, label: o.label, caption: yes ? o.bad : o.good,
     details: [{ label: 'Degrees of freedom', value: String(o.df) }, { label: `Cutoff at α = ${np(al)}`, value: r2(crit) }, { label: 'Decision', value: yes ? '"reject" H_0' : '"don’t reject" H_0' }],
     figure: <Stack>{o.grid}<Bars label="How much each one adds to chi-square" items={o.names.map((name, k) => ({ label: name, value: parts[k], note: np(Number(parts[k].toFixed(2))), lit: parts[k] === Math.max(...parts), tone: 'coral' as const }))} /><Curve key={`${stat}${o.df}`} stat={stat} df={o.df} crit={crit} /></Stack>,
-    quantities: [{ key: 'chi', label: 'Chi-square', symbol: 'χ', value: stat }, { key: 'p', label: 'p-value', symbol: 'p', value: p }],
+    quantities: [{ key: 'chi', label: 'Chi-square', symbol: 'χ²', value: stat }, { key: 'p', label: 'p-value', symbol: 'p', value: p }],
     asks: [
       ...o.asks0,
       askNum({ id: 'one', teach: 'For each group: **observed minus expected, squared, divided by expected**.', prompt: `What does the first one (${o.names[0]}) come to?`, context: `{(${n(o.O[0])} - ${r2(o.E[0])})^2/${r2(o.E[0])}}`, answer: parts[0], why: 'Subtract, square, divide.', after: r2(parts[0]) }),

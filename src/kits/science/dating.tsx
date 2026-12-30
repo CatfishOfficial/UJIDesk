@@ -96,7 +96,7 @@ function remain(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), steps, label: `${iso.name.charAt(0).toUpperCase() + iso.name.slice(1)} after ${span(t).plain}`, caption: `${np(Number(c.toPrecision(3)))} half-lives. The rest turned into ${iso.to}.`,
     details: [{ label: 'Share left', value: `${n(p)}%` }, { label: 'Half-life', value: span(iso.h).m }],
     figure: <Decay h={iso.h} t={t} f={f} />,
-    quantities: [{ key: 'left', label: 'Left', symbol: 'N', value: amt ?? f }],
+    quantities: [...(amt !== null ? [{ key: 'left', label: 'Amount left', symbol: 'N', value: amt }] : []), { key: 'share', label: 'Share left', value: f * 100, unit: '%' }],
     asks: [
       askNum({ id: 'k', teach: 'See how many half-lives fit in the time.', prompt: 'How many half-lives is that?', answer: c, why: 'Time ÷ half-life.', after: `${n(c)}` }),
       askNum({ id: 'f', teach: 'Every half-life cuts it in half, so multiply by ½ that many times.', prompt: 'What percent is left?', context: `(0.5)^{${n(c)}}`, calc: `100*0.5^${Number(c.toPrecision(6))}`, answer: f * 100, places: 1, slip: [[(1 - f) * 100, 'That’s how much decayed. What’s left?'], [f, 'That’s the fraction. Turn it into a percent.']], why: '½ to the number of half-lives.', after: `${n(p)}%` }),

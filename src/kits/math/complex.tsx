@@ -123,6 +123,7 @@ function power(i: Inputs): KitOk {
   const sq = times(z, z);
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: answer.length > 20 ? 'lg' : 'xl', steps, label,
+    quantities: [{ key: 're', label: 'Real part', symbol: 'a', value: out.a.toNumber() }, { key: 'im', label: 'Imaginary part', symbol: 'b', value: out.b.toNumber() }],
     figure: isI ? undefined : k <= 6 ? <Plane label="Each power on the complex plane" zs={Array.from({ length: Math.min(k, 4) }, (_, j) => { let p = z; for (let t = 0; t < j; t++) p = times(p, z); return { z: xy(p), name: `z${['', '²', '³', '⁴'][j]}`, tone: (['accent', 'coral', 'green', 'accent'] as const)[j] }; })} /> : undefined,
     asks: isI
       ? [askNum({ id: 'cycle', teach: 'i, −1, −i, 1, and round again: the powers of i repeat every **4**.', prompt: `What’s the remainder when ${k} is divided by 4?`, answer: rem, why: `${k} = 4 × ${Math.floor(k / 4)} + ${rem}.`, after: `i^{${k}} = ${rem ? `i^${rem}` : '1'}` }), askPick({ id: 'end', teach: 'Match the remainder: 1 → i, 2 → −1, 3 → −i, 0 → 1.', prompt: `So $i^{${k}}$ is…`, options: [plain(answer), ...['i', '−1', '−i', '1'].filter((o) => o !== plain(answer))], why: `Remainder ${rem}.`, after: answer })]
@@ -189,6 +190,7 @@ function rootsOf(i: Inputs): KitOk {
   const label = `${k === 2 ? 'Square' : k === 3 ? 'Cube' : `${k}th`} roots of ${plain(cm(z))}`;
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label,
+    quantities: [{ key: 'size', label: 'Size of every root', symbol: 'r', value: s }, { key: 'deg', label: 'Angle of the first root', symbol: 'θ', value: all[0], unit: '°', dim: 'angle' }],
     figure: <Plane label={`The ${k} roots, evenly spread round a circle`} circle={s} zs={all.map((d, j) => ({ z: [s * Math.cos((d * Math.PI) / 180), s * Math.sin((d * Math.PI) / 180)], name: j < 6 ? `${j + 1}` : '', tone: j ? 'accent' : 'coral' }))} />,
     asks: [askNum({ id: 'size', teach: 'Roots are easiest in polar form. The size of every root is the ordinary root of the size.', prompt: `The size of ${plain(cm(z))} is ${n(r)}. What’s its ${nth} root?`, answer: s, why: `${plain(n(s))} to the power ${k} is ${plain(n(r))}.`, after: `"size" ${eqn(s)}` }), askNum({ id: 'spread', teach: `There are always ${k} answers, spread evenly around a circle.`, prompt: 'How many degrees apart are they?', answer: 360 / k, why: `360° ÷ ${k}.`, after: all.map((d) => `${n(d)}°`).join(',  ') })],
     guide: { goal: `Find all ${k} ${nth} roots.`, idea: `Raising to a power multiplies the angle by ${k}, so taking a root **divides** it by ${k}. Going around an extra full turn first gives a different root each time, which is why there are ${k}.`, plan: ['Polar form: size and angle.', 'Root of the size, angle ÷ n.', 'Add 360° ÷ n for each of the others.'], check: `Raise any of them to the power ${k}: you should get ${plain(cm(z))} back.` },

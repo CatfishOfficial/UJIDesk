@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useWindowPick } from './pick';
 
 /** A cord being pulled out of a window's chain button. Positions are desk coordinates. */
 interface DragState {
@@ -19,9 +20,11 @@ export const useLinkDrag = create<DragState>()((set) => ({
   set: (p) => set(p),
 }));
 
-/** How a window should look while a cord is being dragged: the one under it, ones it fits, or neither. */
+/** How a window should look while a cord is being dragged, or a window picked from a list: the one under it, ones it fits, or neither. */
 export function useLinkTargetState(id: string): 'target' | 'candidate' | null {
-  return useLinkDrag((s) => (!s.from ? null : s.over === id ? 'target' : s.candidates.includes(id) ? 'candidate' : null));
+  const dragged = useLinkDrag((s) => (!s.from ? null : s.over === id ? 'target' : s.candidates.includes(id) ? 'candidate' : null));
+  const picked = useWindowPick((s) => (!s.from ? null : s.over === id ? 'target' : s.list.includes(id) ? 'candidate' : null));
+  return dragged ?? picked;
 }
 
 /** Converts a pointer position into desk coordinates (the desk is scaled with the UI). */

@@ -91,7 +91,7 @@ function percentOf(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), steps, label,
     caption: `${np(a)} is ${np(p)}% of ${np(b)}.`,
     figure: a >= 0 && b > 0 ? <Double names={['amount', 'percent']} top={[np(Number(a.toPrecision(5))), np(Number(b.toPrecision(5)))]} bottom={[`${np(Number(p.toPrecision(4)))}%`, '100%']} at={[p, 100]} end={Math.max(100, p) * 1.05} /> : undefined,
-    quantities: [{ key: 'part', label: 'Part', symbol: 'p', value: a }, { key: 'pct', label: 'Percent', symbol: '%', value: p }, { key: 'whole', label: 'Whole', symbol: 'w', value: b }],
+    quantities: [{ key: 'part', label: 'Part', symbol: 'p', value: a }, { key: 'pct', label: 'Percent', value: p, unit: '%' }, { key: 'whole', label: 'Whole', symbol: 'w', value: b }],
     asks,
     guide: { goal: `Find ${miss === 'pct' ? 'the percent' : `the ${miss}`}.`, idea: 'Every one of these is the same sentence: **part = percent × whole**. Know two, get the third.', plan: miss === 'part' ? ['Percent to decimal: ÷ 100.', 'Multiply by the whole.'] : miss === 'pct' ? ['Part ÷ whole.', 'Times 100.'] : ['Percent to decimal.', 'Part ÷ decimal.'], watch: ['The number after “of” is usually the whole.'], check: '10% is easy to do in your head: use it to see if your answer is the right size.' },
   };
@@ -157,7 +157,7 @@ function change(i: Inputs): KitOk {
         ))}
       </svg>
     ) : undefined,
-    quantities: [{ key: 'old', label: 'Old amount', symbol: 'a', value: x }, { key: 'new', label: 'New amount', symbol: 'b', value: y }, { key: 'chg', label: 'Percent change', symbol: '%', value: c.toNumber() }],
+    quantities: [{ key: 'old', label: 'Old amount', symbol: 'a', value: x }, { key: 'new', label: 'New amount', symbol: 'b', value: y }, { key: 'chg', label: 'Percent change', value: c.toNumber(), unit: '%' }],
     asks,
     guide: { goal: miss === 'chg' ? 'Find the percent change.' : `Find the ${miss} amount.`, idea: 'A percent change is always measured against the **old** amount. Going up 25% is × 1.25; going down 25% is × 0.75.', plan: miss === 'chg' ? ['New − old.', 'Divide by the old.', 'Times 100.'] : ['Turn the percent into a multiplier.', miss === 'new' ? 'Multiply the old amount.' : 'Divide the new amount.'], watch: ['Up 50% then down 50% doesn’t get you back: 100 → 150 → 75.'], check: 'Did it go the right way: up for a rise, down for a drop?' },
   };

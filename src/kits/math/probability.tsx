@@ -50,7 +50,7 @@ function one(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), steps, label: `Chance of ${k} out of ${N}`, caption: `That’s ${pct(p)}.`,
     details: [{ label: 'Not happening', value: both(q) }, { label: 'Odds for', value: `${k / g} : ${(N - k) / g}` }],
     figure: <ChanceBar v={p.toNumber()} />,
-    quantities: [{ key: 'p', label: 'Probability', symbol: 'P', value: p.toNumber() }],
+    quantities: [{ key: 'p', label: 'Probability', symbol: 'P', value: p.toNumber(), dim: 'fraction' }],
     asks: [
       askNum({ id: 'p', teach: 'When every outcome is just as likely, a **probability** is what you want over everything that could happen.', prompt: 'What’s the probability? (A fraction is fine.)', answer: p.toNumber(), places: 3, slip: k !== N && k ? [[k / (N - k), 'That’s the odds. Put the total on the bottom, not just the others.']] : [], why: `${k} out of ${N}.`, after: `P = ${fmtR(p)}` }),
       askNum({ id: 'not', teach: 'It either happens or it doesn’t, so the two chances add to **1**.', prompt: 'What’s the chance it doesn’t happen?', answer: q.toNumber(), places: 3, why: `1 − ${plain(fmtR(p))}.`, after: `${fmtR(q)}` }),
@@ -109,7 +109,7 @@ function two(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer).replace(/\s+/g, ' '), answerSize: 'lg', steps, label: `P(A) = ${dec(a)}, P(B) = ${dec(b)}, ${{ ind: 'independent', ex: 'never both', and: `both ${dec(ab)}` }[rel]}`,
     details: [{ label: 'A or B', value: both(or) }, { label: 'A and B', value: both(ab) }, { label: 'Neither', value: both(none) }, { label: 'Just one of them', value: both(or.sub(ab)) }, ...(given ? [{ label: 'A given B', value: both(given) }] : []), ...(given2 ? [{ label: 'B given A', value: both(given2) }] : [])],
     figure: <Venn a={dec(a.sub(ab))} b={dec(b.sub(ab))} ab={dec(ab)} none={dec(none)} />,
-    quantities: [{ key: 'or', label: 'A or B', symbol: 'P', value: or.toNumber() }, { key: 'and', label: 'A and B', symbol: 'P', value: ab.toNumber() }],
+    quantities: [{ key: 'or', label: 'A or B', symbol: 'P', value: or.toNumber(), dim: 'fraction' }, { key: 'and', label: 'A and B', symbol: 'P', value: ab.toNumber(), dim: 'fraction' }],
     asks,
     guide: { goal: 'Find the chances of both, either and neither.', idea: 'Draw two circles. **And** is where they overlap; **or** is everything inside either one.', plan: ['Work out “both”.', 'Or = A + B − both.', 'Neither = 1 − or.'], vocab: [{ term: 'independent', meaning: 'one happening doesn’t change the other' }, { term: 'mutually exclusive', meaning: 'they can’t both happen' }], watch: ['Only multiply for “and” when they’re independent.', 'Only skip the overlap when they can’t both happen.'], check: 'And should be the smallest, or the biggest.' },
   };
@@ -136,7 +136,7 @@ function table(i: Inputs): KitOk {
     caption: ind ? 'A and B are independent.' : 'A and B are not independent.',
     details: [{ label: 'P(A)', value: both(r1.div(N)) }, { label: 'P(B)', value: both(c1.div(N)) }, { label: 'P(A and B)', value: both(a.div(N)) }, { label: 'P(A or B)', value: both(r1.add(c1).sub(a).div(N)) }, { label: 'P(A given B)', value: both(a.div(c1)) }],
     figure: <MathGrid label="The table with its totals" corner="" top={['"B"', '"not B"', '"total"']} side={['"A"', '"not A"', '"total"']} cells={[[fmtR(a), fmtR(b), fmtR(r1)], [fmtR(c), fmtR(d), fmtR(r2)], [fmtR(c1), fmtR(c2), fmtR(N)]]} tones={[['accent', 'accent', 'accent'], [undefined, undefined, undefined], [undefined, undefined, undefined]]} />,
-    quantities: [{ key: 'ba', label: 'B given A', symbol: 'P', value: bGivenA.toNumber() }, { key: 'b', label: 'P(B)', symbol: 'P', value: c1.div(N).toNumber() }],
+    quantities: [{ key: 'ba', label: 'B given A', symbol: 'P', value: bGivenA.toNumber(), dim: 'fraction' }, { key: 'b', label: 'P(B)', symbol: 'P', value: c1.div(N).toNumber(), dim: 'fraction' }],
     asks: [
       askNum({ id: 'tot', teach: 'Before anything else, find the totals.', prompt: 'How many are there altogether?', answer: N.toNumber(), why: 'All four boxes.', after: fmtR(N) }),
       askNum({ id: 'b', teach: 'For one thing on its own, use its **total** over everyone.', prompt: 'What’s P(B)?', answer: c1.div(N).toNumber(), places: 3, why: `B’s column: ${plain(fmtR(c1))} out of ${plain(fmtR(N))}.`, after: `P("B") = ${both(c1.div(N))}` }),
@@ -196,7 +196,7 @@ function draws(i: Inputs): KitOk {
     caption: asked ? `That’s ${pct(exact)}.` : `${pct(all)} and ${pct(some)}.`,
     details: [{ label: `All ${t}`, value: both(all) }, { label: 'At least one', value: both(some) }, { label: 'None', value: both(none) }],
     figure: t === 2 && second && k > 0 && k < N ? <Tree p1={R(k, N)} p2a={second} p2b={back ? R(k, N) : R(k, N - 1)} names={['yes', 'no', 'yes', 'no']} /> : undefined,
-    quantities: [{ key: 'all', label: 'All', symbol: 'P', value: all.toNumber() }, { key: 'some', label: 'At least one', symbol: 'P', value: some.toNumber() }],
+    quantities: [{ key: 'all', label: 'All', symbol: 'P', value: all.toNumber(), dim: 'fraction' }, { key: 'some', label: 'At least one', symbol: 'P', value: some.toNumber(), dim: 'fraction' }],
     asks,
     guide: { goal: 'Find the chances when you draw more than once.', idea: 'Go one draw at a time and **multiply**. If you don’t put it back, the numbers shrink as you go.', plan: ['Chance for the first draw.', 'Chance for the next, after the first is gone (or put back).', 'Multiply.'], watch: ['“At least one” is easiest as 1 − none.', 'Without putting back, the draws are not independent.'], check: 'All of them should be less likely than at least one.' },
   };
@@ -221,7 +221,7 @@ function bayes(i: Inputs): KitOk {
     caption: `Once B has happened, there’s a ${pct(ab)} chance it was A.`,
     details: [{ label: 'P(B)', value: both(b) }, { label: 'P(A given not B)', value: b.equals(ONE) ? '"B always happens"' : both(a.sub(x).div(ONE.sub(b))) }],
     figure: <Tree p1={a} p2a={ba} p2b={bn} names={['A', 'not A', 'B', 'not B']} />,
-    quantities: [{ key: 'ab', label: 'A given B', symbol: 'P', value: ab.toNumber() }, { key: 'b', label: 'P(B)', symbol: 'P', value: b.toNumber() }],
+    quantities: [{ key: 'ab', label: 'A given B', symbol: 'P', value: ab.toNumber(), dim: 'fraction' }, { key: 'b', label: 'P(B)', symbol: 'P', value: b.toNumber(), dim: 'fraction' }],
     asks: [
       askNum({ id: 'x', teach: 'Follow the top branch: A happens, then B. Multiply along it.', prompt: 'What’s the chance of A and B?', answer: x.toNumber(), places: 4, why: `${dec(a)} × ${dec(ba)}.`, after: `${f(x)}` }),
       askNum({ id: 'b', teach: 'B can also happen **without** A. Work out that branch, and add the two.', prompt: 'What’s the chance of B altogether?', answer: b.toNumber(), places: 4, why: `${dec(x)} + ${dec(y)}.`, after: `P("B") = ${f(b)}` }),

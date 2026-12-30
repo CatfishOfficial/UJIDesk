@@ -72,6 +72,7 @@ function solve(inputs: Inputs): SolvedView {
       { label: 'Slope-intercept', value: r.slopeIntercept },
       { label: 'Standard form', value: r.standard },
     ],
+    quantities: [{ key: 'm', label: 'Slope', symbol: 'm', value: r.m.toNumber() }, { key: 'b', label: 'y-intercept', symbol: 'b', value: r.b.toNumber() }, { key: 'x1', label: 'x₁', symbol: 'x₁', value: points[0][0] }, { key: 'y1', label: 'y₁', symbol: 'y₁', value: points[0][1] }],
     graph: { text: toPlain(r.slopeIntercept), points },
   };
 }

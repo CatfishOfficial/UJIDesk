@@ -31,6 +31,7 @@ import { boxFor, type LookAt } from "../../math/graph/lookAt";
 import { graphQuantities } from "../../links/quantities";
 import { useLinkOffers } from "../../links/offers";
 import { graphNames, linkedValue } from "../../links/linkedNames";
+import { LinkNote } from "../../links/LinkNote";
 import { shownValue } from "../../links/NameSuggest";
 import { GraphCanvas, zoomView, type CanvasApi } from "./graph/GraphCanvas";
 import { ExpressionRow, sliderRange, sliderText } from "./graph/ExpressionRow";
@@ -552,7 +553,19 @@ export function GraphTool({ winId }: { winId: string }) {
     update({ fitTo: null }, { record: false });
     // Rows may have just come or gone, resizing the paper: frame once it has settled.
     // (Not cancelled when fitTo clears: that's this effect's own doing.)
-    requestAnimationFrame(() => requestAnimationFrame(() => fitRef.current(f)));
+    // A graph that just opened has no size at all for its first few frames.
+    let was = "";
+    let calm = 0;
+    let left = 40;
+    const settle = () => {
+      const { w, h } = size();
+      const now = w > 60 && h > 60 ? `${Math.round(w)}x${Math.round(h)}` : "";
+      calm = now && now === was ? calm + 1 : 0;
+      was = now;
+      if (calm >= 3 || --left <= 0) fitRef.current(f);
+      else requestAnimationFrame(settle);
+    };
+    requestAnimationFrame(settle);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.fitTo]);
 
@@ -813,6 +826,7 @@ export function GraphTool({ winId }: { winId: string }) {
         </div>
 
         <div className="gp-list" ref={listRef}>
+          <LinkNote winId={winId} rows={eqs} />
           {/* The empty row at the end shares the list with the real rows and is keyed by the id its line will get, so typing into it keeps focus when it becomes a real row. */}
           {[
             ...visibleRows.map((e) => {

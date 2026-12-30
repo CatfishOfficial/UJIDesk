@@ -27,7 +27,7 @@ const KEEP = ['mode'];
 
 const num = (p: [{ toNumber(): number }, { toNumber(): number }]): [number, number] => [p[0].toNumber(), p[1].toNumber()];
 
-function coordView(r: CoordResult): Pick<Extract<SolvedView, { ok: true }>, 'caption' | 'workHeader' | 'label' | 'figure'> {
+function coordView(r: CoordResult): Pick<Extract<SolvedView, { ok: true }>, 'caption' | 'workHeader' | 'label' | 'figure' | 'quantities'> {
   const T = r.v.join('');
   const given = [
     ...r.pts.map((p, i) => (r.asked.kind === 'vertex' && r.asked.i === i ? '' : `${r.v[i]}(${plainR(p[0])}, ${plainR(p[1])})`)),
@@ -36,7 +36,10 @@ function coordView(r: CoordResult): Pick<Extract<SolvedView, { ok: true }>, 'cap
     .filter(Boolean)
     .join(', ');
   const what = r.asked.kind === 'centroid' ? `the centroid ${r.g}` : r.asked.kind === 'vertex' ? `corner ${r.v[r.asked.i]}` : `whether ${r.g} is the centroid`;
+  const [px, py] = num(r.asked.kind === 'vertex' ? r.pts[r.asked.i] : r.real);
+  const name = r.asked.kind === 'vertex' ? r.v[r.asked.i] : r.g;
   return {
+    quantities: [{ key: 'x', label: `x of ${name}`, symbol: 'x', value: px }, { key: 'y', label: `y of ${name}`, symbol: 'y', value: py }],
     caption: r.asked.kind === 'vertex' ? 'The centroid is the average of the corners, so 3 times it is their total.' : 'The centroid is the average of the three corners: where the medians cross.',
     workHeader: `△${T} (${given}): find ${what}`,
     label: `△${T}, ${given}: ${what}`,

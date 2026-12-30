@@ -18,7 +18,7 @@ export interface Quantity {
   /** In the unit given (not converted). */
   value: number;
   unit?: string;
-  /** A dimension name, like 'velocity', so fields of the same kind can pick it up. */
+  /** What kind of value it is, like 'angle'. A 'fraction' is part of a whole: 0.25 is 25 in a box marked %. */
   dim?: string;
 }
 

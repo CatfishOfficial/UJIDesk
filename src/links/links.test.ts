@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { canLink } from './ports';
 import { cordPath } from './LinkLayer';
-import { applyFeed, fitSeries, tableNames } from './sync';
+import { applyFeed, fitSeries, graphIt, syncGraphs, tableNames } from './sync';
+import { linksOf } from './links';
+import { useFeed } from './feed';
+import { useWorkspace } from '../state/store';
+import type { GraphEquation } from '../components/tools/bridge';
 import { makeSeries, num, poly } from './series';
 import { graphQuantities, quantitiesFromAnswer, quantitiesFromNotes, quantitiesFromView } from './quantities';
 import { offersFor, type Offer } from './offers';
@@ -123,6 +127,12 @@ describe('graph sync', () => {
     expect(again).toHaveLength(2);
     expect(again[1].text).toBe('y = x^2 - 9');
   });
+  it('drops the extra curves the last answer had and this one doesn’t', () => {
+    const two = applyFeed([], 'q1', feed({ series: [], graph: { text: 'y = x', more: ['y = 2x', 'y = 3x'] } }));
+    expect(two).toHaveLength(4);
+    const one = applyFeed(two, 'q1', feed({ series: [], graph: { text: 'y = x', more: ['y = 5x'] }, at: 2 }));
+    expect(one.map((e) => e.text)).toEqual(['From Kinematics', 'y = x', 'y = 5x']);
+  });
 });
 
 describe('answers and offers', () => {
@@ -142,6 +152,54 @@ describe('answers and offers', () => {
     expect(speed.map((o) => [o.offer.key, o.text])).toEqual([['v0', '36'], ['answer', '7']]);
     expect(offersFor(offers, 'min', 'Time t').map((o) => o.text)).toEqual(['0.06667', '7']);
     expect(offersFor(offers, null, 'n').map((o) => o.offer.key)).toEqual(['answer']);
+  });
+});
+
+describe('offers with units', () => {
+  const one = (o: Partial<Offer>): Offer[] => [{ key: 'k', label: 'Value', value: 1, from: 'a', title: 'A', ...o }];
+  it('turns a percent into a plain number, and back', () => {
+    expect(offersFor(one({ value: 25, unit: '%' }), null, 'p')[0].text).toBe('0.25');
+    expect(offersFor(one({ value: 25, unit: '%' }), '%', 'Percent')[0].text).toBe('25');
+    expect(offersFor(one({ value: 0.25, dim: 'fraction' }), '%', 'Percent')[0].text).toBe('25');
+    expect(offersFor(one({ value: 40 }), '%', 'Percent')[0].text).toBe('40');
+  });
+  it('knows molarity, and puts the same kind of thing before the same letter', () => {
+    expect(offersFor(one({ value: 0.5, unit: 'M' }), 'mM', 'c')[0].text).toBe('500');
+    const both = [...one({ key: 'V', symbol: 'V', value: 3 }), ...one({ key: 'E', symbol: 'E', value: 9, unit: 'V' }), ...one({ key: 'Vol', symbol: 'V', value: 2, unit: 'L' })];
+    expect(offersFor(both, 'V', 'Voltage V').map((o) => o.offer.key)).toEqual(['E', 'V']);
+  });
+});
+
+describe('graph it', () => {
+  beforeAll(() => void vi.stubGlobal('window', { setTimeout: () => 0 }));
+  afterAll(() => void vi.unstubAllGlobals());
+  const S = useWorkspace.getState;
+  const paint = (from: string, text: string, at = [{ key: 'y', label: 'Height', expr: 't', tmin: 0, tmax: 1 }]) => useFeed.getState().publish(from, { title: 'Kinematics', quantities: [], series: at, graph: { text, points: [[1, 2]] } });
+  const rows = (g: string) => (S().windows[g].data.equations as GraphEquation[]).map((e) => e.link?.key ?? e.text);
+  it('links the graph that was picked and keeps what was on it', () => {
+    const k = S().openWindow('kinematics');
+    const other = S().openWindow('graph', { data: { equations: [{ id: 'a', text: 'y = 1', color: '#000', visible: true }] } });
+    const picked = S().openWindow('graph', { data: { equations: [{ id: 'b', text: 'y = 2', color: '#000', visible: true }] } });
+    paint(k, '(t, t^2)');
+    graphIt(k, other);
+    expect(linksOf(k)).toEqual([other]);
+    expect(rows(other)).toEqual(['y = 1', 'folder', 'graph']);
+    expect(rows(picked)).toEqual(['y = 2']);
+    // The path was asked for, so solving again redraws that, not values over time.
+    paint(k, '(t, t^3)');
+    syncGraphs();
+    expect(rows(other)).toEqual(['y = 1', 'folder', 'graph']);
+    expect((S().windows[other].data.equations as GraphEquation[])[2].text).toBe('(t, t^3)');
+  });
+  it('opens a new one when none is picked', () => {
+    const k = S().openWindow('quadratic');
+    const before = Object.keys(S().windows);
+    paint(k, 'y = x^2', []);
+    graphIt(k, null);
+    const made = Object.keys(S().windows).filter((id) => !before.includes(id));
+    expect(made).toHaveLength(1);
+    expect(linksOf(k)).toEqual(made);
+    expect(rows(made[0])).toEqual(['folder', 'graph']);
   });
 });
 

@@ -183,7 +183,7 @@ function overTime(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, label: `${ORD[Number(o)]}-order reaction`, caption: w === 't' || w === 'h' ? 'In whatever time unit k uses.' : w === 'k' ? `${name}, in ${plain(kUnit(Number(o)))}.` : `${name}. That’s ${np(s3((100 * A) / A0))}% of the start.`,
     details: [...(w === 'h' ? [] : [{ label: 'Half-life', value: n(s3(hl)) }]), { label: 'Half-lives gone by', value: o === '1' ? n(s3(t / hl)) : `${n(s3(Math.log2(A0 / A)))} "halvings"` }],
-    figure: <Curves key={JSON.stringify(i)} o={o} A0={A0} k={k} t={t} />, quantities: [{ key: 'x', label: name, symbol: w === 'k' ? 'k' : w === 't' ? 't' : w === 'h' ? 'h' : 'A', value: val }], asks,
+    figure: <Curves key={JSON.stringify(i)} o={o} A0={A0} k={k} t={t} />, quantities: [{ key: 'x', label: name, symbol: w === 'k' ? 'k' : w === 't' ? 't' : w === 'h' ? 't½' : '[A]', value: val }], asks,
     guide: { goal: 'Follow a concentration as the reaction runs.', idea: 'The order tells you the shape. **Zero**: a straight drop. **First**: half gone, then half of that, on a steady beat. **Second**: fast at first, then a long slow tail.', plan: ['Pick the equation for the order.', 'Put in the three numbers you have.', 'Solve for the last one.'], watch: ['Match the time units: k in 1/s needs seconds.', 'Only **first** order has a half-life that never changes.'], check: 'The end should be less than the start.' },
   };
 }

@@ -38,6 +38,7 @@ function solve(inputs: Inputs): SolvedView {
     answer: r.answer,
     answerPlain: r.answerPlain,
     caption: `${r.horizontal ? 'Horizontal line. ' : ''}Slope m = ${r.m.toString().replace('-', '−')}, y-intercept b = ${r.b.toString().replace('-', '−')}`,
+    quantities: [{ key: 'm', label: 'Slope', symbol: 'm', value: r.m.toNumber() }, { key: 'b', label: 'y-intercept', symbol: 'b', value: r.b.toNumber() }],
     graph: { text: r.answerPlain },
   };
 }

@@ -3,8 +3,11 @@ import { Check, ChartSpline } from 'lucide-react';
 import { useWorkspace } from '../state/store';
 import { ContextMenu, MenuLabel } from '../components/ui/ContextMenu';
 import type { GraphEquation } from '../components/tools/bridge';
-import { linkedGraph, seriesLabel, toggleSeries } from './sync';
+import { useGraphChoice } from './GraphChoice';
+import { linkGraph, linkedGraph, seriesLabel, showGraph, toggleSeries } from './sync';
 import type { Series } from './types';
+
+const openGraph = () => Object.values(useWorkspace.getState().windows).some((w) => w.type === 'graph');
 
 /**
  * "Graph over time": a checklist of the values a solver can draw against
@@ -14,6 +17,7 @@ import type { Series } from './types';
 export function OverTime({ winId, series }: { winId: string; series: Series[] }) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
+  const graphs = useGraphChoice(winId);
   // Which are drawn now, read from the linked graph's rows.
   const picked = useWorkspace((s) => {
     const g = linkedGraph(winId);
@@ -33,8 +37,16 @@ export function OverTime({ winId, series }: { winId: string; series: Series[] })
         type="button"
         className={`btn btn-quiet btn-sm ${count ? 'is-on' : ''}`}
         onClick={() => {
-          const r = btn.current!.getBoundingClientRect();
-          setMenu({ x: r.left, y: r.bottom + 4 });
+          const list = () => {
+            const r = btn.current!.getBoundingClientRect();
+            setMenu({ x: r.left, y: r.bottom + 4 });
+          };
+          if (linkedGraph(winId) || !openGraph()) return list();
+          // Graphs are open but none is linked: which one first, then what to draw on it.
+          graphs.ask(btn.current!, (g) => {
+            showGraph(winId, linkGraph(winId, g));
+            list();
+          });
         }}
         title="Graph values over time"
         aria-label="Graph values over time"
@@ -43,6 +55,7 @@ export function OverTime({ winId, series }: { winId: string; series: Series[] })
         <ChartSpline size={14} />
         <span className="rt-label">Over time{count ? ` · ${count}` : ''}</span>
       </button>
+      {graphs.node}
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} label="Graph over time" onClose={() => setMenu(null)} className="ot-menu">
           <MenuLabel>Graph over time (pick any)</MenuLabel>

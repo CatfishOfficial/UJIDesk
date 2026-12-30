@@ -148,6 +148,7 @@ function tangent(i: Inputs): KitOk {
   const wrong = [lineOf(P.m, { v: 0, r: Rational.ZERO }, P.y), lineOf(P.m, { v: -A, r: P.a.r?.neg() ?? null }, P.y), lineOf({ v: y.v, r: P.y.r }, P.a, P.m)].map(plain);
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `${normal ? 'Normal' : 'Tangent'} line to ${str(f)} at x = ${plain(show(a))}`, caption: `It touches at (${plain(show(a))}, ${plain(y.m)}).`,
+    quantities: [...(normal && flat ? [] : [{ key: 'm', label: `Slope of the ${normal ? 'normal' : 'tangent'} line`, symbol: 'm', value: k }, { key: 'b', label: 'Where that line crosses the y-axis', symbol: 'b', value: b }]), { key: 'x1', label: 'Touches at x', symbol: 'x₁', value: A }, { key: 'y1', label: 'Touches at y', symbol: 'y₁', value: y.v }],
     details: [{ label: 'Slope of the curve', value: both(m) }, { label: normal ? 'Tangent line' : 'Normal line', value: normal ? T : N }],
     figure: <Glide key={`${show(f)}${A}${normal}`} f={f} d={d} start={A} x={x} label={`${str(f)} and the line that touches it`} normal={normal} />,
     graph: { text: `y = ${graphOf(f)}`, more: normal && flat ? [] : [`y = ${k}x + (${b})`] },

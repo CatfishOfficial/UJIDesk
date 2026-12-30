@@ -128,7 +128,10 @@ function done(q: Conic, extra: Pick<KitOk, 'steps' | 'asks' | 'label' | 'guide'>
   const r = parts(q);
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', caption, details: std ? [{ label: 'Standard form', value: standard(q) }, ...r.details] : r.details, figure: <Picture q={q} />, graph: { text: graphText(q) },
-    quantities: [{ key: 'h', label: 'Center x', symbol: 'h', value: r.h }, { key: 'k', label: 'Center y', symbol: 'k', value: r.k }], ...extra,
+    quantities: [{ key: 'h', label: 'Center x', symbol: 'h', value: r.h }, { key: 'k', label: 'Center y', symbol: 'k', value: r.k },
+      ...(q.shape === 'parabola' ? [{ key: 'p', label: 'Vertex to focus', symbol: 'p', value: q.p4.toNumber() / 4 }]
+        : q.shape === 'circle' ? [{ key: 'r', label: 'Radius', symbol: 'r', value: surdValue(r.major) }]
+        : [{ key: 'a', label: 'Center to vertex', symbol: 'a', value: surdValue(r.major) }, { key: 'b', label: 'Center to co-vertex', symbol: 'b', value: surdValue(r.minor) }, { key: 'c', label: 'Center to focus', symbol: 'c', value: surdValue(r.cS) }])], ...extra,
   };
 }
 const WHY: Record<Shape, string> = {
