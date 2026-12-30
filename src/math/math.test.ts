@@ -296,8 +296,8 @@ describe('problem detection', () => {
     expect(detectProblem('Find the hypotenuse. Right angle between 5 and 12.')?.inputs).toMatchObject({ a: '5', b: '12', c: '' });
     // An area question about a right triangle is still an area question; a cylinder isn't a circle.
     expect(detectProblem('Find the area of right triangle ABC with right angle at B, AB = 6, BC = 8')?.type).not.toMatch(/trig|pythag/);
-    expect(detectProblem('Find the volume of a cylinder with radius 3 cm and height 5 cm.')).toBeNull();
-    expect(detectProblem('Find the surface area of a sphere with radius 4')).toBeNull();
+    expect(detectProblem('Find the volume of a cylinder with radius 3 cm and height 5 cm.')).toMatchObject({ type: 'solids', inputs: { c_shape: 'cyl', r: '3', h: '5' } });
+    expect(detectProblem('Find the surface area of a sphere with radius 4')).toMatchObject({ type: 'solids', inputs: { c_shape: 'sph', r: '4' } });
   });
 
   it('tells a line’s slope from its equation', () => {
