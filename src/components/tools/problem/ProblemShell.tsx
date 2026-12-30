@@ -484,7 +484,7 @@ function ResultTools({ winId, view }: { winId: string; view: Extract<SolvedView,
           onClick={() => {
             const g = view.graph!;
             for (const t of g.more ?? []) sendToGraph(winId, t);
-            sendToGraph(winId, g.text, g.points, g.domain);
+            sendToGraph(winId, g.text, g.points, g.domain, [g.text, ...(g.more ?? [])]);
           }}
           title="Graph it"
           aria-label="Graph it"

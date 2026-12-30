@@ -1,3 +1,4 @@
+import type { LookAt } from '../math/graph/lookAt';
 import { useEffect } from 'react';
 import { useWorkspace, uid } from '../state/store';
 import { useUI } from '../state/ui';
@@ -18,7 +19,7 @@ import { num } from './series';
  * solve. After unlinking they simply stay, as ordinary rows.
  */
 
-type GraphData = { equations?: GraphEquation[]; fitTo?: FitBox | null; axisTitles?: { x?: string; y?: string } };
+type GraphData = { equations?: GraphEquation[]; fitTo?: FitBox | LookAt | null; axisTitles?: { x?: string; y?: string } };
 export interface FitBox {
   xmin: number;
   xmax: number;
@@ -129,7 +130,12 @@ export function tableNames(eqs: GraphEquation[], s: Pick<Series, 'symbol' | 'key
 function refit(eqs: GraphEquation[], before: GraphEquation[]): Partial<GraphData> {
   const same = (a: GraphEquation, b: GraphEquation) => a.id === b.id && a.text === b.text && a.domain?.max === b.domain?.max && JSON.stringify(a.table) === JSON.stringify(b.table);
   const changed = eqs.filter((e) => e.link?.key.startsWith('series:') && !before.some((b) => same(b, e)));
-  if (!changed.length) return {};
+  if (!changed.length) {
+    // A new curve (a bell curve around 100, say) shouldn't draw itself off the paper.
+    const curve = eqs.filter((e) => e.link && /^(graph|more:)/.test(e.link.key));
+    if (!curve.some((e) => e.link!.key === 'graph' && !before.some((b) => same(b, e)))) return {};
+    return { fitTo: { look: curve.map((e) => e.text), points: curve.flatMap((e) => e.points ?? []) } };
+  }
   const feeds = useFeed.getState().feeds;
   const shown = eqs.flatMap((e) => {
     const s = e.link?.key.startsWith('series:') && feeds[e.link.from]?.series.find((x) => `series:${x.key}` === e.link!.key);

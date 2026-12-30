@@ -38,7 +38,7 @@ export interface GraphEquation {
  * Sends an equation to the front-most graph window, opening one beside the
  * source window if needed. Tools never make the student retype what they solved.
  */
-export function sendToGraph(fromWindowId: string, text: string, points?: [number, number][], domain?: GraphEquation['domain']) {
+export function sendToGraph(fromWindowId: string, text: string, points?: [number, number][], domain?: GraphEquation['domain'], look?: string[]) {
   const ws = useWorkspace.getState();
   const graphs = Object.values(ws.windows)
     .filter((w) => w.type === 'graph')
@@ -55,6 +55,8 @@ export function sendToGraph(fromWindowId: string, text: string, points?: [number
     const color = GRAPH_COLORS[existing.length % GRAPH_COLORS.length];
     return { equations: [...existing, { id: uid('eq'), text, color, visible: true, points, ...(domain ? { domain } : {}) }] };
   });
+  // The paper moves if what was sent can't be seen on it.
+  if (look) ws.updateData(target, { fitTo: { look, points } }, { record: false });
   // Raise the graph so it's visible, but keep keyboard focus with the student's work.
   const g = useWorkspace.getState().windows[target];
   if (g) useWorkspace.getState().focusWindow(target);

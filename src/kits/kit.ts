@@ -6,7 +6,7 @@ import type { Markup } from '../math/markup';
 import type { Step } from '../math/steps';
 import type { KhanLink } from '../data/khan';
 import { solveTopic, topicEmpty, type TopicDef, type TopicOk } from '../physics/topic';
-import type { Series } from '../links/types';
+import type { Quantity, Series } from '../links/types';
 import { Rational } from '../math/rational';
 import { checkNumber, readNumber } from '../math/surd';
 import { rng } from '../math/challenge';
@@ -92,6 +92,24 @@ export const fieldsOf = (m: KitMode, i: Inputs) => (typeof m.fields === 'functio
 export const choiceOf = (f: Extract<KitField, { kind: 'choice' }>, i: Inputs) => (f.options.some((o) => o.id === i[f.key]) ? i[f.key] : f.options[0].id);
 
 /** Runs a kit's solver on some inputs, turning a KitError into an answer the window can show. Never throws. */
+/** 0.9999999999999999 is 1: a curve sent to a graph gets numbers a person could read. */
+const tidy = (t: string) =>
+  t
+    .replace(/\d+\.\d{8,}(?![\d.]*e)/g, (d) => String(Number(Number(d).toPrecision(8))))
+    .replace(/ \+ -(?=\d)/g, ' - ')
+    .replace(/ \+ \((-?)(\d[\d.]*)\)(?=$| [+-])/g, (_, m: string, d: string) => ` ${m || '+'} ${d}`)
+    .replace(/ [+-] 0(?=$| [+-])/g, '');
+
+/** Two answers both called x are x₁ and x₂ to anything they're linked to. */
+function apart(qs: Quantity[]): Quantity[] {
+  const seen: Record<string, number> = {};
+  return qs.map((q) => {
+    if (!q.symbol || qs.filter((o) => o.symbol === q.symbol).length < 2) return q;
+    const k = (seen[q.symbol] = (seen[q.symbol] ?? 0) + 1);
+    return { ...q, symbol: `${q.symbol}${[...String(k)].map((d) => '₀₁₂₃₄₅₆₇₈₉'[+d]).join('')}` };
+  });
+}
+
 export function runKit(k: KitDef, i: Inputs): KitResult {
   const m = kitMode(k, i);
   // Settings that were never touched stand for their first option.
@@ -104,6 +122,8 @@ export function runKit(k: KitDef, i: Inputs): KitResult {
     for (const s of r.steps) if (s.lesson && !asked.has(s.lesson)) delete s.lesson;
     // Boxes were all fine, but the answer overflowed.
     if (/\bNaN\b|Infinity/.test([r.answer, r.answerPlain, r.caption, ...r.steps.map((s) => s.eq)].join(' '))) return { ok: false, error: 'That comes out too big or too small for UJI to work with.' };
+    if (r.graph) r.graph = { ...r.graph, text: tidy(r.graph.text), more: r.graph.more?.map(tidy) };
+    if (r.quantities) r.quantities = apart(r.quantities);
     return r;
   } catch (e) {
     if (e instanceof RangeError && /zero/i.test(e.message)) return { ok: false, error: 'That divides by 0 somewhere, so it has no answer. Check for a 0 on the bottom.' };

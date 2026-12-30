@@ -115,13 +115,16 @@ function graphs(i: Inputs): KitOk {
   add('Follow a point to check', `(${px}, ${py}) → (${fmtR(nx)}, ${fmtR(ny)})`, 'x goes to x ÷ b + h, and y goes to a × y + k.', 'pt');
   const f = at(p, m);
   const label = plain(rule);
-  const g = p.text(`${b.toString()}*(x-(${h.toString()}))`);
+  // The rule as the graph reads it, leaving out the 1s and 0s: 2(x - 3)^2 + 1.
+  const inside = h.isZero() ? 'x' : `x ${h.isNegative() ? '+' : '-'} ${h.abs().toString()}`;
+  const times = (r: Rational, t: string) => (r.isOne() ? t : r.neg().isOne() ? `-${t}` : `${r.isInteger() ? r.toString() : `(${r.toString()})`}*${t}`);
+  const g = p.text(b.isOne() ? inside : times(b, h.isZero() ? 'x' : `(${inside})`)).replace(/\((x)\)(?!\w)/, (m0, x: string, at: number, all: string) => (/[a-z]$/.test(all.slice(0, at)) ? m0 : x));
   return {
     ok: true, answer: rule, answerPlain: label, answerSize: 'lg', steps, label,
     caption: `${words.join(', then ').toLowerCase().replace(/^./, (c) => c.toUpperCase())}.`,
     details: [{ label: p.id === 'exp' ? 'Level line (asymptote)' : `New ${p.pointName}`, value: anchor }, { label: 'Any point moves to', value: `(x, y) → (${b.isOne() ? 'x' : `{x/${b.isInteger() ? b.toString() : `(${fmtR(b)})`}}`}${h.isZero() ? '' : ` ${h.isNegative() ? '-' : '+'} ${fmtR(h.abs())}`}, ${a.isOne() ? 'y' : a.neg().isOne() ? '-y' : `${fmtR(a)}y`}${k.isZero() ? '' : ` ${k.isNegative() ? '-' : '+'} ${fmtR(k.abs())}`})` }],
     figure: <Plot label="Before (dashed) and after" x={[Math.min(p.x[0], h.toNumber() - 5), Math.max(p.x[1], h.toNumber() + 5)]} y={[Math.min(-6, k.toNumber() - 5), Math.max(6, k.toNumber() + 5)]} square h={240} curves={[{ f: p.f, dash: true, tone: 'ink' }, { f }]} points={[{ x: px, y: py, tone: 'ink' }, { x: nx.toNumber(), y: ny.toNumber(), label: `(${plain(fmtR(nx))}, ${plain(fmtR(ny))})` }]} />,
-    graph: { text: `y = ${a.toString().includes('/') ? `(${a.toString()})` : a.toString()}*${/^1\//.test(g) ? `(${g})` : g}+(${k.toString()})`, more: [`y = ${p.text('x')}`] },
+    graph: { text: `y = ${times(a, /^1\//.test(g) && !a.isOne() ? `(${g})` : g)}${k.isZero() ? '' : ` ${k.isNegative() ? '-' : '+'} ${k.abs().toString()}`}`, more: [`y = ${p.text('x').replace(/^\(x\)/, 'x').replace(/\/\(x\)/, '/x')}`], points: [[nx.toNumber(), ny.toNumber()]] },
     asks,
     guide: { goal: `Turn the graph of ${p.label} into ${label}.`, idea: 'Every graph in a family is the **parent** moved about. In $y = a f(b(x - h)) + k$: h and k slide it, a and b stretch it, and minus signs flip it.', plan: ['Inside first: sideways moves (they work backwards).', 'Then a: stretch or flip up and down.', 'Then k: slide up or down.'], watch: ['x − 3 goes right, not left.', 'Stretch before you slide up: order matters.'], check: 'Pick an easy point on the parent, move it, and put its new x into your rule.' },
   };

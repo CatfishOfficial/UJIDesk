@@ -4,6 +4,7 @@ import { askNum, askPick, eqn, fail, has, khan, n, np, num, pick, stepList, text
 import { Plot, Stack } from '../figures';
 import { Wave } from '../toys';
 import { plain } from '../math/geo';
+import { graphText } from '../math/expr';
 import { at, D, fnBox, neat, point, put, read, show, simplify, valueAt, type Node } from './calc';
 import { absolutely, converges, known, shapeOf, shrinks, small, term, total, type Shape, type Term } from './seriesTests';
 
@@ -82,6 +83,12 @@ function Fit({ f, c, a, deg, x }: { f: Node; c: number[]; a: number; deg: number
   const ys = Array.from({ length: 41 }, (_, j) => at(f, a - w + (j * w) / 20)).filter((v) => Number.isFinite(v) && Math.abs(v - c[0]) < 12); const [lo, hi] = [Math.min(...ys, c[0] - 1), Math.max(...ys, c[0] + 1)]; const pad = (hi - lo) * 0.25;
   return <Stack><Plot label={`The function and its degree ${k} polynomial`} x={[a - w, a + w]} y={[lo - pad, hi + pad]} curves={[{ f: (v) => at(f, v) }, { f: P, tone: 'coral', dash: true }]} points={[{ x: a, y: c[0], label: 'matches here' }, ...(x === null ? [] : [{ x, y: P(x), tone: 'coral' as const }])]} /><Wave label="Degree" value={k} min={0} max={c.length - 1} onChange={setK} tone="coral" /></Stack>;
 }
+/** The polynomial in decimals, for the graph window. */
+const polyText = (c: number[], a: number) => {
+  const x = a ? `(x ${a < 0 ? '+' : '-'} ${Number(Math.abs(a).toPrecision(8))})` : 'x';
+  const parts = c.map((v, k) => ({ v: Number(v.toPrecision(8)), k })).filter((t) => t.v);
+  return parts.map(({ v, k }, j) => `${j ? (v < 0 ? ' - ' : ' + ') : v < 0 ? '-' : ''}${k && Math.abs(v) === 1 ? '' : Math.abs(v)}${k ? x : ''}${k > 1 ? `^${k}` : ''}`).join('') || '0';
+};
 function taylor(i: Inputs): KitOk {
   const f = read(text(i, 'f', 'Type a function, like e^x.'), 'f'); const a = has(i, 'a') ? point(i, 'a', 'the center') : simplify(read('0', 'a')); const av = at(a, 0); const deg = has(i, 'N') ? num(i, 'N', 'the degree', { int: true, min: 1, max: 9 }) : 4; const x = has(i, 'x') ? at(point(i, 'x', 'x'), 0) : null;
   const ds: Node[] = [f]; const extra = Math.min(9, deg + 2);
@@ -99,7 +106,7 @@ function taylor(i: Inputs): KitOk {
   const answer: Markup = poly;
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: av === 0 ? 'Maclaurin polynomial' : 'Taylor polynomial', caption: `Degree ${deg}, ${av === 0 ? 'around 0, so it’s also called a Maclaurin polynomial' : `around x = ${plain(where)}`}.`, details: x === null ? [] : [{ label: `At x = ${np(x)}`, value: `≈ ${n(Px, 7)}` }, ...(Number.isFinite(fx) ? [{ label: 'Off by', value: n(Math.abs(Px - fx), 2, 0) }] : [])],
-    figure: <Fit key={JSON.stringify(i)} f={f} c={c} a={av} deg={Math.min(deg, c.length - 1)} x={x} />, quantities: x === null ? [] : [{ key: 'P', label: 'Estimate', symbol: 'P', value: Px }],
+    figure: <Fit key={JSON.stringify(i)} f={f} c={c} a={av} deg={Math.min(deg, c.length - 1)} x={x} />, graph: { text: `y = ${graphText(f)}`, more: [`y = ${polyText(c.slice(0, deg + 1), av)}`]}, quantities: x === null ? [] : [{ key: 'P', label: 'Estimate', symbol: 'P', value: Px }],
     asks: [askPick({ id: 'w', teach: 'A Taylor polynomial copies a function near one spot. It has the same height there, the same slope, the same bend, and so on.', prompt: 'So where does it match best?', options: [`Near x = ${plain(where)}`, 'Far from the center', 'Everywhere equally'], why: 'Drag the degree up and watch the match spread out from the center.', after: `"center" = ${where}` }), askNum({ id: 'd', teach: 'You need the derivatives **at the center**.', prompt: `What’s f′ at x = ${plain(where)}?`, context: `f'(x) = ${show(ds[1])}`, answer: vals[1].v, why: 'Put the center in for x.', after: `f'(${where}) = ${vals[1].m}` }), askNum({ id: 'c', teach: 'The number in front of the squared term is the second derivative **over 2!**.', prompt: 'What goes in front of the squared term?', context: `f''(${where}) = ${vals[2]?.m ?? '0'}`, answer: c[2] ?? 0, slip: vals[2]?.v ? [[vals[2].v, 'Divide by 2!, which is 2.']] : [], why: 'f″ ÷ 2.', after: `c_{2} = ${coef(c[2] ?? 0)}` }), askPick({ id: 'P', teach: 'Put each number with its power.', prompt: 'Which is the polynomial?', options: [plain(poly), plain(terms.map(({ k }, j) => { const v = vals[k].v; return `${j ? (v < 0 ? ' - ' : ' + ') : v < 0 ? '-' : ''}${piece(v, k)}`; }).join('')), plain(poly.includes(' - ') ? poly.replace(/ - /g, ' + ') : poly.replace(/ \+ /, ' - '))], why: 'Don’t forget the factorials or the signs.', after: `P_{${deg}} = ${poly}` })],
     guide: { goal: 'Copy a function with a polynomial.', idea: 'Polynomials are easy to work out by hand. So build one that has the **same value, slope, bend…** as your function at one spot. That’s how calculators do sin and eˣ.', plan: ['Derivatives at the center.', 'Divide the k-th one by k!.', 'Multiply by (x − center) to the k.'], watch: ['Don’t forget **k!** on the bottom.', 'It’s only good near the center.'], check: 'At the center, it should give exactly f.' },
   };

@@ -5,7 +5,7 @@ import { Rational } from '../../math/rational';
 import { fmtSurd, sqrtRational, surdValue, type Surd } from '../../math/surd';
 import { askNum, askPick, choiceOf, fail, int, khan, n, np, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Plot } from '../figures';
-import { at, bin, num as numE, PI, polyOf, read, show, sub, uses, x as X, type Node } from './expr';
+import { at, bin, graphText, num as numE, PI, polyOf, read, show, sub, uses, x as X, type Node } from './expr';
 import { num1, zeros } from '../calculus/calc';
 import { divSurd, mulSurd, plain, readSurd, surd } from './geo';
 import { realRoots } from './roots';
@@ -179,7 +179,7 @@ function solve(i: Inputs): KitOk {
     details: found.length ? [...(every.length ? [{ label: 'Every answer', value: every.map((g) => `x = ${g}`).join(',  ') }] : []), ...(found.length && !deg ? [{ label: 'As decimals', value: found.map((q) => n(q.v)).join(',  ') }] : [])] : undefined,
     caption: found.length && every.length ? 'n is any whole number: add as many turns as you like.' : undefined,
     figure: <Plot label="Both sides as graphs. They meet at the answers." x={[-turn * 0.04, turn * 1.04]} y={range([LF, RF], turn)} curves={[{ f: LF }, { f: RF, tone: 'green' }]} points={found.map((q) => ({ x: q.v, y: RF(q.v), tone: 'coral' as const }))} />,
-    graph: deg ? undefined : { text: `y = ${plain(show(l))}`, more: [`y = ${plain(show(r))}`] },
+    graph: deg ? undefined : { text: `y = ${graphText(l)}`, more: [`y = ${graphText(r)}`], points: found.filter((q) => Number.isFinite(RF(q.v))).map((q): [number, number] => [q.v, RF(q.v)]) },
     quantities: found.slice(0, 6).map((q, k) => ({ key: `x${k}`, label: found.length > 1 ? `Answer ${k + 1}` : 'x', symbol: 'x', value: q.v })),
     asks, guide: GUIDE,
   };
@@ -225,6 +225,7 @@ function identity(i: Inputs): KitOk {
   const answer: Markup = yes ? '"Yes, it’s an identity"' : '"Not an identity"';
   return {
     ok: true, answer, answerPlain: yes ? 'Yes, it’s an identity' : 'Not an identity', answerSize: 'xl', steps, label: `Is ${plain(whole)}?`,
+    graph: { text: `y = ${graphText(l)}`, more: [`y = ${graphText(r)}`] },
     caption: yes ? 'The two sides are always equal (wherever both exist).' : bad ? `At x = ${plain(num1(bad.v).m)} the sides are ${np(bad.a)} and ${np(bad.b)}.` : undefined,
     figure: <Plot label={yes ? 'Both sides draw the same curve' : 'The two sides draw different curves'} x={[0, 2 * Math.PI]} y={range([(v) => at(l, v), (v) => at(r, v)], 2 * Math.PI)} curves={[{ f: (v) => at(l, v) }, { f: (v) => at(r, v), tone: 'coral', dash: true }]} />,
     asks: [

@@ -27,6 +27,7 @@ import { findFunctionNames } from "../../math/graph/parse";
 import { GRAPH_COLORS, type GraphEquation } from "./bridge";
 import { useFeed } from "../../links/feed";
 import type { FitBox } from "../../links/sync";
+import { boxFor, type LookAt } from "../../math/graph/lookAt";
 import { graphQuantities } from "../../links/quantities";
 import { useLinkOffers } from "../../links/offers";
 import { graphNames, linkedValue } from "../../links/linkedNames";
@@ -56,7 +57,7 @@ interface GraphData extends Record<string, unknown> {
   view: View;
   settings?: Partial<GraphSettings>;
   /** Set by a linked window ("Graph over time"): frame this box once, then clear it. */
-  fitTo?: FitBox | null;
+  fitTo?: FitBox | LookAt | null;
   /** Axis names with units, set when series are graphed over time. */
   axisTitles?: { x?: string; y?: string };
 }
@@ -537,8 +538,13 @@ export function GraphTool({ winId }: { winId: string }) {
     setView(next);
   };
 
-  const fitRef = useRef((f: FitBox) => setRanges(f.xmin, f.xmax, f.ymin, f.ymax, 0.08));
-  fitRef.current = (f: FitBox) => setRanges(f.xmin, f.xmax, f.ymin, f.ymax, 0.08);
+  const goTo = (f: FitBox | LookAt) => {
+    // New curves only move the paper when they can't be seen on it.
+    const b = "look" in f ? boxFor(f, bounds({ ...size(), view })) : f;
+    if (b) setRanges(b.xmin, b.xmax, b.ymin, b.ymax, 0.08);
+  };
+  const fitRef = useRef(goTo);
+  fitRef.current = goTo;
   // A linked window asked for a frame (it just graphed series over time).
   useEffect(() => {
     const f = data.fitTo;

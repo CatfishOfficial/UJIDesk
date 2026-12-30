@@ -57,6 +57,29 @@ function matchClose(s: string, i: number): number {
 }
 
 /** Splits at top-level commas. */
+/**
+ * What goes under a fraction bar in typed text: one factor with its power, so
+ * 3/x^2 is 3 over x², and 1/(x+1)^2 keeps the square on the bottom.
+ */
+function readBottom(s: string, i: number): { text: string; end: number } {
+  if (s[i] === '-') {
+    const r = readBottom(s, i + 1);
+    return { text: `-${r.text}`, end: r.end };
+  }
+  const bar = s[i] === '|' ? s.indexOf('|', i + 1) : -1;
+  const op = bar > i ? { text: s.slice(i, bar + 1), end: bar + 1 } : readOperand(s, i);
+  let end = op.end;
+  for (;;) {
+    if (s[end] === '^' && end > i) {
+      const e = readOperand(s, end + 1);
+      if (e.end <= end + 1) break;
+      end = e.end;
+    } else if (end > i && /[!⁰¹²³⁴⁵⁶⁷⁸⁹⁻]/.test(s[end] ?? '')) end++;
+    else break;
+  }
+  return end > op.end ? { text: s.slice(i, end), end } : op;
+}
+
 function splitArgs(s: string): string[] {
   const out: string[] = [];
   let depth = 0;
@@ -85,7 +108,8 @@ function readOperand(s: string, i: number): { text: string; end: number; grouped
   }
   const num = /^[0-9]*\.?[0-9]+/.exec(s.slice(i));
   if (num) return { text: num[0], end: i + num[0].length, grouped: false };
-  const word = /^(sqrt|abs)\(/.exec(s.slice(i));
+  // A function takes its brackets with it: 1/tan(x), e^sin(x), x/log_2(x).
+  const word = /^((?:sqrt|cbrt|abs|(?:arc|a)?(?:sin|cos|tan|sec|csc|cot)h?|ln|exp|floor|ceil|round|sign|mod|min|max|gcd|lcm|ncr|npr|nthroot|mean|median|total|length|stdev|[fgh]|log(?:_\{?[0-9A-Za-z.]+\}?)?)(?:\^(?:-?\d+|\(-?\d+\)))?)\(/.exec(s.slice(i));
   if (word) {
     const j = matchClose(s, i + word[1].length);
     if (j > 0) return { text: s.slice(i, j + 1), end: j + 1, grouped: false };
@@ -241,7 +265,7 @@ export function parseItems(src: string): Item[] {
       let top = out.splice(start);
       // (a + b)/c: the brackets were only there to group.
       if (top.length >= 2 && top[0].k === 'ch' && top[0].c === '(' && top[top.length - 1].k === 'ch' && top[top.length - 1].c === ')') top = top.slice(1, -1);
-      const op = readOperand(s, i + 1);
+      const op = readBottom(s, i + 1);
       const it = item('frac', 2);
       setItems(it.blocks[0], top);
       parseInto(op.text, it.blocks[1]);

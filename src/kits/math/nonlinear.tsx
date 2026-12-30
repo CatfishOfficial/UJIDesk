@@ -161,11 +161,14 @@ function solve(i: Inputs): KitOk {
     caption: hits.length === 1 ? 'They touch at just one point.' : hits.length ? `They meet at ${hits.length} points.` : 'No real numbers fit both.',
     details: [{ label: 'The shapes', value: `"${names[0]} and ${names[1]}"` }, ...(hits.some((h) => /[√]/.test(h.x.m + h.y.m)) ? [{ label: 'As decimals', value: hits.map((h) => `(${np(h.x.v)}, ${np(h.y.v)})`.replace(/−/g, '-')).join(',  ') }] : [])],
     figure: <Plot label="The two curves and where they meet" square={reach.length > 0} h={reach.length ? 240 : 200} x={X} y={Y} curves={[...c1.curves, ...c2.curves]} paths={[...c1.paths, ...c2.paths]} points={hits.map((h) => ({ x: h.x.v, y: h.y.v, label: plain(`(${np(Number(h.x.v.toFixed(2)))}, ${np(Number(h.y.v.toFixed(2)))})`), tone: 'green' as const }))} />,
+    graph: { text: forGraph(asTyped(i.p, p)), more: [forGraph(asTyped(i.q, q))], points: hits.map((h): [number, number] => [h.x.v, h.y.v]) },
     quantities: hits.slice(0, 2).flatMap((h, j) => [{ key: `x${j + 1}`, label: `x of point ${j + 1}`, symbol: 'x', value: h.x.v }, { key: `y${j + 1}`, label: `y of point ${j + 1}`, symbol: 'y', value: h.y.v }]),
     asks,
     guide: { goal: 'Find every point on both curves.', idea: 'A solution is an x and y that fit **both** equations, which is exactly where the two graphs cross. A line can cross a parabola or a circle twice, once (just touching) or not at all.', plan: ways.length ? ['Get one letter on its own.', 'Put it into the other equation.', 'Solve the quadratic.', 'Go back for the other letter.'] : ['Treat x² and y² as the unknowns.', 'Eliminate one.', 'Take both roots.', 'Pair them up.'], watch: ['Square the **whole** bracket: (x + 1)² isn’t x² + 1.', 'Each answer is a point, so it needs an x and a y.'], check: 'Put each point into both original equations.' },
   };
 }
+/** Markup's {3/4} as the graph writes it. */
+const forGraph = (m: Markup) => m.replace(/\{(\d+)\/(\d+)\}/g, '($1/$2)');
 /** Points along e(x, y) = 0 inside the box, for curves that aren't y = f(x). */
 function trace(e: TwoVar, [x0, x1]: [number, number], [y0, y1]: [number, number]): [number, number][][] {
   const f = (x: number) => { const C = [0, 0, 0]; for (const t of terms(e)) if (t.b < 3) C[t.b] += t.c.toNumber() * x ** t.a; return C; };

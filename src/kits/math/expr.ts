@@ -515,22 +515,37 @@ function w(n: Node): { m: Markup; p: number } {
   }
 }
 
-/** Text the graph window reads: x^2/(x+1), sqrt(x). */
+/** Text the graph window reads, with no more brackets than it needs: x^2 - 3x + 2, sqrt(x)/(x + 1). */
 export function graphText(n: Node): string {
-  switch (n.t) {
-    case 'num':
-      return n.raw;
-    case 'const':
-      return n.name === 'π' ? 'pi' : 'e';
-    case 'var':
-      return n.name;
-    case 'neg':
-      return `-(${graphText(n.a)})`;
-    case 'fn':
-      return n.name === 'cbrt' ? `(${graphText(n.a)})^(1/3)` : n.name === 'exp' ? `e^(${graphText(n.a)})` : `${n.name}(${graphText(n.a)})`;
-    case 'bin':
-      return `(${graphText(n.a)})${n.op}(${graphText(n.b)})`;
-  }
+  // How tightly the outside holds: 1 a sum, 2 a product, 3 a minus sign, 4 a power, 5 one solid piece.
+  const go = (m: Node): [string, number] => {
+    const over = (k: Node, least: number) => {
+      const [t, p] = go(k);
+      return p < least ? `(${t})` : t;
+    };
+    switch (m.t) {
+      case 'num':
+        return [m.raw, m.raw.startsWith('-') ? 1 : 5];
+      case 'const':
+        return [m.name === 'π' ? 'pi' : 'e', 5];
+      case 'var':
+        return [m.name, 5];
+      case 'neg':
+        return [`-${over(m.a, 2)}`, 1];
+      case 'fn':
+        return m.name === 'cbrt' ? [`(${go(m.a)[0]})^(1/3)`, 4] : m.name === 'exp' ? [`e^(${go(m.a)[0]})`, 4] : [`${m.name}(${go(m.a)[0]})`, 5];
+      case 'bin': {
+        if (m.op === '+') return [`${over(m.a, 1)} + ${over(m.b, 2)}`, 1];
+        if (m.op === '-') return [`${over(m.a, 1)} - ${over(m.b, 2)}`, 1];
+        if (m.op === '/') return [`${over(m.a, 2)}/${over(m.b, 4)}`, 2];
+        if (m.op === '^') return [`${over(m.a, 5)}^${over(m.b, 5)}`, 4];
+        const [l, r] = [over(m.a, 2), over(m.b, 4)];
+        // 2x and 3(x + 1) side by side. Everything else keeps its star (2e^x would read as a power of ten).
+        return [m.a.t === 'num' && /^[(a-df-z]/.test(r) ? `${l}${r}` : `${l}*${r}`, 2];
+      }
+    }
+  };
+  return go(n)[0];
 }
 
 /** An exact number as markup: 3/4, or a surd or π thing left as it is, or a rounded decimal. */

@@ -17,6 +17,11 @@ const P4 = (v: number): Markup => (v !== 0 && v < 0.00005 ? n(v, 3) : Number(v.t
 const pc = (v: number) => `${np(Number((v * 100).toFixed(v < 0.001 ? 4 : 2)))}%`;
 const near = (v: number) => (Math.abs(v - Number(v.toFixed(4))) < 1e-9 ? '=' : '≈');
 
+/** The bell curve for the graph window. */
+const bellText = (m: number, s: number, marks: number[]) => ({
+  text: `y = e^(-(x${m ? ` ${m < 0 ? '+' : '-'} ${Math.abs(m)}` : ''})^2/(2*${s}^2))/(${s}*sqrt(2pi))`,
+  points: [m, ...marks.filter((v) => v !== m)].map((v): [number, number] => [v, Math.exp((-(((v - m) / s) ** 2)) / 2) / (s * Math.sqrt(2 * Math.PI))]),
+});
 function Bell({ m, s, from, to, outside, label }: { m: number; s: number; from: number; to: number; outside?: boolean; label: string }) {
   const f = (x: number) => normPdf((x - m) / s) / s;
   const marks = [from, to].filter((v) => Number.isFinite(v) && Math.abs(v - m) <= 4 * s);
@@ -58,6 +63,7 @@ function area(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), steps, label: `Normal (mean ${np(m)}, SD ${np(s)}): ${what}`, caption: `About ${pc(val)} are ${what}.`,
     details: [{ label: two ? 'z-scores' : 'z-score', value: two ? `${n(z(a))},  ${n(z(b))}` : n(z(a)) }, { label: 'Out of 1,000', value: `"about ${np(Math.round(val * 1000))}"` }],
     figure: <Bell m={m} s={s} from={side === 'below' ? -Infinity : a} to={side === 'above' ? Infinity : side === 'below' ? a : b} outside={side === 'out'} label={`Bell curve, shaded ${what}`} />,
+    graph: bellText(m, s, two ? [a, b] : [a]),
     quantities: [{ key: 'P', label: 'Probability', symbol: 'P', value: val }, { key: 'z', label: 'z-score', symbol: 'z', value: z(a) }],
     asks,
     guide: { goal: `Find how much of the curve is ${what}.`, idea: 'In a normal curve, distance from the mean is measured in standard deviations. About **68%** is within 1 SD, **95%** within 2 and **99.7%** within 3.', plan: ['Turn the value into a z-score.', 'Look up the area to its left.', ...(side === 'below' ? [] : ['Subtract to get the piece you want.'])], watch: ['Tables give the area to the **left**.', 'Sketch the curve and shade it first.'], check: 'Does the number match the shaded picture: more than half, or less?' },
@@ -93,6 +99,7 @@ function inverse(i: Inputs): KitOk {
     caption: tail === 'mid' ? `${np(p * 100)}% are between those.` : `${tail === 'top' ? 'Above' : 'Below'} that is ${what}.`,
     figure: <Bell m={m} s={s} from={tail === 'low' ? -Infinity : tail === 'top' ? x : lo} to={tail === 'low' ? x : tail === 'top' ? Infinity : x} label={`Bell curve with ${what} shaded`} />,
     details: [{ label: 'z-score', value: n(z) }, { label: 'Percentile', value: `${n(left * 100)}` }],
+    graph: bellText(m, s, tail === 'mid' ? [lo, x] : [x]),
     quantities: [{ key: 'x', label: 'Value', symbol: 'x', value: x }, { key: 'z', label: 'z-score', symbol: 'z', value: z }],
     asks: [
       ...(tail !== 'low' ? [askNum({ id: 'left', teach: 'Tables and calculators count from the **left**, so work out how much is below the edge.', prompt: 'What’s the area to the left of the edge, as a decimal?', answer: left, places: 3, why: tail === 'top' ? `1 − ${np(p)}.` : `The middle ${np(p)} plus one tail of ${np((1 - p) / 2)}.`, after: `"left" = ${n(left)}` })] : [askPick({ id: 'left', teach: 'Tables and calculators count from the **left**.', prompt: `The lowest ${np(p * 100)}% is which area?`, options: [`${np(p)} to the left`, `${np(p)} to the right`], why: 'Lowest means the left end.', after: `"left" = ${n(left)}` })]),

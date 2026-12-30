@@ -84,7 +84,7 @@ function interval(i: Inputs): KitOk {
         <MathGrid label="Heights to compare" top={['x', 'f(x)']} cells={rows.map((r) => [r.m, both(r.y)])} tones={rows.map((r) => (tops.includes(r) ? ['green', 'green'] : lows.includes(r) ? ['accent', 'accent'] : [undefined, undefined]))} />
       </Stack>
     ),
-    graph: { text: `y = ${graphText(f)}` },
+    graph: { text: `y = ${graphText(f)}`, points: [...tops, ...lows].filter((r) => Number.isFinite(r.x)).slice(0, 6).map((r): [number, number] => [r.x, r.y.v]) },
     asks: [
       askPick({ id: 'd', teach: 'At the very top of a hill, the graph is **flat** for a moment. Same at the bottom of a valley. Flat means the derivative is 0.', prompt: `What’s f′(x)?`, context: `f(x) = ${show(f)}`, options: [...new Set([str(d), str(f), str(D(d))])], why: 'Take the derivative.', after: `f'(x) = ${show(d)}` }),
       ...(crit.length ? [askNum({ id: 'crit', teach: 'Set it to 0. Each answer is a **critical point**: somewhere that could be a high or a low.', prompt: crit.length > 1 ? 'What’s the smallest critical point in the interval?' : 'Where’s the critical point?', context: `f'(x) = ${show(d)}`, answer: crit[0].x, why: crit[0].kind === 'corner' ? 'f′ doesn’t exist there: it’s a sharp corner.' : 'f′ is 0 there.', after: `${crit.map((c) => `x ${near(c.x).exact ? '=' : '≈'} ${near(c.x).m}`).join(',  ')}` })] : []),
@@ -145,7 +145,7 @@ function shape(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `The shape of ${str(f)}`, caption: p ? undefined : 'Looking from −10 to 10.',
     details: [{ label: 'Going up', value: join(slopes, 1) }, { label: 'Going down', value: join(slopes, -1) }, { label: 'Bends up', value: join(curves, 1) }, { label: 'Bends down', value: join(curves, -1) }, { label: 'Inflection points', value: bends.length ? bends.slice(0, 5).map(pt).join(', ') : '"none"' }],
     figure: <Hunt key={show(f)} f={F} start={window[0] + (window[1] - window[0]) * 0.25} x={window} name="x" extra={{ points: [...mx.map((k) => ({ x: k.x, y: k.y, label: 'max', tone: 'green' as const })), ...mn.map((k) => ({ x: k.x, y: k.y, label: 'min' })), ...bends.map((x) => ({ x, y: F(x), open: true, tone: 'ink' as const }))] }} note={(v) => (Number.isFinite(G(v)) ? `Slope ${short(G(v))}: ${Math.abs(G(v)) < 0.02 ? 'flat' : G(v) > 0 ? 'going up' : 'going down'}${Number.isFinite(H(v)) && Math.abs(H(v)) > 1e-9 ? `, bending ${H(v) > 0 ? 'up like a cup' : 'down like a cap'}` : ''}.` : 'It isn’t there.')} />,
-    graph: { text: `y = ${graphText(f)}`, more: [`y = ${graphText(d)}`] },
+    graph: { text: `y = ${graphText(f)}`, more: [`y = ${graphText(d)}`], points: kinds.slice(0, 6).map((k): [number, number] => [k.x, k.y]) },
     asks: [
       askPick({ id: 'd', teach: 'The **first derivative** tells you up or down.', prompt: 'What’s f′(x)?', context: `f(x) = ${show(f)}`, options: [...new Set([str(d), str(dd), str(f)])], why: 'Differentiate once.', after: `f'(x) = ${show(d)}` }),
       ...(crit.length ? [askNum({ id: 'crit', teach: 'The graph can only turn around at a **critical point**, where f′ is 0 or missing.', prompt: crit.length > 1 ? 'What’s the smallest critical point?' : 'Where’s the critical point?', context: `f'(x) = ${show(d)}`, answer: crit[0].x, why: 'Set f′ to 0 and solve.', after: `${crit.map((c) => `x ${near(c.x).exact ? '=' : '≈'} ${near(c.x).m}`).join(',  ')}` }),
@@ -220,7 +220,7 @@ function fence(i: Inputs): KitOk {
         }}
       </Shaper>
     ),
-    graph: { text: `y = x(${P} - ${k}x)/${j}` },
+    graph: { text: `y = x(${P} - ${k}x)${j === 1 ? '' : `/${j}`} {0 < x < ${P / k}}`, points: [[w.v, best.v]] },
     asks: wordAsks({ steps, x: w, best }, { join: `${k}x + ${J} = ${np(P)}`, joinWrong: [`xy = ${np(P)}`, `x + y = ${np(P)}`], joinWhy: 'Count every piece of fence.', f: `A = ${A}`, fWrong: ['A = x²', `A = ${np(P)}x`], what: 'area', name: 'x', fd: dA, big: 'biggest' }),
     guide: { goal: 'Fence off the biggest area you can.', idea: 'Long and thin is a waste, and so is short and fat. Somewhere in between is the best. **Calculus finds exactly where.**', plan: ['Write the fence as an equation.', 'Get one letter alone.', 'Area with one letter.', 'Differentiate, set to 0, solve.'], watch: ['Count **every** piece of fence, including the ones in the middle.', 'The question might want the area, or the sides. Read it again at the end.'], check: 'Half of the fence always goes each way.' },
   };
@@ -268,7 +268,7 @@ function openBox(i: Inputs): KitOk {
         }}
       </Shaper>
     ),
-    graph: { text: `y = x(${a} - 2x)(${b} - 2x)` },
+    graph: { text: `y = x(${a} - 2x)(${b} - 2x) {0 < x < ${Math.min(a, b) / 2}}`, points: [[x.v, best.v]] },
     asks: wordAsks({ steps, x, best }, { join: `(${np(a)} − 2x) by (${np(b)} − 2x)`, joinWrong: [`(${np(a)} − x) by (${np(b)} − x)`, `${np(a)} by ${np(b)}`], joinWhy: 'A square comes off **both** ends, so it’s 2x.', f: `V = x(${n(a)} - 2x)(${n(b)} - 2x)`, fWrong: [`V = (${np(a)} − 2x)(${np(b)} − 2x)`, `V = x(${np(a)} − x)(${np(b)} − x)`], what: 'volume', name: 'x', fd: `12x^2 - ${n(4 * (a + b))}x + ${n(a * b)}`, big: 'biggest' }).map((k) => (k.id === 'join' ? { ...k, teach: 'Cut a square x by x out of each corner, then fold up the flaps.', prompt: 'What size is the bottom of the box?' } : k.id === 'one' ? { ...k, teach: 'Length × width × height. The height is the part you folded up.' } : k)),
     guide: { goal: 'Make the biggest box from a flat sheet.', idea: 'Tiny cuts make a wide, shallow tray. Big cuts make a tall, skinny one. The best is in between.', plan: ['Write each side with x.', 'Multiply for the volume.', 'Differentiate, set to 0.', 'Throw out the answer that doesn’t fit.'], watch: ['Take **2x** off each side, not x.', 'The quadratic gives two answers, but one would cut the sheet to nothing.'], check: 'For a square sheet, the cut is always a sixth of the side.' },
   };
@@ -316,7 +316,7 @@ function can(i: Inputs): KitOk {
         }}
       </Shaper>
     ),
-    graph: { text: `y = ${c}*pi*x^2 + ${2 * V}/x` },
+    graph: { text: `y = ${c === 1 ? '' : c}pi*x^2 + ${2 * V}/x {x > 0}`, points: [[R.v, best.v]] },
     asks: wordAsks({ steps, x: R, best }, { join: `πr²h = ${np(V)}`, joinWrong: [`2πrh = ${np(V)}`, `πr² + h = ${np(V)}`], joinWhy: 'It has to hold exactly that much.', f: `S = ${base} + {${n(2 * V)}/r}`, fWrong: [`S = ${plain(base)} + 2πr`, `S = ${np(V)}/r`], what: 'metal', name: 'r', fd: dS, big: 'least' }),
     guide: { goal: 'Hold this much, with as little metal as you can.', idea: 'A tall thin can wastes metal on its side. A short wide one wastes it on the ends. Somewhere between is the least.', plan: ['Volume joins r and h.', 'Metal with only r in it.', 'Differentiate, set to 0.', 'Solve for r, then h.'], watch: [top ? 'Two circles: the top **and** the bottom.' : 'Only **one** circle: there’s no lid.', 'This one is a lowest point, not a highest.'], check: top ? 'h should come out as 2r.' : 'h should come out equal to r.' },
   };

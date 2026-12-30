@@ -3,7 +3,7 @@ import { Rational } from '../../math/rational';
 import { addPoly, degree, evalPoly, fmtPoly, mulPoly, scalePoly, subPoly, trimPoly, type Poly } from '../../math/poly';
 import { askNum, askPick, eqn, fail, int, khan, n, np, pick, stepList, text, type Inputs, type KitDef, type KitOk } from '../kit';
 import { Plot } from '../figures';
-import { at, exact, polyOf, read, show, uses, type Node } from './expr';
+import { at, exact, graphText, polyOf, read, show, uses, type Node } from './expr';
 import { plain } from './geo';
 import { realRoots, type Root } from './roots';
 
@@ -174,6 +174,7 @@ function solve(i: Inputs): KitOk {
     details: [...(ok.some((c) => !c.r) ? [{ label: 'As decimals', value: ok.map((c) => `x ${eqn(c.v)}`).join(',  ') }] : []), ...(out.length ? [{ label: 'Extraneous', value: out.map((c) => `x = ${c.m}`).join(',  ') }] : [])],
     figure: <Plot label="Both sides as graphs. They meet at the answers." x={[lo - pad, hi + pad]} curves={[{ f: (x) => at(l, x) }, { f: (x) => at(r, x), tone: 'green' }]} points={ok.map((c) => ({ x: c.v, y: Number.isFinite(at(r, c.v)) ? at(r, c.v) : at(l, c.v), label: `x = ${plain(c.r ? c.m : n(c.v, 3))}`, tone: 'coral' }))} vlines={out.map((c) => ({ x: c.v, label: 'doesn’t work', tone: 'ink' }))} />,
     quantities: ok.map((c, k) => ({ key: `x${k}`, label: ok.length > 1 ? `Answer ${k + 1}` : 'x', symbol: 'x', value: c.v })),
+    graph: { text: `y = ${graphText(l)}`, more: [`y = ${graphText(r)}`], points: ok.filter((c) => Number.isFinite(at(r, c.v))).map((c): [number, number] => [c.v, at(r, c.v)]) },
     asks, guide: GUIDE,
   };
 }

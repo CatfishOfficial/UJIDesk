@@ -148,7 +148,7 @@ export function drawPaper(ctx: CanvasRenderingContext2D, f: Frame, t: Theme, o: 
   if (o.grid && !o.polar) {
     const lines = (step: number, color: string, width: number) => {
       ctx.beginPath();
-      for (let x = Math.ceil(b.xmin / step) * step; x <= b.xmax; x += step) {
+      for (let x = Math.ceil(b.xmin / step) * step, k = 0; x <= b.xmax && k < 2000; x += step, k++) {
         const px = Math.round(toPx(f, x, 0)[0]) + 0.5;
         ctx.moveTo(px, 0);
         ctx.lineTo(px, h);
@@ -159,7 +159,7 @@ export function drawPaper(ctx: CanvasRenderingContext2D, f: Frame, t: Theme, o: 
     };
     const linesY = (step: number, color: string, width: number) => {
       ctx.beginPath();
-      for (let y = Math.ceil(b.ymin / step) * step; y <= b.ymax; y += step) {
+      for (let y = Math.ceil(b.ymin / step) * step, k = 0; y <= b.ymax && k < 2000; y += step, k++) {
         const py = Math.round(toPx(f, 0, y)[1]) + 0.5;
         ctx.moveTo(0, py);
         ctx.lineTo(w, py);
@@ -215,7 +215,7 @@ export function drawPaper(ctx: CanvasRenderingContext2D, f: Frame, t: Theme, o: 
     const ly = Math.min(Math.max(oy + 14, 12), h - 5);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    for (let x = Math.ceil(b.xmin / xs.step) * xs.step; x <= b.xmax; x += xs.step) {
+    for (let x = Math.ceil(b.xmin / xs.step) * xs.step, k = 0; x <= b.xmax && k < 2000; x += xs.step, k++) {
       if (Math.abs(x) < xs.step / 2) continue;
       const px = toPx(f, x, 0)[0];
       const s = o.piLabels ? piLabel(x) : label(x, xs.step);
@@ -226,7 +226,7 @@ export function drawPaper(ctx: CanvasRenderingContext2D, f: Frame, t: Theme, o: 
     ctx.textAlign = ox - 6 < 30 ? 'left' : 'right';
     const ax = ox - 6 < 30 ? Math.max(ox + 6, 4) : lx;
     ctx.textBaseline = 'middle';
-    for (let y = Math.ceil(b.ymin / ys.step) * ys.step; y <= b.ymax; y += ys.step) {
+    for (let y = Math.ceil(b.ymin / ys.step) * ys.step, k = 0; y <= b.ymax && k < 2000; y += ys.step, k++) {
       if (Math.abs(y) < ys.step / 2) continue;
       const py = toPx(f, 0, y)[1];
       const s = label(y, ys.step);

@@ -5,7 +5,7 @@ import { Rational } from '../../math/rational';
 import { askNum, askPick, eqn, fail, int, khan, n, np, num, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Plot } from '../figures';
 import { Wave } from '../toys';
-import { derive } from '../math/expr';
+import { derive, graphText } from '../math/expr';
 import { plain } from '../math/geo';
 import { at, exact, fnBox, point, read, show, str, type Node } from './calc';
 import { area } from './integrate';
@@ -109,7 +109,7 @@ function fromFn(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `${NAME[way]} of ${str(f)}, ${k} slices`, caption: why,
     details: [{ label: 'The real area', value: n(real, 6) }, { label: 'Off by', value: n(Math.abs(err), 3) }],
-    figure: <Slices key={`${show(f)}${A}${B}${k}${way}`} f={F} a={A} b={B} n0={Math.min(k, 60)} way={way} real={real} />, quantities: [{ key: 'S', label: NAME[way], symbol: LETTER[way], value: total }],
+    figure: <Slices key={`${show(f)}${A}${B}${k}${way}`} f={F} a={A} b={B} n0={Math.min(k, 60)} way={way} real={real} />, graph: { text: `y = ${graphText(f)}` }, quantities: [{ key: 'S', label: NAME[way], symbol: LETTER[way], value: total }],
     asks: asksFor(way, k, W, w, pts, total, `${show(b)} - ${A < 0 ? `(${show(a)})` : show(a)}`),
     guide: guide(way),
   };

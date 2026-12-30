@@ -3,7 +3,7 @@ import type { Markup } from '../../math/markup';
 import { askNum, askPick, choiceOf, fail, has, int, khan, n, np, num, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Plot, Row, Stack } from '../figures';
 import { Wave } from '../toys';
-import { at, polyOf, read, uses, show, type Node } from './expr';
+import { at, graphText, polyOf, read, uses, show, type Node } from './expr';
 import { eqx, num1 } from '../calculus/calc';
 import { plain } from './geo';
 
@@ -24,6 +24,13 @@ function eqOf({ kind, a, b, c, d }: Curve, x = 'x'): Markup {
   const arg = bm === '1' ? inner : Math.abs(c) < 1e-12 ? `${bm}${x}` : `${bm}(${inner})`;
   return `${lead}${lead && lead !== '-' ? ' ' : ''}${kind}(${arg})${signed(d)}`;
 }
+
+const gn = (v: number) => Number(v.toPrecision(8));
+/** The same for the graph window, in plain decimals. */
+const curveText = ({ kind, a, b, c, d }: Curve) => `y = ${gn(a)}*${kind}(${gn(b)}(x - (${gn(c)}))) + (${gn(d)})`.replace(' - (0)', '').replace(/ \+ \(0\)$/, '').replace(/- \((\d[\d.]*)\)/, '- $1').replace(/- \(-([\d.]+)\)/, '+ $1').replace(/\((x)\)/, '$1').replace(/\+ \((\d[\d.]*)\)$/, '+ $1').replace(/\+ \(-([\d.]+)\)$/, '- $1');
+
+/** Its first high and low after the shift, so a graph knows how big it is. */
+const turns = (w: Curve): [number, number][] => { const T = (2 * Math.PI) / Math.abs(w.b); const at0 = w.kind === 'sin' ? w.c + T / 4 : w.c; return [0, 0.5].map((k) => { const x = at0 + k * T; return [x, f(w)(x)]; }); };
 
 /** The curve with its middle, top and bottom drawn in, and one cycle marked. */
 function Pic({ w, x0, dot, name = 'x', y }: { w: Curve; x0?: number; dot?: [number, number]; name?: string; y?: string }) {
@@ -87,7 +94,7 @@ function reading(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: plain(typed),
     details: [{ label: 'Shift', value: shiftM }, { label: 'Middle line', value: `y = ${m1(w.d)}` }, { label: 'Highest', value: m1(w.d + A) }, { label: 'Lowest', value: m1(w.d - A) }, { label: 'Waves in 2π', value: m1(w.b) }, ...(w.a < 0 ? [{ label: 'Flipped', value: '"yes: the front number is negative"' }] : [])],
-    figure: <Pic w={w} />,
+    figure: <Pic w={w} />, graph: { text: `y = ${graphText(e)}`, more: [`y = ${gn(w.d)}`], points: turns(w) },
     quantities: [{ key: 'A', label: 'Amplitude', symbol: 'A', value: A }, { key: 'T', label: 'Period', symbol: 'T', value: T }, { key: 'd', label: 'Middle', symbol: 'd', value: w.d }],
     asks: [
       askNum({ id: 'amp', teach: 'The **amplitude** is how far it swings from its middle: the number in front, without its sign.', prompt: 'What’s the amplitude?', context: typed, answer: A, why: 'Distance is never negative.', after: `"amplitude" ${m1(A)}` }),
@@ -131,6 +138,7 @@ function build(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: dot ? 'xl' : 'lg', steps, label: `A wave from ${np(lo)} to ${np(hi)}, every ${np(T)}`,
     details: [...(dot ? [{ label: 'Equation', value: rule }] : []), { label: 'Middle line', value: `y = ${m1(d)}` }, { label: 'Amplitude', value: m1(A) }, { label: 'Rounded', value: `y ≈ ${n(w.a, 3)} ${w.kind}(${n(b, 3)}${Math.abs(t0) > 1e-12 ? `(x ${t0 < 0 ? '+' : '-'} ${n(Math.abs(t0))})` : 'x'})${d ? ` ${d < 0 ? '-' : '+'} ${n(Math.abs(d))}` : ''}` }],
+    graph: { text: curveText(w), points: [...turns(w), ...(dot ? [dot] : [])] },
     figure: <Pic w={w} x0={Math.min(0, t0, dot?.[0] ?? 0)} dot={dot} />,
     quantities: [{ key: 'A', label: 'Amplitude', symbol: 'A', value: A }, { key: 'b', label: 'b', symbol: 'b', value: b }, { key: 'd', label: 'Middle', symbol: 'd', value: d }, ...(dot ? [{ key: 'y', label: `Value at ${np(dot[0])}`, symbol: 'y', value: dot[1] }] : [])],
     asks: [
@@ -231,7 +239,7 @@ function wheel(i: Inputs): KitOk {
   }
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: answer === rule ? 'lg' : 'xl', steps, label: `Ferris wheel ${np(D)} wide, ${np(T)} per turn`,
-    details: [...(answer === rule ? [] : [{ label: 'Equation', value: rule }]), { label: 'Highest', value: m1(low + D) }, ...details], figure: <Wheel key={JSON.stringify(i)} r={r} mid={mid} T={T} t1={t1} />, quantities, asks,
+    details: [...(answer === rule ? [] : [{ label: 'Equation', value: rule }]), { label: 'Highest', value: m1(low + D) }, ...details], figure: <Wheel key={JSON.stringify(i)} r={r} mid={mid} T={T} t1={t1} />, graph: { text: curveText({ kind: 'cos', a: -r, b, c: 0, d: mid }), points: [[0, mid - r], [T / 2, mid + r]] }, quantities, asks,
     guide: { goal: 'Write your height as a wave.', idea: 'Riding a wheel round, your height goes up and down like a **cosine**. You start at the bottom, so it’s upside down.', plan: ['Amplitude = radius.', 'Middle = height of the center.', 'b = 2π ÷ time for one turn.', 'Start at the bottom: use −cos.'], watch: ['The width is **twice** the amplitude.', 'Use radians.'], check: 'At t = 0 you should be at the bottom, and at half a turn, at the top.' },
   };
 }

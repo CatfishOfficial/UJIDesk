@@ -85,6 +85,9 @@ function supPlain(raw: string): string {
 const SUB: Record<string, string> = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '-': '₋', '+': '₊' };
 const NUCLIDE = /\[([^|\]]*)\|([^|\]]*)\|([^\]]*)\]/g;
 
+/** Already one bracketed piece, maybe with a power: (x − 1)². */
+const bracketed = (s: string) => /^\([^()]*\)[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]*$/.test(s);
+
 export function toPlain(m: Markup): string {
   // Nuclides [A|Z|Sym] become ²¹⁰₈₄Po; positrons get an explicit +.
   m = m.replace(NUCLIDE, (_, a: string, z: string, sym: string) => {
@@ -128,7 +131,7 @@ export function toPlain(m: Markup): string {
     i++;
     const pn = toPlain(num);
     const pd = toPlain(den);
-    const wrap = (s: string) => (/[\s+\-]/.test(s.replace(/^-/, '')) ? `(${s})` : s);
+    const wrap = (s: string) => (/[\s+\-]/.test(s.replace(/^-/, '')) && !bracketed(s) ? `(${s})` : s);
     return `${wrap(pn)}/${wrap(pd)}`;
   };
   while (i < m.length) {
