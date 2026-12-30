@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { fmtR, type Markup } from '../../math/markup';
 import { Rational } from '../../math/rational';
-import { at, derive, exact, polyOf, put, read, shortest, show, simplify, size, sub, uses, type Node } from '../math/expr';
+import { at, derive, exact, graphText, polyOf, put, read, shortest, show, simplify, size, sub, uses, type Node } from '../math/expr';
 import { area, integrate } from './integrate';
 import { eqn, fail, n, np, type Inputs, type KitField } from '../kit';
 import { Plot, type PlotProps } from '../figures';
+import type { EquationThing, Kind } from '../../links/things';
 import { Wave } from '../toys';
 import { plain } from '../math/geo';
 
 /** Shared by the calculus subjects. */
 
-export const fnBox = (key: string, label: string, placeholder: string, letter = 'x', more: { optional?: boolean; hint?: string } = {}): KitField => ({ kind: 'expr', key, label, placeholder, ...more, reads: (v) => { try { return show(read(v, key, letter)); } catch { return null; } } });
+export const fnBox = (key: string, label: string, placeholder: string, letter = 'x', more: { optional?: boolean; hint?: string; wants?: Kind } = {}): KitField => ({ kind: 'expr', key, label, placeholder, wants: 'function', ...more, reads: (v) => { try { return show(read(v, key, letter)); } catch { return null; } } });
+/** A function other tools can use, under its name: f, f′. */
+export const rule = (name: string, label: string, f: Node): EquationThing => ({ kind: 'equation', key: name, label, name, text: graphText(f) });
 /** A number box that also takes π/4, √2 or e. */
 export function point(i: Inputs, key: string, what: string): Node {
   if (!(i[key] ?? '').trim()) fail(`Give ${what} too.`, key);

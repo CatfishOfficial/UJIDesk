@@ -17,6 +17,7 @@ import { copyText } from './bridge';
 import { GlowCard, ResultMark, RollingValue, SmoothCheck } from '../ui/Smooth';
 import { FormulaLines } from './formula/FormulaLines';
 import { useFeed } from '../../links/feed';
+import { linesOf } from '../../links/equations';
 import { engineUnit } from '../../links/units';
 import { LinkOffers, OfferChips, fieldNumber, useLinkOffers, useOffers } from '../../links/offers';
 import { linkedNames } from '../../links/linkedNames';
@@ -155,8 +156,8 @@ export function FormulaTool({ winId }: { winId: string }) {
       if (!Number.isFinite(value)) return [];
       return [{ key: a.name, label: sheet.meanings?.[a.name] ?? namePlain(a.name), symbol: namePlain(a.name), value, unit: m![2] || undefined }];
     });
-    useFeed.getState().publish(winId, { title: 'Formula', quantities, series: [] });
-  }, [run, edited, winId]); // eslint-disable-line react-hooks/exhaustive-deps
+    useFeed.getState().publish(winId, { title: 'Formula', quantities, things: linesOf(following ? [] : sheet.lines.split('\n').map((text, i) => ({ id: String(i), text })), 'In the Formula window'), series: [] });
+  }, [run, edited, sheet.lines, !following, winId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => useFeed.getState().clear(winId), [winId]);
 
   return (
@@ -215,7 +216,7 @@ export function FormulaTool({ winId }: { winId: string }) {
             <Link2 size={13} aria-hidden />
             {following.status === 'following' && (
               <span>
-                Linked to <b>{following.title}</b>: its formulas show here, and a value you change here changes there too.
+                Linked to <b>{following.title}</b>: {following.both ? 'its formulas show here, and a value you change here changes there too.' : 'its formula shows here. Put in your numbers and work it out.'}
               </span>
             )}
             {following.status === 'none' && (

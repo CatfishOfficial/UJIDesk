@@ -63,6 +63,9 @@ describe('following a solver', async () => {
     expect(patch.ran).toMatchObject({ lines: 'p = m v' });
     expect(patch.follow).toEqual({ from: 'w1', key: followKey(sheet), values: sheet.values, boxes });
   });
+  it('waits for the numbers when a formula comes without any', () => {
+    expect(followPatch('w1', { ...feed, sheet: { ...sheet, values: { ...sheet.values, m: { value: '', unit: '' } } } }, { lines: '', values: {}, find: [] })!.ran).toBeNull();
+  });
   it('the next problem clears the numbers but keeps the formulas', () => {
     const patch = followPatch('w1', { ...feed, sheet: undefined, empty: true }, sheet)!;
     expect(patch.lines).toBe('p = m v');

@@ -61,7 +61,7 @@ describe('what solvers draw on a graph', () => {
     expect(out).toEqual([]);
   });
   it('gives points a box can read', () => {
-    for (const s of all) for (const t of s.view.things ?? []) for (const kind of ['point', 'points'] as const) for (const o of asText(t, kind)) {
+    for (const s of all) for (const t of s.view.things ?? []) if (t.kind !== 'equation') for (const kind of ['point', 'points'] as const) for (const o of asText(t, kind)) {
       const n = [...o.text.matchAll(/\(([−\d.e]+), ([−\d.e]+)\)/g)];
       expect(n.length, `${s.type}.${s.mode}: ${o.text}`).toBe(kind === 'point' ? 1 : t.at.length);
     }

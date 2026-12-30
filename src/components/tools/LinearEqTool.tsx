@@ -76,6 +76,8 @@ function EqField({ value, onChange, invalid, inputRef }: { value: string; onChan
   return (
     <ExprField
       label="Equation"
+      name="eq"
+      wants="equation"
       value={value}
       onChange={onChange}
       placeholder="6x − 2 = 2x + 22"

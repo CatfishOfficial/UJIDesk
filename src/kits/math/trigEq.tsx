@@ -361,7 +361,7 @@ function sums(i: Inputs): KitOk {
   };
 }
 
-const EQ = (placeholder: string): KitField => ({ kind: 'expr', key: 'eq', label: 'Equation', placeholder, reads: (v) => { try { const [a, b] = tidy(v).split('='); return b?.trim() ? `${show(read(a, 'eq'))} = ${show(read(b, 'eq'))}` : null; } catch { return null; } } });
+const EQ = (placeholder: string): KitField => ({ kind: 'expr', key: 'eq', label: 'Equation', wants: 'equation', placeholder, reads: (v) => { try { const [a, b] = tidy(v).split('='); return b?.trim() ? `${show(read(a, 'eq'))} = ${show(read(b, 'eq'))}` : null; } catch { return null; } } });
 const TRIPLES = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]];
 const IDS = ['tan x + cot x = sec x csc x', '(1 − cos x)(1 + cos x) = sin^2 x', 'sin 2x = 2 sin x cos x', '1 + tan^2 x = sec^2 x', 'cos 2x = 1 − 2 sin^2 x', 'sin x/(1 + cos x) = (1 − cos x)/sin x', '(sin x + cos x)^2 = 1 + sin 2x', '(sin x + cos x)^2 = 1', 'cos^4 x − sin^4 x = cos 2x', 'sec x − cos x = sin x tan x'];
 const EQS = ['2 sin x − 1 = 0', '2 sin^2 x − sin x − 1 = 0', '2 cos^2 x + 3 cos x + 1 = 0', 'tan^2 x − 3 = 0', 'sin 2x = cos x', '2 cos^2 x + sin x = 1', 'sin x = cos x', '2 sin 3x = 1', 'cos 2x = cos x', '4 sin^2 x − 3 = 0', '2 sin x cos x − sin x = 0', 'tan x + 1 = 0', '2 cos 2x + 1 = 0'];

@@ -200,6 +200,7 @@ function system(i: Inputs): KitOk {
     details: [{ label: 'Determinant', value: fmtR(detM(A)) }],
     figure: <Row><MatrixView m={A} label="The coefficients" /><MatrixView m={names.map((v) => [v])} label="The letters" /><Sign m="=" /><MatrixView m={B} label="The right-hand side" /></Row>,
     graph: k === 2 ? { text: plain(eqs[0]).replace(/−/g, '-'), more: [plain(eqs[1]).replace(/−/g, '-')], points: [[xs[0].toNumber(), xs[1].toNumber()]] } : undefined,
+    things: eqs.map((e, j) => ({ kind: 'equation', key: `row${j}`, label: `Row ${j + 1} as an equation`, text: plain(e), typed: true })),
     quantities: names.map((v, j) => ({ key: v, label: v, symbol: v, value: xs[j].toNumber() })),
     asks: [
       askPick({ id: 'grid', teach: 'The letters just mark places, so leave them out and keep the numbers in a grid.', prompt: `Which row stands for $${eqs[1]}$?`, options: [...new Set([1, 0].map((j) => plain(`"["${[...A[j], B[j][0]].map(fmtR).join(',  ')}"]"`)).concat(plain(`"["${[B[1][0], ...A[1]].map(fmtR).join(',  ')}"]"`)))], why: 'The numbers in front of each letter, in order, then the right-hand side.', after: bar(A.map((r, j) => [...r, ...B[j]]), k) }),

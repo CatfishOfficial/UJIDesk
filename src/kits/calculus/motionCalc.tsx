@@ -5,7 +5,7 @@ import { Plot } from '../figures';
 import { Wave } from '../toys';
 import { graphText, put as putIn, sub, x as X } from '../math/expr';
 import { plain } from '../math/geo';
-import { at, both, D, eqv, eqx, fnBox, num1, point, put, read, show, simplify, uses, valueAt, zeros, type Node } from './calc';
+import { at, both, D, eqv, eqx, fnBox, num1, point, put, read, show, simplify, uses, valueAt, zeros, type Node, rule } from './calc';
 import { area, integrate } from './integrate';
 
 /** Motion along a line with calculus: position, velocity and acceleration from each other. */
@@ -117,7 +117,7 @@ function fromPos(i: Inputs): KitOk {
   }
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `Motion of s(t) = ${plain(show(s))}`, caption, details,
-    figure: <Mover key={show(s) + H} s={S} v={V} a={0} b={H} t0={t1 ?? 0} />, graph: { text: `y = ${graphText(evenly(s))}`, more: [`y = ${graphText(evenly(v))}`, `y = ${graphText(evenly(a))}`] }, asks, guide: GUIDE,
+    figure: <Mover key={show(s) + H} s={S} v={V} a={0} b={H} t0={t1 ?? 0} />, graph: { text: `y = ${graphText(evenly(s))}`, more: [`y = ${graphText(evenly(v))}`, `y = ${graphText(evenly(a))}`] }, things: [rule('s', 'Position', evenly(s)), rule('v', 'Velocity', evenly(v)), rule('a', 'Acceleration', evenly(a))], asks, guide: GUIDE,
   };
 }
 const GUIDE: KitOk['guide'] = { goal: 'Describe how something moves along a line.', idea: 'Position, velocity and acceleration are a chain. Go **down** it by differentiating, and **up** it by integrating.', plan: ['v = s′ and a = v′.', 'v = 0 is where it can turn around.', 'Same signs for v and a: speeding up.'], watch: ['Distance and displacement are different once it turns around.', 'A negative velocity means moving left, not slowing down.'], check: 'Press play and watch: is it going the way you said?' };
@@ -149,7 +149,7 @@ function fromVel(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `Trip with v(t) = ${plain(show(v))}`, caption: tr.legs.length > 1 ? `It turns around at t = ${tr.cuts.slice(1, -1).map((q) => plain(eq(q))).join(', ')}.` : 'It keeps going the same way the whole time.',
     details: [...(endAt ? [{ label: 'Ends up at', value: endAt.m }] : []), { label: 'Average velocity', value: n((S(b) - S(a)) / (b - a)) }, { label: 'a(t)', value: show(D(v, T)) }],
-    figure: <Mover key={show(v) + a + b} s={S} v={V} a={a} b={b} t0={a} />, graph: { text: `y = ${graphText(evenly(v))}` },
+    figure: <Mover key={show(v) + a + b} s={S} v={V} a={a} b={b} t0={a} />, graph: { text: `y = ${graphText(evenly(v))}` }, things: [rule('v', 'Velocity', evenly(v)), rule('a', 'Acceleration', evenly(D(v, T)))],
     asks: [
       askPick({ id: 'd', teach: 'To go from velocity back to position, **integrate**. The area under the velocity graph is how far it moved.', prompt: 'How do you get the displacement?', options: ['integrate v', 'differentiate v', 'put the end time into v'], why: 'Area under velocity is change in position.', after: `∫${bounds} v(t) dt` }),
       askNum({ id: 'net', teach: 'Work it out: the antiderivative at the end, minus at the start.', prompt: 'What’s the displacement?', answer: d.v, why: 'F(end) − F(start).', after: `${d.exact ? '=' : '≈'} ${d.m}` }),

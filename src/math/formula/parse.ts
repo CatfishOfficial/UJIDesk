@@ -231,7 +231,10 @@ class Parser {
     const base = this.primary(d + 1);
     if (this.isOp('^')) {
       this.i++;
-      return { t: 'bin', op: '^', a: base, b: this.unary(d + 1) };
+      const b = this.unary(d + 1);
+      // e to a power with a letter in it is the number 2.718…; e² on its own could be an eccentricity.
+      const number = (n: Node): boolean => n.t === 'num' || (n.t === 'neg' && number(n.a));
+      return { t: 'bin', op: '^', a: base.t === 'var' && base.name === 'e' && !number(b) ? { t: 'const', name: 'e' } : base, b };
     }
     return base;
   }

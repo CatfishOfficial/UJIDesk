@@ -1,6 +1,6 @@
 import type { WindowType } from '../state/types';
 import type { Inputs } from '../components/tools/problem/types';
-import { offersFor, type Offer } from './offers';
+import { canUse, offersFor, type Offer } from './offers';
 import { asText, type Kind, type Thing } from './things';
 import type { Fill, Fills } from './types';
 import { linkUnit, sameKind } from './units';
@@ -33,6 +33,8 @@ interface Box {
 interface Form {
   base: Inputs;
   boxes: Box[];
+  /** Where a stretch of x starts and ends, for two curves that cross twice. */
+  ends?: [string, string];
   /** Boxes are "fill in what you know": with all of them full there's nothing left to find. */
   leaveOne?: boolean;
 }
@@ -58,7 +60,40 @@ const OLDER: Partial<Record<WindowType, Form[]>> = {
   centroid: [{ base: { mode: 'coords' }, boxes: [pointBox('p1x', 'p1y', 'A'), pointBox('p2x', 'p2y', 'B'), pointBox('p3x', 'p3y', 'C')] }],
 };
 
+/** Boxes for where to start and stop along x. */
+const ENDS: Partial<Record<WindowType, [string, string]>> = { areaVolume: ['a', 'b'] };
+
 type Solve = (i: Inputs) => { ok: boolean; field?: string };
+
+/** The older algebra tools: their boxes, and a reader for each. */
+async function olderAlgebra(type: WindowType): Promise<{ forms: Form[]; empty: Inputs; solve: Solve } | null> {
+  const one = (key: string, label: string, kind: Kind, ok: (text: string) => boolean) => ({ empty: {}, forms: [{ base: {}, boxes: [{ key, label, kind }] }], solve: (i: Inputs) => (ok(i[key] ?? '') ? { ok: true } : { ok: false, field: key }) });
+  if (type === 'linearEq') {
+    const { readLinearEq, solveLinearEq } = await import('../math/linearEq');
+    return one('eq', 'Equation', 'equation', (t) => { const r = readLinearEq(t); return r.ok && solveLinearEq(r.value).kind !== 'error'; });
+  }
+  if (type === 'quadratic') {
+    const { readQuadratic, solveQuadratic } = await import('../math/quadratic');
+    return one('eq', 'Equation', 'equation', (t) => { const r = readQuadratic(t); return r.ok && solveQuadratic(r.value).kind !== 'error'; });
+  }
+  if (type === 'factoring') {
+    const { solveFactoring } = await import('../math/factoring');
+    return one('expr', 'Expression', 'function', (t) => solveFactoring(t).kind !== 'error');
+  }
+  if (type === 'standardToSlope') {
+    const [{ parseLinearEquation }, { solveFromEquation }] = await Promise.all([import('../math/linear'), import('../math/standardToSlope')]);
+    return one('eq', 'Equation', 'curve', (t) => { const r = parseLinearEquation(t); return r.ok && solveFromEquation(r.value).kind !== 'error'; });
+  }
+  if (type === 'systems') {
+    const { parseLinearEquation } = await import('../math/linear');
+    return {
+      empty: {},
+      forms: [{ base: {}, boxes: [{ key: 'eq1', label: 'Equation 1', kind: 'curve' }, { key: 'eq2', label: 'Equation 2', kind: 'curve' }] }],
+      solve: (i) => { const bad = ['eq1', 'eq2'].find((k) => !parseLinearEquation(i[k] ?? '').ok); return bad ? { ok: false, field: bad } : { ok: true }; },
+    };
+  }
+  return null;
+}
 
 async function formsOf(type: WindowType): Promise<{ forms: Form[]; empty: Inputs; solve?: Solve }> {
   if (isKitType(type)) {
@@ -69,6 +104,7 @@ async function formsOf(type: WindowType): Promise<{ forms: Form[]; empty: Inputs
     const forms = kit.modes.flatMap((m) => {
       const form = (base: Inputs): Form => ({
         base,
+        ends: ENDS[type],
         boxes: fieldsOf(m, { ...empty, ...base }).flatMap((f): Box[] => {
           if (f.kind === 'expr') return [{ key: f.key, label: f.label, kind: wantsOf(f), optional: f.optional }].filter((b) => b.kind);
           if (f.kind === 'num') return [{ key: f.key, label: f.label, symbol: letterOf(f.label), units: f.suffix && linkUnit(f.suffix) ? [f.suffix] : undefined, optional: f.optional }];
@@ -89,7 +125,7 @@ async function formsOf(type: WindowType): Promise<{ forms: Form[]; empty: Inputs
   }
   const { TOPIC_DEFS } = await import('../physics/topics');
   if (type in TOPIC_DEFS) return topicForms(TOPIC_DEFS[type as keyof typeof TOPIC_DEFS]);
-  return { forms: OLDER[type] ?? [], empty: {} };
+  return (await olderAlgebra(type)) ?? { forms: OLDER[type] ?? [], empty: {} };
 }
 
 async function topicForms(def: import('../physics/topic').TopicDef) {
@@ -107,20 +143,45 @@ function physicsForms(mode: string, fields: { key: string; name: string; label: 
 const bare = (s: string) => s.replace(LETTER, '').trim().toLowerCase();
 const words = (s: string) => new Set((bare(s).match(/[a-z]{4,}/g) ?? []).filter((w) => !/^(angle|length|distance|side|value|with|from)$/.test(w)));
 const share = (a: string, b: string) => [...words(a)].some((w) => words(b).has(w));
+/** A point with a job. Any old point won't do. */
+const ROLE = /^(center|vertex|focus)\b/i;
 /** Kinds of value there are too many of to go by the letter alone. */
 const vague = (b: Box) => !b.units?.[0] || sameKind(b.units[0], 'm') || sameKind(b.units[0], '°');
 
-function fillForm(form: Form, offers: Offer[], things: { thing: Thing; from: string }[], from: string): { form: Form; got: { box: Box; fill: Fill; patch: Inputs; weight: number; name: string }[] } {
+function fillForm(form: Form, offers: Offer[], things: Thing[], from: string, tryIn: (key: string, text: string, so: Inputs) => boolean): { form: Form; got: { box: Box; fill: Fill; patch: Inputs; weight: number; name: string }[] } {
   const got: { box: Box; fill: Fill; patch: Inputs; weight: number; name: string }[] = [];
   const used = new Set<string>();
+  const isLine = (b: Box) => !!b.kind && b.kind !== 'point' && b.kind !== 'points';
+  // Two boxes for equations take two the problem started from, never one and its answer.
+  const typed = things.filter((t) => t.kind === 'equation' && t.typed);
+  const lines = form.boxes.filter(isLine);
+  const pair = lines.length > 1 && typed.length > 1;
   for (const box of form.boxes.filter((b) => b.kind)) {
-    const t = things.flatMap(({ thing }) => asText(thing, box.kind!)).find((x) => !used.has(x.text) && (x.name && x.name.length > 2 ? box.label.toLowerCase().includes(x.name.toLowerCase()) : !x.extra));
+    const line = isLine(box);
+    // In order: a second one says nothing about the first being missing.
+    if (line && box !== lines[pair ? got.filter((g) => isLine(g.box)).length : 0]) continue;
+    const so = Object.assign({}, form.base, ...got.map((g) => g.patch)) as Inputs;
+    const t = (line && pair ? typed : things).flatMap((thing) => asText(thing, box.kind!, (text) => !used.has(text) && tryIn(box.key, text, so))).find((x) => line ? !used.has(x.text) : !used.has(x.text) && (x.name && x.name.length > 2 ? box.label.toLowerCase().includes(x.name.toLowerCase()) : !x.extra && !ROLE.test(box.label)));
     if (!t) continue;
     // A, B and points with no name go anywhere; Center only in a box for one, and a midpoint isn't a corner.
     used.add(t.text);
     const [x, y] = box.also ? t.text.slice(1, -1).split(', ') : [t.text];
     got.push({ box, fill: { from, key: t.key, label: t.label, text: t.text }, patch: box.also ? { [box.key]: x, [box.also]: y } : { [box.key]: x }, weight: 3, name: t.name ?? t.say });
   }
+  // One of the two is no use on its own.
+  if (pair && got.length < lines.filter((b) => !b.optional).length) got.splice(0);
+  // Two curves that cross at two places have an area between them, from one to the other.
+  const cross = offers.filter((o) => /^x of point \d$/.test(o.label)).sort((a, b) => a.value - b.value);
+  const marked = things.find((t) => t.kind === 'points' && t.key === 'marked');
+  const exact = (v: number) => Number(v.toPrecision(4)) === v;
+  if (form.ends && pair && cross.length === 2 && marked?.kind === 'points' && marked.at.length === 2 && cross.every((o) => exact(o.value)) && cross[0].value < cross[1].value)
+    form.ends.forEach((k, i) => {
+      const box = form.boxes.find((b) => b.key === k);
+      if (!box) return;
+      const [x] = offersFor([cross[i]], null, box.label, 1);
+      used.add(cross[i].key);
+      got.push({ box, fill: { from, key: cross[i].key, label: cross[i].label, text: x.text }, patch: { [k]: x.text }, weight: 1, name: `x = ${x.text.replace('-', '−')}` });
+    });
   const numbers = form.boxes.filter((b) => !b.kind);
   const free = (b: Box) => !got.some((g) => g.box === b);
   const take = (box: Box, o: Offer) => {
@@ -139,18 +200,28 @@ function fillForm(form: Form, offers: Offer[], things: { thing: Thing; from: str
     }
   for (const b of numbers.filter((x) => !vague(x) && free(x))) {
     const [mine, theirs] = [numbers.filter((x) => sameKind(x.units?.[0], b.units?.[0])), offers.filter((o) => sameKind(o.unit, b.units?.[0]))];
-    if (mine.length === 1 && theirs.length === 1 && !used.has(theirs[0].key)) take(b, theirs[0]);
+    if (mine.length === 1 && theirs.length === 1 && !used.has(theirs[0].key) && !/constant/i.test(theirs[0].label)) take(b, theirs[0]);
   }
   return { form, got };
 }
 
+/** What one tool usually wants from another, where the boxes alone don't say: a velocity, not a position, comes from an integral. */
+const PREFER: Record<string, { mode?: string; first?: string }> = {
+  'integrals>motionCalc': { mode: 'vel' },
+  'riemann>motionCalc': { mode: 'vel' },
+  'motionCalc>integrals': { first: 'v' },
+  'optimization>derivatives': { mode: 'rules' },
+};
+
 /** How a tool would be filled from these numbers and things. Null when nothing clearly fits. */
-export async function planFill(type: WindowType, from: string, offers: Offer[], things: Thing[]): Promise<FillPlan | null> {
+export async function planFill(type: WindowType, from: string, offers: Offer[], given: Thing[], fromType?: WindowType): Promise<FillPlan | null> {
   const { forms, empty, solve } = await formsOf(type);
+  const prefer = PREFER[`${fromType}>${type}`];
+  const things = prefer?.first ? [...given].sort((a, b) => Number(b.key === prefer.first) - Number(a.key === prefer.first)) : given;
   const tries = forms
-    .map((f) => fillForm(f, offers, things.map((thing) => ({ thing, from })), from))
+    .map((f) => fillForm(f, offers, things, from, (key, text, so) => !solve || canUse(solve, { ...empty, ...so }, key, text)))
     .filter((t) => t.got.length && !(t.form.leaveOne && t.got.length === t.form.boxes.length))
-    .map((t) => ({ ...t, score: t.got.reduce((s, g) => s + g.weight, 0) - 0.2 * t.form.boxes.filter((b) => !b.optional && !t.got.some((g) => g.box === b)).length }))
+    .map((t) => ({ ...t, score: (prefer?.mode && t.form.base.mode === prefer.mode ? 10 : 0) + t.got.reduce((s, g) => s + g.weight, 0) - 0.2 * t.form.boxes.filter((b) => !b.optional && !t.got.some((g) => g.box === b)).length }))
     .sort((a, b) => b.score - a.score);
   const best = tries[0];
   if (!best) return null;

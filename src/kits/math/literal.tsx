@@ -5,7 +5,7 @@ import { nameMarkup, namePlain } from '../../math/formula/format';
 import { askPick, fail, has, khan, pick, stepList, text, type Inputs, type KitDef, type KitOk } from '../kit';
 import { Chips, Flip } from '../toys';
 import { Face } from '../Face';
-import { E, add as plus, at, bin, div, exact, fn, mul, neg, num, pow, root, uses } from './expr';
+import { E, add as plus, at, bin, div, exact, fn, graphText, mul, neg, num, pow, root, uses } from './expr';
 import { plain, R } from './geo';
 
 /**
@@ -416,6 +416,8 @@ function solve(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: answer.length > 30 ? 'lg' : 'xl', steps, label: `${plain(start.replace(/\{1\/2\}/g, '½'))}, for ${namePlain(v)}`,
     caption: got.note,
+    // A linked Formula window gets it with the letter alone, ready for numbers.
+    sheet: { lines: `${v} = ${graphText(got.value)}`, values: Object.fromEntries(e.letters.filter((q) => q !== v).map((q) => [q, { value: '', unit: '' }])), find: [v] },
     figure: <Flip label="The formula both ways round" width={230} height={104} front={<Face m={start} cap="as given" />} back={<Face m={answer} cap={`for ${namePlain(v)}`} />} />,
     asks: [
       askPick({ id: 'first', teach: cl + cr > 1 ? `${namePlain(v)} shows up more than once. Clear any bottoms and brackets first, then get every ${namePlain(v)} on one side.` : `Work from the outside in. What was done to ${namePlain(v)} **last**? Undo that first, on both sides.`, prompt: 'What’s the first move?', context: start, options: [firstMove, opposite(firstMove), others[0]].filter((o, j, a) => a.indexOf(o) === j), why: 'Whatever you do to one side, do to the other.', after: got.moves[0]?.eq ?? answer }),
@@ -430,7 +432,7 @@ const kit: KitDef = {
   modes: [
     {
       id: 'solve', label: 'Rearrange', title: 'Get any letter on its own',
-      fields: [{ kind: 'expr', key: 'eq', label: 'Formula', placeholder: 'A = ½h(a + b)', reads: (v) => { const e = quiet(v); return e && `${showL(e.l)} = ${showL(e.r)}`; } }, { kind: 'expr', key: 'for', label: 'Solve for', placeholder: 'b' }],
+      fields: [{ kind: 'expr', key: 'eq', label: 'Formula', wants: 'equation', placeholder: 'A = ½h(a + b)', reads: (v) => { const e = quiet(v); return e && `${showL(e.l)} = ${showL(e.r)}`; } }, { kind: 'expr', key: 'for', label: 'Solve for', placeholder: 'b' }],
       live: (i, set) => { const e = quiet(i.eq); return e && e.letters.length > 1 && e.letters.length < 9 ? <Chips label="Solve for" value={has(i, 'for') ? nameOf(i.for) : ''} options={e.letters.map((q) => ({ id: q, label: namePlain(q) }))} onChange={(q) => set({ for: q })} /> : null; },
       solve, examples: BANK.slice(0, 4).map(([eq, f]) => ({ eq, for: f })), make: (r): Inputs => { const [eq, f] = pick(r, BANK); return { eq, for: f }; },
     },

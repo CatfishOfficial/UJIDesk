@@ -28,8 +28,8 @@ export const UPDATES: Update[] = [
       'New on every answer: Use this in…, which opens a tool that goes with it, linked and already filled in.',
       'Linked solvers share a lot more, with units. If a number you used changes, its box shows the new one to click.',
       'Link Distance, Transformations, Vectors, Circles or lots of others to a graph, and their points and shapes get drawn on it.',
-      'It goes the other way too: click a crossing on the graph, and a linked solver’s point box offers it.',
-      'You can type shapes on the graph yourself, like polygon((0, 0), (4, 0), (0, 3)). Try segment and vector too.',
+      'Click a crossing on the graph and a linked solver offers it. You can type shapes there too, like polygon((0, 0), (4, 0), (0, 3)).',
+      'Equations go from tool to tool: a derivative into Functions, a line off the graph into Quadratics, a rearranged formula into Formula.',
     ],
   },
   {

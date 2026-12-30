@@ -43,7 +43,7 @@ interface SheetLike {
 /** The part the student makes their own by changing: the formulas and what to find. Values go back to the solver instead. */
 export const followKey = (s: Pick<SheetLike, 'lines' | 'find'>) => JSON.stringify([s.lines.trim(), [...s.find].sort()]);
 
-export type FollowState = { from: string; title: string; status: 'following' | 'changed' | 'waiting' | 'none' } | null;
+export type FollowState = { from: string; title: string; status: 'following' | 'changed' | 'waiting' | 'none'; /** Values changed here go back to the solver. */ both: boolean } | null;
 
 /**
  * The window data to load a solver's feed into a Formula window: its sheet, or
@@ -54,10 +54,12 @@ export function followPatch(from: string, feed: Feed, current: SheetLike): Recor
   const s = feed.sheet;
   if (!s && !feed.empty) return null;
   const next: SheetLike & { meanings?: Record<string, string> } = s && !feed.empty ? { lines: s.lines, values: s.values, find: s.find, meanings: s.meanings } : { lines: current.lines, values: {}, find: [] };
+  // A rearranged formula comes with no numbers: it waits for the student's.
+  const ready = Object.entries(next.values).every(([k, v]) => next.find.includes(k) || v.value.trim());
   return {
     ...next,
     meanings: next.meanings,
-    ran: s && !feed.empty ? next : null,
+    ran: s && !feed.empty && ready ? next : null,
     formulaId: null,
     assumptions: undefined,
     follow: { from, key: followKey(next), values: next.values, boxes: s?.boxes } satisfies Follow,
@@ -170,6 +172,6 @@ export function useFollowSheet(winId: string, sheet: SheetLike & { sigFigs: numb
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [valuesKey, giver, changed]);
 
-  const state: FollowState = giver ? { from: giver, title, status: !feed || (feed.empty && !feed.sheet) ? 'waiting' : feed.noSheet ? 'none' : changed ? 'changed' : 'following' } : null;
+  const state: FollowState = giver ? { from: giver, title, status: !feed || (feed.empty && !feed.sheet) ? 'waiting' : feed.noSheet ? 'none' : changed ? 'changed' : 'following', both: !!feed?.sheet?.boxes } : null;
   return { state, followAgain: () => pull(true) };
 }

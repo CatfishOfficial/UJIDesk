@@ -56,20 +56,25 @@ export function LinkOffers({ winId, children }: { winId: string; children: React
 }
 
 /** Which boxes were filled from links, and how a box says it just was. The window keeps it (ProblemShell). */
-export const FillContext = createContext<{ fills: Fills; mark: (name: string, fill: Fill) => void }>({ fills: {}, mark: () => undefined });
+export const FillContext = createContext<{
+  fills: Fills;
+  mark: (name: string, fill: Fill) => void;
+  /** Whether the solver could use this line of math in that box. */
+  reads: (name: string, text: string) => boolean;
+}>({ fills: {}, mark: () => undefined, reads: () => true });
 
 /**
  * A box filled from a linked window whose number has changed there since: what
  * it is now. Null once the student types something else, or the link is gone.
  */
 export function useNow(name: string | undefined, current: string, box: { unit?: string | null; wants?: Kind }): Fill | null {
-  const { fills } = useContext(FillContext);
+  const { fills, reads } = useContext(FillContext);
   const offers = useContext(OffersContext);
   const things = useContext(ThingsContext);
   const f = name ? fills[name] : undefined;
   if (!f || f.text !== current.trim() || (f.unit ?? null) !== (box.unit || null)) return null;
   const now = box.wants
-    ? things.filter((t) => t.from === f.from).flatMap((t) => asText(t.thing, box.wants!)).find((t) => t.key === f.key && t.label === f.label)?.text
+    ? things.filter((t) => t.from === f.from).flatMap((t) => asText(t.thing, box.wants!, (text) => reads(name!, text))).find((t) => t.key === f.key && t.label === f.label)?.text
     : offersFor(offers.filter((o) => o.from === f.from && o.key === f.key && o.label === f.label), box.unit ?? null, '', 1)[0]?.text;
   return now !== undefined && now !== f.text ? { ...f, text: now } : null;
 }
@@ -103,14 +108,15 @@ export interface ThingOffer extends ThingText {
 }
 
 /** The points (or whatever a box wants) that linked windows can put in it. The same point twice is offered once. */
-export function useThingOffers(wants: Kind | undefined, max = 4): ThingOffer[] {
+export function useThingOffers(wants: Kind | undefined, name?: string, max = 4): ThingOffer[] {
   const things = useContext(ThingsContext);
+  const { reads } = useContext(FillContext);
   return useMemo(() => {
     if (!wants) return [];
     const out: ThingOffer[] = [];
-    for (const { thing, from, title } of things) for (const t of asText(thing, wants)) if (!out.some((o) => o.text === t.text)) out.push({ ...t, from, title });
+    for (const { thing, from, title } of things) for (const t of asText(thing, wants, (text) => !name || reads(name, text))) if (!out.some((o) => o.text === t.text)) out.push({ ...t, from, title });
     return out.slice(0, max);
-  }, [things, wants, max]);
+  }, [things, wants, name, max, reads]);
 }
 
 /** The same chips as OfferChips, for things: "A (1, 2)". */
@@ -236,4 +242,14 @@ export function OfferChips({ items, onPick }: { items: FieldOffer[]; onPick: (te
       ))}
     </div>
   );
+}
+
+/** Tries a line of math in a box: it works, or something else is what's missing. */
+export function canUse(solve: (i: Record<string, string>) => { ok: boolean; field?: string }, inputs: Record<string, string>, key: string, text: string): boolean {
+  try {
+    const r = solve({ ...inputs, [key]: text });
+    return r.ok || (!!r.field && r.field !== key);
+  } catch {
+    return false;
+  }
 }

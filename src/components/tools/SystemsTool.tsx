@@ -89,6 +89,8 @@ function SystemInputs({ inputs, setInput, setInputs, invalidField, firstRef }: {
       <div className="sys-fields">
         <ExprField
           label="Equation 1"
+          name="eq1"
+          wants="curve"
           value={inputs.eq1 ?? ''}
           onChange={(v) => setInput('eq1', v)}
           placeholder="2x + 3y = 12"
@@ -105,7 +107,7 @@ function SystemInputs({ inputs, setInput, setInputs, invalidField, firstRef }: {
             }
           }}
         />
-        <ExprField label="Equation 2" value={inputs.eq2 ?? ''} onChange={(v) => setInput('eq2', v)} placeholder="x − y = 1" invalid={invalidField === 'eq2'} preview={p2} hint="y = 2x + 1 style works too." />
+        <ExprField label="Equation 2" name="eq2" wants="curve" value={inputs.eq2 ?? ''} onChange={(v) => setInput('eq2', v)} placeholder="x − y = 1" invalid={invalidField === 'eq2'} preview={p2} hint="y = 2x + 1 style works too." />
       </div>
     </div>
     </div>

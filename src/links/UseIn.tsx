@@ -18,8 +18,9 @@ export async function plansFor(from: string, types: WindowType[]): Promise<Parti
   const feed = useFeed.getState().feeds[from];
   if (!feed || !types.length) return {};
   const { planFill } = await import('./fill');
+  const fromType = useWorkspace.getState().windows[from]?.type;
   const offers = feed.quantities.map((q) => ({ ...q, from, title: feed.title }));
-  const plans = await Promise.all(types.map((t) => planFill(t, from, offers, thingsIn(feed)).catch(() => null)));
+  const plans = await Promise.all(types.map((t) => planFill(t, from, offers, thingsIn(feed), fromType).catch(() => null)));
   return Object.fromEntries(types.flatMap((t, i) => (plans[i] ? [[t, plans[i]]] : [])));
 }
 

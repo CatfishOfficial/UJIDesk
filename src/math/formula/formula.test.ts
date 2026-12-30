@@ -155,6 +155,9 @@ describe('working out a procedure', () => {
 
   it('trig in degrees by default, radians when asked, and angles typed with units either way', () => {
     expect(value('v = 20 m/s\nθ = 30°\nv_x = v cos θ', 'v_x')).toBeCloseTo(20 * Math.cos(Math.PI / 6), 12);
+    // Euler's number in a power; an e on its own is a letter.
+    expect(value('P = 2\nk = 3\nA = Pe^(k/2)', 'A')).toBeCloseTo(2 * Math.exp(1.5), 12);
+    expect(value('e = 3\nA = e^2', 'A')).toBeCloseTo(9, 12);
     expect(value('x = 30\ny = sin(x)', 'y')).toBeCloseTo(0.5, 12);
     expect(value('x = 30\ny = sin(x)', 'y', { angle: 'rad' })).toBeCloseTo(Math.sin(30), 12);
     expect(value('x = 30°\ny = sin(x)', 'y', { angle: 'rad' })).toBeCloseTo(0.5, 12);

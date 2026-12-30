@@ -5,6 +5,7 @@ import { TOOLS } from '../data/tools';
 import { useWorkspace } from '../state/store';
 import { undo } from '../state/history';
 import { planFill } from './fill';
+import { thingsOf } from './equations';
 import { thingsIn, type Offer } from './offers';
 import { GOES_WITH } from './partners';
 import { canLink, goesWith, partnersToOpen } from './ports';
@@ -55,7 +56,7 @@ describe('every example, used in every tool it goes with', () => {
     for (const s of await everyExample())
       for (const t of goesWith(s.type)) {
         const offers = sharedQuantities(s.view, s.inputs).map((x) => ({ ...x, from: 'w1', title: s.type }));
-        const p = await planFill(t, 'w1', offers, thingsIn(s.view));
+        const p = await planFill(t, 'w1', offers, thingsIn({ ...s.view, things: thingsOf(s.view, s.inputs) }), s.type);
         if (!p) continue;
         filled++;
         for (const [k, f] of Object.entries(p.fills)) {

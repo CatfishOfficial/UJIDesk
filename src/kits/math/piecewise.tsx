@@ -94,7 +94,7 @@ function evaluate(i: Inputs): KitOk {
   add('Put it into that piece', `f(${n(x)}) = ${uses(p.f) ? `${putIn(p.f, x)} ` : ''}${v.exact ? '=' : '≈'} ${v.m}`, uses(p.f) ? undefined : 'This piece is the same number everywhere.', 'y');
   const answer = `f(${n(x)}) ${v.exact ? '=' : '≈'} ${v.m}`;
   return {
-    ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, label: `f(${np(x)}) from ${ps.length} pieces`, caption: `x = ${np(x)} is in piece ${k + 1}: ${plain(p.m)}.`, figure: <Graph ps={ps} mark={{ x, y }} />,
+    ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, things: [], label: `f(${np(x)}) from ${ps.length} pieces`, caption: `x = ${np(x)} is in piece ${k + 1}: ${plain(p.m)}.`, figure: <Graph ps={ps} mark={{ x, y }} />,
     quantities: [{ key: 'y', label: `f(${np(x)})`, symbol: 'f', value: y }],
     asks: [
       askPick({ id: 'which', teach: 'A piecewise function is a few functions taped together. Each has its own stretch of x. First find **which stretch** your x is in.', prompt: `Which piece is x = ${np(x)} in?`, context: ps.map((q, j) => `"${j + 1}:" ${q.m}`).join(',   '), options: [`Piece ${k + 1}`, ...ps.map((_, j) => j).filter((j) => j !== k).map((j) => `Piece ${j + 1}`)], why: `${np(x)} fits ${plain(p.m)}.`, after: p.m }),
@@ -133,7 +133,7 @@ function joins(i: Inputs): KitOk {
   const dom: Markup = gaps ? ps.map((p) => p.m).join('  "or"  ') : first.lo === -Infinity && last.hi === Infinity ? '"all real numbers"' : `${first.lo === -Infinity ? '' : `${n(first.lo)} ${first.loIn ? '≤' : '<'} `}x${last.hi === Infinity ? '' : ` ${last.hiIn ? '≤' : '<'} ${n(last.hi)}`}`;
   const q0 = inner[0];
   return {
-    ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, label: `Do the ${ps.length} pieces join?`, caption: bad.length ? 'You’d have to lift your pencil there.' : 'You could draw it without lifting your pencil.', details: [{ label: 'Domain', value: dom }], figure: <Graph ps={ps} />,
+    ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, things: [], label: `Do the ${ps.length} pieces join?`, caption: bad.length ? 'You’d have to lift your pencil there.' : 'You could draw it without lifting your pencil.', details: [{ label: 'Domain', value: dom }], figure: <Graph ps={ps} />,
     asks: q0 ? [
       askNum({ id: 'l', teach: 'A break can only happen where two pieces **meet**. Check the height each side is heading for. (Use the piece even if x itself isn’t in it.)', prompt: `What’s the piece on the left heading for at x = ${np(q0.c)}?`, context: show(ps.find((p) => p.hi === q0.c && p.lo < q0.c)!.f), answer: q0.l, why: `Put ${np(q0.c)} into the left piece.`, after: `"left:" ${s(q0.l)}` }),
       askNum({ id: 'r', teach: 'Now the other side.', prompt: `And the piece on the right?`, context: show(ps.find((p) => p.lo === q0.c && p.hi > q0.c)!.f), answer: q0.r, why: `Put ${np(q0.c)} into the right piece.`, after: `"right:" ${s(q0.r)}` }),
@@ -169,7 +169,7 @@ function findK(i: Inputs): KitOk {
   const full = (s: string): Node | null => { try { return read(s.replace(/[−–]/g, '-').replace(/k/gi, `(${k.toString()})`).replace(/(\d|\))\(/g, '$1*('), 'k1'); } catch { return null; } };
   const [f, g] = [full(s1), full(s2)];
   return {
-    ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, label: `${pretty(s1)} meets ${pretty(s2)} at x = ${np(a)}`, caption: `Then both pieces reach ${np(y.toNumber())} at x = ${np(a)}.`,
+    ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, things: [], label: `${pretty(s1)} meets ${pretty(s2)} at x = ${np(a)}`, caption: `Then both pieces reach ${np(y.toNumber())} at x = ${np(a)}.`,
     figure: f && g ? <Graph ps={[{ f, src: s1, lo: -Infinity, hi: a, loIn: false, hiIn: true, m: '' }, { f: g, src: s2, lo: a, hi: Infinity, loIn: false, hiIn: false, m: '' }]} mark={{ x: a, y: y.toNumber() }} /> : undefined,
     quantities: [{ key: 'k', label: 'k', symbol: 'k', value: k.toNumber() }],
     asks: [

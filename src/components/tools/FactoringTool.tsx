@@ -40,6 +40,10 @@ function solve(inputs: Inputs): SolvedView {
     label,
     decisions: () => buildFactorLesson(r),
     guide: guideFactoring(`${polyPlain(r.poly, r.v)}${r.isEquation ? ' = 0' : ''}`, r),
+    things: [
+      { kind: 'equation', key: 'expr', label: 'The expression', text: label },
+      { kind: 'equation', key: 'factored', label: 'Factored', text: r.answerPlain.split(' = 0')[0] },
+    ],
     details: roots.length ? [{ label: 'Solutions', value: roots.map((x) => `${r.v} = ${fmtR(x)}`).join(',  ') }] : undefined,
     graph: degree(r.poly) <= 3 && r.v === 'x' ? { text: quadGraphText(r.poly), points: r.factors.map((f) => [-Number(f.n) / Number(f.m), 0] as [number, number]) } : undefined,
   };
@@ -80,6 +84,8 @@ function FactorField({ winId, value, onChange, invalid, inputRef }: { winId: str
     <>
       <ExprField
         label="Expression"
+        name="expr"
+        wants="function"
         value={value}
         onChange={onChange}
         placeholder="x² + 5x + 6"

@@ -6,7 +6,7 @@ import { Plot } from '../figures';
 import { Wave } from '../toys';
 import { derive, graphText, mul, neg, num as numNode, sub, x as X } from '../math/expr';
 import { plain } from '../math/geo';
-import { at, both, D, eqv, exact, fnBox, point, polyOf, put, read, show, simplify, str, uses, valueAt, windowOf, settles, zeros, type Node } from './calc';
+import { at, both, D, eqv, exact, fnBox, point, polyOf, put, read, show, simplify, str, uses, valueAt, windowOf, settles, zeros, type Node, rule } from './calc';
 import { area, integrate, type IStep } from './integrate';
 
 /** Integrals: antiderivatives with steps, areas with the fundamental theorem, and derivatives of integrals. */
@@ -95,7 +95,8 @@ function anti(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `Integral of ${str(f)}`, caption: methodOf(log) === 'the basic rules' ? undefined : `By ${methodOf(log)}.`,
     details: [{ label: 'Check: its derivative', value: show(f) }],
-    figure: <Family key={show(f) + c0} F={F} f={f} c0={c0} />, graph: { text: `y = ${graphText(F)}`, more: [`y = ${graphText(f)}`] }, asks,
+    figure: <Family key={show(f) + c0} F={F} f={f} c0={c0} />, graph: { text: `y = ${graphText(F)}`, more: [`y = ${graphText(f)}`] },
+    things: [rule('f', 'The function', f), rule('F', 'Its antiderivative', F)], asks,
     guide: { goal: `Find the antiderivative of $${show(f)}$.`, idea: 'This is the derivative **backwards**: what function has this as its slope?', plan: ['See which method fits.', 'Work it out.', 'Add C.', 'Check by differentiating.'], watch: ['There’s no product rule for integrals. ∫fg isn’t ∫f × ∫g.', 'The power rule doesn’t work on 1/x: that’s ln|x|.'], check: 'Differentiate your answer. You should land back on the question.' },
   };
 }
@@ -185,7 +186,7 @@ const kit: KitDef = {
   modes: [
     { id: 'anti', label: 'Antiderivative', title: '∫ f(x) dx, with steps', solve: anti, fields: [fnBox('f', 'f(x)', '3x^2 + 2x'), { kind: 'num', key: 'x0', label: 'Goes through x', optional: true }, { kind: 'num', key: 'y0', label: 'and y', optional: true }], examples: [{ f: '3x^2 - 4x + 5' }, { f: 'x (x^2 + 1)^4' }, { f: 'x e^(2x)' }, { f: '6x^2 - 2', x0: '1', y0: '5' }, { f: '(3x + 1)/(x^2 + x - 2)' }], make: (r, c) => (has(c, 'x0') ? { f: pick(r, EASY)(r), x0: String(int(r, 0, 2)), y0: String(int(r, -5, 9)) } : { f: pick(r, HARD)(r), x0: '', y0: '' }) },
     { id: 'definite', label: 'Area', title: 'From one x to another', solve: definite, fields: [fnBox('f', 'f(x)', 'x^2'), { kind: 'num', key: 'a', label: 'From' }, { kind: 'num', key: 'b', label: 'To' }], examples: [{ f: 'x^2 + 1', a: '0', b: '3' }, { f: 'sin(x)', a: '0', b: 'π' }, { f: 'x^2 - 4', a: '0', b: '3' }, { f: 'e^(-x^2)', a: '0', b: '1' }], make: (r) => { const a = int(r, -2, 2); return { f: pick(r, [...EASY, (q: Rng) => `${int(q, 5, 9)} - x^2`, () => 'sqrt(x + 3)'])(r), a: String(a), b: String(a + int(r, 1, 4)) }; } },
-    { id: 'accum', label: 'd/dx of an integral', title: 'The fundamental theorem, the other way', solve: accum, fields: [fnBox('f', 'Inside, f(t)', 'cos(t^2)', 't'), fnBox('a', 'Bottom', '0'), fnBox('g', 'Top', 'x^2')], examples: [{ f: 'sqrt(1 + t^3)', a: '1', g: 'x' }, { f: 'cos(t)', a: '0', g: 'x^2' }, { f: 'e^(t^2)', a: 'x', g: '3' }], make: (r) => ({ f: pick(r, ['cos(t^2)', 'sqrt(1 + t^2)', '1/(1 + t^4)', 'e^(-t^2)', 't^3 + 1']), a: String(int(r, 0, 4)), g: pick(r, ['x', 'x^2', '3x', 'x^3', 'sin(x)']) }) },
+    { id: 'accum', label: 'd/dx of an integral', title: 'The fundamental theorem, the other way', solve: accum, fields: [fnBox('f', 'Inside, f(t)', 'cos(t^2)', 't'), fnBox('a', 'Bottom', '0', 'x', { wants: undefined }), fnBox('g', 'Top', 'x^2', 'x', { wants: undefined })], examples: [{ f: 'sqrt(1 + t^3)', a: '1', g: 'x' }, { f: 'cos(t)', a: '0', g: 'x^2' }, { f: 'e^(t^2)', a: 'x', g: '3' }], make: (r) => ({ f: pick(r, ['cos(t^2)', 'sqrt(1 + t^2)', '1/(1 + t^4)', 'e^(-t^2)', 't^3 + 1']), a: String(int(r, 0, 4)), g: pick(r, ['x', 'x^2', '3x', 'x^3', 'sin(x)']) }) },
   ],
   khan: [khan('unit', 'AP Calculus AB', 'https://www.khanacademy.org/math/ap-calculus-ab')],
 };

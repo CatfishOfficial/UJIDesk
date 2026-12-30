@@ -29,6 +29,7 @@ import { useFeed } from "../../links/feed";
 import type { FitBox } from "../../links/sync";
 import { boxFor, type LookAt } from "../../math/graph/lookAt";
 import { graphPoints, graphQuantities } from "../../links/quantities";
+import { linesOf } from "../../links/equations";
 import { useLinkOffers } from "../../links/offers";
 import { graphNames, linkedValue } from "../../links/linkedNames";
 import { LinkNote } from "../../links/LinkNote";
@@ -148,7 +149,7 @@ export function GraphTool({ winId }: { winId: string }) {
   const shared = useMemo(() => graphQuantities(results), [results]);
   // And its points: the ones clicked on, then the student's own rows that are points.
   const [pinned, setPinned] = useState<[number, number][]>([]);
-  const points = useMemo(() => graphPoints(eqs, results, pinned), [eqs, results, pinned]);
+  const points = useMemo(() => [...graphPoints(eqs, results, pinned), ...linesOf(eqs.flatMap((e, i) => (plottable(e) && results[i]?.status === "ok" && results[i].plots.length ? [{ id: e.id, text: e.text, link: e.link, name: results[i].defines }] : [])), "On the graph")], [eqs, results, pinned]);
   useEffect(() => {
     useFeed.getState().publish(winId, { title: "Graph", quantities: shared, things: points, series: [] });
   }, [shared, points, winId]);

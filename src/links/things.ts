@@ -1,3 +1,5 @@
+import { waysToType } from './equations';
+
 /**
  * What linked windows can share besides plain numbers: points, shapes, and
  * (as the other tools join in) equations, lists and so on. A solver puts them
@@ -32,8 +34,21 @@ export interface ShapeThing {
   stretch?: boolean;
 }
 
-export type Thing = PointsThing | ShapeThing;
-export type Kind = 'point' | 'points';
+/** A line of math: "2x − 3" or "x² + y² = 25", the way a student would type it. */
+export interface EquationThing {
+  kind: 'equation';
+  key: string;
+  label: string;
+  text: string;
+  /** What it's called: f, f′. */
+  name?: string;
+  /** One of the lines the problem started from, not something worked out. */
+  typed?: boolean;
+}
+
+export type Thing = PointsThing | ShapeThing | EquationThing;
+/** What a box takes. A function is a rule in x, an equation has one letter to solve for, a curve has x and y. */
+export type Kind = 'point' | 'points' | 'function' | 'equation' | 'curve';
 
 /** 0.30000000000000004 is 0.3, and a drawing doesn't need ten digits. */
 const tidy = (v: number, digits = 6) => Number(v.toPrecision(digits)) + 0;
@@ -54,14 +69,15 @@ export interface DrawnRow {
 }
 
 /** The points of a thing worth marking and offering: all of a set of points, and a shape's named corners. */
-export function pointsOf(t: Thing): { at: Pt; name?: string; extra?: boolean }[] {
+export function pointsOf(t: PointsThing | ShapeThing): { at: Pt; name?: string; extra?: boolean }[] {
   const own = t.at.map((at, i) => ({ at, name: t.names?.[i] }));
   return t.kind === 'shape' ? [...own.filter((p) => p.name), ...(t.also ?? []).map((p) => ({ ...p, extra: true }))] : own;
 }
 
 /** How a graph draws a thing, or null when there's nothing to draw. */
 export function drawnRow(t: Thing): DrawnRow | null {
-  if (!t.at.length || !t.at.flat().every(Number.isFinite)) return null;
+  // Curves have their own way onto a graph (Feed.graph).
+  if (t.kind === 'equation' || !t.at.length || !t.at.flat().every(Number.isFinite)) return null;
   const marked = pointsOf(t);
   if (t.kind === 'points') {
     const text = t.at.length === 1 ? coords(t.at[0]) : `[${t.at.map((p) => coords(p)).join(', ')}]`;
@@ -84,8 +100,18 @@ export interface ThingText {
   extra?: boolean;
 }
 
-/** A thing the way a box that wants this kind reads it. One thing can give several: each corner of a shape is a point. */
-export function asText(t: Thing, wants: Kind): ThingText[] {
+/**
+ * A thing the way a box that wants this kind reads it. One thing can give
+ * several: each corner of a shape is a point. `reads` says whether the box can
+ * use a line of math, since every solver takes different ones.
+ */
+export function asText(t: Thing, wants: Kind, reads: (text: string) => boolean = () => true): ThingText[] {
+  if (t.kind === 'equation' || (wants !== 'point' && wants !== 'points')) {
+    if (t.kind !== 'equation' || wants === 'point' || wants === 'points') return [];
+    const text = waysToType(t.text, wants).find(reads);
+    const pretty = (text ?? '').replace(/\^2(?![\d.])/g, '²').replace(/\^3(?![\d.])/g, '³').replace(/-/g, '−').replace(/(?<=\d)\*(?=[a-z(])/g, '');
+    return text ? [{ key: t.key, say: `${t.name ? `${t.name}: ` : ''}${pretty.length > 26 ? `${pretty.slice(0, 25)}…` : pretty}`, label: t.label, text: pretty, name: t.name }] : [];
+  }
   if (t.kind === 'shape' && t.before) return [];
   if (wants === 'point') return pointsOf(t).map((p, i) => ({ key: `${t.key}:${i}`, say: `${p.name ? `${p.name} ` : ''}${short(p.at)}`, label: p.name && (p.name.length < 3 || !t.label.toLowerCase().includes(p.name.toLowerCase())) ? `${p.name} (${t.label.charAt(0).toLowerCase()}${t.label.slice(1)})` : t.label, text: pointText(p.at), name: p.name, extra: p.extra }));
   if (t.at.length < 3) return [];

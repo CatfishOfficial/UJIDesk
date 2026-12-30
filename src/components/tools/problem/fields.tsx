@@ -46,7 +46,7 @@ export function ExprField({
 }) {
   const id = useId();
   const [focus, setFocus] = useState(false);
-  const offers = useThingOffers(wants).filter((o) => o.text !== value);
+  const offers = useThingOffers(focus ? wants : undefined, name).filter((o) => o.text !== value);
   const { mark } = useContext(FillContext);
   const now = useNow(name, value, { wants });
   const put = (f: Fill) => {

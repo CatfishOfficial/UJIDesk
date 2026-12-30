@@ -944,6 +944,14 @@ with its engine in `src/math/graph/`. It replaced the graphing calculator.
   whose placeholder is a point, or a list of points, takes them without being
   told to (`wantsOf` in `kits/kit.ts`). `links/scan.test.ts` checks that
   everything solvers send can be drawn, in view.
+- **Equations and functions** travel as `things` too. `thingsOf` in
+  `links/equations.ts` picks them out of any solved problem: what was found,
+  what was typed, and the curve. A solver can list its own instead
+  (Derivatives lists f and f′; an empty list means none). A box says what it
+  takes with `wants`: a `function` (a rule in x), an `equation` (one letter to
+  solve for) or a `curve` (x and y). Before UJI offers a line it tries it in
+  that solver (`canUse` in `links/offers.tsx`), so every chip works. The Graph
+  and the Formula window share the lines typed into them.
 - **A linked graph with nothing drawn says why** in one line (`links/LinkNote.tsx`).
 - **The backpack and the Terminal send to it** through
   `sendToGraph(fromWindowId, text, points?)` in `tools/bridge.ts`. Solvers link

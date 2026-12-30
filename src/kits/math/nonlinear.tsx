@@ -202,7 +202,7 @@ const kit: KitDef = {
   modes: [
     {
       id: 'solve', label: 'Two curves', title: 'Where a line, parabola, circle or other curve meet',
-      fields: [{ kind: 'expr', key: 'p', label: 'First equation', placeholder: 'y = x² − 2x − 1', reads }, { kind: 'expr', key: 'q', label: 'Second equation', placeholder: 'y = x + 3', reads }],
+      fields: [{ kind: 'expr', key: 'p', label: 'First equation', wants: 'curve', placeholder: 'y = x² − 2x − 1', reads }, { kind: 'expr', key: 'q', label: 'Second equation', wants: 'curve', placeholder: 'y = x + 3', reads }],
       solve, examples: [{ p: 'y = x² − 2x − 1', q: 'y = x + 3' }, { p: 'x² + y² = 25', q: 'x + y = 7' }, { p: 'x² + y² = 25', q: 'x² − y² = 7' }, { p: 'y = x²', q: 'y = −x² + 8' }, { p: 'xy = 12', q: 'x + y = 7' }],
       make: (r): Inputs => {
         if (r() < 0.6) { const [a, x1, x2] = [pick(r, [1, 1, -1, 2]), int(r, -4, 1), int(r, 1, 5)]; const [m, b] = [nz(r, -3, 3), int(r, -5, 5)]; const B = -a * (x1 + x2) + m; const C = a * x1 * x2 + b; return { p: `y = ${first(a, 'x²')}${s(B, 'x')}${s(C)}`, q: `y = ${first(m, 'x')}${s(b)}` }; }

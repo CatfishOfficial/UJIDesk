@@ -7,7 +7,8 @@ should share and take in later. It's being built, in the order below.
 every example and fails if a number in an answer isn't shared, or has a unit
 UJI doesn't know. Step 2 is done: points and shapes travel both ways between
 solvers and the Graph. Step 3 is done: "Use this in…" on answers, and "now 14"
-on boxes filled from a link. The "Shares today" column is from before step 1.
+on boxes filled from a link. Step 4 is done: equations and functions travel
+between algebra, functions, calculus, the Graph and Formula. The "Shares today" column is from before step 1.
 
 "Shares today" isn't a guess: every worked example in every solver was run,
 and what it sent out was written down (2026-12-30).

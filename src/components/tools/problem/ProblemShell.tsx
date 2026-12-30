@@ -23,8 +23,9 @@ import { TOOLS } from '../../../data/tools';
 import { useFeed } from '../../../links/feed';
 import { sharedQuantities } from '../../../links/quantities';
 import { OverTime } from '../../../links/OverTime';
-import { FillContext, LinkOffers } from '../../../links/offers';
+import { FillContext, LinkOffers, canUse } from '../../../links/offers';
 import { UseIn } from '../../../links/UseIn';
+import { thingsOf } from '../../../links/equations';
 import { SolverContext, type SolverCtx } from './solverContext';
 import { Seg } from './fields';
 import { GlowCard } from '../../ui/Smooth';
@@ -92,7 +93,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
     useFeed.getState().publish(winId, {
       title,
       quantities: sharedQuantities(solvedView, data.solved ?? {}),
-      things: solvedView.things,
+      things: thingsOf(solvedView, data.solved ?? {}),
       series: solvedView.series ?? [],
       graph: solvedView.graph,
       ...sheetFields(solvedView.sheet ?? mathSheet(type, data.solved)),
@@ -108,7 +109,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
 
   // A chip from a linked window says where its value came from just before it fills the box, so both are one undo step.
   const filling = useRef<Fills | null>(null);
-  const fillCtx = useMemo(() => ({ fills: data.fills ?? NO_FILLS, mark: (name: string, fill: Fill) => void (filling.current = { [name]: fill }) }), [data.fills]);
+  const fillCtx = useMemo(() => ({ fills: data.fills ?? NO_FILLS, mark: (name: string, fill: Fill) => void (filling.current = { [name]: fill }), reads: (name: string, text: string) => canUse(solve, inputs, name, text) }), [data.fills, inputs, solve]);
   const setInputs = (next: Inputs) => {
     const got = filling.current;
     filling.current = null;

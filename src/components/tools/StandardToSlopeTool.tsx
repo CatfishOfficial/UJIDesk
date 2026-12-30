@@ -1,11 +1,11 @@
-import { useId, useMemo } from 'react';
+import { useMemo } from 'react';
 import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
+import { ExprField } from './problem/fields';
 import { solveFromEquation } from '../../math/standardToSlope';
 import { parseLinearEquation, toStandard } from '../../math/linear';
 import { buildStandardLesson } from '../../math/lessons';
 import { fmtR, fmtTerms, toPlain } from '../../math/markup';
-import { MathView } from '../ui/MathView';
 import { guideStandard } from '../../math/teaching';
 import { LivePlot } from './figures';
 import { plotLineOf } from './problem/fields';
@@ -75,7 +75,6 @@ export function StandardToSlopeTool({ winId }: { winId: string }) {
 }
 
 function EquationField({ value, onChange, invalid, inputRef }: { value: string; onChange: (v: string) => void; invalid: boolean; inputRef: React.RefObject<HTMLInputElement> }) {
-  const id = useId();
   // Live "read as" preview so students can see how their typing was understood.
   const preview = useMemo(() => {
     if (!value.trim()) return null;
@@ -87,32 +86,17 @@ function EquationField({ value, onChange, invalid, inputRef }: { value: string; 
   }, [value]);
 
   return (
-    <div className="eq-field">
-      <label className="field-label" htmlFor={id}>
-        Equation
-      </label>
-      <input
-        ref={inputRef}
-        id={id}
-        className={`field field-math field-lg ${invalid ? 'is-invalid' : ''}`}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="3x + 4y = 12"
-        autoComplete="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        aria-invalid={invalid}
-        aria-describedby={`${id}-hint`}
-      />
-      <div className="eq-preview" id={`${id}-hint`} aria-live="polite">
-        {preview ? (
-          <>
-            <span className="muted small">Reads as</span> <MathView m={preview} />
-          </>
-        ) : (
-          <span className="muted small">Any linear equation works: 2y = 4x + 6, x − y = 0, ½x + y = 3…</span>
-        )}
-      </div>
-    </div>
+    <ExprField
+      label="Equation"
+      name="eq"
+      wants="curve"
+      value={value}
+      onChange={onChange}
+      placeholder="3x + 4y = 12"
+      invalid={invalid}
+      inputRef={inputRef}
+      preview={preview}
+      hint="Any linear equation works: 2y = 4x + 6, x − y = 0, ½x + y = 3…"
+    />
   );
 }

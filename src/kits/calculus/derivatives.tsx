@@ -4,7 +4,7 @@ import { Rational } from '../../math/rational';
 import { askNum, askPick, has, int, khan, n, np, nz, pick, fail, stepList, text, type Inputs, type KitDef, type KitOk, type Rng } from '../kit';
 import { add as plus, bin, derive, expand, fn, graphText as graphOf, mul, neg, num, pow, size, sub, x as X, type DStep } from '../math/expr';
 import { plain } from '../math/geo';
-import { at, both, D, eqv, exact, fnBox, Glide, niceX, point, polyOf, put, read, show, simplify, str, uses, valueAt, windowOf, type Node } from './calc';
+import { at, both, D, eqv, exact, fnBox, Glide, niceX, point, polyOf, put, read, show, simplify, str, uses, valueAt, windowOf, type Node, rule } from './calc';
 
 /** Derivatives: every rule with steps, tangent and normal lines, the limit definition, and implicit differentiation. */
 
@@ -99,6 +99,7 @@ function rules(i: Inputs): KitOk {
     details: [...(size(d2) < 40 ? [{ label: 'Second derivative', value: `f''(x) = ${show(d2)}` }] : [])],
     figure: <Glide key={show(f)} f={f} d={d} start={x0} x={windowOf(F, [x0 - 2, x0 + 2])} label={`The graph of ${str(f)} with a tangent line`} />,
     graph: { text: `y = ${graphOf(f)}`, more: [`y = ${graphOf(d)}`] },
+    things: [rule('f', 'The function', f), rule('f′', 'Its derivative', d)],
     asks,
     guide: { goal: `Find the derivative of $${show(f)}$.`, idea: 'The derivative is the **slope** of the graph at every point. A few rules cover everything: powers, products, quotients, and one thing inside another.', plan: ['Pick the rule from the outside in.', 'Do each piece.', 'Tidy up.'], watch: [first === 'Product rule' ? 'The derivative of a product is **not** the product of the derivatives.' : first === 'Quotient rule' ? 'The order matters: top′ × bottom comes first.' : first === 'Chain rule' ? 'Don’t forget to multiply by the derivative of the inside.' : 'A number on its own has slope 0, so it disappears.'], check: 'Slide the point along the graph. Uphill should be positive, and flat should be 0.' },
   };
@@ -152,6 +153,7 @@ function tangent(i: Inputs): KitOk {
     details: [{ label: 'Slope of the curve', value: both(m) }, { label: normal ? 'Tangent line' : 'Normal line', value: normal ? T : N }],
     figure: <Glide key={`${show(f)}${A}${normal}`} f={f} d={d} start={A} x={x} label={`${str(f)} and the line that touches it`} normal={normal} />,
     graph: { text: `y = ${graphOf(f)}`, more: normal && flat ? [] : [`y = ${k}x + (${b})`] },
+    things: [rule('f', 'The function', f), rule('f′', 'Its derivative', d), ...(normal && flat ? [] : [{ kind: 'equation' as const, key: 'line', label: `The ${normal ? 'normal' : 'tangent'} line`, text: plain(answer) }])],
     asks: [
       askNum({ id: 'y', teach: 'The line touches the curve, so they share a point. Its height is just f of that x.', prompt: `What’s f(${plain(show(a))})?`, context: `f(x) = ${show(f)}`, answer: y.v, why: 'Put it in for x.', after: `f(${show(a)}) ${eqv(y)}` }),
       askNum({ id: 'm', teach: 'The derivative gives the slope at any x.', prompt: `What’s the slope there?`, context: `f'(x) = ${show(d)}`, answer: m.v, why: 'Put the x into the derivative, not into f.', after: `f'(${show(a)}) ${eqv(m)}`, slip: Math.abs(y.v - m.v) > 0.01 ? [[y.v, 'That’s the height. For the slope, use the derivative.']] : [] }),
@@ -184,6 +186,7 @@ function definition(i: Inputs): KitOk {
   const v = niceX(d)!;
   return {
     ok: true, answer: `f'(x) = ${show(d)}`, answerPlain: plain(`f'(x) = ${show(d)}`), answerSize: 'lg', steps, label: `Derivative of ${str(f)}, from the definition`, caption: 'The long way around, straight from the limit.', details: [],
+    things: [rule('f', 'The function', f), rule('f′', 'Its derivative', d)],
     figure: <Glide key={show(f)} f={f} d={d} start={1} x={windowOf((t) => at(f, t), [-1, 3])} label={`The graph of ${str(f)} with a tangent line`} />,
     asks: [
       askPick({ id: 'def', teach: 'Slope is rise over run. Take two points that are h apart: the rise is **f(x + h) − f(x)**, and the run is **h**.', prompt: 'What’s the slope between them?', options: ['(f(x + h) − f(x)) / h', '(f(x) − h) / f(x)', 'f(x + h) / h'], why: 'Rise over run.', after: `f'(x) = ${L} {f(x + h) - f(x)/h}` }),
@@ -279,7 +282,7 @@ function implicit(i: Inputs): KitOk {
     figure = <Curve2 F={F} at={[A, B]} m={up ? Infinity : m.v} />;
   } else figure = <Curve2 F={F} />;
   return {
-    ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `dy/dx for ${raw.trim()}`, caption: pt ? undefined : 'Add a point to get the slope there.', details, figure, graph: { text: raw.trim() }, asks,
+    ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `dy/dx for ${raw.trim()}`, caption: pt ? undefined : 'Add a point to get the slope there.', details, figure, graph: { text: raw.trim() }, things: [{ kind: 'equation', key: 'curve', label: 'The curve', text: raw.trim() }], asks,
     guide: { goal: 'Find the slope of a curve you can’t easily solve for y.', idea: 'You don’t have to get y alone. Just differentiate **both sides**, and remember that y is a function of x: each y brings a **y′** with it.', plan: ['Differentiate both sides.', 'Put a y′ next to every y piece.', 'Solve for y′.'], watch: ['xy needs the product rule: y + x·y′.', 'A plain number on the right becomes 0.'], check: 'On a circle, the tangent should be at right angles to the line from the middle.' },
   };
 }
@@ -328,7 +331,7 @@ const kit: KitDef = {
     { id: 'rules', label: 'Rules', title: 'Find f′(x), with every rule shown', solve: rules, fields: [fnBox('f', 'f(x)', 'x^2 sin(3x)'), { kind: 'num', key: 'a', label: 'Slope at x =', optional: true }], examples: [{ f: 'x^3 - 4x^2 + 5x - 2' }, { f: 'x^2 sin(x)' }, { f: '(3x + 1)^5' }, { f: '(x^2 + 1)/(x - 3)', a: '2' }, { f: 'e^(2x) cos(x)' }], make: (r, c) => ({ f: pick(r, SHAPES)(r), a: has(c, 'a') ? String(int(r, 1, 4)) : '' }) },
     { id: 'tangent', label: 'Tangent line', title: 'The line that touches the curve', solve: tangent, fields: [{ kind: 'choice', key: 'c_line', label: 'Which line', options: [{ id: 'tangent', label: 'tangent' }, { id: 'normal', label: 'normal' }] }, fnBox('f', 'f(x)', 'x^2 - 3x'), { kind: 'num', key: 'a', label: 'At x =' }], examples: [{ f: 'x^2 - 3x + 1', a: '3' }, { f: 'x^3', a: '1', c_line: 'normal' }, { f: 'sin(x)', a: 'π/3' }], make: (r) => ({ f: pick(r, [poly(r, 2), poly(r, 3), `sqrt(x)`, `${int(r, 2, 12)}/x`]), a: String(pick(r, [1, 4, 1, 4, 9])) }) },
     { id: 'def', label: 'Definition', title: 'The long way, from the limit', solve: definition, fields: [fnBox('f', 'f(x)', 'x^2 + 3x')], examples: [{ f: 'x^2 + 3x' }, { f: 'x^3' }, { f: '5 - 2x^2' }], make: (r) => ({ f: pick(r, [poly(r, 2), poly(r, 2), `x^3 ${nz(r, -5, 5) < 0 ? '-' : '+'} ${int(r, 2, 6)}x`]) }) },
-    { id: 'implicit', label: 'Implicit', title: 'dy/dx when y isn’t alone', solve: implicit, fields: [{ kind: 'expr', key: 'eq', label: 'The equation', placeholder: 'x^2 + y^2 = 25', reads: (v) => { try { const [l, q] = v.split('='); return `${show(readXY(l, 'eq'))} = ${show(readXY(q, 'eq'))}`; } catch { return null; } } }, { kind: 'num', key: 'px', label: 'Point x', optional: true }, { kind: 'num', key: 'py', label: 'Point y', optional: true }], examples: [{ eq: 'x^2 + y^2 = 25', px: '3', py: '4' }, { eq: 'x^2 + x y + y^2 = 7', px: '1', py: '2' }, { eq: 'x^3 + y^3 = 6x y', px: '3', py: '3' }, { eq: 'y^2 = x^3' }], make: (r) => { const [a, b, c] = pick(r, [[3, 4, 25], [4, 3, 25], [5, 12, 169], [6, 8, 100], [8, 15, 289]]); const [x, y] = [int(r, 1, 3), int(r, 1, 3)]; return pick(r, [{ eq: `x^2 + y^2 = ${c}`, px: String(a), py: String(b) }, { eq: `x^2 + ${int(r, 2, 4)}y^2 = 1`, px: '', py: '' }, { eq: `x^2 y + y^2 = ${x * x * y + y * y}`, px: String(x), py: String(y) }]); } },
+    { id: 'implicit', label: 'Implicit', title: 'dy/dx when y isn’t alone', solve: implicit, fields: [{ kind: 'expr', key: 'eq', label: 'The equation', wants: 'curve', placeholder: 'x^2 + y^2 = 25', reads: (v) => { try { const [l, q] = v.split('='); return `${show(readXY(l, 'eq'))} = ${show(readXY(q, 'eq'))}`; } catch { return null; } } }, { kind: 'num', key: 'px', label: 'Point x', optional: true }, { kind: 'num', key: 'py', label: 'Point y', optional: true }], examples: [{ eq: 'x^2 + y^2 = 25', px: '3', py: '4' }, { eq: 'x^2 + x y + y^2 = 7', px: '1', py: '2' }, { eq: 'x^3 + y^3 = 6x y', px: '3', py: '3' }, { eq: 'y^2 = x^3' }], make: (r) => { const [a, b, c] = pick(r, [[3, 4, 25], [4, 3, 25], [5, 12, 169], [6, 8, 100], [8, 15, 289]]); const [x, y] = [int(r, 1, 3), int(r, 1, 3)]; return pick(r, [{ eq: `x^2 + y^2 = ${c}`, px: String(a), py: String(b) }, { eq: `x^2 + ${int(r, 2, 4)}y^2 = 1`, px: '', py: '' }, { eq: `x^2 y + y^2 = ${x * x * y + y * y}`, px: String(x), py: String(y) }]); } },
   ],
   khan: [khan('unit', 'Differentiation', 'https://www.khanacademy.org/math/ap-calculus-ab/ab-differentiation-2-new')],
 };

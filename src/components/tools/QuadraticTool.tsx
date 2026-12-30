@@ -80,6 +80,8 @@ function QuadField({ value, onChange, invalid, inputRef }: { value: string; onCh
   return (
     <ExprField
       label="Equation"
+      name="eq"
+      wants="equation"
       value={value}
       onChange={onChange}
       placeholder="x² − 5x + 6 = 0"
