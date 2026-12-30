@@ -137,16 +137,19 @@ export function SandboxTool({ winId }: { winId: string }) {
   };
 
   const playing = run.status === 'playing';
-  const editable = !playing && run.ready;
-  // Paused mid-run, the moment is what's edited (bodies where they are, moving as they are).
+  // Things can be changed any time: at the start (the setup), paused mid-run, or while it runs.
+  const editable = run.ready;
+  // Mid-run, the moment is what's edited (bodies where they are, moving as they are), live while it runs.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const moment = useMemo(() => (run.status === 'paused' && !run.atStart ? run.moment() : null), [run.status, run.atStart, run.t, run.tick]);
+  const moment = useMemo(() => (run.status !== 'setup' && !run.atStart ? run.moment() : null), [run.status, run.atStart, run.t, run.tick]);
   const shown = draft ?? (playing ? run.view : (moment ?? run.view));
+  /** What an edit starts from: the setup, or this moment (right now, while it runs). */
+  const base = (): Setup => (playing ? run.moment() : moment) ?? shown;
   const snapStep = snap ? 0.05 : 0;
 
-  /** An edit: to the setup at the start, or to this moment mid-run. */
+  /** An edit: to the setup at the start, or to this moment mid-run (and it keeps running). */
   const apply = (next: Setup, merge?: string) => {
-    if (run.atStart) save(next, merge ? { merge } : undefined);
+    if (run.atStart && !playing) save(next, merge ? { merge } : undefined);
     else run.editMoment(next);
   };
 
@@ -309,16 +312,17 @@ export function SandboxTool({ winId }: { winId: string }) {
 
   // ─── Placing things ───
   const pick = (kind: Kind) => {
-    run.pause();
     setTool(null);
     const info = infoOf(kind);
     if (placing?.kind === kind) return stopPlacing();
+    // Joining things takes a few clicks: time waits. A body or surface just drops in, even while it runs.
+    if (info.place !== 'drop') run.pause();
     if (info.place === 'drop') {
       // Clicked in: bodies and gates are set down on the ground (dragged in, they go where they're let go).
       const c = cam ? { x: cam.cx, y: cam.cy } : { x: 0, y: 1 };
       const onGround = shown.world.ground && (info.group === 'Bodies' || kind === 'gate' || kind === 'ramp');
       if (onGround) c.y = kind === 'gate' ? 0.35 : 0;
-      const done = addAt(shown, kind, c, snapStep);
+      const done = addAt(base(), kind, c, snapStep);
       if (!done) return setHint('That’s as many things as the stage holds.');
       apply(done.setup);
       setSelected(done.id);
@@ -342,16 +346,16 @@ export function SandboxTool({ winId }: { winId: string }) {
     };
     if (info.place === 'onBody') {
       if (!body) return setHint(`Click a body to put the ${info.name.toLowerCase()} on.`);
-      return finish(addOnBody(shown, placing.kind as 'pin' | 'push' | 'probe', body, p));
+      return finish(addOnBody(base(), placing.kind as 'pin' | 'push' | 'probe', body, p));
     }
     if (info.place === 'join') {
-      const end = endAt(shown, p, snapStep);
+      const end = endAt(base(), p, snapStep);
       if (!placing.a) {
         setPlacing({ ...placing, a: end, from: 'world' in end ? end.world : p });
         return setHint(`${info.name}: now click the other end.`);
       }
       if ('body' in end && 'body' in placing.a && end.body === placing.a.body) return setHint('Pick a different body, or empty space, for the other end.');
-      return finish(addJoin(shown, placing.kind as 'spring' | 'rope' | 'rod', placing.a, end));
+      return finish(addJoin(base(), placing.kind as 'spring' | 'rope' | 'rod', placing.a, end));
     }
     // A pulley: the wheel, then the two bodies its rope holds.
     if (!placing.c) {
@@ -366,11 +370,11 @@ export function SandboxTool({ winId }: { winId: string }) {
     }
     const a = shown.els.find((e) => e.id === placing.bodyA);
     if (!a || !isBody(a) || a.id === body.id) return setHint('Pick a different body for the other end.');
-    finish(addPulley(shown, placing.c, a, body));
+    finish(addPulley(base(), placing.c, a, body));
   };
 
   const remove = (id: string) => {
-    apply(removeEl(shown, id));
+    apply(removeEl(base(), id));
     setSelected(null);
   };
 
@@ -395,7 +399,7 @@ export function SandboxTool({ winId }: { winId: string }) {
       remove(selected);
     } else if ((e.key === 'd' || e.key === 'D') && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
-      const r = duplicate(shown, selected);
+      const r = duplicate(base(), selected);
       if (r) {
         apply(r.setup);
         setSelected(r.id);
@@ -405,7 +409,7 @@ export function SandboxTool({ winId }: { winId: string }) {
       const d = e.shiftKey ? 0.01 : 0.1;
       const dx = e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0;
       const dy = e.key === 'ArrowDown' ? -d : e.key === 'ArrowUp' ? d : 0;
-      apply(moveEl(shown, selected, dx, dy), `sbx-nudge:${selected}`);
+      apply(moveEl(base(), selected, dx, dy), `sbx-nudge:${selected}`);
     }
   };
 
@@ -424,14 +428,12 @@ export function SandboxTool({ winId }: { winId: string }) {
     ? 'Getting the physics ready…'
     : run.ended
       ? run.ended
-      : run.atStart
-        ? playing
-          ? ''
-          : 'Setting up: time is paused. Press Play to run it.'
+      : run.atStart && !playing
+        ? 'Setting up: time is paused. Press Play to run it.'
         : run.changed
           ? 'You changed this run.'
           : playing
-            ? ''
+            ? 'Running. Grab a moving thing to pull or throw it, or drag a held one.'
             : 'Paused. Change anything, then play on from here.';
   const selEl = selected ? shown.els.find((e) => e.id === selected) : undefined;
   const menuEl = menu?.id ? shown.els.find((e) => e.id === menu.id) : undefined;
@@ -528,7 +530,15 @@ export function SandboxTool({ winId }: { winId: string }) {
             {cam && (
               <Stage
                 setup={shown}
-                editable={editable}
+                editable={editable && !playing}
+                live={playing}
+                onGrab={run.grab}
+                onGrabMove={run.moveGrab}
+                onGrabEnd={run.letGo}
+                onLiveMove={(id, dx, dy) => {
+                  const m = run.moment();
+                  if (m) run.moveLive(moveEl(m, id, dx, dy));
+                }}
                 showStart={run.atStart && !playing}
                 selected={selected}
                 onSelect={setSelected}
@@ -548,7 +558,7 @@ export function SandboxTool({ winId }: { winId: string }) {
                 }}
                 onDropKind={(kind, p) => {
                   if (!editable) return;
-                  const done = addAt(shown, kind, p, snapStep);
+                  const done = addAt(base(), kind, p, snapStep);
                   if (done) {
                     apply(done.setup);
                     setSelected(done.id);
@@ -634,7 +644,7 @@ export function SandboxTool({ winId }: { winId: string }) {
         </div>
 
         <Inspector
-          setup={shown}
+          setup={playing ? (moment ?? shown) : shown}
           selected={selEl ? selected : null}
           editable={editable}
           atStart={run.atStart}
@@ -663,11 +673,14 @@ export function SandboxTool({ winId }: { winId: string }) {
         <ContextMenu x={menu.x} y={menu.y} label={menuEl ? labelOf(menuEl) : 'Stage'} onClose={closeMenu}>
           {menuEl && isBody(menuEl) && editable && (
             <>
-              <MenuItem onSelect={() => (closeMenu(), apply({ ...shown, els: shown.els.map((e) => (e.id === menuEl.id && isBody(e) ? { ...e, fixed: !e.fixed } : e)) }))}>{menuEl.fixed ? 'Let it move' : 'Hold it in place'}</MenuItem>
+              <MenuItem onSelect={() => (closeMenu(), (() => {
+                const b = base();
+                apply({ ...b, els: b.els.map((e) => (e.id === menuEl.id && isBody(e) ? { ...e, fixed: !e.fixed } : e)) });
+              })())}>{menuEl.fixed ? 'Let it move' : 'Hold it in place'}</MenuItem>
               <MenuItem
                 onSelect={() => {
                   closeMenu();
-                  const r = addOnBody(shown, 'probe', menuEl, menuEl);
+                  const r = addOnBody(base(), 'probe', menuEl, menuEl);
                   if (r) apply(r.setup);
                 }}
               >
@@ -676,7 +689,7 @@ export function SandboxTool({ winId }: { winId: string }) {
               <MenuItem
                 onSelect={() => {
                   closeMenu();
-                  const r = addOnBody(shown, 'push', menuEl, menuEl);
+                  const r = addOnBody(base(), 'push', menuEl, menuEl);
                   if (r) (apply(r.setup), setSelected(r.id));
                 }}
               >
@@ -690,7 +703,7 @@ export function SandboxTool({ winId }: { winId: string }) {
                   <MenuItem
                     onSelect={() => {
                       closeMenu();
-                      const r = addOnBody(shown, 'pin', menuEl, menuEl);
+                      const r = addOnBody(base(), 'pin', menuEl, menuEl);
                       if (r) apply(r.setup);
                     }}
                   >
@@ -705,7 +718,7 @@ export function SandboxTool({ winId }: { winId: string }) {
               hint="Ctrl D"
               onSelect={() => {
                 closeMenu();
-                const r = duplicate(shown, menuEl.id);
+                const r = duplicate(base(), menuEl.id);
                 if (r) (apply(r.setup), setSelected(r.id));
               }}
             >

@@ -14,7 +14,7 @@
  * and pressing Play carries on from that world.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { isBody, type El, type ProbeEl, type Setup } from '../../../physics/sandbox/model';
+import { isBody, type El, type ProbeEl, type Setup, type Vec } from '../../../physics/sandbox/model';
 import { SandboxWorld, DT_PLAY, type Frame, type Laws, type Planck, type Snapshot } from '../../../physics/sandbox/world';
 import { Recorder, SAMPLE, gateHits, type GateHit } from '../../../physics/sandbox/probes';
 
@@ -71,6 +71,10 @@ export function useRun(setup: Setup, opts: { dt?: number; laws?: Laws } = {}) {
   const [ended, setEnded] = useState<string | null>(null);
   // Bumped whenever the picture should redraw.
   const [tick, setTick] = useState(0);
+  const statusRef = useRef(status);
+  statusRef.current = status;
+  /** Played with while running (a grab, a move, an edit): what's recorded from now on is a changed run. */
+  const dirty = useRef(false);
   const redraw = () => setTick((n) => n + 1);
 
   const probesOf = (s: Setup) => s.els.filter((e): e is ProbeEl => e.kind === 'probe');
@@ -95,6 +99,7 @@ export function useRun(setup: Setup, opts: { dt?: number; laws?: Laws } = {}) {
     history.current = [];
     recorder.current = new Recorder();
     gates.current = [];
+    dirty.current = false;
     setChanged(false);
     setEnded(null);
     setStatus('setup');
@@ -121,6 +126,7 @@ export function useRun(setup: Setup, opts: { dt?: number; laws?: Laws } = {}) {
       recorder.current.cut(e.t);
       gates.current = gates.current.filter((g) => g.t <= e.t + 1e-9);
       setChanged(e.changed);
+      dirty.current = false;
     }
     world.current = e.world;
     setEnded(null);
@@ -137,8 +143,8 @@ export function useRun(setup: Setup, opts: { dt?: number; laws?: Laws } = {}) {
       // Simulated seconds this frame, held to 0.1 s so a slow frame doesn't jump ahead.
       budget += Math.min(0.1, ((now - last) / 1000) * speed);
       last = now;
-      const isChanged = history.current[at.current]?.changed ?? false;
       while (budget >= w.dt) {
+        const isChanged = dirty.current || (history.current[at.current]?.changed ?? false);
         w.step();
         budget -= w.dt;
         gates.current.push(...gateHits(w));
@@ -155,6 +161,10 @@ export function useRun(setup: Setup, opts: { dt?: number; laws?: Laws } = {}) {
     });
     return () => cancelAnimationFrame(frame);
   }, [status, speed]);
+  // A hand lets go when the run stops.
+  useEffect(() => {
+    if (status !== 'playing') world.current?.letGo();
+  }, [status]);
 
   const play = () => {
     if (!world.current) return;
@@ -202,14 +212,34 @@ export function useRun(setup: Setup, opts: { dt?: number; laws?: Laws } = {}) {
 
   /** This moment as a setup (bodies where they are now, moving as they are now). */
   const moment = (): Setup | null => {
+    // Running: the world as it is this instant.
+    if (statusRef.current === 'playing' && world.current) return world.current.momentSetup();
     const e = history.current[at.current];
     if (!e) return null;
     e.world.restore(e.snap);
     return e.world.momentSetup();
   };
 
+  /** Marks the run as played with. */
+  const touched = () => {
+    dirty.current = true;
+    setChanged(true);
+  };
+
   /** Tinkering mid-run: the run carries on from this moment with `next` in place of it. */
   const editMoment = (next: Setup) => {
+    // Running: swap the world for one built from `next` at this instant, and keep going.
+    if (statusRef.current === 'playing' && world.current) {
+      const held = world.current.holding;
+      world.current.letGo();
+      const w = build(next, world.current.t);
+      if (!w) return;
+      world.current = w;
+      if (held) w.grab(held, { x: 0, y: 0 }, w.frame().bodies[held] ?? { x: 0, y: 0 });
+      touched();
+      redraw();
+      return;
+    }
     const e = history.current[at.current];
     if (!e) return;
     cutFuture();
@@ -223,6 +253,21 @@ export function useRun(setup: Setup, opts: { dt?: number; laws?: Laws } = {}) {
     setChanged(true);
     setStatus('paused');
     redraw();
+  };
+
+  /** Grabs a moving body while it runs (`at` in the body's own frame). */
+  const grab = (id: string, at: Vec, to: Vec): boolean => {
+    const w = world.current;
+    if (!w || statusRef.current !== 'playing' || !w.grab(id, at, to)) return false;
+    touched();
+    return true;
+  };
+  /** Moves held things (fixed bodies, ramps, platforms, gates) while it runs. */
+  const moveLive = (next: Setup) => {
+    const w = world.current;
+    if (!w || statusRef.current !== 'playing') return;
+    w.moveStill(next);
+    touched();
   };
 
   return {
@@ -241,7 +286,7 @@ export function useRun(setup: Setup, opts: { dt?: number; laws?: Laws } = {}) {
     world: shown?.world ?? world.current,
     frame: shown?.frame ?? null,
     /** What to draw: the setup at the start, else this moment. */
-    view: shown && !atStart ? posed(shown.world.setup, shown.frame) : setup,
+    view: shown && !atStart ? posed(shown.snap.setup ?? shown.world.setup, shown.frame) : setup,
     recorder: recorder.current,
     gates: gates.current,
     tick,
@@ -253,6 +298,10 @@ export function useRun(setup: Setup, opts: { dt?: number; laws?: Laws } = {}) {
     reset,
     moment,
     editMoment,
+    grab,
+    moveGrab: (to: Vec) => world.current?.moveGrab(to),
+    letGo: () => world.current?.letGo(),
+    moveLive,
   };
 }
 

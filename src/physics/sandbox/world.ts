@@ -97,6 +97,8 @@ export interface StepInfo {
 
 export interface Snapshot {
   t: number;
+  /** The setup then: held things moved mid-run (moveStill) go back where they were. */
+  setup?: Setup;
   bodies: Record<string, { x: number; y: number; angle: number; vx: number; vy: number; w: number; ax: number; ay: number; alpha: number }>;
 }
 
@@ -149,7 +151,8 @@ const deg = (r: number) => (r * 180) / Math.PI;
 
 export class SandboxWorld {
   readonly P: Planck;
-  readonly setup: Setup;
+  /** The setup it was built from, with held things where they've been moved to mid-run (moveStill). */
+  setup: Setup;
   readonly dt: number;
   readonly laws: Laws;
   t: number;
@@ -159,6 +162,10 @@ export class SandboxWorld {
   readonly bodies = new Map<string, PBody>();
   private readonly els = new Map<string, El>();
   private readonly joints = new Map<string, PJoint>();
+  /** Ramps' and platforms' bodies, with the element as built (a ramp's shape is placed in world points, so a move is an offset from there). */
+  private readonly surfaces = new Map<string, { body: PBody; base: El }>();
+  /** A hand holding a moving body mid-run (grab). */
+  private hand: { id: string; joint: PlanckNS.MouseJoint } | null = null;
   /** Each moving body's acceleration over the latest step (x, y, spin). */
   private readonly acc = new Map<string, { x: number; y: number; w: number }>();
   /**
@@ -245,12 +252,14 @@ export class SandboxWorld {
       case 'ramp': {
         const body = this.world.createBody();
         body.createFixture(new P.Polygon(rampCorners(el)), { friction: el.mu, userData: { role: 'surface', id: el.id, mu: el.mu } satisfies Role });
+        this.surfaces.set(el.id, { body, base: el });
         break;
       }
       case 'platform': {
         const [a, b] = platformEnds(el);
         const body = this.world.createBody({ position: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, angle: rad(el.angle) });
         body.createFixture(new P.Box(el.length / 2, PLATFORM_THICK / 2), { friction: el.mu, userData: { role: 'surface', id: el.id, mu: el.mu } satisfies Role });
+        this.surfaces.set(el.id, { body, base: el });
         break;
       }
       case 'rope': {
@@ -491,11 +500,16 @@ export class SandboxWorld {
       const a = this.acc.get(id) ?? { x: 0, y: 0, w: 0 };
       bodies[id] = { x: p.x, y: p.y, angle: b.getAngle(), vx: v.x, vy: v.y, w: b.getAngularVelocity(), ax: a.x, ay: a.y, alpha: a.w };
     }
-    return { t: this.t, bodies };
+    return { t: this.t, bodies, setup: this.setup };
   }
 
   restore(s: Snapshot) {
     this.t = s.t;
+    this.letGo();
+    if (s.setup && s.setup !== this.setup) {
+      this.setup = s.setup;
+      for (const el of s.setup.els) this.placeStill(el);
+    }
     for (const [id, b] of this.bodies) {
       const q = s.bodies[id];
       if (!q) continue;
@@ -508,6 +522,67 @@ export class SandboxWorld {
     }
     this.lastStep = new Map();
     this.pushedBefore = new Set();
+  }
+
+  // ─── Playing with it while it runs ───
+
+  /**
+   * Holds a moving body by a point on it (in its own frame) and pulls that
+   * point toward `to`, like a hand: firmly, but not instantly, so it swings
+   * and can be thrown. Let go and it carries on as it's moving.
+   */
+  grab(id: string, at: Vec, to: Vec): boolean {
+    this.letGo();
+    const body = this.bodies.get(id);
+    if (!body || !body.isDynamic()) return false;
+    const g = Math.max(9.8, Math.abs(this.gravity()));
+    const def = { maxForce: 80 * body.getMass() * g, frequencyHz: 5, dampingRatio: 0.8 };
+    const joint = this.world.createJoint(new this.P.MouseJoint(def, this.ground, body, body.getWorldPoint(at))) as PlanckNS.MouseJoint;
+    joint.setTarget(to);
+    this.hand = { id, joint };
+    return true;
+  }
+
+  /** Moves the hand holding a body. */
+  moveGrab(to: Vec) {
+    this.hand?.joint.setTarget(to);
+  }
+
+  /** Lets go of a held body. */
+  letGo() {
+    if (!this.hand) return;
+    this.world.destroyJoint(this.hand.joint);
+    this.hand = null;
+  }
+
+  /** The body held right now, if any. */
+  get holding(): string | null {
+    return this.hand?.id ?? null;
+  }
+
+  /**
+   * Moves things that don't move by themselves (held bodies, ramps,
+   * platforms, gates) to where `next` has them, without stopping the run.
+   * Only their places change: anything else in `next` is for a rebuild.
+   */
+  moveStill(next: Setup) {
+    this.setup = next;
+    for (const el of next.els) this.placeStill(el);
+  }
+
+  private placeStill(el: El) {
+    this.els.set(el.id, el);
+    if (isBody(el) && el.fixed) {
+      this.bodies.get(el.id)?.setTransform({ x: el.x, y: el.y }, rad(el.angle));
+      return;
+    }
+    const s = this.surfaces.get(el.id);
+    if (!s) return;
+    if (el.kind === 'ramp' && s.base.kind === 'ramp') s.body.setTransform({ x: el.x - s.base.x, y: el.y - s.base.y }, 0);
+    else if (el.kind === 'platform') {
+      const [a, b] = platformEnds(el);
+      s.body.setTransform({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, rad(el.angle));
+    }
   }
 
   /**

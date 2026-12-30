@@ -3,6 +3,8 @@
  * pointer input into edits.
  *
  * - Press a thing to select it; drag it to move it (while time is paused).
+ * - While time runs: grab a moving body and pull or throw it; drag held
+ *   things (fixed bodies, ramps, platforms, gates) and the run carries on.
  * - Drag a selected thing's handles to resize, turn or re-attach it, or drag a
  *   body's arrow to set how fast it starts.
  * - Drag empty space to look around; scroll (or the buttons) to zoom.
@@ -10,7 +12,7 @@
  * - The ruler and protractor measure with a drag.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent as RPointerEvent } from 'react';
-import { isBody, type BodyEl, type Kind, type Setup, type Vec } from '../../../physics/sandbox/model';
+import { isBody, toLocal, toWorld, type BodyEl, type Kind, type Setup, type Vec } from '../../../physics/sandbox/model';
 import { svgPoint } from '../physics/PhysicsStage';
 import { gridStep, px, toWorldPt, worldTransform, zoomAt, type Camera } from './camera';
 import { Overlay, WorldShapes, fmtN, startLen } from './draw';
@@ -25,6 +27,14 @@ interface Props {
   setup: Setup;
   /** Paused: things can be moved and changed. */
   editable: boolean;
+  /** Time is running: presses grab moving bodies and drag held things. */
+  live?: boolean;
+  /** Grabs a moving body by a point on it (in its own frame); false if it can't be. */
+  onGrab?: (id: string, at: Vec, to: Vec) => boolean;
+  onGrabMove?: (to: Vec) => void;
+  onGrabEnd?: () => void;
+  /** Drags a held thing while time runs, by this much since the last move. */
+  onLiveMove?: (id: string, dx: number, dy: number) => void;
   /** At the start: bodies show the arrow for how fast they start. */
   showStart: boolean;
   selected: string | null;
@@ -56,7 +66,12 @@ type Drag =
   | { kind: 'pan'; start: Vec; cam: Camera; moved: boolean }
   | { kind: 'move'; id: string; start: Vec; base: Setup; moved: boolean }
   | { kind: 'handle'; id: string; h: Handle; base: Setup; moved: boolean }
-  | { kind: 'measure'; a: Vec };
+  | { kind: 'measure'; a: Vec }
+  | { kind: 'grab'; id: string }
+  | { kind: 'live'; id: string; last: Vec; moved: boolean };
+
+/** What can be dragged while time runs without rebuilding the world. */
+const LIVE_MOVABLE = new Set(['ramp', 'platform', 'gate']);
 
 export function Stage(p: Props) {
   const svg = useRef<SVGSVGElement>(null);
@@ -65,6 +80,8 @@ export function Stage(p: Props) {
   const [dragging, setDragging] = useState<string | null>(null);
   const [hover, setHover] = useState<Vec | null>(null);
   const [measure, setMeasure] = useState<{ a: Vec; b: Vec } | null>(null);
+  /** A body held while running: the point held (its own frame) and where the pointer is. */
+  const [held, setHeld] = useState<{ id: string; at: Vec; to: Vec } | null>(null);
 
   useLayoutEffect(() => {
     const el = svg.current;
@@ -123,6 +140,20 @@ export function Stage(p: Props) {
     }
     const { id, h: handle } = hit(e);
     e.currentTarget.setPointerCapture(e.pointerId);
+    if (p.live && id) {
+      p.onSelect(id);
+      const el = p.setup.els.find((x) => x.id === id);
+      if (el && isBody(el) && !el.fixed) {
+        const local = toLocal(el, at);
+        if (p.onGrab?.(id, local, at)) {
+          drag.current = { kind: 'grab', id };
+          setHeld({ id, at: local, to: at });
+        }
+        return;
+      }
+      if (el && ((isBody(el) && el.fixed) || LIVE_MOVABLE.has(el.kind))) drag.current = { kind: 'live', id, last: at, moved: false };
+      return;
+    }
     if (id && handle && p.editable) {
       drag.current = { kind: 'handle', id, h: handle, base: p.setup, moved: false };
       return;
@@ -143,6 +174,20 @@ export function Stage(p: Props) {
     if (p.placing) setHover(at);
     if (!d) return;
     if (d.kind === 'measure') return setMeasure({ a: d.a, b: at });
+    if (d.kind === 'grab') {
+      p.onGrabMove?.(at);
+      setHeld((g) => g && { ...g, to: at });
+      return;
+    }
+    if (d.kind === 'live') {
+      if (!d.moved) {
+        d.moved = true;
+        setDragging(d.id);
+      }
+      p.onLiveMove?.(d.id, at.x - d.last.x, at.y - d.last.y);
+      d.last = at;
+      return;
+    }
     if (d.kind === 'pan') {
       const s = svgPoint(svg.current!, e);
       if (!d.moved && Math.hypot(s.x - d.start.x, s.y - d.start.y) < 3) return;
@@ -170,6 +215,12 @@ export function Stage(p: Props) {
     setDragging(null);
     if (!d) return;
     if (d.kind === 'measure') return;
+    if (d.kind === 'grab') {
+      p.onGrabEnd?.();
+      setHeld(null);
+      return;
+    }
+    if (d.kind === 'live') return;
     if (d.kind === 'pan') {
       if (!d.moved) p.onSelect(null);
       return;
@@ -197,14 +248,14 @@ export function Stage(p: Props) {
   const sel = p.selected ? p.setup.els.find((e) => e.id === p.selected) : undefined;
   // On something tiny on screen, resize and turn handles would cover it: zoom in to get them.
   const tiny = sel && isBody(sel) && (sel.kind === 'ball' ? sel.r : Math.min(sel.w, sel.h) / 2) * p.cam.scale < 14;
-  const handles = sel && p.editable ? handlesOf(p.setup, sel).filter((x) => !(tiny && (x.h === 'size' || x.h === 'turn'))) : [];
+  const handles = sel && p.editable && !p.live ? handlesOf(p.setup, sel).filter((x) => !(tiny && (x.h === 'size' || x.h === 'turn'))) : [];
   const dragged = dragging ? p.setup.els.find((e) => e.id === dragging) : undefined;
   const from = p.placing?.from;
 
   return (
     <svg
       ref={svg}
-      className={`sbx-stage${p.tool || p.placing ? ' is-aiming' : ''}${drag.current?.kind === 'pan' ? ' is-panning' : ''}`}
+      className={`sbx-stage${p.tool || p.placing ? ' is-aiming' : ''}${p.live ? ' is-live' : ''}${held ? ' is-holding' : ''}${drag.current?.kind === 'pan' ? ' is-panning' : ''}`}
       viewBox={`0 0 ${w} ${h}`}
       role="application"
       aria-label={p.label}
@@ -246,7 +297,7 @@ export function Stage(p: Props) {
       <Overlay setup={p.setup} cam={p.cam} w={w} h={h} selected={p.selected} showStart={p.showStart} gateTimes={p.gateTimes} marker={p.marker} glow={p.glow} lawMarks={p.lawMarks} />
 
       {/* Handles for the selected thing, and the starting-velocity arrow tips. */}
-      {p.editable && (
+      {p.editable && !p.live && (
         <g className="sbx-handles">
           {handles.map(({ h: hd, at }) => {
             const q = P(at);
@@ -304,6 +355,22 @@ export function Stage(p: Props) {
           })()}
         </g>
       )}
+
+      {/* A held body: a line from the point held to the pointer. */}
+      {held &&
+        (() => {
+          const el = p.setup.els.find((x) => x.id === held.id);
+          if (!el || !isBody(el)) return null;
+          const a = P(toWorld(el, held.at));
+          const b = P(held.to);
+          return (
+            <g className="sbx-hand" pointerEvents="none">
+              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+              <circle cx={a.x} cy={a.y} r={3.5} />
+              <circle className="is-to" cx={b.x} cy={b.y} r={5} />
+            </g>
+          );
+        })()}
 
       {from && hover && <line className="sbx-rubber" x1={P(from).x} y1={P(from).y} x2={P(hover).x} y2={P(hover).y} pointerEvents="none" />}
 

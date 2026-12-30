@@ -4,7 +4,8 @@ import { showUnit } from '../problem/fields';
 /** A number box that keeps what's typed until it reads as a number in range, then sends it. */
 export function NumField({ label, symbol, unit, value, min, max, onCommit, title }: { label: string; symbol?: string; unit?: string; value: number; min: number; max: number; onCommit: (v: number) => void; title?: string }) {
   // Shown to 4 figures; the value itself keeps every digit until it's typed over.
-  const shown = String(Number(value.toPrecision(4))).replace('-', '−');
+  // Leftover dust (a resting ball's 4e-7 m/s) shows as 0.
+  const shown = String(Math.abs(value) < 1e-4 ? 0 : Number(value.toPrecision(4))).replace('-', '−');
   const [text, setText] = useState(shown);
   const [focused, setFocused] = useState(false);
   useEffect(() => {

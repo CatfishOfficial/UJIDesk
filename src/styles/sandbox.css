@@ -588,6 +588,26 @@ polygon.sbx-surface.is-glow {
 .sbx-law:first-of-type {
   border-top: 0;
 }
+.sbx-stage.is-live :is(.sbx-body, .sbx-surface, .sbx-el:has(.sbx-surface), .sbx-gate) {
+  cursor: grab;
+}
+.sbx-stage.is-holding,
+.sbx-stage.is-holding * {
+  cursor: grabbing !important;
+}
+.sbx-hand line {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+.sbx-hand circle {
+  fill: var(--accent);
+}
+.sbx-hand circle.is-to {
+  fill: color-mix(in srgb, var(--accent) 25%, transparent);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
 .sbx-lawmark rect {
   fill: var(--surface);
   stroke: var(--accent);
