@@ -100,9 +100,9 @@ function fromPos(i: Inputs): KitOk {
     if (Math.abs(vv.v) > 1e-9 && Math.abs(av.v) > 1e-9) asks.push(askPick({ id: 'up', teach: 'Same signs: the push is **along** with the motion. Opposite signs: the push is **against** it.', prompt: `v is ${vv.v > 0 ? 'positive' : 'negative'} and a is ${av.v > 0 ? 'positive' : 'negative'}. So it’s…`, options: vv.v * av.v > 0 ? ['speeding up', 'slowing down'] : ['slowing down', 'speeding up'], why: 'Compare the signs.', after: `v ${vv.v > 0 ? '>' : '<'} 0,  a ${av.v > 0 ? '>' : '<'} 0` }));
   }
   if (rest.length && !always) {
-    add('When does it stop?', `${show(v)} = 0  →  t ${rest.slice(0, 5).map((q) => eqx(q)).join(',  ')}${rest.length > 5 ? ', …' : ''}`, `Set the velocity to 0.${end ? '' : ` (Looking from 0 to ${np(Number(H.toPrecision(3)))}.)`}`, 'rest');
+    add('When does it stop?', `${show(v)} = 0  →  ${rest.slice(0, 5).map((q) => `t ${eqx(q)}`).join(',  ')}${rest.length > 5 ? ', …' : ''}`, `Set the velocity to 0.${end ? '' : ` (Looking from 0 to ${np(Number(H.toPrecision(3)))}.)`}`, 'rest');
     details.push({ label: 'Stopped at', value: `t = ${rest.slice(0, 5).map((q) => num1(q).m).join(', ')}` });
-    asks.push(askNum({ id: 'rest', teach: 'To turn around, it has to stop first. Stopped means **velocity 0**.', prompt: rest.length > 1 ? 'What’s the first time it’s stopped?' : 'When is it stopped?', context: `${show(v)} = 0`, answer: rest[0], why: 'Solve v(t) = 0.', after: `t ${rest.slice(0, 5).map((q) => eqx(q)).join(',  ')}` }));
+    asks.push(askNum({ id: 'rest', teach: 'To turn around, it has to stop first. Stopped means **velocity 0**.', prompt: rest.length > 1 ? 'What’s the first time it’s stopped?' : 'When is it stopped?', context: `${show(v)} = 0`, answer: rest[0], why: 'Solve v(t) = 0.', after: `${rest.slice(0, 5).map((q) => `t ${eqx(q)}`).join(',  ')}` }));
   } else if (!always) details.push({ label: 'Stopped', value: '"never, in this stretch"' });
   if (end !== null) {
     const tr = trip(S, V, 0, end);
@@ -141,7 +141,7 @@ function fromVel(i: Inputs): KitOk {
   if (F0) add('Go back up the chain', `∫ v(t) dt = ${inT(F0)} + C`, 'Position is the antiderivative of velocity.', 'F');
   add('Displacement', `∫${bounds} v(t) dt ${d.exact ? '=' : '≈'} ${d.m}`, 'How far it ends from where it began.', 'd');
   const eq = (q: number) => num1(q).m;
-  if (tr.legs.length > 1) add('Where does it turn round?', `v(t) = 0  →  t ${tr.cuts.slice(1, -1).map((q) => eqx(q)).join(',  ')}`, undefined, 'turn');
+  if (tr.legs.length > 1) add('Where does it turn round?', `v(t) = 0  →  ${tr.cuts.slice(1, -1).map((q) => `t ${eqx(q)}`).join(',  ')}`, undefined, 'turn');
   add('Distance adds up every leg', `∫${bounds} |v(t)| dt = ${tr.legs.map((l) => (l.d < 0 ? `|${eq(l.d)}|` : eq(l.d))).join(' + ')} ${dist.exact ? '=' : '≈'} ${dist.m}`, tr.legs.length > 1 ? 'Going back counts too, so make each leg positive.' : 'It never turns round, so it’s the same size.', 'dist');
   const endAt = s0 !== null ? num1(S(b)) : null;
   if (endAt) add('Where it ends up', `s(${n(b)}) = ${n(s0!)} + (${d.m}) ${endAt.exact ? '=' : '≈'} ${endAt.m}`, 'Start, plus the displacement.', 'end');

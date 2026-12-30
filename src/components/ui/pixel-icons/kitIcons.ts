@@ -611,4 +611,45 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.hline(0, 6, 10, 's');
     c.stamp(['..d..', '.www.', 'wWKWw', 'wWKKw', 'wWWWw', '.www.'], 1, 0);
   },
+  relatedRates: (c) => {
+    // A ladder slipping down a wall.
+    c.rect(1, 1, 3, 14, 'n');
+    c.vline(3, 1, 14, 'v');
+    c.hline(0, 15, 15, 'd');
+    c.line(4, 3, 11, 14, 'O');
+    c.line(6, 3, 13, 14, 'O');
+    c.hline(6, 8, 6, 'o');
+    c.hline(8, 10, 9, 'o');
+    c.hline(10, 12, 12, 'o');
+    c.stamp(['r..', 'rr.', 'rrr', 'rr.', 'r..'], 13, 7);
+  },
+  optimization: (c) => {
+    // A flag on top of the highest hill.
+    c.line(0, 13, 3, 9, 'g');
+    c.line(3, 9, 5, 11, 'g');
+    c.line(5, 11, 9, 6, 'g');
+    c.line(9, 6, 14, 14, 'g');
+    c.rect(0, 14, 15, 15, 'G');
+    c.stamp(['.....', '..G..', '.GGG.', 'GGGGG'], 1, 10);
+    c.stamp(['....G....', '...GGG...', '..GGGGG..', '.GGGGGGG.', 'GGGGGGGGG', 'GGGGGGGGG', 'GGGGGGGGG'], 5, 7);
+    c.vline(9, 0, 6, 'd');
+    c.stamp(['rrrr', 'rrr.', 'rrrr'], 10, 0);
+  },
+  areaVolume: (c) => {
+    // A vase on a potter's wheel.
+    c.stamp(['.bBBBBb.', '..lbBb..', '..lbBb..', '.lbbBBb.', 'llbbBBBb', 'llbbBBBb', 'llbbBBBb', '.lbbBBb.', '..bbBb..'], 4, 1);
+    c.rect(2, 11, 13, 12, 'n');
+    c.hline(2, 13, 10, 'v');
+    c.rect(6, 13, 9, 15, 'd');
+  },
+  diffEq: (c) => {
+    // Little slope marks with one path running through.
+    for (const [x, y] of [[1, 2], [6, 2], [11, 2]] as const) c.line(x, y + 1, x + 2, y, 's');
+    for (const [x, y] of [[1, 7], [11, 7]] as const) c.line(x, y + 2, x + 2, y, 's');
+    for (const [x, y] of [[1, 12], [6, 13], [11, 12]] as const) c.hline(x, x + 2, y, 's');
+    c.line(0, 14, 5, 12, 'r');
+    c.line(5, 12, 9, 7, 'r');
+    c.line(9, 7, 15, 0, 'r');
+    c.ball(7, 9, RED);
+  },
 };

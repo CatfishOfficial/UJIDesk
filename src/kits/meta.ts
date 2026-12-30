@@ -65,7 +65,11 @@ export type KitType =
   | 'derivatives'
   | 'integrals'
   | 'riemann'
-  | 'motionCalc';
+  | 'motionCalc'
+  | 'relatedRates'
+  | 'optimization'
+  | 'areaVolume'
+  | 'diffEq';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -163,6 +167,10 @@ export const KITS: KitMeta[] = [
   kit('integrals', 'Calculus', 'Integrals', 'Integrals', 'Antiderivatives with steps, areas, and the fundamental theorem.', 'Don’t forget the + C.', 'integral integrate antiderivative', 'integral, integrate, antiderivative, indefinite integral, definite integral, area under a curve, u-substitution, integration by parts, partial fractions, fundamental theorem of calculus, average value, initial condition'),
   kit('riemann', 'Calculus', 'Integrals', 'Riemann sums', 'Left, right, midpoint, trapezoid and Simpson, from a function or a table.', 'Slice, slice, slice.', 'riemann trapezoid simpson', 'riemann sum, left sum, right sum, midpoint sum, trapezoidal rule, simpson’s rule, approximate area, rectangles, numerical integration'),
   kit('motionCalc', 'Calculus', 'Derivatives', 'Motion with calculus', 'Position, velocity and acceleration from each other, with a dot you can play.', 'Are we there yet? Integrate and see.', 'particle velocity_function', 'particle motion, motion along a line, rectilinear motion, position function, velocity function, acceleration, speeding up, slowing down, displacement, total distance, at rest'),
+  kit('relatedRates', 'Calculus', 'Derivatives', 'Related rates', 'Ladders, tanks, balloons, shadows and cars: one rate from another.', 'The ladder always slips. Always.', 'relatedrates ladder', 'related rates, ladder problem, sliding ladder, cone tank, filling a tank, balloon, shadow, lamp post, two cars, how fast is it changing'),
+  kit('optimization', 'Calculus', 'Derivatives', 'Optimization', 'Highest and lowest points, the shape of a graph, and fence, box and can problems.', 'Finding the best of all possible boxes.', 'optimize optimization extrema', 'optimization, maximum, minimum, max, min, extrema, critical point, local maximum, absolute maximum, closed interval method, extreme value theorem, first derivative test, second derivative test, inflection point, concavity, increasing, decreasing, curve sketching, fence problem, open box, can'),
+  kit('areaVolume', 'Calculus', 'Integrals', 'Area & volume', 'Area between curves, disks, washers, shells, slices and curve length, with a solid you spin.', 'Pottery class, but with integrals.', 'revolve washers shells arclength_calc', 'area between curves, volume of revolution, solid of revolution, disk method, washer method, shell method, cylindrical shells, cross sections, known cross section, arc length of a curve'),
+  kit('diffEq', 'Calculus', 'Integrals', 'Differential equations', 'Separable equations, slope fields, Euler’s method, cooling and logistic growth.', 'It knows its slope. It just doesn’t know who it is.', 'diffeq slopefield euler cooling', 'differential equation, separable, separation of variables, slope field, direction field, euler’s method, newton’s law of cooling, logistic, initial value problem, particular solution, general solution'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

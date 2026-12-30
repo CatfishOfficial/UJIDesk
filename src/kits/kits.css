@@ -78,7 +78,7 @@
   animation: none;
 }
 .kit-curve.is-faint { opacity: 0.5; stroke-width: 1.6; }
-.kit-curve.is-filled { fill: color-mix(in srgb, var(--tone) 16%, transparent); }
+.kit-curve.is-filled { fill: color-mix(in srgb, var(--tone, var(--accent)) 16%, transparent); }
 .kit-area {
   fill: color-mix(in srgb, var(--tone) 18%, transparent);
   animation: kit-fade 0.5s ease-out backwards;
@@ -319,6 +319,7 @@
 .sci-line[data-tone='accent'] { stroke: var(--accent); }
 .sci-line[data-tone='coral'] { stroke: var(--coral); }
 .sci-line[data-tone='green'] { stroke: var(--green); }
+.sci-fill { fill: color-mix(in srgb, var(--accent) 26%, transparent); }
 .sci-fill[data-tone='accent'] { fill: color-mix(in srgb, var(--accent) 26%, transparent); }
 .sci-fill[data-tone='coral'] { fill: color-mix(in srgb, var(--coral) 26%, transparent); }
 .sci-fill[data-tone='green'] { fill: color-mix(in srgb, var(--green) 26%, transparent); }
@@ -424,3 +425,7 @@
 .kit-mover-row { display: flex; align-items: center; gap: 10px; }
 .kit-mover-row > .kit-wave { flex: 1; }
 .kit-mover-v { fill: none; stroke: var(--coral); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ─── Slope fields ─── */
+.kit-field-marks { fill: none; stroke: var(--ink-3); stroke-width: 1.3; stroke-linecap: round; opacity: 0.75; }
+.kit-field svg { cursor: crosshair; touch-action: pan-y; }

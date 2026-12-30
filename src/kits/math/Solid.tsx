@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * A solid you can turn: drag it, or use the arrow keys. Every solid here bulges
+ * A solid you can turn: drag it, or use the arrow keys. Most solids here bulge
  * outward everywhere, so faces pointing away are simply not drawn and nothing
- * needs sorting.
+ * needs sorting. A `hollow` one (a bowl, a half-swept shape) shows its inside,
+ * so both sides of every face are drawn, farthest first.
  */
 export type V3 = [number, number, number];
 export interface Mesh {
@@ -11,6 +12,9 @@ export interface Mesh {
   faces: { pts: V3[]; edge?: boolean; tone?: 'accent' | 'coral' }[];
   /** Lines with a label halfway: a height, a radius. */
   marks: { from: V3; to: V3; text: string; found?: boolean; dash?: boolean }[];
+  hollow?: boolean;
+  /** Keeps the size steady while the shape changes: points it always leaves room for. */
+  frame?: V3[];
 }
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -30,7 +34,7 @@ export function Solid({ mesh, label }: { mesh: Mesh; label: string }) {
     el.addEventListener('touchmove', stop, { passive: false });
     return () => el.removeEventListener('touchmove', stop);
   }, []);
-  const all = [...mesh.faces.flatMap((f) => f.pts), ...mesh.marks.flatMap((m) => [m.from, m.to])];
+  const all = [...(mesh.frame ?? mesh.faces.flatMap((f) => f.pts)), ...mesh.marks.flatMap((m) => [m.from, m.to])];
   const [lo, hi] = [0, 1, 2].reduce<[V3, V3]>(([l, h], k) => { l[k] = Math.min(...all.map((p) => p[k])); h[k] = Math.max(...all.map((p) => p[k])); return [l, h]; }, [[0, 0, 0], [0, 0, 0]]);
   const mid: V3 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
   const reach = Math.max(...all.map((p) => Math.hypot(...sub(p, mid)))) || 1;
@@ -69,10 +73,10 @@ export function Solid({ mesh, label }: { mesh: Mesh; label: string }) {
         turn({ yaw: yaw + step[0], pitch: limit(pitch + step[1]) });
       }}
     >
-      {mesh.faces.map((f, i) => {
-        const v = f.pts.map(view);
-        const nrm = cross(sub(v[1], v[0]), sub(v[2], v[0]));
-        if (nrm[2] <= 1e-6) return null;
+      {(mesh.hollow ? mesh.faces.map((f) => ({ f, v: f.pts.map(view) })).sort((a, b) => a.v.reduce((s, p) => s + p[2], 0) / a.v.length - b.v.reduce((s, p) => s + p[2], 0) / b.v.length) : mesh.faces.map((f) => ({ f, v: f.pts.map(view) }))).map(({ f, v }, i) => {
+        let nrm = cross(sub(v[1], v[0]), sub(v[2], v[0]));
+        if (Math.hypot(...nrm) < 1e-6 && v[3]) nrm = cross(sub(v[2], v[0]), sub(v[3], v[0]));
+        if (nrm[2] <= 1e-6) { if (!mesh.hollow) return null; nrm = [-nrm[0], -nrm[1], -nrm[2]]; }
         const size = Math.hypot(...nrm) || 1;
         const lit = Math.max(0, (nrm[0] * LIGHT[0] + nrm[1] * LIGHT[1] + nrm[2] * LIGHT[2]) / (size * len));
         const d = `M${v.map(at).join('L')}Z`;

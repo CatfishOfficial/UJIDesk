@@ -68,6 +68,10 @@ const LOADERS: Record<KitType, Loader> = {
   integrals: () => import('./calculus/integrals'),
   riemann: () => import('./calculus/riemann'),
   motionCalc: () => import('./calculus/motionCalc'),
+  relatedRates: () => import('./calculus/relatedRates'),
+  optimization: () => import('./calculus/optimization'),
+  areaVolume: () => import('./calculus/areaVolume'),
+  diffEq: () => import('./calculus/diffEq'),
 };
 
 const ready = new Map<KitType, KitModule>();

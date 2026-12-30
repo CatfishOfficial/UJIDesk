@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { fmtR, type Markup } from '../../math/markup';
 import { Rational } from '../../math/rational';
-import { at, derive, exact, polyOf, put, read, shortest, show, simplify, size, uses, type Node } from '../math/expr';
+import { at, derive, exact, polyOf, put, read, shortest, show, simplify, size, sub, uses, type Node } from '../math/expr';
+import { area, integrate } from './integrate';
 import { eqn, fail, n, np, type Inputs, type KitField } from '../kit';
 import { Plot, type PlotProps } from '../figures';
 import { Wave } from '../toys';
@@ -47,7 +48,7 @@ export function valueAt(f: Node, p: Node): { m: Markup; v: number; exact: boolea
   return m ? { m, v, exact: true } : { m: n(v), v, exact: false };
 }
 /** "√3/2 ≈ 0.866", or just the value when it's plain. */
-export const both = (x: { m: Markup; v: number; exact: boolean }): Markup => (x.exact && /[√πe]|ln|log|sin|cos|tan|\//.test(x.m) ? `${x.m} ≈ ${n(x.v)}` : x.m);
+export const both = (x: { m: Markup; v: number; exact: boolean }): Markup => (x.exact && /[√πe]|ln|log|sin|cos|tan|\//.test(x.m) ? `${x.m} ${eqn(x.v)}` : x.m);
 export const isPlain = (x: { m: Markup }) => /^-?[\d.]+$/.test(x.m);
 /** "= 3" or "≈ 0.8415". */
 export const eqv = (x: { m: Markup; v: number; exact: boolean }): Markup => (x.exact ? `= ${both(x)}` : eqn(x.v));
@@ -81,6 +82,14 @@ export function zeros(f: (v: number) => number, lo: number, hi: number, grid = 2
 }
 /** A zero written nicely: exact when it's recognisable. */
 export const num1 = (v: number): { m: Markup; v: number; exact: boolean } => { const m = neat(v); return m ? { m, v, exact: true } : { m: n(v), v, exact: false }; };
+/** Like num1, and it also spots 8/(9π), which turns up whenever something round fills or grows. */
+export const val = (v: number): { m: Markup; v: number; exact: boolean } => {
+  const q = num1(v);
+  if (q.exact && !/^-?\{\d{3,}/.test(q.m)) return q;
+  const near = v !== 0 ? neat(v * Math.PI) : null;
+  const m = near && /^(-?)(?:\{(\d+)\/(\d+)\}|(\d+))$/.exec(near);
+  return m ? { m: `${m[1]}{${m[2] ?? m[4]}/${m[3] ?? ''}π}`, v, exact: true } : q;
+};
 export const eqx = (v: number): Markup => { const q = num1(v); return `${q.exact ? '=' : '≈'} ${q.m}`; };
 
 /** A stretch of x worth showing: around the interesting points, or −5 to 5. */
@@ -124,3 +133,24 @@ export function niceX(f: Node, prefer: number[] = [2, 1, 3, 0, 4, -1]): number |
 export const isPoly = (f: Node) => !!polyOf(f);
 export { at, exact, polyOf, put, read, show, simplify, uses };
 export type { Node };
+
+/** ∫ of f from a to b: exact through an antiderivative when there is one, otherwise added up. */
+export function integral(f: Node, a: Node, b: Node): { m: Markup; v: number; exact: boolean; F: Node | null; r: Rational | null } {
+  const [A, B] = [at(a, 0), at(b, 0)];
+  const v = area((q) => at(f, q), A, B, 1200);
+  const r = integrate(f);
+  if (r) {
+    try {
+      const ex = simplify(sub(simplify(put(r.F, b)), simplify(put(r.F, a))));
+      const w = at(ex, 0);
+      if (Math.abs(w - v) < 1e-4 * Math.max(1, Math.abs(v))) { const q = valueAt(ex, { t: 'num', v: 0, raw: '0' }); return q.exact ? { ...q, F: r.F, r: exact(ex) } : { ...val(w), F: r.F, r: null }; }
+    } catch { /* decimals then */ }
+  }
+  return { ...val(v), F: null, r: null };
+}
+/** A number found by searching, as an exact expression when it's recognisable. */
+export function nodeOf(v: number): Node {
+  const m = neat(v);
+  if (!m) return { t: 'num', v, raw: String(Number(v.toPrecision(12))) };
+  return simplify(read(m.replace(/√\{(\d+)\}/g, 'sqrt($1)').replace(/\{([^/{}]*)\/([^{}]*)\}/g, '(($1)/($2))'), 'f'));
+}

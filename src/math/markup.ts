@@ -293,7 +293,7 @@ export function parseMarkup(m: Markup): MathNode[] {
         let j = i - 1;
         while (j >= 0 && m[j] === ' ') j--;
         const before = m.slice(0, j + 1);
-        const unary = j < 0 || '(=+-·×÷±≈≠≤≥<>[,:;{/^'.includes(m[j]) || (m[j] === '|' && (before.match(/\|/g)!.length % 2 === 1)) || /(\b(and|or|at|by|to|is|of|from)\s*|[{[(]\s*)"?$/.test(before);
+        const unary = j < 0 || '(=+-·×÷±≈≠≤≥<>→[,:;{/^'.includes(m[j]) || (m[j] === '|' && (before.match(/\|/g)!.length % 2 === 1)) || /(\b(and|or|at|by|to|is|of|from|min|max)\s*|[{[(]\s*)"?$/.test(before);
         nodes.push(unary ? { k: 'text', s: '−' } : { k: 'op', s: '−' });
         i++;
         if (!unary) while (m[i] === ' ') i++;
@@ -345,7 +345,7 @@ export function splitMarkupList(m: Markup): Markup[] {
     if (c === '{' || c === '(' || c === '[') depth++;
     else if (c === '}' || c === ')' || c === ']') depth = Math.max(0, depth - 1);
     if (depth) continue;
-    if (m.startsWith(',  ', i)) {
+    if (m.startsWith(',  ', i) || m.startsWith(';  ', i)) {
       out.push(m.slice(start, i + 1));
       start = i + 3;
       i += 2;

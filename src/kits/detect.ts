@@ -320,7 +320,7 @@ const RULES: Rule[] = [
       if (r && t) return hit('circles', { mode: 'arc', c_find: 'arc', r, t });
     }
     const shape = /\b(cylinder|cone|sphere|ball|pyramid|triangular prism|rectangular prism|box|cube)\b/.exec(s)?.[1];
-    if (shape && /volume|surface area/.test(s)) {
+    if (shape && /volume|surface area/.test(s) && !/\b(?:least|smallest|biggest|largest|maxim\w*|minimi\w*|corners?|how fast|rate|expand\w*|melt\w*)\b/.test(s)) {
       const r = near(s, /radius/, null) || (near(s, /diameter/, null) && String(Number(near(s, /diameter/, null)) / 2));
       const h = near(s, /height|tall|high/, /(?:cm|m|in|ft)?\s*(?:tall|high)/);
       if (shape === 'cylinder' || shape === 'cone') return hit('solids', { mode: 'vol', c_shape: shape === 'cone' ? 'cone' : 'cyl', r, h });
@@ -666,6 +666,79 @@ const RULES: Rule[] = [
     return null;
   },
 
+  // Calculus word problems, areas and volumes, and equations about slopes.
+  (_s, _b, _v, raw) => {
+    const t = raw.replace(/[−–]/g, '-').replace(/[′’]/g, "'").trim();
+    const low = t.toLowerCase();
+    const N = '(-?\\d+(?:\\.\\d+)?)';
+    const got = (...res: RegExp[]) => { for (const r of res) { const m = r.exec(low); if (m) return m[1]; } return ''; };
+    if (/ladder/.test(low) && /slid|slip|pull|push|fast|rate|moving/.test(low)) {
+      const L = got(new RegExp(`${N}\\s*-?\\s*(?:foot|feet|ft|m|meters?|metres?)?\\.?\\s*(?:long\\s+)?ladder`), new RegExp(`ladder[^\\d]{0,30}${N}\\s*(?:foot|feet|ft|m|meters?|metres?)\\s*long`), new RegExp(`ladder[^\\d]{0,20}${N}`));
+      const dx = got(new RegExp(`(?:\\bat|rate of)\\s+(?:a rate of\\s+)?${N}\\s*(?:foot|feet|ft|m|meters?|metres?|cm)?\\s*(?:\\/|per|a)\\s*(?:s|m|h)`));
+      const x = got(new RegExp(`(?:when|if)[^.?]*?(?:base|bottom|foot|it|x)[^\\d.?]{0,20}${N}`), new RegExp(`${N}\\s*(?:foot|feet|ft|m|meters?|metres?)\\s*(?:away\\s*)?from the (?:wall|house|building)`));
+      if (L && dx && x) return hit('relatedRates', { mode: 'ladder', L, x, dx });
+      return null;
+    }
+    if (/shadow/.test(low) && /walk|lamp|light|street/.test(low)) {
+      const p = got(new RegExp(`${N}\\s*-?\\s*(?:foot|feet|ft|m|meters?|metres?)?\\.?\\s*(?:tall|-tall)?\\s*(?:man|woman|person|girl|boy|kid|student|child)`), new RegExp(`(?:man|woman|person|girl|boy|kid|student|child|someone)[^\\d]{0,12}${N}\\s*(?:foot|feet|ft|m|meters?|metres?)\\s*tall`));
+      const lamp = got(new RegExp(`${N}\\s*-?\\s*(?:foot|feet|ft|m|meters?|metres?)?\\.?\\s*(?:tall|high)?\\s*(?:lamp|street|light|pole)`), new RegExp(`(?:lamp|light|pole)[^\\d.]{0,24}${N}\\s*(?:foot|feet|ft|m|meters?|metres?)\\s*(?:tall|high)`));
+      const v = got(new RegExp(`(?:\\bat|speed of)\\s+(?:a (?:rate|speed) of\\s+)?${N}\\s*(?:foot|feet|ft|m|meters?|metres?)?\\s*(?:\\/|per|a)\\s*s`));
+      if (p && lamp && v) return hit('relatedRates', { mode: 'shadow', lamp, p, v: /toward/.test(low) ? `-${v}` : v });
+      return null;
+    }
+    if (/\bfenc|\bpen\b|enclos/.test(low) && /largest|biggest|maxim|most area|greatest/.test(low)) {
+      const P = got(new RegExp(`${N}\\s*(?:foot|feet|ft|m|meters?|metres?|yards?|yd)?\\s*(?:of\\s*)?(?:fenc|wire)`), new RegExp(`${N}`));
+      if (P) return hit('optimization', { mode: 'fence', P, c_pen: /river|barn|wall|house|building|one side|three sides/.test(low) ? 'wall' : /two (?:equal |identical |adjacent )?(?:pens|parts|sections|pieces)|divid/.test(low) ? 'two' : 'four' });
+    }
+    if (/\bbox\b/.test(low) && /corner|cut/.test(low) && /largest|biggest|maxim|greatest|volume/.test(low)) {
+      const m = new RegExp(`${N}\\s*(?:in|cm|inch(?:es)?|ft|feet|m)?\\.?\\s*(?:by|x|×)\\s*${N}`).exec(low);
+      if (m) return hit('optimization', { mode: 'box', a: m[1], b: m[2] });
+    }
+    if (/\bcan\b|cylind/.test(low) && /least|minimi|smallest|cheapest/.test(low) && /surface|material|metal|area|cost/.test(low)) {
+      const V = got(new RegExp(`(?:hold[s]?|volume(?: of)?|contain[s]?)[^\\d]{0,12}${N}`), new RegExp(`${N}\\s*(?:cm\\^?3|cm³|ml|cubic|in\\^?3)`));
+      if (V) return hit('optimization', { mode: 'can', V, c_can: /open|no (?:top|lid)|without a (?:top|lid)/.test(low) ? 'open' : 'lid' });
+    }
+    const clean = (f: string) => f.replace(/^[a-z]\(\s*x\s*\)\s*=\s*/i, '').replace(/^y\s*=\s*/i, '').replace(/^(?:the\s+)?(?:curves?|graphs?|functions?|lines?|region)\s+(?:of\s+)?/i, '').replace(/^y\s*=\s*/i, '').replace(/[?.,;:]+\s*$/, '').trim();
+    const ok = (f: string) => !!f && !/[a-z]{4,}/i.test(f.replace(/sqrt|cbrt|atan|asin|acos/gi, ' ').replace(/abs|sin|cos|tan|log|ln|exp|pi/gi, ' '));
+    const span = /(?:from\s+|on\s+|over\s+|between\s+(?=x\s*=)|\[)\s*\[?(?:x\s*=\s*)?(-?[\d./]*(?:π|pi)?(?:\/\d+)?)\s*(?:to|and|,)\s*(?:x\s*=\s*)?(-?[\d./]*(?:π|pi)?(?:\/\d+)?)\]?/i.exec(t);
+    const ends: Inputs = span?.[1] && span[2] ? { a: span[1].replace(/pi/i, 'π'), b: span[2].replace(/pi/i, 'π').replace(/\.$/, '') } : {};
+    const rest = span?.[1] && span[2] ? t.replace(span[0], ' , ') : t;
+    // Differential equations.
+    if (/dy\s*\/\s*dx|\by'\s*=|dp\s*\/\s*dt/.test(low) && !/implicit|\by\s*=\s*[^']*dy\/dx/.test(low)) {
+      const log = /dp\s*\/\s*dt\s*=\s*(\d*\.?\d+)\s*\*?\s*p\s*\(\s*1\s*-\s*p\s*\/\s*(\d+(?:\.\d+)?)\s*\)/.exec(low);
+      if (log) return hit('diffEq', { mode: 'logistic', k: log[1], L: log[2], P0: got(new RegExp(`p\\(0\\)\\s*=\\s*${N}`), new RegExp(`(?:starts? (?:at|with)|initial(?:ly)?(?: population)?(?: of)?)\\s*${N}`)), t: got(new RegExp(`(?:\\bt\\s*=|after)\\s*${N}`)) });
+      const m = /(?:dy\s*\/\s*dx|\by')\s*=\s*([^,;?]+?)(?=\s*(?:,|;|\?|$|\b(?:with|where|if|when|at|through|and|given|starting|using|from)\b|\by\s*\())/i.exec(t);
+      if (m && ok(m[1]) && /[xy\d]/.test(m[1])) {
+        const ic = /y\s*\(\s*(-?[\d./]+)\s*\)\s*=\s*(-?[\d./]+)/.exec(t) ?? /\(\s*(-?[\d./]+)\s*,\s*(-?[\d./]+)\s*\)/.exec(t);
+        const p = { f: m[1].trim(), x0: ic?.[1] ?? '', y0: ic?.[2].replace(/\.$/, '') ?? '' };
+        if (/euler/.test(low)) return hit('diffEq', { mode: 'euler', ...p, h: got(new RegExp(`(?:\\bh\\s*=|step(?: size)?(?: of)?(?:\\s*=)?)\\s*(\\d*\\.?\\d+)`)), X: got(/y\s*\(\s*(-?[\d.]+)\s*\)(?!\s*=)/, /at\s+x\s*=\s*(-?[\d.]+)/) });
+        if (/slope field|direction field/.test(low)) return hit('diffEq', { mode: 'field', ...p });
+        // "dy/dx = 2x" alone could be anything, but with a y in it there's only one meaning.
+        if (/y/i.test(m[1]) || ic) return hit('diffEq', { mode: 'sep', ...p });
+      }
+      return null;
+    }
+    // Volumes and areas.
+    if (/revol|rotat|spun|spin|solid|cross.?sections?|washer|disk method|shell/.test(low) && /x/.test(low)) {
+      const about = /(?:about|around)\s+(?:the\s+)?(?:line\s+)?(x|y)\s*(?:-?\s*axis|=\s*(-?[\d.]+))/i.exec(rest);
+      const body = (about ? rest.replace(about[0], ' , ') : rest).replace(/squares?|semicircles?|half circles?|equilateral|isosceles|triangles?|right|cross.?sections?|perpendicular to the x-?axis/gi, ' ');
+      const m = /(?:between|bounded by|under|of|rotat(?:e|ing|ed)|revolv(?:e|ing|ed)|spin(?:ning)?)\s+(?:the\s+)?(?:region\s+)?(?:between\s+|under\s+|bounded by\s+)?((?:y\s*=\s*)?[^,]*?x[^,]*?)\s*(?:(?:,|\band\b)\s*((?:y\s*=\s*)?[^,]*?[x\d][^,]*?))?\s*(?=,|\bis\b|\bare\b|$)/i.exec(body);
+      if (m && ok(clean(m[1])) && (!m[2] || ok(clean(m[2])))) {
+        const p = { f: clean(m[1]), g: m[2] ? clean(m[2]) : '', ...ends };
+        if (/cross.?section/.test(low)) return hit('areaVolume', { mode: 'cross', ...p, c_cut: /semi|half/.test(low) ? 'semi' : /equilateral/.test(low) ? 'tri' : /right|isosceles/.test(low) ? 'leg' : 'square' });
+        if (about) { const upright = about[2] === undefined ? about[1].toLowerCase() === 'y' : about[1].toLowerCase() === 'x'; return hit('areaVolume', { mode: upright ? 'spinY' : 'spinX', ...p, k: about[2] ?? '' }); }
+      }
+      return null;
+    }
+    const ab = /area (?:of the region )?(?:between|bounded by|enclosed by)\s+(.+?)\s+and\s+([^,?]+)/i.exec(rest);
+    if (ab && /x/.test(ab[1] + ab[2]) && ok(clean(ab[1])) && ok(clean(ab[2]))) return hit('areaVolume', { mode: 'between', f: clean(ab[1]), g: clean(ab[2]), ...ends });
+    const arc = /(?:arc ?length|length of (?:the )?(?:curve|graph))\s*(?:of|for)?\s*([^,?]*x[^,?]*)/i.exec(rest);
+    if (arc && span && ok(clean(arc[1]))) return hit('areaVolume', { mode: 'arc', f: clean(arc[1]), ...ends });
+    // Highs, lows and shapes.
+    const goal = /^(?:(?:find|what (?:is|are)|give|list)\s+)?(?:the\s+)?(?:(absolute|global)\s+)?(?:(?:local|relative)\s+)?(critical (?:points?|numbers?)|max(?:imum|ima)?(?:\s*(?:and|&|or)\s*min(?:imum|ima)?)?|min(?:imum|ima)?(?:\s*(?:and|&|or)\s*max(?:imum|ima)?)?|extrema|extreme values|inflection points?|points? of inflection|concavity|where (?:is|it is))(?:\s+values?)?\s+(?:of|for)\s+([^,?]+)/i.exec(rest);
+    if (goal && /x/.test(goal[3]) && ok(clean(goal[3]))) { const f = clean(goal[3]); return span ? hit('optimization', { mode: 'interval', f, ...ends }) : goal[1] ? null : hit('optimization', { mode: 'shape', f }); }
+    return null;
+  },
   // Calculus: derivatives, tangent lines, integrals, sums and moving dots.
   (s, _b, _v, raw) => {
     const t = raw.replace(/[−–]/g, '-').replace(/[′’]/g, "'").trim();

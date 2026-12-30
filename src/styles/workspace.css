@@ -1282,6 +1282,12 @@
   font-weight: 600;
   line-height: 1.25;
 }
+/* "Transformations" is wider than a slot: break the word rather than run out of the tile. */
+.inv-slots .inv-name {
+  max-width: 100%;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
 .inv-cards .inv-name {
   font-size: 13.5px;
   padding-right: 44px;

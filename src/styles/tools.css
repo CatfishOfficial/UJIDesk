@@ -7748,6 +7748,10 @@ line.fig-tick {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
 }
+/* Five modes on a phone split three and two, not four and a leftover. */
+.seg.kin-modes:has(> button:nth-of-type(5)):not(:has(> button:nth-of-type(6))) {
+  grid-template-columns: repeat(auto-fit, minmax(clamp(82px, (410px - 100%) * 999, 30%), 1fr));
+}
 /* A long mode name takes two lines instead of being cut off. */
 .seg.kin-modes > button {
   height: auto;

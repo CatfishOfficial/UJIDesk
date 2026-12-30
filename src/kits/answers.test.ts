@@ -596,6 +596,73 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['motionCalc', { mode: 'pos', s: 't^3 - 6t^2 + 9t', T: '5' }, 'distance = 28'],
   ['motionCalc', { mode: 'vel', v: '3t^2 - 12t + 9', a: '0', b: '4', s0: '2' }, 'displacement = 4, distance = 12'],
   ['motionCalc', { mode: 'vel', v: '2t - 6', a: '0', b: '5' }, 'displacement = −5, distance = 13'],
+  // −(6·2)/8
+  ['relatedRates', { mode: 'ladder', L: '10', x: '6', dx: '2' }, 'dy/dt = −3/2 = −1.5'],
+  ['relatedRates', { mode: 'ladder', L: '10', x: '12', dx: '2' }, /can’t be farther out/],
+  // The water's radius is 2: 2/(4π)
+  ['relatedRates', { mode: 'cone', R: '4', H: '10', h: '5', dV: '2' }, 'dh/dt = 1/2π ≈ 0.1592'],
+  ['relatedRates', { mode: 'cone', R: '2', H: '6', h: '3', dh: '0.5', c_cone: 'V' }, 'dV/dt = π/2 ≈ 1.571'],
+  ['relatedRates', { mode: 'grow', r: '10', dr: '3', c_shape: 'circle' }, 'dA/dt = 60π ≈ 188.5'],
+  ['relatedRates', { mode: 'grow', r: '5', dB: '100', c_shape: 'sphere', c_grow: 'r' }, 'dr/dt = 1/π ≈ 0.3183'],
+  // s = 6x/9
+  ['relatedRates', { mode: 'shadow', lamp: '15', p: '6', v: '5' }, 'ds/dt = 10/3 ≈ 3.333, tip = 25/3 ≈ 8.333'],
+  ['relatedRates', { mode: 'apart', a: '30', da: '60', b: '40', db: '50' }, 'dz/dt = 76'],
+  // f(−1) = −3, f(0) = 1, f(2) = −3, f(4) = 17
+  ['optimization', { mode: 'interval', f: 'x^3 - 3x^2 + 1', a: '-1', b: '4' }, 'max 17 at x = 4, min −3 at x = −1 and 2'],
+  ['optimization', { mode: 'interval', f: '|x - 1|', a: '-1', b: '2' }, 'max 2 at x = −1, min 0 at x = 1'],
+  ['optimization', { mode: 'interval', f: 'x^(2/3)', a: '-1', b: '8' }, 'max 4 at x = 8, min 0 at x = 0'],
+  ['optimization', { mode: 'interval', f: '1/x', a: '-1', b: '1' }, /gap/],
+  ['optimization', { mode: 'interval', f: 'sin(x) + cos(x)', a: '0', b: 'π' }, 'max √2 at x = π/4, min −1 at x = π'],
+  ['optimization', { mode: 'shape', f: 'x^3 - 6x^2 + 9x' }, 'max (1, 4); min (3, 0)'],
+  ['optimization', { mode: 'shape', f: 'x^3' }, 'no turning points'],
+  ['optimization', { mode: 'shape', f: 'x^4 - 4x^3' }, 'min (3, −27)'],
+  ['optimization', { mode: 'shape', f: 'x/(x^2 + 1)' }, 'max (1, 1/2); min (−1, −1/2)'],
+  ['optimization', { mode: 'fence', P: '200' }, 'x = 50, y = 50; area = 2500'],
+  ['optimization', { mode: 'fence', P: '800', c_pen: 'wall' }, 'x = 200, y = 400; area = 80000'],
+  ['optimization', { mode: 'fence', P: '600', c_pen: 'two' }, 'x = 100, y = 150; area = 15000'],
+  ['optimization', { mode: 'box', a: '12', b: '12' }, 'x = 2, V = 128'],
+  // (5/3)(14/3)(35/3)
+  ['optimization', { mode: 'box', a: '8', b: '15' }, /x = 5\/3 ≈ 1\.667, V .*90\.74/],
+  ['optimization', { mode: 'can', V: '355' }, /r ≈ 3\.837, h ≈ 7\.674/],
+  ['optimization', { mode: 'can', V: '500', c_can: 'open' }, /r ≈ 5\.419, h ≈ 5\.419/],
+  ['areaVolume', { mode: 'between', f: 'x + 2', g: 'x^2' }, 'A = 9/2 = 4.5'],
+  // Two halves of 1/4
+  ['areaVolume', { mode: 'between', f: 'x^3', g: 'x' }, 'A = 1/2 = 0.5'],
+  ['areaVolume', { mode: 'between', f: 'sqrt(x)', g: 'x^2' }, 'A = 1/3 ≈ 0.3333'],
+  ['areaVolume', { mode: 'between', f: 'x^2 + 1', g: '0' }, /don’t cross/],
+  ['areaVolume', { mode: 'spinX', f: 'sqrt(x)', a: '0', b: '4' }, 'V = 8π ≈ 25.13'],
+  ['areaVolume', { mode: 'spinX', f: 'x', g: 'x^2' }, 'V = 2π/15 ≈ 0.4189'],
+  // ∫(x² + 1)² − 1 = 32/5 + 16/3
+  ['areaVolume', { mode: 'spinX', f: 'x^2', a: '0', b: '2', k: '-1' }, 'V = 176π/15 ≈ 36.86'],
+  ['areaVolume', { mode: 'spinX', f: 'x', a: '-1', b: '1', g: '1/2' }, /both sides/],
+  ['areaVolume', { mode: 'spinY', f: 'x^2', a: '0', b: '2' }, 'V = 8π ≈ 25.13'],
+  ['areaVolume', { mode: 'spinY', f: '2x - x^2', g: '0' }, 'V = 8π/3 ≈ 8.378'],
+  ['areaVolume', { mode: 'spinY', f: 'x', g: 'x^2', k: '-1' }, 'V = π/2 ≈ 1.571'],
+  ['areaVolume', { mode: 'cross', f: 'sqrt(x)', a: '0', b: '4' }, 'V = 8'],
+  ['areaVolume', { mode: 'cross', f: 'x', g: 'x^2', c_cut: 'semi' }, 'V = π/240 ≈ 0.01309'],
+  // ¼√3 · 512/15
+  ['areaVolume', { mode: 'cross', f: '4 - x^2', g: '0', c_cut: 'tri' }, 'V = 128√3/15 ≈ 14.78'],
+  ['areaVolume', { mode: 'arc', f: '2/3 x^(3/2)', a: '0', b: '3' }, 'L = 14/3 ≈ 4.667'],
+  ['areaVolume', { mode: 'arc', f: 'x^3/6 + 1/(2x)', a: '1', b: '2' }, 'L = 17/12 ≈ 1.417'],
+  // √17 + ¼ asinh 4
+  ['areaVolume', { mode: 'arc', f: 'x^2', a: '0', b: '2' }, 'L ≈ 4.647'],
+  ['diffEq', { mode: 'sep', f: '2x y', x0: '0', y0: '3' }, 'y = 3e^(x²)'],
+  ['diffEq', { mode: 'sep', f: 'x/y', x0: '0', y0: '2' }, 'y = √(x² + 4)'],
+  ['diffEq', { mode: 'sep', f: 'x/y', x0: '0', y0: '-2' }, 'y = −√(x² + 4)'],
+  ['diffEq', { mode: 'sep', f: 'y^2', x0: '0', y0: '1' }, /y = 1\/\(?(?:−x \+ 1|1 − x)\)?/],
+  ['diffEq', { mode: 'sep', f: '0.5(y - 4)', x0: '0', y0: '10' }, /y = 4 \+ 6e\^\(x\/2\)/],
+  ['diffEq', { mode: 'sep', f: 'y - 4', x0: '0', y0: '4' }, 'y = 4'],
+  ['diffEq', { mode: 'sep', f: 'x + y' }, /isn’t separable/],
+  ['diffEq', { mode: 'field', f: 'x - y', x0: '0', y0: '1' }, 'slope = −1 at (0, 1)'],
+  // 1 → 1.5 → 2.5 → 4.25 → 7.125
+  ['diffEq', { mode: 'euler', f: 'x + y', x0: '0', y0: '1', h: '0.5', X: '2' }, 'y(2) ≈ 7.125'],
+  ['diffEq', { mode: 'euler', f: 'x + y', x0: '0', y0: '1', h: '0.3', X: '1' }, /whole number of steps/],
+  // 20 + 70(5/7)³
+  ['diffEq', { mode: 'cool', T0: '90', M: '20', t1: '5', T1: '70', t: '15' }, 'T ≈ 45.51'],
+  ['diffEq', { mode: 'cool', T0: '200', M: '70', t1: '10', T1: '150', T: '100' }, /t ≈ 30\.2/],
+  ['diffEq', { mode: 'cool', T0: '90', M: '20', t1: '5', T1: '15', t: '15' }, /can’t reach it/],
+  // 500/(1 + 24e⁻⁴)
+  ['diffEq', { mode: 'logistic', k: '0.4', L: '500', P0: '20', t: '10' }, 'P(10) ≈ 347.3'],
 ];
 
 describe('worked by hand', () => {
