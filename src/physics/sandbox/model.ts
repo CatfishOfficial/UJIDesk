@@ -13,6 +13,10 @@
  * - A spring obeys Hooke's law exactly: F = k × stretch.
  */
 
+/** What a probe can read (probes.ts says what each is called). */
+export const CHANNEL_KEYS = ['x', 'y', 'vx', 'vy', 'speed', 'a', 'KE', 'PE', 'angle'] as const;
+export type ChannelKey = (typeof CHANNEL_KEYS)[number];
+
 export type Vec = { x: number; y: number };
 
 /** One end of a connector: a point on a body (in the body's own frame), or a fixed point in the world. */
@@ -131,6 +135,9 @@ export interface ProbeEl {
   body: string;
   /** Read at the body's middle, or its bottom (a height above the ground, like a solver's). */
   ref: 'center' | 'bottom';
+  /** The readings on its tag (probes.ts CHANNELS), and the one it graphs. Speed and height if not chosen. */
+  show?: ChannelKey[];
+  graph?: ChannelKey;
 }
 
 export interface GateEl {
@@ -371,7 +378,7 @@ function readEl(raw: unknown, bodies: Set<string>): El | null {
     case 'push':
       return bodies.has(str(o.body)) ? { ...base, id, body: str(o.body), F: num(o.F, base.F, 0, 100000), angle: num(o.angle, 0, -360, 360), start: num(o.start, 0, 0, 1e9), duration: num(o.duration, 0, 0, 600), ...(o.off === true ? { off: true } : {}) } : null;
     case 'probe':
-      return bodies.has(str(o.body)) ? { ...base, id, body: str(o.body), ref: o.ref === 'bottom' ? 'bottom' : 'center' } : null;
+      return bodies.has(str(o.body)) ? { ...base, id, body: str(o.body), ref: o.ref === 'bottom' ? 'bottom' : 'center', ...(Array.isArray(o.show) ? { show: CHANNEL_KEYS.filter((k) => (o.show as unknown[]).includes(k)) } : {}), ...(CHANNEL_KEYS.includes(o.graph as ChannelKey) ? { graph: o.graph as ChannelKey } : {}) } : null;
     case 'gate':
       return { ...base, id, angle: num(o.angle, base.angle, -180, 180), length: num(o.length, base.length, 0.05, 50) };
   }

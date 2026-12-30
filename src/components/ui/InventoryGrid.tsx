@@ -30,6 +30,8 @@ interface Props {
   onActivate: (item: InventoryItem) => void;
   /** Enables drag-to-place; called with the drop point in viewport coordinates. */
   onDrop?: (item: InventoryItem, at: { x: number; y: number }) => void;
+  /** The drag has left the panel: whoever's listening takes it from here (the panel can close). Instead of onDrop. */
+  onDragOut?: (item: InventoryItem, at: { x: number; y: number }) => void;
   search?: boolean;
   searchPlaceholder?: string;
   chips?: boolean;
@@ -46,6 +48,7 @@ export function InventoryGrid({
   label,
   onActivate,
   onDrop,
+  onDragOut,
   search,
   searchPlaceholder = 'Search',
   chips,
@@ -158,7 +161,7 @@ export function InventoryGrid({
             {g.name && <div className="inv-group-name">{g.name}</div>}
             <div className="inv-items" role="presentation">
               {g.items.map((item) => (
-                <InventorySlot key={item.id} item={item} variant={variant} selected={item.id === selectedId} onActivate={onActivate} onDrop={onDrop} />
+                <InventorySlot key={item.id} item={item} variant={variant} selected={item.id === selectedId} onActivate={onActivate} onDrop={onDrop} onDragOut={onDragOut} />
               ))}
             </div>
           </div>
@@ -175,19 +178,23 @@ function InventorySlot({
   selected,
   onActivate,
   onDrop,
+  onDragOut,
 }: {
   item: InventoryItem;
   variant: 'slots' | 'cards';
   selected: boolean;
   onActivate: (item: InventoryItem) => void;
   onDrop?: (item: InventoryItem, at: { x: number; y: number }) => void;
+  onDragOut?: (item: InventoryItem, at: { x: number; y: number }) => void;
 }) {
   const drag = useRef<{ x: number; y: number; ghost: HTMLElement | null; moved: boolean; stop: () => void } | null>(null);
   const suppressClick = useRef(false);
   const status = item.status ?? 'ready';
-  const canDrag = !!onDrop && status === 'ready';
+  const canDrag = !!(onDrop || onDragOut) && status === 'ready';
   const dropRef = useRef(onDrop);
   dropRef.current = onDrop;
+  const outRef = useRef(onDragOut);
+  outRef.current = onDragOut;
   useEffect(() => () => drag.current?.stop(), []);
 
   // The drag is followed on the window, not through pointer capture, so it
@@ -211,6 +218,11 @@ function InventorySlot({
         (document.querySelector('.stage') ?? document.body).appendChild(ghost);
         d.ghost = ghost;
         document.body.classList.add('is-placing');
+      }
+      if (outRef.current && !document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.backpack-panel')) {
+        d.stop();
+        outRef.current(item, { x: ev.clientX, y: ev.clientY });
+        return;
       }
       // The ghost renders through the stage's scale, so its translate needs logical px to track the real cursor.
       if (d.ghost) {

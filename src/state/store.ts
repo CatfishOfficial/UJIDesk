@@ -7,6 +7,7 @@ import { currentScale } from './scale';
 import { DEFAULT_ARRANGE } from './snap';
 import { tidyLayout } from './tidy';
 import { BUTTON, DEFAULT_POS, buttonXY } from '../components/backpack/geometry';
+import { saveSandbox } from './sandboxSave';
 import { useUI } from './ui';
 import { STICKER_BY_KIND, milestoneStickers } from '../data/stickers';
 import { FISH_BY_ID } from '../data/fish';
@@ -435,8 +436,11 @@ export const useWorkspace = create<WorkspaceState>()(
         return sbx.id;
       },
       leaveSandbox: () => {
-        const s = get();
+        let s = get();
         if (!s.inSandbox) return;
+        // This moment of the sandbox is saved into its window before the board is parked.
+        saveSandbox();
+        s = get();
         const desk = s.parked ?? { windows: {}, zTop: 10, recentlyClosed: [] };
         const ui = useUI.getState();
         ui.setFocused(null);

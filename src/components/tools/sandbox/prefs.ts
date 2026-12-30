@@ -1,27 +1,25 @@
-/**
- * The sandbox's own settings, shared by its top bar and the backpack's
- * Settings tab, and kept between visits.
- */
+/** The sandbox's own settings, kept between visits. */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 interface SandboxPrefs {
-  /** Snap things to a 5 cm grid while placing and dragging. */
+  /** Always snap to a 5 cm grid and 15° (Alt does it for one drag). */
   snap: boolean;
-  /** Show faint paths of where things will go before you press Play. */
-  paths: boolean;
+  /** Show velocity, net force and speed on everything. */
+  details: boolean;
   setSnap: (v: boolean) => void;
-  setPaths: (v: boolean) => void;
+  setDetails: (v: boolean) => void;
 }
 
 export const useSandboxPrefs = create<SandboxPrefs>()(
   persist(
     (set) => ({
-      snap: true,
-      paths: true,
+      snap: false,
+      details: false,
       setSnap: (snap) => set({ snap }),
-      setPaths: (paths) => set({ paths }),
+      setDetails: (details) => set({ details }),
     }),
-    { name: 'uji.sandbox.prefs', version: 1, partialize: (s) => ({ snap: s.snap, paths: s.paths }) },
+    // Version 2: snapping starts off (Alt snaps), and path previews are gone.
+    { name: 'uji.sandbox.prefs', version: 2, migrate: () => ({ snap: false, details: false }), partialize: (s) => ({ snap: s.snap, details: s.details }) },
   ),
 );

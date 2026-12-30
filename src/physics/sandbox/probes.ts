@@ -7,10 +7,10 @@
  * quadratic, not by waiting for the next step. That's what lets a measured
  * landing time match a solver to every digit it shows.
  */
-import { isBody, type BodyEl, type GateEl, type ProbeEl, type Setup, type Vec } from './model';
+import { isBody, type BodyEl, type ChannelKey, type GateEl, type ProbeEl, type Setup, type Vec } from './model';
 import type { Frame, SandboxWorld, StepInfo } from './world';
 
-export type ChannelKey = 'x' | 'y' | 'vx' | 'vy' | 'speed' | 'a' | 'KE' | 'PE' | 'angle';
+export type { ChannelKey };
 
 export interface ChannelDef {
   key: ChannelKey;

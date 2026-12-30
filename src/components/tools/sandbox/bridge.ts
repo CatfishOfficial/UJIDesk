@@ -1,20 +1,16 @@
 /**
  * How the backpack talks to the sandbox while it has the screen: the sandbox
- * registers what it can do (bring a thing in, drop one at a point, load an
- * experiment), and the backpack's sandbox views call it.
+ * registers what it can do, and the bag (SandboxBag.tsx) calls it.
  */
 import type { Kind } from '../../../physics/sandbox/model';
-import type { StarterId } from '../../../physics/sandbox/presets';
 
 export interface SandboxActions {
-  /** As if picked from the hotbar: dropped in, or placing starts. */
-  pick: (k: Kind) => void;
-  /** Dropped at a point on the screen (viewport pixels). */
-  dropAt: (k: Kind, at: { x: number; y: number }) => void;
-  /** Loads a starter, or clears the stage (asking first if it was built by hand). */
-  experiment: (id: StarterId | 'empty') => void;
-  /** The starter loaded now, if it's untouched. */
-  current: StarterId | null;
+  /**
+   * Takes a thing out of the bag. With `at` (viewport pixels) it's being
+   * dragged, and goes down where the pointer lets go; without, it follows the
+   * pointer until a click. Things that join or go on bodies pick up their tool.
+   */
+  take: (k: Kind, at?: { x: number; y: number }) => void;
 }
 
 let actions: SandboxActions | null = null;

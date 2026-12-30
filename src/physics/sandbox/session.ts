@@ -10,7 +10,7 @@
  */
 import { lastId, record, type Lane } from '../../state/history';
 import { ROOM, isBody, mapOf, isConnector, newId, onBody, MAPS, MAX_ELS, type El, type End, type MapId, type Setup, type Vec, type WorldSettings } from './model';
-import { CHANNELS, SAMPLE, gateHits, read, type ChannelKey } from './probes';
+import { SAMPLE, gateHits, read, type ChannelKey } from './probes';
 import { DT_PLAY, SandboxWorld, attachedTo, type Planck } from './world';
 
 /** Does something to the world and returns how to take it back (null: nothing to do). */
@@ -45,7 +45,6 @@ const BUDGET_MS = 12;
 /** How fast A and D turn things: rad/s. */
 const TURN = 3;
 
-const MOTION = new Set(['x', 'y', 'angle', 'v0', 'v0Angle', 'spin']);
 const deg = (r: number) => (r * 180) / Math.PI;
 
 export class SandboxSession {
@@ -59,6 +58,10 @@ export class SandboxSession {
   closed = false;
   /** Something changed since the last save. */
   dirty = false;
+  /** Called after every change (not after every step). */
+  onChange?: () => void;
+  /** Called when time is frozen or let go. */
+  onFreeze?: () => void;
   private left = 0;
   private lastGate = new Map<string, { gate: string; t: number }>();
   private open: { merge: string; id: number | null; at: number; undo: () => void; redo: () => void } | null = null;
@@ -107,7 +110,7 @@ export class SandboxSession {
   nudge(by = 0.05) {
     for (let i = Math.round(by / this.world.dt); i > 0; i--) this.step();
     this.keepIn();
-    this.dirty = true;
+    this.changed();
   }
 
   freeze(on: boolean) {
@@ -117,6 +120,8 @@ export class SandboxSession {
     this.dirty = true;
     this.world.letGo();
     if (this.turnDir) this.turn(this.turnIds, this.turnDir as 1 | -1);
+    this.onChange?.();
+    this.onFreeze?.();
   }
 
   private step() {
@@ -250,7 +255,7 @@ export class SandboxSession {
 
   private run(cmd: Cmd, label: string, merge?: string) {
     let back = cmd();
-    this.dirty = true;
+    this.changed();
     const o = this.open;
     // The same field or drag again, straight after: part of the same step, whose first `back` is the one to keep.
     if (merge && o?.merge === merge && o.id !== null && o.id === lastId() && Date.now() - o.at < 1300) {
@@ -262,15 +267,20 @@ export class SandboxSession {
       if (this.closed) return;
       forth = back();
       this.open = null;
-      this.dirty = true;
+      this.changed();
     };
     const redo = () => {
       if (this.closed || !forth) return;
       back = forth();
-      this.dirty = true;
+      this.changed();
     };
     const id = record({ lane: this.lane, label, undo, redo, ok: () => !this.closed, merge: merge && `${merge}#${this.seq++}` });
     this.open = merge ? { merge, id, at: Date.now(), undo, redo } : null;
+  }
+
+  private changed() {
+    this.dirty = true;
+    this.onChange?.();
   }
 
   /** The next change starts a new undo step, even with the same merge key. */
@@ -287,6 +297,16 @@ export class SandboxSession {
     this.turnIds = dir ? ids : [];
     this.turnDir = dir;
     if (dir && !this.frozen) for (const id of ids) this.world.turn(id, dir * TURN);
+  }
+
+  /** Turns things by some degrees, to the nearest whole turn of that size. */
+  turnBy(ids: string[], by: number) {
+    const p: Patches = {};
+    for (const id of ids) {
+      const el = this.el(id);
+      if (el && 'angle' in el) p[id] = turned({ ...el, angle: Math.round(el.angle / by) * by } as El, by);
+    }
+    this.patch(p, 'Turned');
   }
 
   /** What physics isn't turning (everything while frozen; held things and surfaces always) turns by itself. */
@@ -374,7 +394,3 @@ export function placed(els: El[], at: Vec, others: El[]): El[] {
   }
   return out;
 }
-
-/** Whether a change is only about where something is and how it's moving. */
-export const isMotion = (p: Partial<El>) => Object.keys(p).every((k) => MOTION.has(k));
-export { CHANNELS };

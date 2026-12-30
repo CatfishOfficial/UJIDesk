@@ -3,8 +3,9 @@
  * group, in metres (strokes keep their pixel width); `Overlay` draws arrows,
  * badges and labels on top in pixels, so they stay crisp at any zoom.
  */
-import { endPoint, isBody, platformEnds, rampCorners, PLATFORM_THICK, type BodyEl, type El, type Setup, type Vec } from '../../../physics/sandbox/model';
-import { pulleyTangent } from '../../../physics/sandbox/world';
+import { endPoint, isBody, platformEnds, rampCorners, PLATFORM_THICK, ROOM, type BodyEl, type El, type Setup, type Vec } from '../../../physics/sandbox/model';
+import type { GatePass } from '../../../physics/sandbox/session';
+import { pulleyTangent, type Frame } from '../../../physics/sandbox/world';
 import { px, type Camera } from './camera';
 import { labelOf } from './kinds';
 
@@ -67,18 +68,25 @@ function BodyShape({ b, minR }: { b: BodyEl; minR: number }) {
 
 /** Everything drawn in metres, bottom to top: surfaces, connectors, bodies, gates. */
 /** Each piece carries `data-id`, so the stage finds what was pressed from the event's target. */
-export function WorldShapes({ setup, selected, ghost, scale = 100, glow }: { setup: Setup; selected: string | null; ghost?: boolean; scale?: number; glow?: string | null }) {
-  const sel = (id: string) => (id === selected ? ' is-selected' : '') + (id === glow ? ' is-glow' : '');
+export function WorldShapes({ setup, selected, ghost, scale = 100 }: { setup: Setup; selected?: ReadonlySet<string>; ghost?: boolean; scale?: number }) {
+  const sel = (id: string) => (selected?.has(id) ? ' is-selected' : '');
   const grab = (id: string) => (ghost ? {} : { 'data-id': id });
   const order = (e: El) => (e.kind === 'ramp' || e.kind === 'platform' ? 0 : e.kind === 'gate' ? 3 : isBody(e) ? 2 : 1);
   const els = [...setup.els].sort((a, b) => order(a) - order(b));
   return (
     <g className={ghost ? 'sbx-world is-ghost' : 'sbx-world'}>
-      {setup.world.ground && (
+      {setup.world.ground && !ghost && (
         <g className="sbx-ground" {...grab('ground')}>
           <rect x={-5000} y={-500} width={10000} height={500} />
           <line x1={-5000} y1={0} x2={5000} y2={0} />
         </g>
+      )}
+      {setup.world.map === 'room' && !ghost && (
+        <path
+          className="sbx-walls"
+          fillRule="evenodd"
+          d={`M-500 0 V500 H500 V0 H${ROOM.half} V${ROOM.height} H${-ROOM.half} V0 Z`}
+        />
       )}
       {els.map((el) => {
         switch (el.kind) {
@@ -163,145 +171,95 @@ export function WorldShapes({ setup, selected, ghost, scale = 100, glow }: { set
   );
 }
 
-/** Push arrows, starting velocities, probe badges and gate times, in pixels. */
-export function Overlay({
-  setup,
-  cam,
-  w,
-  h,
-  selected,
-  showStart,
-  gateTimes,
-  marker,
-  glow,
-  lawMarks,
-}: {
-  setup: Setup;
-  cam: Camera;
-  w: number;
-  h: number;
-  selected: string | null;
-  /** Lit up from a linked Formula window (its card is hovered). */
-  glow?: string | null;
-  /** Elements whose law was rewritten ('world' for gravity): each gets a small ƒ. */
-  lawMarks?: Set<string>;
-  /** Draw each body's starting velocity (in setup, before time runs). */
-  showStart: boolean;
-  gateTimes: Record<string, string>;
-  marker: string;
-}) {
+/** An arrow from a to b, in pixels, drawn as one shape so it needs no marker. */
+function Arrow({ a, b, className }: { a: Vec; b: Vec; className: string }) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  if (len < 4) return null;
+  const u = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+  const head = Math.min(10, len * 0.6);
+  const neck = { x: b.x - u.x * head, y: b.y - u.y * head };
+  const side = head * 0.55;
+  return (
+    <g className={`sbx-arrow ${className}`}>
+      <line x1={a.x} y1={a.y} x2={neck.x} y2={neck.y} />
+      <path d={`M${b.x} ${b.y} L${neck.x - u.y * side} ${neck.y + u.x * side} L${neck.x + u.y * side} ${neck.y - u.x * side} Z`} />
+    </g>
+  );
+}
+
+const tip = (c: Vec, len: number, angle: number): Vec => ({ x: c.x + Math.cos(rad(angle)) * len, y: c.y - Math.sin(rad(angle)) * len });
+
+/** Push arrows, gate times, and with `details` every body's velocity, net force and middle, in pixels. */
+export function Overlay({ setup, frame, cam, w, h, selected, frozen, details, gates }: { setup: Setup; frame: Frame; cam: Camera; w: number; h: number; selected: ReadonlySet<string>; frozen: boolean; details: boolean; gates: ReadonlyMap<string, GatePass> }) {
   const P = (p: Vec) => px(cam, w, h, p);
-  const grab = (id: string) => ({ 'data-id': id });
   const byId = new Map(setup.els.map((e) => [e.id, e]));
-  const probeCount = new Map<string, number>();
-  /** Where an element's ƒ goes, in pixels. */
-  const markAt = (id: string): Vec | null => {
-    const el = byId.get(id);
-    if (!el) return null;
-    if (isBody(el)) {
-      const c = P(el);
-      const r = (el.kind === 'ball' ? el.r : Math.max(el.w, el.h) / 2) * cam.scale;
-      return { x: c.x - r * 0.7 - 16, y: c.y - r * 0.7 - 16 };
-    }
-    if (el.kind === 'spring') {
-      const a = endPoint(setup, el.a);
-      const b = endPoint(setup, el.b);
-      if (!a || !b) return null;
-      const m = P({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-      return { x: m.x + 8, y: m.y - 22 };
-    }
-    if (el.kind === 'push') {
-      const b = byId.get(el.body);
-      if (!b || !isBody(b)) return null;
-      const c = P(b);
-      const len = Math.min(96, 26 + 14 * Math.log2(1 + el.F));
-      const a = rad(el.angle);
-      return { x: c.x + Math.cos(a) * len - 8, y: c.y - Math.sin(a) * len + 6 };
-    }
-    return null;
-  };
   return (
     <g className="sbx-overlay">
-      {lawMarks && [...lawMarks].map((id) => {
-        if (id === 'world')
-          return (
-            <g key="law-world" className="sbx-lawmark is-wide" pointerEvents="none">
-              <rect x={10} y={10} width={104} height={18} rx={9} />
-              <text x={62} y={22.5} textAnchor="middle">
-                ƒ your gravity law
-              </text>
-            </g>
-          );
-        const p = markAt(id);
-        if (!p) return null;
-        return (
-          <g key={`law-${id}`} className="sbx-lawmark" pointerEvents="none">
-            <rect x={p.x} y={p.y} width={16} height={16} rx={8} />
-            <text x={p.x + 8} y={p.y + 12} textAnchor="middle">
-              ƒ
-            </text>
-          </g>
-        );
-      })}
       {setup.els.map((el) => {
         if (el.kind === 'push') {
           const b = byId.get(el.body);
           if (!b || !isBody(b)) return null;
           const c = P(b);
-          const len = Math.min(96, 26 + 14 * Math.log2(1 + el.F));
-          const a = rad(el.angle);
-          const tip = { x: c.x + Math.cos(a) * len, y: c.y - Math.sin(a) * len };
+          const t = tip(c, pushLen(el.F), el.angle);
           return (
-            <g key={el.id} className={`sbx-push${el.id === selected ? ' is-selected' : ''}${el.id === glow ? ' is-glow' : ''}`} {...grab(el.id)}>
-              <line className="sbx-hit" x1={c.x} y1={c.y} x2={tip.x} y2={tip.y} />
-              <line className="sbx-arrow" x1={c.x} y1={c.y} x2={tip.x} y2={tip.y} markerEnd={`url(#${marker}-push)`} />
-              <text x={tip.x + 6} y={tip.y - 6}>
-                {fmtN(el.F)} N
+            <g key={el.id} className={`sbx-push${el.off ? ' is-off' : ''}${selected.has(el.id) ? ' is-selected' : ''}`} data-id={el.id}>
+              <line className="sbx-hit" x1={c.x} y1={c.y} x2={t.x} y2={t.y} />
+              <Arrow a={c} b={t} className="is-push" />
+              <text x={t.x + 6} y={t.y - 6}>
+                {el.off ? 'off' : `${fmtN(el.F)} N`}
               </text>
             </g>
           );
         }
-        if (el.kind === 'probe') {
-          const b = byId.get(el.body);
-          if (!b || !isBody(b)) return null;
-          const n = probeCount.get(b.id) ?? 0;
-          probeCount.set(b.id, n + 1);
-          const c = P(b);
-          const r = (b.kind === 'ball' ? b.r : Math.max(b.w, b.h) / 2) * cam.scale;
-          const x = c.x + r * 0.7 + 4 + n * 30;
-          const y = c.y - r * 0.7 - 16;
-          return (
-            <g key={el.id} className={`sbx-badge${el.id === selected ? ' is-selected' : ''}${el.id === glow ? ' is-glow' : ''}`} {...grab(el.id)}>
-              <line x1={c.x} y1={c.y} x2={x + 4} y2={y + 14} />
-              <rect x={x} y={y} width={26} height={16} rx={8} />
-              <text x={x + 13} y={y + 11.5} textAnchor="middle">
-                {labelOf(el, setup.els).replace(/^Probe /, 'P')}
-              </text>
-            </g>
-          );
-        }
-        if (el.kind === 'gate' && gateTimes[el.id]) {
+        if (el.kind === 'gate') {
+          const g = gates.get(el.id);
+          if (!g) return null;
           const p = P(el);
+          const from = g.since && byId.get(g.since.gate);
+          const y = p.y - (Math.abs(Math.sin(rad(el.angle))) * el.length * cam.scale) / 2 - 8;
           return (
-            <text key={el.id} className="sbx-gate-time" x={p.x + 8} y={p.y - (el.length / 2) * cam.scale - 6}>
-              {gateTimes[el.id]}
+            <text key={el.id} className="sbx-gate-time" x={p.x} y={y} textAnchor="middle">
+              {g.since && from && (
+                <tspan x={p.x} dy={-14}>
+                  {fmtN(g.since.dt)} s after {labelOf(from)}
+                </tspan>
+              )}
+              <tspan x={p.x} dy={g.since && from ? 14 : 0}>
+                {fmtN(g.speed)} m/s
+              </tspan>
             </text>
           );
         }
-        if (showStart && isBody(el) && !el.fixed && el.v0 > 0) {
-          const c = P(el);
-          const len = startLen(el.v0);
-          const a = rad(el.v0Angle);
-          return <line key={`${el.id}-v0`} className="sbx-v0" x1={c.x} y1={c.y} x2={c.x + Math.cos(a) * len} y2={c.y - Math.sin(a) * len} markerEnd={`url(#${marker}-v)`} pointerEvents="none" />;
-        }
-        return null;
+        if (!isBody(el) || el.fixed) return null;
+        const f = frame.bodies[el.id];
+        if (!f || !(details || frozen)) return null;
+        const c = P(el);
+        const v = Math.hypot(f.vx, f.vy);
+        const F = el.m * Math.hypot(f.ax, f.ay);
+        return (
+          <g key={el.id} className="sbx-details" pointerEvents="none">
+            {details && F > 0.05 && <Arrow a={c} b={tip(c, pushLen(F), (Math.atan2(f.ay, f.ax) * 180) / Math.PI)} className="is-force" />}
+            {v > 0.05 && <Arrow a={c} b={tip(c, speedLen(v), (Math.atan2(f.vy, f.vx) * 180) / Math.PI)} className="is-v" />}
+            {details && (
+              <>
+                <circle className="sbx-com" cx={c.x} cy={c.y} r={2.5} />
+                <text x={c.x} y={c.y + ((el.kind === 'ball' ? el.r : el.h / 2) * cam.scale + 15)} textAnchor="middle">
+                  {fmtN(v < 5e-3 ? 0 : v)} m/s{F > 0.05 ? `, ${fmtN(F)} N` : ''}
+                </text>
+              </>
+            )}
+          </g>
+        );
       })}
     </g>
   );
 }
 
-/** How long a starting-velocity arrow is, in pixels, for a speed (and back). */
-export const startLen = (v: number) => Math.min(220, 7 * v);
-export const lenToSpeed = (len: number) => len / 7;
+/** How long a velocity arrow is, in pixels, for a speed (and back). */
+export const speedLen = (v: number) => Math.min(240, 14 + 9 * v);
+export const lenToSpeed = (len: number) => Math.max(0, (len - 14) / 9);
+/** How long a force's arrow is, in pixels (and back: dragging past the longest arrow still pushes harder). */
+export const pushLen = (F: number) => Math.min(200, 20 + 8 * F);
+export const lenToPush = (len: number) => Math.max(0.5, Math.round(((len - 20) / 8) * 2) / 2);
 
 export const fmtN = (v: number) => String(Number(v.toPrecision(3))).replace('-', '−');

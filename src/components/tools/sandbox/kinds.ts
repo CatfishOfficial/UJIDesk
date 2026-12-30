@@ -1,7 +1,8 @@
-/** What each kind of sandbox element is called, which palette group it's in, and how it's placed. */
+/** What each kind of sandbox element is called, where it sits in the backpack, and how it goes on the stage; and the tools. */
 import type { El, Kind } from '../../../physics/sandbox/model';
+import type { PixelIconName } from '../../ui/pixel-icons/PixelIcon';
 
-export type Group = 'Bodies' | 'Surfaces' | 'Connectors' | 'Pushes and measuring';
+export type Group = 'Things' | 'Join and measure';
 
 export interface KindInfo {
   kind: Kind;
@@ -9,33 +10,56 @@ export interface KindInfo {
   group: Group;
   blurb: string;
   /**
-   * How it goes on the stage: dropped at a point, joined between two ends
-   * (bodies or fixed points), or put on a body.
+   * How it goes on the stage: dropped at a point, dragged from one end to the
+   * other, dragged from body to body, or put on a body.
    */
   place: 'drop' | 'join' | 'onBody' | 'pulley';
 }
 
 export const KINDS: KindInfo[] = [
-  { kind: 'ball', name: 'Ball', group: 'Bodies', blurb: 'Rolls and bounces.', place: 'drop' },
-  { kind: 'block', name: 'Block', group: 'Bodies', blurb: 'Slides, with friction.', place: 'drop' },
-  { kind: 'cart', name: 'Cart', group: 'Bodies', blurb: 'Rolls on wheels: friction never slows it.', place: 'drop' },
-  { kind: 'ramp', name: 'Ramp', group: 'Surfaces', blurb: 'A slope. Drag its top to change the angle.', place: 'drop' },
-  { kind: 'platform', name: 'Platform', group: 'Surfaces', blurb: 'A shelf or a floor. Turn it upright for a wall.', place: 'drop' },
-  { kind: 'spring', name: 'Spring', group: 'Connectors', blurb: 'Pulls back with F = k × stretch. Click two ends.', place: 'join' },
-  { kind: 'rope', name: 'Rope', group: 'Connectors', blurb: 'Pulls, never pushes, and can go slack. Click two ends.', place: 'join' },
-  { kind: 'rod', name: 'Rod', group: 'Connectors', blurb: 'A light stick that keeps two ends the same distance apart.', place: 'join' },
-  { kind: 'pulley', name: 'Pulley', group: 'Connectors', blurb: 'Click where the wheel goes, then the two bodies its rope holds.', place: 'pulley' },
-  { kind: 'pin', name: 'Pin', group: 'Connectors', blurb: 'Pins a body to the world: it can only turn round the pin.', place: 'onBody' },
-  { kind: 'push', name: 'Push', group: 'Pushes and measuring', blurb: 'A steady force on a body.', place: 'onBody' },
-  { kind: 'probe', name: 'Probe', group: 'Pushes and measuring', blurb: 'Reads a body’s height, speed and energy as it moves.', place: 'onBody' },
-  { kind: 'gate', name: 'Photogate', group: 'Pushes and measuring', blurb: 'Times anything that passes through it.', place: 'drop' },
+  { kind: 'ball', name: 'Ball', group: 'Things', blurb: 'Rolls and bounces.', place: 'drop' },
+  { kind: 'block', name: 'Block', group: 'Things', blurb: 'Slides, with friction.', place: 'drop' },
+  { kind: 'cart', name: 'Cart', group: 'Things', blurb: 'Rolls on wheels: friction never slows it.', place: 'drop' },
+  { kind: 'ramp', name: 'Ramp', group: 'Things', blurb: 'A slope. Drag its top to change the angle.', place: 'drop' },
+  { kind: 'platform', name: 'Platform', group: 'Things', blurb: 'A shelf or a floor. Turn it upright for a wall.', place: 'drop' },
+  { kind: 'spring', name: 'Spring', group: 'Join and measure', blurb: 'Pulls back with F = k × stretch. Drag from one thing to another.', place: 'join' },
+  { kind: 'rope', name: 'Rope', group: 'Join and measure', blurb: 'Pulls, never pushes, and can go slack. Drag from one thing to another.', place: 'join' },
+  { kind: 'rod', name: 'Rod', group: 'Join and measure', blurb: 'A light stick that keeps two ends the same distance apart. Drag from one thing to another.', place: 'join' },
+  { kind: 'pulley', name: 'Pulley', group: 'Join and measure', blurb: 'A rope over a wheel. Drag from one body to another.', place: 'pulley' },
+  { kind: 'pin', name: 'Pin', group: 'Join and measure', blurb: 'Pins a body where it is: it can only turn round the pin.', place: 'onBody' },
+  { kind: 'push', name: 'Push', group: 'Join and measure', blurb: 'A steady force. Drag out from a body to aim it.', place: 'onBody' },
+  { kind: 'probe', name: 'Probe', group: 'Join and measure', blurb: 'Shows a body’s speed, height and energy as it moves.', place: 'onBody' },
+  { kind: 'gate', name: 'Photogate', group: 'Join and measure', blurb: 'Times anything that passes through it.', place: 'drop' },
 ];
 
-export const GROUPS: Group[] = ['Bodies', 'Surfaces', 'Connectors', 'Pushes and measuring'];
 export const infoOf = (k: Kind) => KINDS.find((x) => x.kind === k)!;
 
 /** "Ball 2", "Photogate 1": from the id's number, so names don't change when others are taken away. */
-export function labelOf(el: Pick<El, 'id' | 'kind'>, _els?: El[]): string {
+export function labelOf(el: Pick<El, 'id' | 'kind'>): string {
   const n = /(\d+)$/.exec(el.id)?.[1] ?? '';
   return `${infoOf(el.kind).name} ${n}`.trim();
 }
+
+export type JoinKind = 'spring' | 'rope' | 'rod';
+export type ToolId = 'hand' | JoinKind | 'pulley' | 'pin' | 'push' | 'probe' | 'measure';
+
+export interface ToolInfo {
+  id: ToolId;
+  name: string;
+  icon: PixelIconName;
+  /** Shown over the stage while it's picked. */
+  hint?: string;
+}
+
+/** The strip on the right, in order: keys 1 to 9. */
+export const TOOLS: ToolInfo[] = [
+  { id: 'hand', name: 'Hand', icon: 'sbxHand' },
+  { id: 'spring', name: 'Spring', icon: 'sbxSpring', hint: 'Drag from one thing to another, or to empty space to fix that end.' },
+  { id: 'rope', name: 'Rope', icon: 'sbxRope', hint: 'Drag from one thing to another, or to empty space to fix that end.' },
+  { id: 'rod', name: 'Rod', icon: 'sbxRod', hint: 'Drag from one thing to another, or to empty space to fix that end.' },
+  { id: 'pulley', name: 'Pulley', icon: 'sbxPulley', hint: 'Drag from one body to another. The wheel goes above them.' },
+  { id: 'pin', name: 'Pin', icon: 'sbxPin', hint: 'Click a body to pin it there.' },
+  { id: 'push', name: 'Push', icon: 'sbxPush', hint: 'Drag out from a body: further is harder.' },
+  { id: 'probe', name: 'Probe', icon: 'sbxProbe', hint: 'Click a body to read its numbers.' },
+  { id: 'measure', name: 'Measure', icon: 'sbxMeasure', hint: 'Drag to measure a distance and an angle.' },
+];

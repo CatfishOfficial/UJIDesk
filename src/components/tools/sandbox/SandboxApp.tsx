@@ -5,7 +5,7 @@
  */
 import { useEffect } from 'react';
 import { useWorkspace } from '../../../state/store';
-import { SandboxTool } from './SandboxTool';
+import { Sandbox } from './Sandbox';
 
 export function SandboxApp() {
   const id = useWorkspace((s) => Object.values(s.windows).find((w) => w.type === 'simulation')?.id ?? null);
@@ -13,5 +13,9 @@ export function SandboxApp() {
   useEffect(() => {
     if (!id) useWorkspace.getState().enterSandbox();
   }, [id]);
-  return <main className="sbx-app" aria-label="Physics Sandbox">{id && <SandboxTool key={id} winId={id} />}</main>;
+  return (
+    <main className="sbx-app" aria-label="Physics Sandbox">
+      {id && <Sandbox key={id} winId={id} />}
+    </main>
+  );
 }

@@ -4,11 +4,9 @@
  * drags are just "this edit, from where the drag began, to the pointer".
  */
 import {
+  endPoint,
   isBody,
-  isConnector,
   makeEl,
-  newId,
-  onBody,
   platformEnds,
   rampCorners,
   restHeight,
@@ -22,7 +20,7 @@ import {
   type Setup,
   type Vec,
 } from '../../../physics/sandbox/model';
-import { lenToSpeed } from './draw';
+import { lenToPush, lenToSpeed } from './draw';
 
 /** A handle on a selected element. */
 export type Handle = 'size' | 'turn' | 'v0' | 'top' | 'endA' | 'endB';
@@ -55,30 +53,45 @@ export function moveEl(s: Setup, id: string, dx: number, dy: number, snap = 0): 
   });
 }
 
-/** The topmost body under a world point, if any (for attaching ends and placing things on bodies). */
-export function bodyAt(s: Setup, p: Vec, skip?: string): BodyEl | null {
+/**
+ * The topmost body under a world point, or else the nearest one within `reach`
+ * metres of it: things move, so tools don't need a perfect aim.
+ */
+export function bodyAt(s: Setup, p: Vec, reach = 0): BodyEl | null {
   for (let i = s.els.length - 1; i >= 0; i--) {
     const b = s.els[i];
-    if (!isBody(b) || b.id === skip) continue;
+    if (!isBody(b)) continue;
     const q = toLocal(b, p);
     const inside = b.kind === 'ball' ? Math.hypot(q.x, q.y) <= b.r * 1.15 : Math.abs(q.x) <= b.w / 2 + 0.03 && Math.abs(q.y) <= b.h / 2 + 0.03;
     if (inside) return b;
   }
-  return null;
+  let near: BodyEl | null = null;
+  let best = reach;
+  for (const b of s.els) {
+    if (!isBody(b)) continue;
+    const q = toLocal(b, p);
+    const d = b.kind === 'ball' ? Math.hypot(q.x, q.y) - b.r : Math.hypot(Math.max(0, Math.abs(q.x) - b.w / 2), Math.max(0, Math.abs(q.y) - b.h / 2));
+    if (d < best) {
+      best = d;
+      near = b;
+    }
+  }
+  return near;
 }
 
 /** A connector end at a world point: on the body there (at its middle if near it, else that spot), or fixed in the world. */
-export function endAt(s: Setup, p: Vec, snap = 0, skip?: string): End {
-  const b = bodyAt(s, p, skip);
+export function endAt(s: Setup, p: Vec, snap = 0, reach = 0): End {
+  const b = bodyAt(s, p, reach);
   if (!b) return { world: { x: tidy(round(p.x, snap)), y: tidy(round(p.y, snap)) } };
   const q = toLocal(b, p);
   const size = b.kind === 'ball' ? b.r : Math.min(b.w, b.h) / 2;
-  if (Math.hypot(q.x, q.y) < size * 0.45) return { body: b.id, at: { x: 0, y: 0 } };
+  // Near its middle, or not quite on it: its middle.
+  if (Math.hypot(q.x, q.y) < size * 0.45 || bodyAt(s, p) !== b) return { body: b.id, at: { x: 0, y: 0 } };
   return { body: b.id, at: { x: tidy(q.x), y: tidy(q.y) } };
 }
 
-/** Dragging a handle of element `id` to world point `p`. */
-export function dragHandle(s: Setup, id: string, h: Handle, p: Vec, snap = 0): Setup {
+/** Dragging a handle of element `id` to world point `p` (`scale`: pixels per metre, for a push's arrow). */
+export function dragHandle(s: Setup, id: string, h: Handle, p: Vec, snap = 0, scale = 100): Setup {
   return replace(s, id, (e) => {
     if (isBody(e)) {
       const q = toLocal(e, p);
@@ -88,7 +101,7 @@ export function dragHandle(s: Setup, id: string, h: Handle, p: Vec, snap = 0): S
       }
       if (h === 'turn') {
         const a = deg(Math.atan2(p.y - e.y, p.x - e.x)) - 90;
-        return { ...e, angle: Math.round(a) };
+        return { ...e, angle: snap ? Math.round(a / 15) * 15 : Math.round(a) };
       }
       return e;
     }
@@ -114,12 +127,19 @@ export function dragHandle(s: Setup, id: string, h: Handle, p: Vec, snap = 0): S
       if (e.kind === 'pulley' && !('body' in end)) return e;
       const other = h === 'endA' ? e.b : e.a;
       if ('body' in end && 'body' in other && end.body === other.body) return e;
-      return h === 'endA' ? { ...e, a: end } : { ...e, b: end };
+      const now = h === 'endA' ? { ...e, a: end } : { ...e, b: end };
+      // A rope is as long as the drag made it.
+      if (now.kind === 'rope') {
+        const pa = endPoint(s, now.a);
+        const pb = endPoint(s, now.b);
+        if (pa && pb) now.length = tidy(Math.max(0.05, Math.hypot(pa.x - pb.x, pa.y - pb.y)));
+      }
+      return now;
     }
     if (e.kind === 'push' && h === 'v0') {
       const b = s.els.find((x) => x.id === e.body);
       if (!b || !isBody(b)) return e;
-      return { ...e, angle: Math.round(deg(Math.atan2(p.y - b.y, p.x - b.x))) };
+      return { ...e, angle: Math.round(deg(Math.atan2(p.y - b.y, p.x - b.x))), F: lenToPush(Math.hypot(p.x - b.x, p.y - b.y) * scale) };
     }
     return e;
   });
@@ -127,7 +147,7 @@ export function dragHandle(s: Setup, id: string, h: Handle, p: Vec, snap = 0): S
 
 /** Dragging a body's starting-velocity arrow tip, `len` pixels from its middle at `angle` degrees. */
 export function setStart(s: Setup, id: string, lenPx: number, angle: number): Setup {
-  return replace(s, id, (e) => (isBody(e) ? { ...e, v0: lenPx < 8 ? 0 : tidy(Math.round(lenToSpeed(lenPx) * 2) / 2), v0Angle: Math.round(angle) } : e));
+  return replace(s, id, (e) => (isBody(e) ? { ...e, v0: tidy(Math.round(lenToSpeed(lenPx) * 2) / 2), v0Angle: Math.round(angle) } : e));
 }
 
 export function gateEnds(g: { x: number; y: number; angle: number; length: number }): [Vec, Vec] {
@@ -176,17 +196,29 @@ export function handlesOf(s: Setup, el: El): { h: Handle; at: Vec }[] {
   return [];
 }
 
-/** Adds a new element dropped at a point (bodies sit on the ground if dropped below it). */
-export function addAt(s: Setup, kind: Kind, p: Vec, snap = 0): { setup: Setup; id: string } | null {
-  if (s.els.length >= MAX_ELS) return null;
-  const at = { x: tidy(round(p.x, snap)), y: tidy(round(p.y, snap)) };
+/** A new element with its middle at a point, sitting on the ground if that's lower than it can go. `flip` mirrors it (a ramp). */
+export function spawnEl(s: Setup, kind: Kind, p: Vec, opts: { snap?: number; flip?: boolean } = {}): El {
+  const at = { x: tidy(round(p.x, opts.snap ?? 0)), y: tidy(round(p.y, opts.snap ?? 0)) };
   const el = makeEl(kind, at, s.els);
   if (isBody(el) && s.world.ground) el.y = Math.max(el.y, tidy(restHeight(el)));
-  // Clicked in twice? Step aside from whatever's already there.
-  const taken = (x: number, y: number) => s.els.some((o) => (isBody(o) || o.kind === 'gate') && Math.hypot(o.x - x, o.y - y) < 0.3);
-  if (isBody(el) || el.kind === 'gate') for (let i = 0; i < 20 && taken(el.x, el.y); i++) el.x = tidy(el.x + 0.45);
-  if (el.kind === 'ramp' && s.world.ground && el.y < 0.2) el.y = 0;
-  return { setup: { ...s, els: [...s.els, el] }, id: el.id };
+  if (el.kind === 'ramp') {
+    // Its x and y are its bottom corner: put its middle at the point, and stand it on the ground when that's close.
+    const [bottom, top] = rampCorners(el);
+    if (opts.flip) el.flip = true;
+    el.x = tidy(el.x + ((opts.flip ? -1 : 1) * (bottom.x - top.x)) / 2);
+    el.y = tidy(el.y - (top.y - bottom.y) / 2);
+    if (s.world.ground && el.y < 0.25) el.y = 0;
+  }
+  return el;
+}
+
+/** What `after` changed about an element of `before`: only the numbers that differ. */
+export function changeOf(before: Setup, after: Setup, id: string): Partial<El> {
+  const a = before.els.find((e) => e.id === id) as Record<string, unknown> | undefined;
+  const b = after.els.find((e) => e.id === id) as Record<string, unknown> | undefined;
+  if (!a || !b) return {};
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return Object.fromEntries([...keys].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map((k) => [k, b[k]])) as Partial<El>;
 }
 
 /** Joins two ends with a new spring, rope or rod, at its natural length. */
@@ -204,7 +236,7 @@ export function addJoin(s: Setup, kind: 'spring' | 'rope' | 'rod', a: End, b: En
 export function addOnBody(s: Setup, kind: 'pin' | 'push' | 'probe', body: BodyEl, p: Vec): { setup: Setup; id: string } | null {
   if (s.els.length >= MAX_ELS) return null;
   const base = makeEl(kind, p, s.els);
-  const q = toLocal(body, p);
+  const q = bodyAt(s, p) === body ? toLocal(body, p) : { x: 0, y: 0 };
   const el: El =
     base.kind === 'pin'
       ? { ...base, body: body.id, at: Math.hypot(q.x, q.y) < 0.05 ? { x: 0, y: 0 } : { x: tidy(q.x), y: tidy(q.y) } }
@@ -222,13 +254,4 @@ export function addPulley(s: Setup, c: Vec, a: BodyEl, b: BodyEl): { setup: Setu
   const top = (x: BodyEl): End => ({ body: x.id, at: { x: 0, y: x.kind === 'ball' ? x.r : x.h / 2 } });
   const el: El = { ...base, a: top(a), b: top(b) };
   return { setup: { ...s, els: [...s.els, el] }, id: el.id };
-}
-
-/** A copy of a body, surface or gate, a little to the right (connectors and things on bodies aren't copied). */
-export function duplicate(s: Setup, id: string): { setup: Setup; id: string } | null {
-  const el = s.els.find((e) => e.id === id);
-  if (!el || onBody(el) || isConnector(el) || s.els.length >= MAX_ELS) return null;
-  const copy = { ...structuredClone(el), id: newId(el.kind, s.els) } as El;
-  const next = moveEl({ ...s, els: [...s.els, copy] }, copy.id, 0.5, 0);
-  return { setup: next, id: copy.id };
 }

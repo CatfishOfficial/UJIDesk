@@ -39,7 +39,6 @@ import { CentroidTool } from '../tools/CentroidTool';
 import { StatsTool } from '../tools/StatsTool';
 import { SequencesTool } from '../tools/SequencesTool';
 import { FormulaTool } from '../tools/FormulaTool';
-import { SandboxTool } from '../tools/sandbox/SandboxTool';
 import { KinematicsTool } from '../tools/KinematicsTool';
 import { PhysicsTopicTool } from '../tools/PhysicsTopicTool';
 import { FeedbackTool } from '../tools/FeedbackTool';
@@ -127,7 +126,8 @@ function body(win: Win): ReactNode {
     case 'formula':
       return <FormulaTool winId={win.id} />;
     case 'simulation':
-      return <SandboxTool winId={win.id} />;
+      // It fills the screen instead (SandboxApp).
+      return null;
     case 'terminal':
       return <TerminalTool winId={win.id} />;
     case 'customize':

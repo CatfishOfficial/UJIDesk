@@ -46,7 +46,7 @@ export function zoomAt(cam: Camera, w: number, h: number, at: Vec, factor: numbe
 }
 
 /** The points an element covers, for fitting the camera round a setup. */
-function extent(el: El, setup: Setup): Vec[] {
+export function extent(el: El, setup: Setup): Vec[] {
   if (isBody(el)) {
     const r = el.kind === 'ball' ? el.r : Math.hypot(el.w, el.h) / 2;
     return [
@@ -90,8 +90,9 @@ export function fitCamera(setup: Setup, w: number, h: number, extra: Vec[] = [],
   const ow = Math.max(120, w - ins.left - ins.right);
   const oh = Math.max(120, h - ins.top - ins.bottom);
   const pts = [...setup.els.flatMap((e) => extent(e, setup)), ...extra];
-  if (setup.world.ground) pts.push({ x: 0, y: 0 });
-  if (!pts.length) pts.push({ x: -2, y: 0 }, { x: 2, y: 2 });
+  if (!pts.length) pts.push({ x: -6, y: 0 }, { x: 6, y: 5 });
+  // The ground under them shows too.
+  if (setup.world.ground) pts.push({ x: (Math.min(...pts.map((p) => p.x)) + Math.max(...pts.map((p) => p.x))) / 2, y: 0 });
   let x0 = Math.min(...pts.map((p) => p.x));
   let x1 = Math.max(...pts.map((p) => p.x));
   let y0 = Math.min(...pts.map((p) => p.y));
@@ -111,24 +112,21 @@ export function fitCamera(setup: Setup, w: number, h: number, extra: Vec[] = [],
     y1 = y0 + span;
   }
   const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.min((ow * 0.86) / (x1 - x0), (oh * 0.82) / (y1 - y0))));
-  return framed(x0, x1, y0, y1, scale, ins);
+  const cam = framed(x0, x1, y0, y1, scale, ins);
+  // Wide and low: keep the ground near the bottom, with the room above it.
+  if (setup.world.ground && y0 < 0 && y0 > -0.13 * (y1 - y0)) cam.cy = Math.max(cam.cy, (h / 2 - ins.bottom - 20) / scale);
+  return cam;
 }
 
-/** The camera, zoomed out only as far as needed to also show `pts` (where things will go). */
-export function include(cam: Camera, w: number, h: number, pts: Vec[], ins: Insets = NONE): Camera {
-  if (!pts.length) return cam;
-  const tl = toWorldPt(cam, w, h, { x: ins.left, y: ins.top });
-  const br = toWorldPt(cam, w, h, { x: w - ins.right, y: h - ins.bottom });
-  const pad = 30 / cam.scale;
-  if (pts.every((p) => p.x > tl.x + pad && p.x < br.x - pad && p.y < tl.y - pad && p.y > br.y + pad)) return cam;
-  const x0 = Math.min(tl.x, ...pts.map((p) => p.x));
-  const x1 = Math.max(br.x, ...pts.map((p) => p.x));
-  const y0 = Math.min(br.y, ...pts.map((p) => p.y));
-  const y1 = Math.max(tl.y, ...pts.map((p) => p.y));
-  const ow = Math.max(120, w - ins.left - ins.right);
-  const oh = Math.max(120, h - ins.top - ins.bottom);
-  const scale = Math.max(MIN_SCALE, Math.min((ow * 0.9) / (x1 - x0), (oh * 0.88) / (y1 - y0)));
-  return framed(x0, x1, y0, y1, scale, ins);
+/** Whether any of these things is on screen. */
+export function anyInView(setup: Setup, cam: Camera, w: number, h: number): boolean {
+  return setup.els.some((el) => {
+    const pts = extent(el, setup).map((p) => px(cam, w, h, p));
+    if (!pts.length) return false;
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    return Math.max(...xs) > 0 && Math.min(...xs) < w && Math.max(...ys) > 0 && Math.min(...ys) < h;
+  });
 }
 
 /** A round grid spacing (1, 2 or 5 × a power of ten) with squares about `target` pixels wide. */

@@ -837,6 +837,26 @@ const DRAW = {
   },
 
   /* Physics Sandbox: the elements */
+  sbxHand: (c: Canvas) => {
+    // An open hand: four fingers, a thumb and the palm.
+    c.rect(4, 3, 5, 8, 'w');
+    c.rect(6, 1, 7, 8, 'w');
+    c.rect(8, 1, 9, 8, 'w');
+    c.rect(10, 3, 11, 8, 'w');
+    c.vline(5, 3, 8, 's');
+    c.vline(7, 1, 8, 's');
+    c.vline(9, 1, 8, 's');
+    c.rect(4, 8, 11, 12, 'w');
+    c.rect(2, 7, 3, 10, 'w');
+    c.rect(3, 9, 4, 11, 'w');
+    c.rect(5, 13, 10, 14, 'w');
+    c.vline(11, 8, 12, 's');
+    c.hline(5, 10, 14, 's');
+  },
+  sbxMeasure: (c: Canvas) => {
+    c.box(0, 5, 15, 10, YELLOW);
+    for (let x = 2; x <= 13; x += 2) c.vline(x, 6, x % 4 === 2 ? 8 : 7, 'Y');
+  },
   sbxBall: (c: Canvas) => {
     roundBody(c, 7.5, 8, 5.6, RED);
     c.px(5, 5, 'W');
