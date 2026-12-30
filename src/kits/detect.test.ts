@@ -27,6 +27,25 @@ const TYPED: [string, KitType, string?][] = [
   ['$1500 invested at 4.2% interest compounded continuously for 6 years', 'expModels', 'continuous'],
   ['80 g sample with a half-life of 5 days, how much is left after 15 days?', 'expModels', 'half'],
   ['how long to double at 7% growth', 'expModels', 'double'],
+  ['log_2(x) + log_2(x - 2) = 3', 'logs', 'inlog'],
+  ['ln(2x + 1) = 3', 'logs', 'inlog'],
+  ['3*2^x + 5 = 53', 'logs', 'power'],
+  ['2e^(0.5x) = 30', 'logs', 'power'],
+  ['expand log_2(8x^3/y)', 'logs', 'rules'],
+  ['condense 2log(x) + 3log(y)', 'logs', 'rules'],
+  ['log_2(8)', 'logs', 'eval'],
+  ['f(x) = x^2 - 3x + 2, find f(-4)', 'functions', 'eval'],
+  ['f(x) = x^2 + 1 and g(x) = 2x - 3, find f(g(x))', 'functions', 'compose'],
+  ['inverse of f(x) = 2x - 5', 'functions', 'inverse'],
+  ['domain of sqrt(x - 3)', 'functions', 'domain'],
+  ['is (1,2), (2,5), (1,3) a function?', 'functions', 'test'],
+  ['[1 2; 3 4] * [5 6; 7 8]', 'matrices', 'ops'],
+  ['det [3 8; 4 6]', 'matrices', 'det'],
+  ['inverse of [4 7; 2 6]', 'matrices', 'inv'],
+  ['150 degrees to radians', 'unitCircle', 'conv'],
+  ['5π/6 to degrees', 'unitCircle', 'conv'],
+  ['sin(x) = 1/2', 'unitCircle', 'solve'],
+  ['reference angle of 210', 'unitCircle', 'at'],
   ['A car worth $24000 depreciates 15% per year. What is it worth after 5 years?', 'expModels', 'growth'],
 ];
 
@@ -40,7 +59,7 @@ describe('typed problems', () => {
     expect(r.ok, `${JSON.stringify(d!.inputs)}: ${r.ok ? '' : r.error}`).toBe(true);
   });
   it('leaves everything else alone', () => {
-    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'c = a*b/(d*g)'])
+    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)'])
       expect(isKitType(detectProblem(t)?.type ?? ''), t).toBe(false);
   });
 });

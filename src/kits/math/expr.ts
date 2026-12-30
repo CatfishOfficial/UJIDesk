@@ -380,7 +380,7 @@ function power(base: Node, e: Rational, open: boolean): Sum {
 const positive = (n: Node): boolean => n.t === 'const' || (n.t === 'num' && n.v > 0) || (n.t === 'bin' && n.op === '^' && positive(n.a)) || (n.t === 'fn' && (n.name === 'abs' || n.name === 'exp' || n.name === 'sqrt'));
 
 /** How far along a term goes: x³ before x² before 5; functions after plain powers. */
-const degreeOf = (t: Term) => t.f.reduce((d, g) => d + (g.b.t === 'var' && isR(g.e) ? g.e.toNumber() : 0), 0);
+const degreeOf = (t: Term) => t.f.reduce((d, g) => d + (isR(g.e) && (g.b.t === 'var' || (g.b.t === 'bin' && (g.b.op === '+' || g.b.op === '-') && polyOf(g.b))) ? g.e.toNumber() : 0), 0);
 const rank = ({ b, e }: Factor): number => (!isR(e) ? 4 : b.t === 'num' ? 0 : b.t === 'const' ? 1 : b.t === 'var' ? 2 : b.t === 'bin' && b.op !== '^' ? 3 : b.t === 'bin' ? 4 : 5);
 const order = (s: Sum): Sum => [...s].sort((p, q) => degreeOf(q) - degreeOf(p) || termKey(p).localeCompare(termKey(q)));
 

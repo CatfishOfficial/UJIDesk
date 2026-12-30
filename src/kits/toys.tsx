@@ -101,5 +101,5 @@ export function Scrub({ label, value, min, max, step = 1, suffix, onChange }: { 
 export function Flaps({ text, size = 20, tile = 'var(--ink)', ink = 'var(--surface)' }: { text: string; size?: number; tile?: string; ink?: string }) {
   const smooth = useSmooth();
   if (!smooth) return <span className="kit-flaps-plain">{text}</span>;
-  return <SplitFlapText className="kit-flaps" text={text} loop={false} fontSize={size} tileColor={tile} textColor={ink} tileRadius={4} gap={2} flipDuration={0.24} stagger={0.03} flipsPerChar={3} glare={0.1} />;
+  return <SplitFlapText className="kit-flaps" text={text} padTo={text.length} loop={false} fontSize={size} tileColor={tile} textColor={ink} tileRadius={4} gap={2} flipDuration={0.24} stagger={0.03} flipsPerChar={3} glare={0.1} />;
 }

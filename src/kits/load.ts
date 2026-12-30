@@ -14,6 +14,11 @@ const LOADERS: Record<KitType, Loader> = {
   polynomials: () => import('./math/polynomials'),
   expModels: () => import('./math/expModels'),
   complex: () => import('./math/complex'),
+  functions: () => import('./math/functions'),
+  logs: () => import('./math/logs'),
+  transforms: () => import('./math/transforms'),
+  matrices: () => import('./math/matrices'),
+  unitCircle: () => import('./math/unitCircle'),
 };
 
 const ready = new Map<KitType, KitModule>();

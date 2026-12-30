@@ -60,4 +60,53 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     grid(c);
     c.stamp(['.vV.', '.vV.', '....', 'vvV.', '.vV.', '.vV.', '.vV.', '.vV.', 'vvvV'], 6, 3);
   },
+  functions: (c) => {
+    // A machine: something in the top, something out of the side.
+    c.box(3, 5, 12, 13, PURPLE);
+    c.rect(5, 2, 10, 4, 'm');
+    c.hline(5, 10, 2, 'n');
+    c.ball(7, 9, YELLOW);
+    c.hline(12, 15, 10, 'r');
+    c.px(14, 9, 'r');
+    c.px(14, 11, 'r');
+  },
+  logs: (c) => {
+    // A log, sawn at one end.
+    c.box(2, 5, 13, 12, ['c', 't', 'T']);
+    c.disc(3.5, 8.5, 3.6, 'c');
+    c.disc(3.5, 8.5, 2, 't');
+    c.px(3, 8, 'c');
+    c.hline(8, 11, 7, 'T');
+    c.hline(9, 12, 10, 'T');
+  },
+  transforms: (c) => {
+    // A shape and where it slid to.
+    c.stamp(['x.....', 'xx....', 'x.x...', 'x..x..', 'x...x.', 'xxxxxx'], 1, 9);
+    c.stamp(['b.....', 'bb....', 'bbb...', 'bbbb..', 'bbbbb.', 'BBBBBB'], 9, 1);
+    c.line(5, 7, 8, 4, 'r');
+    c.px(8, 6, 'r');
+    c.px(6, 4, 'r');
+  },
+  matrices: (c) => {
+    // Numbers between tall brackets.
+    c.box(1, 1, 2, 14, ['m', 'd', 'D']);
+    c.px(3, 1, 'd');
+    c.px(3, 14, 'D');
+    c.box(13, 1, 14, 14, ['m', 'd', 'D']);
+    c.px(12, 1, 'd');
+    c.px(12, 14, 'D');
+    c.box(5, 3, 7, 6, BLUE);
+    c.box(9, 3, 11, 6, RED);
+    c.box(5, 9, 7, 12, GREEN);
+    c.box(9, 9, 11, 12, YELLOW);
+  },
+  unitCircle: (c) => {
+    // A circle with one spoke.
+    c.disc(7.5, 7.5, 7, 'l');
+    c.disc(7.5, 7.5, 5.6, 'w');
+    c.hline(1, 14, 8, 'x');
+    c.vline(7, 1, 14, 'x');
+    c.line(7, 8, 12, 3, 'r');
+    c.ball(12, 3, RED);
+  },
 };

@@ -41,6 +41,8 @@ type Rule = (s: string, body: string, vars: string[]) => DetectedProblem | null;
 
 const REL = /<=|>=|≤|≥|<|>/;
 const WORDS = /[a-z]{4,}/i;
+/** Could be the right-hand side of f(x) = …: has an x, and no words besides the function names. */
+const ruleLike = (v: string) => /x/.test(v) && !/\[/.test(v) && !/[a-z]{2,}/i.test(v.replace(/sqrt|cbrt|abs|sin|cos|tan|log|ln/gi, ' '));
 
 const RULES: Rule[] = [
   // Absolute value: bars around something with a letter.
@@ -108,6 +110,58 @@ const RULES: Rule[] = [
       return hit('expModels', { mode: 'growth', find: 'y', a: start, r: percent(s), t: clean(t?.[1]), c_dir: /decay|depreciat|decreas|shrink|declin|lose/.test(s) ? 'decay' : 'growth' });
     }
     return null;
+  },
+
+  // Logs: anything with log or ln in it, and x up in a power.
+  (s, body, vars) => {
+    const c = body.replace(/\s+/g, '');
+    if (/(^|[^a-z])(log|ln)(?![a-z])/i.test(body)) {
+      if (/=/.test(body) && /x/.test(c) && !/^y=|^f\(x\)=/i.test(c) && !WORDS.test(body)) return hit('logs', { mode: 'inlog', leq: body });
+      if (/expand/.test(s)) return hit('logs', { mode: 'rules', c_dir: 'expand', ex: body });
+      if (/condense|single log/.test(s)) return hit('logs', { mode: 'rules', c_dir: 'condense', ex: body.replace(/^condense\s+/i, '') });
+      const one = /^(?:log_?\(?(\d+(?:\.\d+)?)\)?|log|ln)\(?(\d+(?:[./]\d+)?)\)?$/i.exec(/^log_\d+\(|^log\(|^ln\(|^ln\d|^log\d+$/i.test(c) ? c : '');
+      if (one && /^log_|^what|evaluate/i.test(s)) return hit('logs', { mode: 'eval', b: /^ln/i.test(c) ? 'e' : one[1] ?? '10', v: one[2] });
+      return null;
+    }
+    // 3·2^x = 48. "y = 2^x" is a graph.
+    if (/=/.test(body) && /(\d|e|\))\^\(?[-\d.*/]*[a-z]/i.test(c) && vars.filter((v) => v !== 'e').length === 1 && !/^y=|=y$/i.test(c) && !WORDS.test(body)) return hit('logs', { mode: 'power', eq: body });
+    return null;
+  },
+
+  // Functions: f(3), f(g(x)), inverse, domain.
+  (s, body) => {
+    const rule = /(?:f\s*\(\s*x\s*\)|y)\s*=\s*([^,;]+)/i.exec(body);
+    const of = (re: RegExp) => re.exec(s)?.[1]?.replace(/^(the\s+)?(function\s+)?/, '').replace(/^(f\s*\(\s*x\s*\)|y)\s*=\s*/, '').trim();
+    const inv = of(/inverse\s+(?:function\s+)?of\s+(.+)$/);
+    if (inv && ruleLike(inv)) return hit('functions', { mode: 'inverse', f: inv });
+    const dom = of(/domain(?:\s+and\s+range)?\s+of\s+(.+)$/);
+    if (dom && ruleLike(dom)) return hit('functions', { mode: 'domain', f: dom });
+    const g = /g\s*\(\s*x\s*\)\s*=\s*([^,;]+)/i.exec(body);
+    if (rule && g && /[fg]\s*\(\s*[fg]\s*\(/i.test(body)) return hit('functions', { mode: 'compose', c_order: /g\s*\(\s*f/i.test(body) ? 'gf' : 'fg', f: rule[1].replace(/\band\b.*$/i, '').trim(), g: g[1].replace(/\b(and|find)\b.*$/i, '').trim() });
+    const at = /f\s*\(\s*([-\d./]+)\s*\)/i.exec(body);
+    if (rule && at) return hit('functions', { mode: 'eval', f: rule[1].replace(/\s*\b(and|find|at)\b.*$/i, '').trim(), a: at[1] });
+    const pts = body.match(/\([^()]+,[^()]+\)/g);
+    if (pts && pts.length > 1 && /function/.test(s)) return hit('functions', { mode: 'test', pts: pts.join(', ') });
+    return null;
+  },
+
+  // Matrices typed as [1 2; 3 4], and the unit circle.
+  (s) => {
+    const ms = [...s.matchAll(/\[\s*([-\d./\s,;]+)\]/g)].map((m) => m[1].split(';').map((r) => r.trim().split(/[\s,]+/)));
+    const size = (m: string[][]) => `${m.length}x${m[0].length}`;
+    const str = (m: string[][]) => m.map((r) => r.join(' ')).join('; ');
+    if (ms.length && ms[0].length > 1 && ms.every((m) => m.every((r) => r.length === m[0].length))) {
+      const [a, b] = ms;
+      if (/inverse/.test(s) && size(a).match(/^(2x2|3x3)$/)) return hit('matrices', { mode: 'inv', c_n: size(a), A: str(a) });
+      if (/det/.test(s) && size(a).match(/^(2x2|3x3)$/)) return hit('matrices', { mode: 'det', c_n: size(a), A: str(a) });
+      if (b) return hit('matrices', { mode: 'ops', c_op: /\]\s*\+/.test(s) ? '+' : /\]\s*-/.test(s) ? '-' : '*', c_a: size(a), c_b: size(b), A: str(a), B: str(b) });
+    }
+    const conv = /^(?:convert\s+)?(-?[\dπpi./*\s]+?)\s*(°|deg(?:rees?)?|rad(?:ians?)?)?\s*(?:in|to|into)\s+(deg(?:rees?)?|rad(?:ians?)?)$/.exec(s.trim());
+    if (conv) return hit('unitCircle', { mode: 'conv', c_way: conv[3].startsWith('rad') ? 'rad' : 'deg', from: conv[1].trim() });
+    const eq = /^(?:solve\s+)?(sin|cos|tan)\s*\(?\s*(?:x|θ|theta)\s*\)?\s*=\s*(-?[\d./√()sqrt]+)$/.exec(s.trim());
+    if (eq) return hit('unitCircle', { mode: 'solve', c_fn: eq[1], k: eq[2] });
+    const ang = /(?:unit circle|reference angle|exact values?)(?:\s+(?:at|of|for))?\s+(?:(?:sin|cos|tan)\s*\(?)?(-?[\dπpi./]+)/.exec(s);
+    return ang ? hit('unitCircle', { mode: 'at', ang: ang[1] }) : null;
   },
 
   // Polynomials: multiplying out, dividing, and roots of a cubic or more.

@@ -85,7 +85,7 @@ function KitBody({ winId, type, kit }: { winId: string; type: KitType; kit: KitD
       renderInputs={({ inputs, setInput, setInputs, invalidField, firstRef }) => {
         const mode = kitMode(kit, inputs);
         const fields = fieldsOf(mode, inputs);
-        const choices = fields.filter((f): f is Extract<KitField, { kind: 'choice' }> => f.kind === 'choice');
+        const choices = fields.filter((f): f is Extract<KitField, { kind: 'choice' }> => f.kind === 'choice' && !f.inPicture);
         const boxes = fields.filter((f) => f.kind !== 'choice');
         const small = boxes.filter((f) => f.kind === 'num' || f.kind === 'unit');
         let first = true;
@@ -113,7 +113,7 @@ function KitBody({ winId, type, kit }: { winId: string; type: KitType; kit: KitD
                 ))}
               </div>
             )}
-            {mode.live?.(inputs)}
+            {mode.live?.(inputs, (patch) => setInputs({ ...inputs, ...patch }))}
             {boxes.map((f) => {
               if (f.kind === 'expr')
                 return (

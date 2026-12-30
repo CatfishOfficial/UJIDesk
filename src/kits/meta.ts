@@ -11,7 +11,12 @@ export type KitType =
   | 'exponents'
   | 'polynomials'
   | 'expModels'
-  | 'complex';
+  | 'complex'
+  | 'functions'
+  | 'logs'
+  | 'transforms'
+  | 'matrices'
+  | 'unitCircle';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -51,6 +56,11 @@ export const KITS: KitMeta[] = [
   kit('polynomials', 'Math', 'Algebra', 'Polynomials', 'Add, multiply with the box method, long and synthetic division, and every root.', 'Many terms, one happy family.', 'polynomials poly polynomial', 'polynomial, foil, box method, area model, long division, synthetic division, remainder, rational root theorem, zeros, roots, cubic, expand, combine like terms'),
   kit('expModels', 'Math', 'Algebra', 'Exponential models', 'Growth and decay, compound interest, half-life and doubling time.', 'Starts slow. Then it really doesn’t.', 'growth interest halflife expmodels', 'exponential growth, exponential decay, compound interest, continuous compounding, half-life, doubling time, bank, savings, depreciation, percent growth, population, e'),
   kit('complex', 'Math', 'Algebra 2', 'Complex numbers', 'Arithmetic with i, powers, polar form and all the roots, drawn as arrows.', 'Imaginary, but still on the test.', 'complex imaginary', 'complex numbers, imaginary, i, conjugate, modulus, argument, polar form, argand, de moivre, roots of unity'),
+  kit('functions', 'Math', 'Algebra', 'Functions', 'Put numbers in, put one inside another, find inverses and domains, and test whether it’s a function.', 'Something goes in. Something comes out. No refunds.', 'functions function inverse domain', 'function, f(x), evaluate, composition, compose, inverse function, domain, range, vertical line test, one-to-one, mapping'),
+  kit('logs', 'Math', 'Algebra 2', 'Logarithms', 'Work out logs, expand and condense them, and solve for an x stuck in a power or a log.', 'Powers, but backwards.', 'logs log ln', 'logarithm, log, ln, natural log, change of base, exponential equation, log equation, expand, condense, log rules, log properties'),
+  kit('transforms', 'Math', 'Algebra 2', 'Transformations', 'Slide, stretch and flip a graph with sliders, or move a shape on a grid.', 'Left is right and right is left, but only inside.', 'transform transforms', 'transformation, translate, translation, reflection, reflect, rotation, rotate, dilation, dilate, scale factor, shift, stretch, compress, parent function, vertex form'),
+  kit('matrices', 'Math', 'Algebra 2', 'Matrices', 'Multiply, add, determinants, inverses, and systems of two or three equations.', 'Rows then columns. Always rows then columns.', 'matrix matrices det', 'matrix, matrices, determinant, inverse matrix, row reduction, gaussian elimination, augmented, three variables, 3x3 system, multiply matrices'),
+  kit('unitCircle', 'Math', 'Trigonometry', 'Unit circle', 'Exact trig values, reference angles, radians, and every angle that fits.', 'Round and round it goes.', 'circle unitcircle radians', 'unit circle, radians, degrees, reference angle, exact value, sin, cos, tan, sec, csc, cot, quadrant, coterminal, trig equation'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

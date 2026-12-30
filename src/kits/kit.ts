@@ -31,7 +31,7 @@ export type KitField =
   | { kind: 'num'; key: string; label: string; placeholder?: string; optional?: boolean; suffix?: string }
   | { kind: 'unit'; key: string; label: string; units: string[]; placeholder?: string }
   /** A setting. Its key starts with "c_" so it never counts as a problem being typed. */
-  | { kind: 'choice'; key: `c_${string}`; label: string; options: { id: string; label: string; title?: string }[] }
+  | { kind: 'choice'; key: `c_${string}`; label: string; options: { id: string; label: string; title?: string }[]; /** The live picture has its own buttons for this one. */ inPicture?: boolean }
   /** A grid of numbers, stored as "1 2; 3 4". */
   | { kind: 'grid'; key: string; label: string; rows: number; cols: number };
 
@@ -53,8 +53,8 @@ export interface KitMode {
   /** Another problem of the same kind (it gets the current inputs, to keep the same shape). */
   make: (r: Rng, current: Inputs) => Inputs;
   khan?: KhanLink[];
-  /** A picture above the boxes while typing. */
-  live?: (i: Inputs) => ReactNode;
+  /** A picture above the boxes while typing. `set` changes boxes from it (a dial, a slider). */
+  live?: (i: Inputs, set: (patch: Inputs) => void) => ReactNode;
 }
 
 export interface KitDef {

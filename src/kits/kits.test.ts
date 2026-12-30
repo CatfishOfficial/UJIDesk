@@ -14,6 +14,8 @@ import type { LessonDecision } from '../math/lessons';
 const kits = await Promise.all(KITS.map(async (meta) => ({ meta, kit: await loadKit(meta.type) })));
 
 /** Anything the markup reader should have eaten. */
+/** Plain text of some markup, without the words and set brackets it means to show. */
+const bare = (m: string) => toPlain(m.replace(/"(\{|\}|undefined)"/g, ''));
 const LEFTOVER = /[{}]|\bundefined\b|\bNaN\b|Infinity|\$|\*\*/;
 
 function checkAsks(asks: LessonDecision[], where: string) {
@@ -27,7 +29,7 @@ function checkAsks(asks: LessonDecision[], where: string) {
       expect(labels.length, `${where}: "${a.prompt}" needs something to choose between`).toBeGreaterThan(1);
       expect(new Set(labels).size, `${where}: "${a.prompt}" repeats an option: ${labels}`).toBe(labels.length);
     }
-    for (const t of [a.after ?? '', a.context ?? '']) expect(toPlain(t ?? ''), `${where}: ${a.id} ${t}`).not.toMatch(LEFTOVER);
+    for (const t of [a.after ?? '', a.context ?? '']) expect(bare(t ?? ''), `${where}: ${a.id} ${t}`).not.toMatch(LEFTOVER);
     for (const t of [a.teach ?? '', a.prompt, a.why, ...(a.hints ?? [])]) {
       expect(t, `${where}: ${a.id}`).not.toMatch(/\bundefined\b|\bNaN\b|Infinity/);
       // Outside $…$ there's no markup, so braces would show up as braces.
@@ -46,10 +48,10 @@ function checkSolved(kit: KitDef, i: Inputs, where: string) {
   expect(r.answerPlain, at).not.toMatch(LEFTOVER);
   expect(r.label, at).not.toMatch(LEFTOVER);
   for (const s of r.steps) {
-    expect(toPlain(s.eq), `${at}: ${s.title}: ${s.eq}`).not.toMatch(LEFTOVER);
+    expect(bare(s.eq), `${at}: ${s.title}: ${s.eq}`).not.toMatch(LEFTOVER);
     if (s.lesson) expect(r.asks.map((a) => a.id), `${at}: step "${s.title}" points at a question that isn’t there`).toContain(s.lesson);
   }
-  for (const d of r.details ?? []) expect(toPlain(d.value), `${at}: ${d.label}`).not.toMatch(LEFTOVER);
+  for (const d of r.details ?? []) expect(bare(d.value), `${at}: ${d.label}`).not.toMatch(LEFTOVER);
   for (const q of r.quantities ?? []) expect(Number.isFinite(q.value), `${at}: ${q.label}`).toBe(true);
   checkAsks(r.asks, at);
   checkGuide(r.guide, at);
@@ -118,13 +120,13 @@ describe.each(kits)('$meta.title', ({ kit, meta }) => {
       const i = { ...kitEmpty(kit), mode: mode.id, ...e };
       expect(kitMode(kit, i).id).toBe(mode.id);
       checkSolved(kit, i, mode.label);
-      mode.live?.(i);
+      mode.live?.(i, () => {});
     }
     // Empty boxes ask for something instead of breaking.
     const none = { ...kitEmpty(kit), mode: mode.id };
     const r = runKit(kit, none);
     if (!r.ok) expect(r.error, mode.label).not.toMatch(/couldn’t work that one out/);
-    mode.live?.(none);
+    mode.live?.(none, () => {});
     for (const f of fieldsOf(mode, none)) if (f.kind === 'expr') f.reads && expect(() => f.reads!('2')).not.toThrow(TypeError);
   });
   it.each(kit.modes)('$label: made-up problems', (mode) => {

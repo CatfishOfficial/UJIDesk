@@ -167,9 +167,10 @@ export function toPlain(m: Markup): string {
       continue;
     }
     if (c === '_' && m[i + 1] === '{' && m.indexOf('}', i) > 0) {
-      // A word as a subscript, like v_{bot}: plain text keeps the underscore.
+      // A word as a subscript, like v_{bot}: plain text keeps the underscore. Digits have their own: log₁₀.
       const end = m.indexOf('}', i);
-      out += `_${m.slice(i + 2, end)}`;
+      const word = m.slice(i + 2, end);
+      out += /^\d+$/.test(word) ? [...word].map((d) => SUB[d]).join('') : `_${word}`;
       i = end + 1;
       continue;
     }
@@ -292,14 +293,17 @@ export function parseMarkup(m: Markup): MathNode[] {
         let j = i - 1;
         while (j >= 0 && m[j] === ' ') j--;
         const before = m.slice(0, j + 1);
-        const unary = j < 0 || '(=+-·×÷±≈≠≤≥<>[,{/^'.includes(m[j]) || (m[j] === '|' && (before.match(/\|/g)!.length % 2 === 1)) || /\b(and|or)\s*"?$/.test(before);
+        const unary = j < 0 || '(=+-·×÷±≈≠≤≥<>[,{/^'.includes(m[j]) || (m[j] === '|' && (before.match(/\|/g)!.length % 2 === 1)) || /(\b(and|or)\s*|[{[(]\s*)"?$/.test(before);
         nodes.push(unary ? { k: 'text', s: '−' } : { k: 'op', s: '−' });
         i++;
+        if (!unary) while (m[i] === ' ') i++;
         continue;
       }
       if (c === '=' || c === '+' || c === '·' || c === '×' || c === '÷' || c === '±' || c === '≈' || c === '≠' || c === '≤' || c === '≥' || c === '<' || c === '>') {
+        // Operators bring their own space, so the one typed after them goes.
         nodes.push({ k: 'op', s: c });
         i++;
+        while (m[i] === ' ') i++;
         continue;
       }
       let j = i;

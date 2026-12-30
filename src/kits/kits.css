@@ -236,3 +236,28 @@
 @media (prefers-reduced-motion: reduce) {
   .kit-pop, .kit-curve, .kit-area, .kit-bar, .kit-bars-track i, .kit-grid td { animation: none; }
 }
+
+/* ─── Mapping diagram (Functions → Is it one?) ─── */
+.kit-map { position: relative; width: min(260px, 100%); margin: 0 auto; }
+.kit-map > span { position: absolute; transform: translateY(-50%); }
+.kit-map > span.is-bad { outline: 2px solid var(--coral); outline-offset: 2px; border-radius: 5px; }
+.kit-map svg { position: absolute; left: 52px; right: 52px; top: 0; width: calc(100% - 104px); height: 100%; overflow: visible; }
+
+/* ─── Matrices ─── */
+.kit-matrix {
+  display: inline-flex;
+  padding: 0 6px;
+  border: solid var(--ink-3);
+  border-width: 0 1.5px;
+  border-radius: 9px;
+}
+.kit-row > .kit-matrix, .kit-row > .kit-sign { flex: none; max-width: 100%; }
+.kit-matrix .kit-grid td { min-width: 36px; padding: 6px 9px; }
+.kit-sign { color: var(--ink-2); }
+
+/* ─── Unit circle ─── */
+.kit-circle { max-width: 250px; }
+.kit-circle.is-live { cursor: grab; touch-action: none; }
+.kit-circle.is-live:active { cursor: grabbing; }
+.kit-ring { fill: none; stroke: var(--line-strong); stroke-width: 1.6; }
+.kit-ring-dot { fill: var(--ink-4); }
