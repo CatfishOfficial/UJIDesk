@@ -3,6 +3,7 @@ import { Link2 } from 'lucide-react';
 import { isOnce, ansText, suggestNames, wordAt, type NamedOffer, type Piece, type Suggestion } from './linkedNames';
 import { shownValue } from './shown';
 export { shownValue };
+import type { PadLink, PadPiece } from './padTokens';
 import { linkFlow, linkFlowInto } from './fx';
 import { putAns } from './ans';
 
@@ -25,6 +26,9 @@ export function useNameSuggest({
   onChange,
   onPick,
   enterPicks = true,
+  find,
+  onTake,
+  show = shownValue,
 }: {
   value: string;
   names: Map<string, NamedOffer>;
@@ -33,6 +37,11 @@ export function useNameSuggest({
   /** Instead of onChange when a suggestion is picked: the new text and what was picked (the Formula window fills in its value too). */
   onPick?: (next: string, s: Suggestion) => void;
   enterPicks?: boolean;
+  /** Its own way of finding what fits a word (the scratchpad, inside and outside brackets). */
+  find?: (word: string, start: number) => Suggestion[];
+  /** Instead of putting the name in: what was picked, and the word it's for. */
+  onTake?: (s: Suggestion, start: number, end: number) => void;
+  show?: (o: NamedOffer) => string;
 }) {
   const [caret, setCaret] = useState<number | null>(null);
   const [index, setIndex] = useState(0);
@@ -47,13 +56,14 @@ export function useNameSuggest({
 
   const at = caret === null ? null : wordAt(value, Math.min(caret, value.length));
   const key = at ? `${at.start}:${at.word}` : '';
-  const items = useMemo(() => (at && names.size ? suggestNames(at.word, names) : []), [at?.word, names]);
+  const items = useMemo(() => (!at ? [] : find ? find(at.word, at.start) : names.size ? suggestNames(at.word, names) : []), [key, names, find]);
   const open = items.length > 0 && dismissed !== key;
   useEffect(() => setIndex(0), [key]);
 
   const pick = (s: Suggestion) => {
     if (!at || caret === null) return;
     if (isOnce(s.offer)) return field.current ? putAns(field.current, at.start, caret, ansText(s.offer.value)) : undefined;
+    if (onTake) return onTake(s, at.start, caret);
     const end = at.start + s.name.length;
     const next = value.slice(0, at.start) + s.name + value.slice(caret);
     if (onPick) onPick(next, s);
@@ -79,11 +89,11 @@ export function useNameSuggest({
   };
 
   const bind = { onSelect: track, onFocus: track, onInput: track, onKeyUp: track, onClick: track, onBlur: () => setCaret(null) };
-  const list = open ? <SuggestList items={items} index={index} onPick={pick} onHover={setIndex} /> : null;
+  const list = open ? <SuggestList items={items} index={index} onPick={pick} onHover={setIndex} show={show} hint={onTake ? 'Tab to put it in' : 'Tab to use'} /> : null;
   return { open, caret, keyDown, bind, list };
 }
 
-function SuggestList({ items, index, onPick, onHover }: { items: Suggestion[]; index: number; onPick: (s: Suggestion) => void; onHover: (i: number) => void }) {
+function SuggestList({ items, index, onPick, onHover, show, hint }: { items: Suggestion[]; index: number; onPick: (s: Suggestion) => void; onHover: (i: number) => void; show: (o: NamedOffer) => string; hint: string }) {
   return (
     <ul className="name-suggest" role="listbox" aria-label="Values from linked windows">
       {items.map((s, i) => (
@@ -99,24 +109,27 @@ function SuggestList({ items, index, onPick, onHover }: { items: Suggestion[]; i
           >
             <Link2 size={11} aria-hidden="true" />
             <span className="name-suggest-name">{s.name}</span>
-            <span className="name-suggest-value">= {shownValue(s.offer)}</span>
+            <span className="name-suggest-value">= {show(s.offer)}</span>
             <span className="name-suggest-from">{s.offer.title}</span>
           </button>
         </li>
       ))}
       <li className="name-suggest-hint" aria-hidden="true">
-        Tab to use
+        {hint}
       </li>
     </ul>
   );
 }
+
+/** Live or frozen, how a comparison came out, and whether anything's wrong. */
+const linkLook = (l: PadLink) => [l.live ? 'is-live' : 'is-frozen', l.mark && `is-${l.mark}`, l.off && 'is-off', l.bad !== undefined && 'is-bad'].filter(Boolean).join(' ');
 
 /**
  * A copy of the text drawn over a field whose own text is see-through, so
  * linked names can wear the accent color. A mark at the caret lets a
  * suggestion list sit right under the word being typed.
  */
-export function LinkedText({ pieces, className, style, caret, markRef, divRef }: { pieces: (Piece & { kind?: 'value' | 'faded' | 'once'; at?: number })[]; className: string; style?: CSSProperties; caret?: number | null; markRef?: Ref<HTMLSpanElement>; divRef?: Ref<HTMLDivElement> }) {
+export function LinkedText({ pieces, className, style, caret, markRef, divRef }: { pieces: (Piece & Partial<Pick<PadPiece, 'kind' | 'at' | 'link'>>)[]; className: string; style?: CSSProperties; caret?: number | null; markRef?: Ref<HTMLSpanElement>; divRef?: Ref<HTMLDivElement> }) {
   const out: ReactNode[] = [];
   let pos = 0;
   pieces.forEach((p, i) => {
@@ -124,7 +137,7 @@ export function LinkedText({ pieces, className, style, caret, markRef, divRef }:
     // A linked name, a number standing for one (live), or one left from an unlinked window (faded). data-at lets a click find it.
     const wrap = (text: string, k: string) =>
       p.offer || p.kind ? (
-        <span key={k} className={`linked-name ${p.kind ? `is-${p.kind}` : ''}`} data-at={p.at}>
+        <span key={k} className={`linked-name ${p.link && p.kind === 'link' ? linkLook(p.link) : p.kind ? `is-${p.kind}` : ''}`} data-at={p.at}>
           {text}
         </span>
       ) : (

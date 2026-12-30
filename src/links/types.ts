@@ -19,6 +19,10 @@ export interface Quantity {
   /** In the unit given (not converted). */
   value: number;
   unit?: string;
+  /** The unit it's written in on its own screen, when `unit` is another one: 490 Hz is shared as 490 1/s. */
+  shown?: string;
+  /** Windows it was worked out from, so it's never offered back to them. */
+  via?: string[];
   /** What kind of value it is, like 'angle'. A 'fraction' is part of a whole: 0.25 is 25 in a box marked %. */
   dim?: string;
 }

@@ -1,32 +1,61 @@
 import { splitLinked, type NamedOffer, type Piece } from './linkedNames';
+import type { Held, Mark, Ref, Snap } from './pad/work';
 
 /**
- * Spots on a scratchpad where a linked name is showing as its number.
+ * Spots on a scratchpad that stand for something worked out: [v] frozen, {v}
+ * live. The page's text has the result itself ("980 m/s"), so saving, printing
+ * and searching just read text. The token remembers where that result is and
+ * what's behind it. Tokens move with typing around them, and are dropped if
+ * the typing lands inside one, except a 'draft': an expression opened up again
+ * to edit, which grows and shrinks with the typing.
  *
- * A linked name ("A") is found by name, so it needs nothing stored. But a name
- * turned into its number, by a click ('value', still live) or because its
- * window was unlinked ('faded', the last number it had), can't be found in the
- * text by name any more, so the pad keeps a token for it: where it is, what
- * it says, and the name it stands for. Tokens move with typing around them
- * and are dropped if the typing lands inside one.
+ * 'value' and 'faded' are from before the brackets (a name's number, live or
+ * left from an unlinked window). pad/page.ts turns them into links on opening.
  */
+export interface PadLink {
+  /** What was typed between the brackets. */
+  src: string;
+  /** { } or [ ]. */
+  live: boolean;
+  /** The result, as it's written. */
+  say: string;
+  /** Showing the symbols instead of the result. */
+  flip?: boolean;
+  /** When it was put in, or last recaptured. */
+  at: number;
+  /** Where each name comes from, by how it was written. */
+  refs: Record<string, Ref>;
+  /** What each [ ] inside it was worth when it was taken. */
+  snaps?: Record<string, Snap>;
+  held?: Held;
+  mark?: Mark;
+  /** Windows it needs that aren't linked any more. It keeps its last value. */
+  off?: string[];
+  /** Why it can't be worked out right now. */
+  bad?: string;
+}
+
 export interface PadToken {
   at: number;
   /** The text the token covers, like "504 cm²"; a token whose text no longer matches is dropped. */
   text: string;
   name: string;
   /** 'once' is a calculator's answer that just went in, lit up for a moment. The page never keeps one of these. */
-  mode: 'value' | 'faded' | 'once';
+  mode: 'link' | 'draft' | 'value' | 'faded' | 'once';
+  /** What a 'link' or 'draft' stands for. */
+  link?: PadLink;
   /** Faded only: the student chose to keep this number when the name was linked again. */
   kept?: boolean;
 }
 
 /** Tokens after the text changed from prev to next: kept and moved when the change is outside them, dropped when it's inside. */
-export function shiftTokens(prev: string, next: string, tokens: PadToken[]): PadToken[] {
+export function shiftTokens(prev: string, next: string, tokens: PadToken[], caret?: number): PadToken[] {
   if (prev === next || !tokens.length) return tokens;
   let s = 0;
-  while (s < prev.length && s < next.length && prev[s] === next[s]) s++;
   let e = 0;
+  // What's after the caret didn't change. It settles which 4 is new in "4490", so a number typed right before a result doesn't read as typed inside it.
+  if (caret !== undefined && caret <= next.length && next.length - caret <= prev.length && prev.endsWith(next.slice(caret))) e = next.length - caret;
+  while (s < prev.length - e && s < next.length - e && prev[s] === next[s]) s++;
   while (e < prev.length - s && e < next.length - s && prev[prev.length - 1 - e] === next[next.length - 1 - e]) e++;
   const oldEnd = prev.length - e;
   const delta = next.length - prev.length;
@@ -35,6 +64,7 @@ export function shiftTokens(prev: string, next: string, tokens: PadToken[]): Pad
     tokens.flatMap((t) => {
       if (t.at + t.text.length <= s) return [t];
       if (t.at >= oldEnd) return [{ ...t, at: t.at + delta }];
+      if (t.mode === 'draft' && s >= t.at && oldEnd <= t.at + t.text.length) return [{ ...t, text: next.slice(t.at, t.at + t.text.length + delta) }];
       return [];
     }),
   );
@@ -62,8 +92,9 @@ export function replaceAt(text: string, tokens: PadToken[], at: number, len: num
 
 export interface PadPiece extends Piece {
   /** A number standing for a name: live ('value'), or left from a window that was unlinked ('faded'). */
-  kind?: 'value' | 'faded' | 'once';
+  kind?: PadToken['mode'];
   name?: string;
+  link?: PadLink;
   /** Where the piece starts in the text. */
   at: number;
 }
@@ -81,7 +112,7 @@ export function padPieces(text: string, tokens: PadToken[], names: Map<string, N
   };
   for (const t of validTokens(text, tokens)) {
     if (t.at > at) gap(t.at);
-    out.push({ text: t.text, kind: t.mode, name: t.name, at: t.at, offer: t.mode === 'value' ? names.get(t.name) : undefined });
+    out.push({ text: t.text, kind: t.mode, name: t.name, link: t.link, at: t.at, offer: t.mode === 'value' ? names.get(t.name) : undefined });
     at = t.at + t.text.length;
   }
   if (at < text.length) gap(text.length);

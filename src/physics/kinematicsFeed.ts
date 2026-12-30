@@ -1,5 +1,6 @@
 import type { Quantity, Series } from '../links/types';
 import { makeSeries, num, poly } from '../links/series';
+import { screenUnit, type RanProcedure } from '../links/sheet';
 import { vector } from '../links/sets';
 import type { Thing } from '../links/things';
 import type { KinMode } from './kinematics';
@@ -42,7 +43,7 @@ export function kinematicsMeanings(mode: KinMode): Record<string, string> {
   return out;
 }
 
-export function kinematicsQuantities(mode: KinMode, si: Record<string, number>): Quantity[] {
+export function kinematicsQuantities(mode: KinMode, si: Record<string, number>, run?: RanProcedure): Quantity[] {
   const out: Quantity[] = [];
   for (const [name, value] of Object.entries(si)) {
     if (!Number.isFinite(value)) continue;
@@ -54,7 +55,8 @@ export function kinematicsQuantities(mode: KinMode, si: Record<string, number>):
     if (!q) continue;
     // River mode's v is the boat's speed over the ground, not a final velocity.
     const label = mode === 'river' && name === 'v' ? 'Speed over the ground' : mode === 'river' && name === 't' ? 'Time to cross' : q.label;
-    out.push({ key: q.key, label, symbol: q.symbol, value, unit: q.unit, dim: q.dim });
+    const shown = run && screenUnit(run, name);
+    out.push({ key: q.key, label, symbol: q.symbol, value, unit: q.unit, ...(shown && shown !== q.unit ? { shown } : {}), dim: q.dim });
   }
   return out;
 }

@@ -14,6 +14,12 @@ export interface RanProcedure {
   constraints?: string[];
 }
 
+/** The unit a letter was typed in, or its answer was asked for in. */
+export function screenUnit(run: RanProcedure, name: string): string | undefined {
+  const given = run.given.find((g) => g.name === name)?.value;
+  return run.units?.[name] ?? (/^[-+−]?[\d.]+(?:e[-+]?\d+)?\s+(\S.*)$/i.exec(given ?? '')?.[1] || undefined);
+}
+
 export function sheetFromRun(run: RanProcedure, meanings?: Record<string, string>, boxes?: FeedSheet['boxes']): FeedSheet {
   const values: FeedSheet['values'] = {};
   for (const g of run.given) {

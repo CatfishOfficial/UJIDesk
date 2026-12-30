@@ -70,7 +70,7 @@ export function solve(inputs: Inputs): SolvedView {
     decisions: () => buildKinLesson(r),
     guide: guideKinematics(r),
     graph: kinematicsPath(mode, r.si),
-    quantities: kinematicsQuantities(mode, r.si),
+    quantities: kinematicsQuantities(mode, r.si, r.run),
     series: kinematicsSeries(mode, r.si),
     things: kinematicsThings(mode, r.si),
     sheet: sheetFromRun(r.run, kinematicsMeanings(mode), boxesOf(KIN_FIELDS[mode], mode === 'fall' || mode === 'projectile')),

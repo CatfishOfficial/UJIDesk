@@ -8,7 +8,7 @@ import type { LessonDecision } from '../math/lessons';
 import type { LessonGuide } from '../math/teaching';
 import type { KhanLink } from '../data/khan';
 import type { Quantity } from '../links/types';
-import type { RanProcedure } from '../links/sheet';
+import { screenUnit, type RanProcedure } from '../links/sheet';
 import { checkMeasured } from './lesson';
 import { readG } from './kinematics';
 
@@ -315,7 +315,8 @@ export function topicQuantities(r: TopicOk): Quantity[] {
     const unit = d ? formatDim(d.dim).replace(/^J$/, name.startsWith('τ') ? 'N·m' : 'J') : '';
     // An efficiency is worked with as 0.3, but its box can be in %.
     const share = !unit && r.mode.fields.some((f) => f.name === name && f.units.includes('%'));
-    out.push({ key: name, label, symbol: namePlain(name), value, unit: unit || undefined, ...(share ? { dim: 'fraction' } : {}) });
+    const shown = unit ? screenUnit(r.run, name) : undefined;
+    out.push({ key: name, label, symbol: namePlain(name), value, unit: unit || undefined, ...(shown && shown !== unit ? { shown } : {}), ...(share ? { dim: 'fraction' } : {}) });
   }
   return out;
 }
