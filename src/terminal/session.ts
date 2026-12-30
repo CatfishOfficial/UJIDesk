@@ -30,6 +30,8 @@ import { KITS } from '../kits/meta';
 import { byRarity, visibleFish } from '../data/fish';
 import { DECOR } from '../data/decor';
 import { STICKERS } from '../data/stickers';
+import { useFeed } from '../links/feed';
+import { linksOf } from '../links/links';
 import { sendToGraph } from '../components/tools/bridge';
 import { windowLabel } from '../components/windows/windowLabel';
 import type { Win, WindowType } from '../state/types';
@@ -94,6 +96,13 @@ const PRIMARY: Partial<Record<WindowType, string>> = {
   terminal: 'terminal',
   graph: 'graph',
 };
+
+let lastAnswer: number | null = null;
+/** The last thing `calc` worked out, for linked windows. Called again when the Terminal's window opens. */
+export function publishAnswer() {
+  if (!selfId || !useWorkspace.getState().windows[selfId]) return;
+  useFeed.getState().publish(selfId, { title: 'Terminal', quantities: lastAnswer === null ? [] : [{ key: 'answer', label: 'Terminal answer', symbol: 'ans', value: lastAnswer }], series: [] });
+}
 
 let openableCache: Openable[] | null = null;
 function openables(): Openable[] {
@@ -163,6 +172,14 @@ const env: DeskEnv = {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
   sendToGraph: (text) => sendToGraph(selfId ?? '', text),
+  linked: () => {
+    const { feeds } = useFeed.getState();
+    return selfId ? linksOf(selfId).flatMap((p) => (feeds[p]?.quantities ?? []).map((q) => ({ ...q, from: p, title: feeds[p].title }))) : [];
+  },
+  shareAnswer: (value) => {
+    lastAnswer = value;
+    publishAnswer();
+  },
   launchProblem: (type, inputs) => launchProblem(type, inputs, { near: selfId ?? undefined }),
   python,
   ask: (prompt, opts) => askAI(prompt, opts),

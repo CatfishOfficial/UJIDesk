@@ -1,7 +1,7 @@
 # Connecting the tools: a plan
 
 Every tool in UJI, what each one shares with a linked window, and what it
-should share and take in later. It's being built, in the order below.
+should share and take in. All 9 steps below are built.
 
 **Progress (2026-12-30):** step 1 is done. `src/links/scan.test.ts` now solves
 every example and fails if a number in an answer isn't shared, or has a unit
@@ -13,7 +13,9 @@ triangles and vectors travel whole. Step 6 is done: lists, tables, "mean, SD
 and n", counts out of n and ratios travel too. Step 7 is done: substances with
 their amounts and balanced reactions travel between the chemistry tools, the
 periodic table, Atom model and Bonding. Step 8 is done: solved problems go into
-the Physics Sandbox as scenes, and its readings go onto a Graph. The "Shares today" column is from before step 1.
+the Physics Sandbox as scenes, and its readings go onto a Graph. Step 9 is done: Timer, Ruler, Terminal and
+Scratchpad lists join in, and an answer can go on a sticky note. The "Shares
+today" column is from before step 1.
 
 "Shares today" isn't a guess: every worked example in every solver was run,
 and what it sent out was written down (2026-12-30).

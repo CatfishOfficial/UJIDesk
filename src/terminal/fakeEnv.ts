@@ -117,6 +117,8 @@ export function fakeDesk(over: Partial<FakeDesk> = {}): FakeDesk {
     copy: async (t) => void calls.push(['copy', t]),
     download: rec('download'),
     sendToGraph: rec('sendToGraph'),
+    linked: () => [],
+    shareAnswer: rec('shareAnswer'),
     launchProblem: rec('launchProblem', 'solver-win'),
     python: fakePython().runtime,
     notes: () => d.noteList,

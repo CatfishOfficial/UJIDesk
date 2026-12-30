@@ -443,7 +443,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
                 onSimilar={trySimilar}
                 onPractice={practiceTopic ? practice : undefined}
                 tool={type}
-                useIn={<UseIn winId={winId} type={type} look="button" />}
+                useIn={<UseIn winId={winId} type={type} look="button" note={solvedView.ok ? `${solvedView.label}\n${solvedView.answerPlain}` : undefined} />}
               />
               {!lesson.done && (
                 <button type="button" className="work-toggle subtle" onClick={() => setMode('cheat')}>
@@ -519,7 +519,7 @@ function ResultTools({ winId, type, view }: { winId: string; type: WindowType; v
           <span className="rt-label">Graph</span>
         </button>
       )}
-      <UseIn winId={winId} type={type} />
+      <UseIn winId={winId} type={type} note={`${view.label}\n${view.answerPlain}`} />
       {graphs.node}
     </div>
   );

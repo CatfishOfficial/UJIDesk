@@ -148,10 +148,32 @@ export function quantitiesFromView(view: { answer: string; answerPlain: string; 
  * Values written on a scratchpad: any line (or comma-separated part of one)
  * that ends in "name = number", like "r = 5 cm" or "so m = 2.5".
  */
+/** A line of a scratchpad that's a list of numbers: "12, 15, 18" or "times: 2.1 2.3 2.2". */
+function listLine(line: string): { name: string; values: number[] } | null {
+  const m = /^\s*(?:([A-Za-z][A-Za-z0-9 _()/²³°]{0,24}?)\s*[:=]\s*)?([-−\d.][-−\d.,;\s]*)$/.exec(line);
+  if (!m) return null;
+  const parts = m[2].split(/\s*[,;]\s*|\s+/).filter(Boolean);
+  // With no name, spaces aren't enough: "2 4 6" could be anything.
+  if (parts.length < 3 || (!m[1] && !/[,;]/.test(m[2]))) return null;
+  const values = parts.map((p) => Number(p.replace('−', '-')));
+  return values.every(Number.isFinite) ? { name: m[1]?.trim() ?? '', values } : null;
+}
+
+/** The lists written on a scratchpad, for tools that take one. */
+export function listsFromNotes(text: string): Thing[] {
+  const lists = text.split('\n').flatMap((l) => listLine(l) ?? []);
+  return lists.map(({ name, values }, i) => {
+    const label = name || (lists.length > 1 ? `List ${i + 1}` : 'List');
+    return { kind: 'list', key: `list${i + 1}`, label, cols: [{ name: label, values }] };
+  });
+}
+
 export function quantitiesFromNotes(text: string): Quantity[] {
   const out = new Map<string, Quantity>();
   const end = new RegExp(String.raw`(?:^|[\s(])(∠?[A-Za-zθα-ω][A-Za-z0-9_₀-₉ₐₑₒₓₕₖₗₘₙₚₛₜ']{0,5})\s*=\s*(${NUM})\s*([A-Za-z°/²³^·]*)\s*$`);
   for (const line of text.split('\n')) {
+    // "x = 1, 2, 3" is a list, not x = 1.
+    if (listLine(line)) continue;
     for (const part of line.split(/[,;]/)) {
       const m = end.exec(part);
       if (!m) continue;

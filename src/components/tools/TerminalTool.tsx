@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
-import { terminal } from '../../terminal/session';
+import { publishAnswer, terminal } from '../../terminal/session';
+import { useFeed } from '../../links/feed';
 import type { OutputLine, Span } from '../../terminal/types';
 import { MatrixRain } from './terminal/MatrixRain';
 import { FireEffect, FireworksEffect, LoadingBadge, stillMotion } from './terminal/Effects';
@@ -22,6 +23,10 @@ export function TerminalTool({ winId }: { winId: string }) {
   const stick = useRef(true);
 
   useEffect(() => input.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    publishAnswer();
+    return () => useFeed.getState().clear(winId);
+  }, [winId]);
   // Back to typing when an effect (matrix) ends.
   const showing = !!state.effect;
   useEffect(() => {

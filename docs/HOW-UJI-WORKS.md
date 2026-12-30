@@ -486,7 +486,8 @@ the shared `ProblemShell` (`components/tools/problem/ProblemShell.tsx`):
   student to check and solve. It reuses an empty window, never one with work.
   `links/fill.ts` decides what goes where, and only fills a box when it's
   clear: the same letter or name and the same kind of unit. The rest are
-  offered as chips.
+  offered as chips. "Sticky note · just the answer" at the end of the menu puts
+  the answer on a note.
 - **"now 14":** a box filled from a link remembers where its value came from
   (`fills` in the window's data). If that number changes, a small chip shows
   the new one. Nothing changes until it's clicked. Fields need `name` (their
@@ -989,6 +990,8 @@ with its engine in `src/math/graph/`. It replaced the graphing calculator.
 - Its data is `{ text, strokes, mode, code?, noteId? }`.
 - Clearing the page is separate from closing it, and has its own undo.
 - It opens big enough for Code mode's toolbar.
+- It shares values written on it (`v = 12 m/s`) and lists (`x = 3, 5, 8`) with
+  linked windows (`listsFromNotes` in `links/quantities.ts`).
 
 **Saved notes** (`state/notes.ts`):
 
@@ -1045,8 +1048,19 @@ built-in library.
 - At zero it plays a soft two-note chime, with no alarm or pop-up.
 - Starting and pausing it can't be undone. Reset can, and resetting after 10
   seconds or more shows a toast with Undo.
+- **Lap** marks a time without stopping. A paused stopwatch shows hundredths.
+- It shares the time on it and its laps (`tools/timer.ts`); the laps also go
+  out as a list, so Spread or a Graph can take them.
+- A linked time shows as a chip that sets the countdown.
 
-**Ruler:** a see-through ruler in screen centimetres or inches.
+**Ruler:** a see-through ruler in screen centimeters or inches.
+
+- Click or drag along it to put a slider down and read a length. Arrow keys
+  nudge it, Delete takes it off. The reading is shared.
+- Up to 4 linked lengths are marked at true size (`tools/ruler.ts`). One that's
+  too long for the ruler is named in a line instead.
+
+These small tools share through one hook, `useShare` in `links/shareWindow.ts`.
 
 **Clock** (an item, `items/ClockItem.tsx`):
 
@@ -1643,7 +1657,10 @@ is bound to the real stores in `session.ts`. Tests use a recording fake
   when the device asks for reduced motion, since school computers can force
   it on) and `tips`.
 - **Tools:**
-  - `calc <expr>`, which also converts units: `calc 5 km to mi` (`units.ts`);
+  - `calc <expr>`, which also converts units: `calc 5 km to mi` (`units.ts`).
+    It can use the names of linked numbers (`calc h / t`), and says which ones
+    it used. Its answer is shared as `ans`;
+  - `linked` lists the numbers coming in from linked windows;
   - `graph <eq> | ls | clear`;
   - `timer`, `stopwatch`, `sticky`;
   - `pad [text] | code | append`;

@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { Flag, Pause, Play, RotateCcw } from 'lucide-react';
 import { useWindowData } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { lastId, undoEntry } from '../../state/history';
 import { SegThumb } from '../ui/controls/SegThumb';
 import { RollingNumber } from '../ui/controls/RollingNumber';
+import { OfferChips, offersFor, useLinkOffers } from '../../links/offers';
+import { useShare } from '../../links/shareWindow';
+import { sameKind } from '../../links/units';
+import type { Quantity } from '../../links/types';
+import { fmtTime as fmt, lapTimes } from './timer';
 
 interface TimerData extends Record<string, unknown> {
   mode: 'countdown' | 'stopwatch';
@@ -16,17 +21,12 @@ interface TimerData extends Record<string, unknown> {
   startedAt: number | null;
   elapsed: number;
   rang?: boolean;
+  /** Where the stopwatch was at each lap, in seconds. */
+  laps?: number[];
 }
 
 const PRESETS = [1, 5, 10, 25];
-
-function fmt(sec: number) {
-  const s = Math.max(0, Math.round(sec));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const r = s % 60;
-  return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
-}
+const hundredths = (s: number) => Math.round(s * 100) / 100;
 
 /** A soft two-note chime; no alarms, no modals. */
 function chime() {
@@ -93,11 +93,26 @@ export function TimerTool({ winId }: { winId: string }) {
   const reset = () => {
     // Wiping a long stopwatch run by accident is the one that hurts: say so, with an Undo.
     const lost = d.mode === 'countdown' ? (d.duration ?? 0) - Math.max(0, remaining) : elapsed;
-    update(d.mode === 'countdown' ? { endAt: null, remaining: d.duration, rang: false } : { startedAt: null, elapsed: 0 }, { merge: false });
+    update(d.mode === 'countdown' ? { endAt: null, remaining: d.duration, rang: false } : { startedAt: null, elapsed: 0, laps: [] }, { merge: false });
     const step = lastId();
     if (lost >= 10 && step != null) toast(d.mode === 'countdown' ? 'Timer reset.' : 'Stopwatch reset.', { label: 'Undo', run: () => undoEntry(step) });
   };
   const setDuration = (sec: number) => update({ duration: sec, remaining: sec, endAt: null, rang: false });
+
+  const lap = () => update({ laps: [...(d.laps ?? []), elapsed] }, { record: false });
+  const laps = d.mode === 'stopwatch' ? lapTimes(d.laps ?? []) : [];
+  // A running stopwatch has no one time to hand on; its laps do.
+  const mine: Quantity[] =
+    d.mode === 'countdown'
+      ? [{ key: 'time', label: 'Timer', symbol: 't', value: d.duration, unit: 's' }]
+      : [
+          ...(!running && elapsed > 0 ? [{ key: 'time', label: 'Stopwatch', symbol: 't', value: hundredths(elapsed), unit: 's' }] : []),
+          ...laps.map((v, i) => ({ key: `lap${i + 1}`, label: `Lap ${i + 1}`, value: v, unit: 's' })),
+        ];
+  useShare(winId, 'Timer', mine, laps.length > 1 ? [{ kind: 'list', key: 'laps', label: 'Lap times', cols: [{ name: 'Lap times', values: laps }] }] : []);
+  // Times from linked windows, to count down from.
+  const offers = useLinkOffers(winId);
+  const times = offersFor(offers.filter((o) => sameKind(o.unit, 's')), 's', '', 12).filter((o) => Number(o.text) >= 1 && Number(o.text) <= 86400 && Number(o.text) !== d.duration).slice(0, 3);
 
   const shown = d.mode === 'countdown' ? remaining : elapsed;
   const progress = d.mode === 'countdown' && d.duration ? 1 - Math.max(0, remaining) / d.duration : 0;
@@ -115,7 +130,7 @@ export function TimerTool({ winId }: { winId: string }) {
       </div>
       <div className={`timer-face ${d.rang ? 'is-done' : ''}`} style={{ '--p': progress } as React.CSSProperties}>
         <span className="timer-digits" role="timer" aria-live="off">
-          <RollingNumber value={fmt(shown)} />
+          <RollingNumber value={d.mode === 'stopwatch' && !running && elapsed > 0 ? fmt(shown, true) : fmt(shown)} />
         </span>
         {d.rang && <span className="hand timer-done">time's up. no rush.</span>}
       </div>
@@ -139,6 +154,16 @@ export function TimerTool({ winId }: { winId: string }) {
           </form>
         </div>
       )}
+      {d.mode === 'countdown' && !running && <OfferChips items={times} onPick={(t) => setDuration(Number(t))} />}
+      {laps.length > 0 && (
+        <ol className="timer-laps" aria-label="Laps">
+          {laps.map((v, i) => (
+            <li key={i}>
+              <span>Lap {i + 1}</span> {fmt(v, true)}
+            </li>
+          )).reverse()}
+        </ol>
+      )}
       <div className="timer-actions">
         {running ? (
           <button type="button" className="btn" onClick={pause}>
@@ -147,6 +172,11 @@ export function TimerTool({ winId }: { winId: string }) {
         ) : (
           <button type="button" className="btn btn-primary" onClick={start}>
             <Play size={14} /> Start
+          </button>
+        )}
+        {d.mode === 'stopwatch' && running && (
+          <button type="button" className="btn" onClick={lap}>
+            <Flag size={14} /> Lap
           </button>
         )}
         <button type="button" className="btn btn-quiet" onClick={reset} aria-label="Reset">

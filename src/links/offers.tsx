@@ -9,6 +9,8 @@ import { asText, type Kind, type Thing, type ThingText } from './things';
 import { linkFlowInto } from './fx';
 import { lightUp } from './ans';
 import { ansText, isOnce } from './linkedNames';
+import { fieldNumber } from './shown';
+export { fieldNumber };
 import { FIRST_BOX, setsFor, setWorks } from './sets';
 import type { WindowType } from '../state/types';
 
@@ -161,11 +163,6 @@ export interface FieldOffer {
 /** A percent is a plain number too: 25% is 0.25 anywhere that isn't asking for a percent. */
 const percent = (unit: string | null | undefined) => unit === '%';
 
-/** Four significant figures, no float dust, a plain minus a field can read. A mass or a charge can really be that small. */
-export const fieldNumber = (n: number, tiny = false) => {
-  const r = Math.abs(n) < 1e-12 && !tiny ? 0 : Number(n.toPrecision(4));
-  return Math.abs(r) >= 1e6 || (Math.abs(r) < 1e-4 && r !== 0) ? r.toExponential().replace('e+', 'e') : String(r);
-};
 const DUSTY = [linkUnit('m/s')!, linkUnit('m/s^2')!];
 /** Kinds of value where a tiny number is real (a proton's mass), not what's left over from sin 180°. */
 const canBeTiny = (unit?: string) => {
@@ -236,7 +233,7 @@ export function OfferChips({ items, onPick }: { items: FieldOffer[]; onPick: (te
             if (isOnce(i.offer)) lightUp(document.activeElement);
             else linkFlowInto(e.currentTarget, i.offer.from);
           }}
-          title={isOnce(i.offer) ? 'The last answer in the linked Calculator. Typing ans puts it in too.' : `${i.offer.label}, from ${i.offer.title}`}
+          title={isOnce(i.offer) ? `The last answer in the linked ${i.offer.title}. Typing ans puts it in too.` : `${i.offer.label}, from ${i.offer.title}`}
         >
           <Link2 size={11} aria-hidden="true" />
           <span className="link-chip-name">{i.offer.symbol ?? i.offer.label}</span>

@@ -16,14 +16,19 @@ import { hasScene } from './scenes';
  *   show, and take one to look up.
  * - The Physics Sandbox gives what its probes, photogates and stopwatch read
  *   (sandboxFeed.ts), and takes a solved problem as a scene (scenes.ts).
+ * - The Timer gives its times and takes a countdown, the Ruler gives what it
+ *   measures and marks lengths, and the Terminal reads linked names in `calc`
+ *   and gives its last answer.
  */
 type Port = { gives: boolean; takes: boolean };
 
 const SOLVER = new Set<WindowType>(SOLVER_TYPES);
+/** Small helpers that only trade numbers. */
+const SMALL = new Set<WindowType>(['timer', 'ruler', 'terminal']);
 const CHEM = new Set<WindowType>(['periodicTable', 'atomModel', 'bonding']);
 
 export function portOf(type: WindowType): Port | null {
-  if (SOLVER.has(type) || CHEM.has(type)) return { gives: true, takes: true };
+  if (SOLVER.has(type) || CHEM.has(type) || SMALL.has(type)) return { gives: true, takes: true };
   switch (type) {
     case 'graph':
     case 'scratchpad':
@@ -50,6 +55,8 @@ export function canLink(a: WindowType, b: WindowType): boolean {
   if (a === 'graph' && b === 'graph') return false;
   // There's nothing to draw about an element.
   if ((a === 'graph' && CHEM.has(b)) || (b === 'graph' && CHEM.has(a))) return false;
+  // Small helpers have nothing for each other, or for an element. Only the Terminal reads a graph's sliders.
+  for (const [x, y] of [[a, b], [b, a]]) if (SMALL.has(x) && (SMALL.has(y) || CHEM.has(y) || (y === 'graph' && x !== 'terminal'))) return false;
   // Two calculators have nothing to say to each other.
   if (a === 'calculator' && b === 'calculator') return false;
   return (pa.gives && pb.takes) || (pb.gives && pa.takes);

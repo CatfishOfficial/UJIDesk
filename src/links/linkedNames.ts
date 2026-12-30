@@ -64,6 +64,18 @@ export function graphNames(offers: NamedOffer[]): Map<string, NamedOffer> {
   return out;
 }
 
+/** Names as a keyboard types them (v0, v_0, vx) turned into the ones linked windows use (v₀, vₓ). */
+export function typedNames(expr: string, names: Map<string, NamedOffer>): string {
+  let out = expr;
+  for (const n of names.keys()) {
+    const m = /^([A-Za-zα-ω]+)([₀₁₂₃₄₅₆₇₈₉ₓᵢₙₖ]+)$/.exec(n);
+    if (!m) continue;
+    const sub = [...m[2]].map((c) => SUBSCRIPT[c]).join('');
+    out = out.replace(new RegExp(`(?<![A-Za-zα-ω])${m[1]}_?${sub}(?![A-Za-z0-9])`, 'g'), n);
+  }
+  return out;
+}
+
 export interface Piece {
   text: string;
   offer?: NamedOffer;

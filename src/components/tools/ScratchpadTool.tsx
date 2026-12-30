@@ -5,7 +5,7 @@ import { useLinksOf } from '../../links/links';
 import { fadeFrom, padPieces, replaceAt, shiftTokens, type PadPiece, type PadToken } from '../../links/padTokens';
 import { LinkTray } from '../../links/LinkTray';
 import { useFeed } from '../../links/feed';
-import { quantitiesFromNotes } from '../../links/quantities';
+import { listsFromNotes, quantitiesFromNotes } from '../../links/quantities';
 import { ANS_EVENT } from '../../links/ans';
 import { isNameChar, isOnce, linkedNames, type NamedOffer } from '../../links/linkedNames';
 import { LinkedText, shownValue, useLiveFlow, useNameSuggest } from '../../links/NameSuggest';
@@ -163,10 +163,11 @@ export function ScratchpadTool({ winId }: { winId: string }) {
 
   // Values written on the page ("r = 5 cm") are shared with linked windows.
   const mine = useMemo(() => quantitiesFromNotes(text), [text]);
+  const lists = useMemo(() => listsFromNotes(text), [text]);
   const padTitle = note?.name ?? 'Scratchpad';
   useEffect(() => {
-    useFeed.getState().publish(winId, { title: padTitle, quantities: mine, series: [] });
-  }, [mine, padTitle, winId]);
+    useFeed.getState().publish(winId, { title: padTitle, quantities: mine, things: lists, series: [] });
+  }, [mine, lists, padTitle, winId]);
   useEffect(() => () => useFeed.getState().clear(winId), [winId]);
 
   // A fresh pad is ready to type in, without the browser scrolling anything to show it.

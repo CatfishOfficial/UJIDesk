@@ -20,7 +20,7 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
-    id: '2026-12-30-b',
+    id: '2026-12-30-c',
     date: '2026-12-30',
     title: 'Tools that work together',
     items: [
@@ -30,6 +30,18 @@ export const UPDATES: Update[] = [
       'Link Distance, Vectors, Circles or lots of others to a graph to see their points and shapes. Click a crossing there to use it in a solver.',
       'Equations, triangles, vectors, lists and lab readings move in one click. So do balanced reactions and how many moles you have.',
       'Type ans in any box linked to a Calculator, then Enter or Space. Its last answer drops in, glows, and is just a number from then on.',
+    ],
+  },
+  {
+    id: '2026-12-30-b',
+    date: '2026-12-30',
+    title: 'Small tools join in',
+    items: [
+      'The stopwatch has laps now, and shows hundredths when you pause it. Link it to a solver to use your times.',
+      'Click or drag on the Ruler to measure. Link it to a solver and it marks the answer at its real size.',
+      'Write a list like x = 3, 5, 8 in the Scratchpad and linked tools can use it.',
+      'Use this in… can put just the answer on a sticky note.',
+      'In the Terminal, calc can use numbers from linked windows. Type linked to see them.',
     ],
   },
   {

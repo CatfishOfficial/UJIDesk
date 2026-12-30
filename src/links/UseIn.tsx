@@ -5,13 +5,15 @@ import { useWorkspace } from '../state/store';
 import { useUI } from '../state/ui';
 import { TOOLS } from '../data/tools';
 import { TOOL_ICONS } from '../components/ui/icons';
-import { ContextMenu, MenuItem, MenuLabel } from '../components/ui/ContextMenu';
+import { ContextMenu, MenuItem, MenuLabel, MenuSeparator } from '../components/ui/ContextMenu';
 import { useFeed } from './feed';
 import { linkWindows } from './links';
 import { linkFlow } from './fx';
 import { goesWith } from './ports';
 import { thingsIn } from './offers';
 import type { FillPlan } from './fill';
+
+const StickyIcon = TOOL_ICONS.sticky;
 
 /** How a window's answer would fill each of these tools. Tools that nothing clearly fits aren't in it. */
 export async function plansFor(from: string, types: WindowType[]): Promise<Partial<Record<WindowType, FillPlan>>> {
@@ -74,7 +76,7 @@ export function openIn(from: string, type: WindowType, plan?: FillPlan) {
 }
 
 /** "Use this in…": the tools that go well with this one, and what each would be filled with. */
-export function UseIn({ winId, type, look = 'tool' }: { winId: string; type: WindowType; look?: 'tool' | 'button' }): ReactNode {
+export function UseIn({ winId, type, look = 'tool', note }: { winId: string; type: WindowType; look?: 'tool' | 'button'; /** What a sticky note of the answer says. */ note?: string }): ReactNode {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [plans, setPlans] = useState<Partial<Record<WindowType, FillPlan>>>({});
   const solved = useWorkspace((s) => s.windows[winId]?.data.solved);
@@ -88,7 +90,7 @@ export function UseIn({ winId, type, look = 'tool' }: { winId: string; type: Win
       live = false;
     };
   }, [menu, winId, type]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!types.length) return null;
+  if (!types.length && !note) return null;
   return (
     <>
       <button
@@ -119,6 +121,21 @@ export function UseIn({ winId, type, look = 'tool' }: { winId: string; type: Win
               else void plansFor(winId, [t]).then((p) => !p[t]?.no && openIn(winId, t, p[t]));
             }}
           />
+          {note && types.length > 0 && <MenuSeparator />}
+          {note && (
+            <MenuItem
+              icon={<StickyIcon size={14} />}
+              hint="just the answer"
+              onSelect={() => {
+                setMenu(null);
+                // A note to keep, not a link: it stays the same when the solver moves on.
+                const id = useWorkspace.getState().openWindow('sticky', { near: winId, data: { text: note } });
+                useUI.getState().pulseWindow(id);
+              }}
+            >
+              Sticky note
+            </MenuItem>
+          )}
         </ContextMenu>
       )}
     </>

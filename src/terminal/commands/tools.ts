@@ -1,4 +1,6 @@
 import { compute } from '../../math/calcCompute';
+import { linkedNames, splitLinked, substituteLinked, typedNames } from '../../links/linkedNames';
+import { shownValue } from '../../links/shown';
 import { toPlain } from '../../math/markup';
 import { elementByZ, findElement, CATEGORY_LABEL } from '../../science/elements';
 import { formatSubs, groundState } from '../../science/electrons';
@@ -40,6 +42,7 @@ export const toolCommands: Command[] = [
       'Functions:  sqrt cbrt abs sin cos tan asin acos atan ln log floor   e.g. calc sqrt(16)',
       'Constants:  pi  e          Angles in degrees ("config angle rad" for radians)',
       'Units:  calc 5 km to mi   calc 98.6 f to c   calc 2 cups in ml   calc 60 mph to km/h',
+      'Linked windows:  use their letters, e.g. calc v0 * t   ("linked" lists them)',
       'calc open [basic|scientific] opens a calculator window.',
     ],
     complete: (i) => (i === 0 ? ['open'] : i === 1 ? CALC_MODELS : []),
@@ -56,9 +59,10 @@ export const toolCommands: Command[] = [
         return void ctx.print(`✓ Opened the ${model ?? 'basic'} calculator.`, 'ok');
       }
       const angle = ctx.config('angle') === 'rad' ? 'rad' : 'deg';
+      const names = linkedNames(ctx.env.linked());
       const conv = parseConversion(expr);
       if (conv) {
-        const amount = compute(conv.amount, angle);
+        const amount = compute(substituteLinked(typedNames(conv.amount, names), names, angle), angle);
         if ('error' in amount) {
           ctx.print(amount.error, 'err');
           return 1;
@@ -70,12 +74,32 @@ export const toolCommands: Command[] = [
         }
         return void ctx.printSpans([{ text: `${amount.value} ${c.from} = `, style: 'dim' }, { text: `${formatNumber(c.value)} ${c.to}`, style: 'ok' }]);
       }
-      const r = compute(expr, angle);
+      const typed = typedNames(expr, names);
+      const r = compute(substituteLinked(typed, names, angle), angle);
       if ('error' in r) {
         ctx.print(r.error, 'err');
         return 1;
       }
       ctx.printSpans([{ text: '= ', style: 'dim' }, { text: r.value, style: 'ok' }, ...(r.exact ? [{ text: `   (exactly ${toPlain(r.exact)})`, style: 'dim' as const }] : [])]);
+      const used = [...new Set(splitLinked(typed, names).flatMap((p) => p.offer ?? []))];
+      if (used.length) ctx.print(`  with ${used.map((o) => `${o.symbol} = ${shownValue(o)} (${o.title})`).join(', ')}`, 'dim');
+      const value = Number(r.value.replace(/−/g, '-').replace(/,/g, ''));
+      if (Number.isFinite(value)) ctx.env.shareAnswer(value);
+    },
+  },
+  {
+    name: 'linked',
+    group: 'tools',
+    usage: 'linked',
+    summary: 'List the values from linked windows, to use in calc',
+    run(ctx) {
+      const offers = ctx.env.linked();
+      if (!offers.length) return void ctx.print('Nothing is linked. Drag the chain at the top of this window onto another one.', 'dim');
+      const names = linkedNames(offers);
+      for (const o of offers) {
+        const name = o.symbol && names.get(o.symbol) === o ? o.symbol : null;
+        ctx.printSpans([{ text: name ? `  ${name} = ` : `  ${o.label} = `, style: name ? 'hl' : 'dim' }, { text: shownValue(o) }, { text: `   ${name ? `${o.label}, ` : ''}${o.title}`, style: 'dim' }]);
+      }
     },
   },
   {

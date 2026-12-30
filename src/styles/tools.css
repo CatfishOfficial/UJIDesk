@@ -2627,6 +2627,27 @@ p.problem-error {
   background: var(--surface);
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
+/* The latest laps, newest first; a long list scrolls. */
+.timer-laps {
+  align-self: stretch;
+  flex: 0 1 auto;
+  min-height: 20px;
+  max-height: 66px;
+  margin: 0;
+  padding: 0 14px;
+  overflow: auto;
+  list-style: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.timer-laps li {
+  display: flex;
+  justify-content: space-between;
+  line-height: 20px;
+}
+.timer-laps span {
+  color: var(--ink-3);
+}
 .timer-actions {
   display: flex;
   gap: 6px;
@@ -2639,6 +2660,9 @@ p.problem-error {
 
 .ruler {
   position: relative;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
   height: 100%;
   padding-top: 2px;
   background: linear-gradient(to bottom, color-mix(in srgb, var(--sun) 35%, transparent), transparent);
@@ -2655,6 +2679,49 @@ p.problem-error {
   font-size: 10px;
   fill: var(--ink-2);
   font-family: var(--font-ui);
+}
+/* The slider, and lengths marked from linked windows. */
+.ruler-mark {
+  position: absolute;
+  top: 0;
+  height: 62px;
+  border-left: 1.5px solid var(--ink);
+  outline: 0;
+  pointer-events: none;
+}
+.ruler-mark > span {
+  position: absolute;
+  bottom: 0;
+  left: 5px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ruler-mark.is-left > span {
+  right: 6px;
+  left: auto;
+}
+.ruler-mark.is-linked {
+  height: 60px;
+  border-left-color: var(--accent);
+}
+.ruler-mark.is-linked > span {
+  bottom: 14px;
+  color: var(--accent);
+}
+.ruler-mark:focus-visible {
+  border-left-width: 3px;
+  border-left-color: var(--accent);
+}
+.ruler-long {
+  position: absolute;
+  bottom: 6px;
+  left: 10px;
+  color: var(--ink-3);
+  font-size: 12px;
 }
 .ruler-unit {
   position: absolute;

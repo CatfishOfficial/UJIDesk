@@ -2,6 +2,7 @@ import type { AssistMode, Settings, WindowType } from '../state/types';
 import type { BagView } from '../state/ui';
 import type { PythonRuntime } from '../python/runtime';
 import type { AskResult, UjiLine } from './ask';
+import type { NamedOffer } from '../links/linkedNames';
 
 /** A saved note, as commands see it (scripts are notes with code). */
 export interface NoteInfo {
@@ -79,6 +80,10 @@ export interface DeskEnv {
   copy(text: string): Promise<void>;
   download(name: string, text: string): void;
   sendToGraph(text: string): void;
+  /** Values shared by the windows linked to the Terminal. */
+  linked(): NamedOffer[];
+  /** Shares an answer with the windows linked to the Terminal. */
+  shareAnswer(value: number): void;
   launchProblem(type: WindowType, inputs?: Record<string, string>): string;
   /** The app's one Python (src/python/runtime.ts). */
   python: Pick<PythonRuntime, 'run' | 'repl' | 'restart' | 'ensure' | 'getState' | 'busyWith'>;

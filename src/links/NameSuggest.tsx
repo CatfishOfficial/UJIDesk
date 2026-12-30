@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import { Link2 } from 'lucide-react';
 import { isOnce, ansText, suggestNames, wordAt, type NamedOffer, type Piece, type Suggestion } from './linkedNames';
-import { fieldNumber } from './offers';
+import { shownValue } from './shown';
+export { shownValue };
 import { linkFlow, linkFlowInto } from './fx';
 import { putAns } from './ans';
 
@@ -12,13 +13,6 @@ import { putAns } from './ans';
  */
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
-
-/** A value the way a student writes it: 105°, 12 m/s, 2.5. */
-export function shownValue(o: Pick<NamedOffer, 'value' | 'unit'>): string {
-  const n = fieldNumber(o.value).replace('-', '−');
-  if (!o.unit) return n;
-  return o.unit === '°' ? `${n}°` : `${n} ${o.unit.replace('^2', '²').replace('^3', '³')}`;
-}
 
 /**
  * `enterPicks: false` is for notes, where Enter always starts a new line and
