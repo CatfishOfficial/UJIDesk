@@ -3,7 +3,7 @@ import { parseUnit } from '../math/formula/units';
 import { KITS, isKitType } from './meta';
 import { loadKit } from './load';
 import { fieldsOf, isTopicKit, kitEmpty, kitMode, kitSimilar, runKit, type Inputs, type KitDef } from './kit';
-import { buildTopicLesson, solveTopic, topicEmpty } from '../physics/topic';
+import { buildTopicLesson, modeOf, solveTopic, topicEmpty } from '../physics/topic';
 import { toPlain } from '../math/markup';
 import { checkGuide } from './testing';
 import { TOOLS } from '../data/tools';
@@ -97,7 +97,7 @@ describe.each(kits)('$meta.title', ({ kit, meta }) => {
         const r = solveTopic(kit.topic, { ...empty, ...e });
         if (!r.ok || !mode.finds) continue;
         // Turn it round: give what was found, ask for each of the others.
-        for (const find of mode.finds) {
+        for (const find of modeOf(kit.topic, e).finds ?? []) {
           if (find === e.find) continue;
           const f = mode.fields.find((x) => x.key === e.find);
           const g = mode.fields.find((x) => x.key === find);

@@ -211,6 +211,8 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
     if (p.label) taken.push(best.box);
     return { p, ...best };
   });
+  // A tick's number stays off when a point's label is already there.
+  const covered = (x: number, y: number, wide: number) => placed.some(({ p, box }) => p.label && x < box[2] && x + wide > box[0] && y < box[3] && y + 9 > box[1]);
   return (
     <svg className="fig kit-plot" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
       <defs>
@@ -251,14 +253,14 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
         {children?.(X, Y)}
       </g>
       {tx
-        .filter((t, i) => (t !== 0 || !yAxis) && (i % 2 === 0 || tx.length < 7) && X(t) > 16 && X(t) < w - 12 && !points.some((p) => p.label && Math.abs(X(p.x) - X(t)) < 14 && Math.abs(Y(p.y) - axisY) < 3))
+        .filter((t, i) => (t !== 0 || !yAxis) && (i % 2 === 0 || tx.length < 7) && X(t) > 16 && X(t) < w - 12 && !covered(X(t) - 9, axisY + 2, 18) && !points.some((p) => p.label && Math.abs(X(p.x) - X(t)) < 14 && Math.abs(Y(p.y) - axisY) < 3))
         .map((t) => (
           <text key={`tx${t}`} x={X(t)} y={Math.min(axisY + 10, h - 1)} textAnchor="middle" className="fig-tick-label">
             {tick(t)}
           </text>
         ))}
       {ty
-        .filter((t) => yAxis && t !== 0 && Y(t) > 12 && Y(t) < h - 8 && !points.some((p) => p.label && Math.abs(X(p.x) - axisX) < 44 && Math.abs(Y(p.y) - Y(t)) < 15))
+        .filter((t) => yAxis && t !== 0 && Y(t) > (yName ? 27 : 12) && Y(t) < h - 8 && !covered(axisX < 34 ? axisX + 4 : axisX - 27, Y(t) - 5, 24) && !points.some((p) => p.label && Math.abs(X(p.x) - axisX) < 44 && Math.abs(Y(p.y) - Y(t)) < 15))
         .map((t) => (
           <text key={`ty${t}`} x={axisX < 34 ? axisX + 4 : axisX - 3} y={Y(t) + 3} textAnchor={axisX < 34 ? 'start' : 'end'} className="fig-tick-label">
             {tick(t)}

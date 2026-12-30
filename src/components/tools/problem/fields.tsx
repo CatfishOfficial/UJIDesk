@@ -95,7 +95,7 @@ export function NumField({
   return (
     <label className={`num-field ${optional ? 'is-optional' : ''}`} onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
       <span className="field-label">
-        {label}
+        {subs(label)}
         {optional && <span className="num-field-opt"> optional</span>}
       </span>
       <span className="num-field-box">
@@ -206,7 +206,7 @@ export function figEdit(
 export function BarSelect<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
   return (
     <div className="fig-bar-field">
-      <span className="field-label">{label}</span>
+      <span className="field-label">{subs(label)}</span>
       <Select value={value} options={options} onChange={onChange} label={label} />
     </div>
   );
@@ -239,7 +239,7 @@ export function plotLineOf(src: string): PlotLine | null {
 export function BarInput({ label, value, onChange, placeholder, invalid }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; invalid?: boolean }) {
   return (
     <label className="fig-bar-field">
-      <span className="field-label">{label}</span>
+      <span className="field-label">{subs(label)}</span>
       <input className={`field field-math ${invalid ? 'is-invalid' : ''}`} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-invalid={invalid} autoComplete="off" spellCheck={false} />
     </label>
   );
@@ -294,7 +294,7 @@ export function UnitField({
   return (
     <div className="num-field unit-field" onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
       <label className="field-label" htmlFor={id}>
-        {label}
+        {subs(label)}
       </label>
       <span className="unit-field-box">
         <input

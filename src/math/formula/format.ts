@@ -21,13 +21,11 @@ export interface Rounding {
 
 const SUB_CHARS: Record<string, string> = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', a: 'ₐ', e: 'ₑ', h: 'ₕ', i: 'ᵢ', k: 'ₖ', l: 'ₗ', m: 'ₘ', n: 'ₙ', o: 'ₒ', p: 'ₚ', r: 'ᵣ', s: 'ₛ', t: 'ₜ', x: 'ₓ' };
 
-/** A variable's name as markup: v_0 stays v_0; v_max uses subscript letters. */
+/** A variable's name as markup: v_0 stays v_0; v_max becomes v_{max}. */
 export function nameMarkup(name: string): Markup {
   const m = /^(.+?)_(.+)$/.exec(name);
   if (!m) return name;
-  if (m[2].length === 1) return `${m[1]}_${m[2]}`;
-  const subs = [...m[2]].map((c) => SUB_CHARS[c]);
-  return subs.every(Boolean) ? `${m[1]}"${subs.join('')}"` : `${m[1]}_{${m[2]}}`;
+  return m[2].length === 1 ? `${m[1]}_${m[2]}` : `${m[1]}_{${m[2]}}`;
 }
 
 /** A variable's name as plain text: v₀, v_max. */

@@ -406,4 +406,28 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.rect(5, 12, 6, 13, 'y');
     c.rect(9, 12, 10, 13, 'y');
   },
+  heat: (c) => {
+    // A flame.
+    c.stamp(['.....r....', '.....rr...', '....rrr...', '...rrOrr..', '.r.rrOOrr.', '.rrrOOOrr.', 'rrrOOyOOrr', 'rrOOyyOOrr', 'rrOOyyyOrr', 'rrOyyWyOrr', '.rOyyWyOr.', '..rOyyOr..', '...rrrr...'], 3, 1);
+  },
+  thermo: (c) => {
+    // A piston on a hot gas.
+    c.vline(2, 3, 13, 'D');
+    c.vline(13, 3, 13, 'D');
+    c.hline(2, 13, 14, 'D');
+    c.rect(3, 8, 12, 13, 'R');
+    c.rect(3, 6, 12, 7, 'd');
+    c.rect(7, 0, 8, 5, 'd');
+    c.px(5, 10, 'y');
+    c.px(9, 9, 'y');
+    c.px(11, 12, 'y');
+    c.px(7, 12, 'y');
+  },
+  modern: (c) => {
+    // An atom: two orbits, a nucleus, an electron.
+    c.stamp(['....bbbbbb....', '..bb......bb..', '.b..........b.', 'b............b', 'b............b', '.b..........b.', '..bb......bb..', '....bbbbbb....'], 1, 4);
+    c.stamp(['..pppp..', '.p....p.', 'p......p', 'p......p', 'p......p', 'p......p', 'p......p', 'p......p', 'p......p', 'p......p', 'p......p', 'p......p', '.p....p.', '..pppp..'], 4, 1);
+    c.rect(7, 7, 8, 8, 'r');
+    c.rect(12, 5, 13, 6, 'y');
+  },
 };

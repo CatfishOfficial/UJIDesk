@@ -138,6 +138,20 @@ const TYPED: [string, KitType, string?][] = [
   ['589 nm light on a grating with 500 lines per mm', 'interference', 'grating'],
   ['single slit 0.1 mm wide, 650 nm light, screen 2 m away', 'interference', 'single'],
   ['thinnest soap film that looks bright in 600 nm light', 'interference', 'film'],
+  ['how much heat to warm 0.5 kg of water from 20 °C to 80 °C?', 'heat', 'warm'],
+  ['1.8 kJ warms 150 g of a metal from 20 C to 51 C. what is its specific heat?', 'heat', 'warm'],
+  ['heat needed to melt 250 g of ice', 'heat', 'phase'],
+  ['heat to turn 100 g of ice at -20°C into steam at 120°C', 'heat', 'curve'],
+  ['300 g of iron at 200 degrees is dropped in 1 kg of water at 20 degrees. what is the final temperature?', 'heat', 'mix'],
+  ['a gas absorbs 500 J of heat and does 200 J of work', 'thermo', 'first'],
+  ['work done by a gas expanding from 2 L to 5 L at 100 kPa', 'thermo', 'work'],
+  ['a heat engine takes in 1200 J and does 360 J of work. find the efficiency', 'thermo', 'engine'],
+  ['entropy change when 33.4 kJ of heat melts ice at 0 °C', 'thermo', 'entropy'],
+  ['rms speed of nitrogen at 20 °C', 'thermo', 'speed'],
+  ['energy of a photon with wavelength 500 nm', 'modern', 'photon'],
+  ['400 nm light hits sodium. find the energy of the ejected electrons', 'modern', 'photo'],
+  ['de broglie wavelength of an electron at 2000 km/s', 'modern', 'matter'],
+  ['a hydrogen electron drops from n = 3 to n = 2', 'modern', 'bohr'],
   ['A car worth $24000 depreciates 15% per year. What is it worth after 5 years?', 'expModels', 'growth'],
 ];
 
@@ -151,7 +165,7 @@ describe('typed problems', () => {
     expect(r.ok, `${JSON.stringify(d!.inputs)}: ${r.ok ? '' : r.error}`).toBe(true);
   });
   it('leaves everything else alone', () => {
-    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
+    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
       expect(isKitType(detectProblem(t)?.type ?? ''), t).toBe(false);
   });
 });

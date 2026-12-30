@@ -187,7 +187,7 @@
   min-width: 0;
 }
 .kit-row > * { flex: 1 1 210px; min-width: 0; margin: 0; }
-.kit-row > .kit-flip, .kit-row > .kit-dial, .kit-row > .kit-slosh { flex: none; }
+.kit-row > .kit-flip, .kit-row > .kit-dial, .kit-row > .kit-slosh, .kit-row > .sci-tube { flex: none; }
 .kit-stack { display: grid; gap: 12px; width: 100%; min-width: 0; justify-items: center; }
 .kit-live { display: flex; flex-direction: column; gap: 10px; }
 
@@ -351,3 +351,6 @@
 .sci-ray.is-dash { stroke-dasharray: 4 4; }
 .sci-lens { stroke: var(--accent); stroke-width: 1.5; }
 .sci-screen { height: 40px; }
+.sci-tube { margin: 0; display: grid; justify-items: center; gap: 6px; }
+.sci-tube figcaption { display: grid; justify-items: center; font-size: var(--text-sm, 13px); color: var(--ink-3); }
+.sci-tube figcaption b { color: var(--ink); font: 600 16px var(--font-math); }

@@ -47,6 +47,9 @@ const LOADERS: Record<KitType, Loader> = {
   sound: () => import('./science/sound'),
   optics: () => import('./science/optics'),
   interference: () => import('./science/interference'),
+  heat: () => import('./science/heat'),
+  thermo: () => import('./science/thermo'),
+  modern: () => import('./science/modern'),
 };
 
 const ready = new Map<KitType, KitModule>();

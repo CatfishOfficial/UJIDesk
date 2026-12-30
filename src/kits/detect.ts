@@ -433,7 +433,7 @@ const RULES: Rule[] = [
   (s, _b, _v, raw) => {
     const Q = ['µC', 'nC', 'C', 'mC', 'pC'];
     const charges = amounts(raw).filter((a) => Q.includes(a.u));
-    if (!charges.length || /current|amp|battery|circuit|magnet|tesla|\d\s*t\b/.test(s)) return null;
+    if (!charges.length || /warm|heat|melt|temperature|current|amp|battery|circuit|magnet|tesla|\d\s*t\b/.test(s)) return null;
     if (/potential|voltage/.test(s)) { const f = fill(raw, { Q, r: ['m', 'cm', 'mm'], q: Q, V: ['V', 'kV'] }); return hit('capacitors', { mode: 'pot', find: finding({ missing: f.missing.filter((k) => k !== 'q') }, ['V', 'r']), ...f.got }); }
     if (/field/.test(s)) {
       if (/\d\s*(?:n\/c|v\/m)/.test(s)) { const f = fill(raw, { q: Q, E: ['N/C', 'kV/m', 'V/m'], m: ['g', 'mg', 'kg'] }); return hit('electrostatics', { mode: 'uniform', find: 'F', ...f.got }); }
@@ -563,6 +563,76 @@ const RULES: Rule[] = [
       // Light's speed doesn't have to be given.
       if (f.missing.length === 2 && /light|radio|laser|microwave|x-ray|wifi/.test(s)) return hit('waves', { mode: 'wave', find: f.got.f ? 'lam' : 'f', ...f.got, v: '300000', vU: 'km/s' });
       return f.missing.length === 1 ? hit('waves', { mode: 'wave', find: finding(f, ['v', 'f', 'lam']), ...f.got }) : null;
+    }
+    return null;
+  },
+
+  // Heat, gases doing work, and quantum basics.
+  (s, _b, _v, raw0) => {
+    if (!/heat|melt|boil|steam|freez|evaporat|warm|cool|calorimet|entropy|engine|carnot|\bgas|\brms|molecule|internal energy|temperature/.test(s)) return null;
+    // "20 C", "20 degrees celsius" and plain "20°" are all temperatures here.
+    const raw = raw0.replace(/(\d)\s*(?:°|º|degrees?|deg)?\s*(C|F|celsius|fahrenheit)\b/g, (_m, d: string, u: string) => `${d} °${u[0].toUpperCase()}`).replace(/(\d)\s*(?:°|º|degrees)(?!\s*[CF])/g, '$1 °C');
+    const T = ['°C', '°F', 'K'];
+    const Q = ['kJ', 'J', 'cal', 'kcal'];
+    const M = ['kg', 'g'];
+    const temps = amounts(raw).filter((a) => T.includes(a.u));
+    const stuff = [...s.matchAll(/\b(water|ice|steam|alumini?um|iron|steel|copper|lead|sand)\b/g)].map((m) => (m[1].startsWith('alum') ? 'aluminium' : m[1] === 'steel' ? 'iron' : m[1]));
+    if (/entropy/.test(s)) { const f = fill(raw, { Qe: Q, T, dS: ['J/K', 'kJ/K'] }); return Object.keys(f.got).length ? hit('thermo', { mode: 'entropy', find: finding(f, ['dS', 'Qe', 'T']), ...f.got }) : null; }
+    if (/engine|carnot/.test(s) && /heat|efficien|carnot/.test(s)) {
+      const f = fill(raw, { Qh: Q, Wo: Q, eff: ['%'], Th: T, Tc: T });
+      // "takes in 1200 J and does 360 J of work", or "wastes 840 J".
+      return f.got.Qh ? hit('thermo', { mode: 'engine', find: finding({ missing: f.missing.filter((k) => !k.startsWith('T')) }, ['eff', 'Wo']), ...f.got }) : null;
+    }
+    if (/\brms\b|(?:speed|fast|velocity).*molecule|molecule.*(?:speed|fast)/.test(s)) {
+      const gas = /helium/.test(s) ? 'he' : /hydrogen/.test(s) ? 'h2' : /nitrogen/.test(s) ? 'n2' : /oxygen/.test(s) ? 'o2' : /carbon dioxide|co2/.test(s) ? 'co2' : '';
+      const f = fill(raw, { T, v: ['m/s', 'km/h'], M: ['g/mol'] });
+      return gas || f.got.M ? hit('thermo', { mode: 'speed', find: f.got.v ? 'T' : 'v', c_gas: gas || 'other', ...f.got }) : null;
+    }
+    if (/\bgas\b/.test(s) && /\bwork\b/.test(s)) {
+      const f = fill(raw, { P: ['kPa', 'atm', 'Pa'], V1: ['L', 'm^3', 'mL'], V2: ['L', 'm^3', 'mL'], n: ['mol'], T });
+      if (f.got.V1) return hit('thermo', { mode: 'work', find: 'W', c_how: f.got.n || /isotherm|constant temp/.test(s) ? 'iso' : 'iso_p', ...f.got });
+      const q = fill(raw, { Q, W: Q });
+      return q.got.Q && q.got.W ? hit('thermo', { mode: 'first', find: 'dU', ...q.got, ...(/work (?:is )?(?:done )?on|compress/.test(s) ? { W: `-${q.got.W}` } : {}), ...(/(?:loses|releases|gives off)/.test(s) ? { Q: `-${q.got.Q}` } : {}) }) : null;
+    }
+    const masses = amounts(raw).filter((a) => M.includes(a.u));
+    if (!masses.length) return null;
+    if (masses.length === 2 && temps.length === 2 && stuff.length) {
+      const [a, b] = stuff.length > 1 ? stuff : [stuff[0], stuff[0]];
+      return hit('heat', { mode: 'mix', c_a: a, c_b: b, ma: masses[0].v, maU: masses[0].u, mb: masses[1].v, mbU: masses[1].u, Ta: temps[0].v, TaU: temps[0].u, Tb: temps[1].v, TbU: temps[1].u });
+    }
+    if (temps.length === 2) {
+      const f = fill(raw, { m: M, T1: T, T2: T, Q, c: ['J/(kg K)', 'J/(g K)'] });
+      const k = (a: Amount) => (a.u === 'K' ? Number(a.v) - 273.15 : a.u === '°F' ? ((Number(a.v) - 32) * 5) / 9 : Number(a.v));
+      const wet = stuff.some((x) => ['water', 'ice', 'steam'].includes(x));
+      const [lo, hi] = [Math.min(...temps.map(k)), Math.max(...temps.map(k))];
+      if (wet && !f.got.Q && ((lo < 0 && hi > 0) || (lo < 100 && hi > 100) || (/ice/.test(s) && hi > 0) || (/steam/.test(s) && lo < 100))) return hit('heat', { mode: 'curve', m: f.got.m, mU: f.got.mU, T1: f.got.T1, T1U: f.got.T1U, T2: f.got.T2, T2U: f.got.T2U });
+      return hit('heat', { mode: 'warm', find: f.got.Q ? 'c' : 'Q', c_of: f.got.Q ? 'other' : (stuff[0] ?? 'other'), ...f.got });
+    }
+    if (/melt|boil|evaporat|vapori[sz]|freez/.test(s)) {
+      const f = fill(raw, { m: M, Q });
+      return hit('heat', { mode: 'phase', find: 'Q', c_ch: /alcohol|ethanol/.test(s) ? 'alcohol' : /lead/.test(s) ? 'lead' : /ice|melt|freez/.test(s) ? 'melt' : 'boil', m: f.got.m, mU: f.got.mU });
+    }
+    if (temps.length === 1 && /heat|warm|energy/.test(s) && stuff.length) { const f = fill(raw, { m: M, T1: T, Q }); return f.got.Q ? hit('heat', { mode: 'warm', find: 'T2', c_of: stuff[0], ...f.got }) : null; }
+    return null;
+  },
+  (s, _b, _v, raw) => {
+    const L = ['nm', 'µm', 'pm'];
+    const metal = { sodium: 'na', potassium: 'k', cesium: 'cs', caesium: 'cs', zinc: 'zn', copper: 'cu', platinum: 'pt' }[/\b(sodium|potassium|cesium|caesium|zinc|copper|platinum)\b/.exec(s)?.[1] ?? ''];
+    if (/photoelectric|work function|(?:eject|knock|emit).*electron|photoelectron/.test(s)) {
+      const f = fill(raw, { lam: L, phi: ['eV', 'J'] });
+      return f.got.lam && (metal || f.got.phi) ? hit('modern', { mode: 'photo', find: 'KE', c_metal: metal ?? 'other', ...f.got }) : null;
+    }
+    const jump = /(?:n\s*=\s*(\d+)\D{1,24}n\s*=\s*(\d+)|level\s*(\d+)\s*(?:to|→)\s*(?:level\s*)?(\d+))/.exec(s);
+    if (jump && /hydrogen|electron|level|bohr|photon|balmer|lyman/.test(s)) return hit('modern', { mode: 'bohr', ni: jump[1] ?? jump[3], nf: jump[2] ?? jump[4] });
+    if (/de broglie|matter wave|wavelength of (?:an?|the) (?:electron|proton|neutron|\d)/.test(s)) {
+      const f = fill(raw, { v: ['m/s', 'km/s'], m: ['g', 'kg'] });
+      const thing = /\b(electron|proton|neutron)\b/.exec(s)?.[1];
+      return f.got.v ? hit('modern', { mode: 'matter', find: 'lam', c_thing: thing ?? 'other', ...f.got, ...(thing ? {} : { lamU: 'm' }) }) : null;
+    }
+    if (/photon|planck/.test(s)) {
+      const f = fill(raw, { lam: L, f: ['THz', 'GHz', 'Hz'], E: ['eV', 'keV', 'J'] });
+      const got = Object.keys(f.got).length;
+      return got ? hit('modern', { mode: 'photon', find: f.got.E ? 'lam' : 'E', ...f.got }) : null;
     }
     return null;
   },

@@ -8,9 +8,9 @@ describe('subscripts', () => {
     expect(parseMarkup('v_{bot} = 3')[0]).toMatchObject({ k: 'sub', sub: 'bot' });
     expect(toPlain('v_{bot} = 3')).toBe('v_bot = 3');
   });
-  it('names whose subscript has no small letters to use', () => {
-    // ₜₒₚ exist as characters; b doesn't, so "bot" is drawn as a real subscript.
-    expect(nameMarkup('v_top')).toBe('v"ₜₒₚ"');
+  it('names with more than one letter below', () => {
+    // Both are drawn as real subscripts, so they sit at the same height.
+    expect(nameMarkup('v_top')).toBe('v_{top}');
     expect(nameMarkup('v_bot')).toBe('v_{bot}');
   });
 });

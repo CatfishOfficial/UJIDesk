@@ -44,7 +44,10 @@ export type KitType =
   | 'waves'
   | 'sound'
   | 'optics'
-  | 'interference';
+  | 'interference'
+  | 'heat'
+  | 'thermo'
+  | 'modern';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -121,6 +124,9 @@ export const KITS: KitMeta[] = [
   kit('sound', 'Physics', 'Waves & light', 'Sound', 'The Doppler effect, loudness in decibels, and beats between two notes.', 'Eee-ooo, eee-ooo, ooo.', 'sound doppler decibels beats', 'sound, doppler effect, siren, decibel, loudness, intensity, beats, beat frequency, pitch, speed of sound'),
   kit('optics', 'Physics', 'Waves & light', 'Light rays', 'Snell’s law, trapped light, and ray diagrams for lenses and mirrors you can drag.', 'Bend it like Snell.', 'optics lens mirror snell refraction', 'refraction, snell’s law, index of refraction, critical angle, total internal reflection, lens, mirror, focal length, image distance, object distance, magnification, thin lens, ray diagram, converging, diverging, concave, convex'),
   kit('interference', 'Physics', 'Waves & light', 'Interference', 'Double slits, gratings, single slits and thin films, with the pattern on the screen.', 'Light plus light equals dark. Sometimes.', 'interference slits grating diffraction', 'interference, diffraction, double slit, young’s experiment, single slit, diffraction grating, thin film, soap bubble, fringe, path difference, bright fringe, dark fringe'),
+  kit('heat', 'Physics', 'Heat & quantum', 'Heat', 'Warming, melting, boiling and mixing, with the whole heating curve from ice to steam.', 'A watched pot does boil. You just get bored.', 'heat calorimetry', 'heat, specific heat, calorimetry, latent heat, melting, boiling, heat of fusion, heat of vaporization, heating curve, thermal equilibrium, temperature change, q = mcΔt'),
+  kit('thermo', 'Physics', 'Heat & quantum', 'Thermodynamics', 'The first law, work done by a gas, engines, entropy, and how fast molecules move.', 'You can’t win, you can’t break even, and you can’t quit.', 'thermo thermodynamics engine entropy', 'thermodynamics, first law, internal energy, work done by a gas, isothermal, isobaric, heat engine, efficiency, carnot, entropy, second law, kinetic theory, rms speed'),
+  kit('modern', 'Physics', 'Heat & quantum', 'Quantum physics', 'Photons, the photoelectric effect, matter waves, and the hydrogen atom’s colors.', 'Everything is a bit wavy.', 'quantum photon photoelectric debroglie bohr', 'photon, planck, photoelectric effect, work function, threshold frequency, stopping voltage, de broglie, matter wave, wavelength, bohr model, hydrogen, energy level, spectrum, balmer, lyman'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

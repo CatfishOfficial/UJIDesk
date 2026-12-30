@@ -349,6 +349,45 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   // 550 ÷ (4 × 1.38)
   ['interference', { mode: 'film', find: 't', lam: '550', n: '1.38', c_glow: 'dark', c_flip: 'same' }, '99.6 nm'],
   ['interference', { mode: 'film', find: 't', lam: '600', c_glow: 'dark', c_flip: 'one' }, '226 nm'],
+  // 0.5 × 4186 × 60
+  ['heat', { mode: 'warm', find: 'Q', m: '0.5', T1: '20', T2: '80', c_of: 'water' }, '126 kJ'],
+  // 9000 ÷ (0.2 × 897) = 50.17 warmer than 25
+  ['heat', { mode: 'warm', find: 'T2', Q: '9', m: '200', mU: 'g', T1: '25', c_of: 'aluminium' }, '75.2 °C'],
+  ['heat', { mode: 'warm', find: 'T2', Q: '-4.186', m: '1', T1: '20', c_of: 'water' }, '19 °C'],
+  ['heat', { mode: 'warm', find: 'Q', m: '1', T1: '32', T1U: '°F', T2: '212', T2U: '°F', c_of: 'water' }, '419 kJ'],
+  ['heat', { mode: 'warm', find: 'Q', m: '1', T1: '-300', T2: '10' }, /absolute zero/],
+  ['heat', { mode: 'phase', find: 'Q', m: '0.25', c_ch: 'melt' }, '83.5 kJ'],
+  ['heat', { mode: 'phase', find: 'm', Q: '500', c_ch: 'boil' }, '0.221 kg'],
+  // (134.7×200 + 4186×20) ÷ (134.7 + 4186)
+  ['heat', { mode: 'mix', ma: '0.3', Ta: '200', mb: '1', Tb: '20', c_a: 'iron', c_b: 'water' }, '25.6 °C'],
+  ['heat', { mode: 'mix', ma: '1', Ta: '80', mb: '1', Tb: '20', c_a: 'water', c_b: 'water' }, '50 °C'],
+  // 4.18 + 33.4 + 41.86 + 226 + 4.02
+  ['heat', { mode: 'curve', m: '0.1', T1: '-20', T2: '120' }, '309 kJ'],
+  // −(0.5 × 4186 × 60 + 0.5 × 334000 + 0.5 × 2090 × 10)
+  ['heat', { mode: 'curve', m: '0.5', T1: '60', T2: '-10' }, '−303 kJ'],
+  ['thermo', { mode: 'first', find: 'dU', Q: '500', W: '200' }, '300 J'],
+  ['thermo', { mode: 'work', find: 'W', P: '100', V1: '2', V2: '5', c_how: 'iso_p' }, '300 J'],
+  // 2 × 8.314 × 300.15 × ln 2.5
+  ['thermo', { mode: 'work', find: 'W', n: '2', T: '27', V1: '10', V2: '25', c_how: 'iso' }, /4570 J|4,570 J|4\.57/],
+  ['thermo', { mode: 'engine', find: 'eff', Qh: '1200', Wo: '360' }, '30 %'],
+  ['thermo', { mode: 'engine', find: 'eff', Qh: '1200', Wo: '1300' }, /can’t give out/],
+  ['thermo', { mode: 'engine', find: 'eff', Qh: '1000', Wo: '600', Th: '300', Tc: '25' }, '60 %'],
+  // 33400 ÷ 273.15
+  ['thermo', { mode: 'entropy', find: 'dS', Qe: '33.4', T: '0' }, '122 J/K'],
+  ['thermo', { mode: 'speed', find: 'v', T: '20', c_gas: 'n2' }, '511 m/s'],
+  // 1239.8 ÷ 500
+  ['modern', { mode: 'photon', find: 'E', lam: '500' }, '2.48 eV'],
+  ['modern', { mode: 'photon', find: 'lam', E: '2.5' }, '496 nm'],
+  // 3.099 − 2.28
+  ['modern', { mode: 'photo', find: 'KE', lam: '400', c_metal: 'na' }, /0?\.8[12]\d? eV/],
+  ['modern', { mode: 'photo', find: 'KE', lam: '700', c_metal: 'na' }, /Nothing comes out/],
+  // 6.626e-34 ÷ (9.109e-31 × 2e6)
+  ['modern', { mode: 'matter', find: 'lam', v: '2000', vU: 'km/s', c_thing: 'electron' }, '0.364 nm'],
+  ['modern', { mode: 'matter', find: 'lam', v: '40', m: '145', lamU: 'm', c_thing: 'other' }, /1\.14 × 10⁻³⁴ m/],
+  ['modern', { mode: 'bohr', ni: '3', nf: '2' }, /65[67] nm/],
+  ['modern', { mode: 'bohr', ni: '2', nf: '1' }, /12[12] nm/],
+  ['modern', { mode: 'bohr', ni: '2', nf: '2' }, /different level/],
+  ['modern', { mode: 'bohr', ni: '2.5', nf: '1' }, /whole numbers/],
 ];
 
 describe('worked by hand', () => {
