@@ -89,6 +89,7 @@ const table = (names: string[], O: number[], E: number[]) => (names.some((s) => 
 function fit(i: Inputs): KitOk {
   const O = counts(i, 'o');
   const total = O.reduce((a, b) => a + b, 0);
+  if (total > 1e12) fail('Those counts are too big for UJI to work with.');
   if (total === 0) fail('Those are all 0.', 'o');
   const raw = (i.e ?? '').trim();
   const { steps, add } = stepList();
@@ -115,6 +116,7 @@ function cross(i: Inputs): KitOk {
   const parts = id.split(':').map(Number);
   const O = parts.map((_, k) => { const v = Number((i[`o${k + 1}`] ?? '').trim()); if (!(i[`o${k + 1}`] ?? '').trim()) fail(`Count the ${KINDS[id].names[k]} ones too.`, `o${k + 1}`); if (!Number.isInteger(v) || v < 0) fail('A count is a whole number.', `o${k + 1}`); return v; });
   const total = O.reduce((a, b) => a + b, 0);
+  if (total > 1e12) fail('Those counts are too big for UJI to work with.');
   if (!total) fail('Those are all 0.', 'o1');
   const s = parts.reduce((a, b) => a + b, 0);
   const E = parts.map((v) => (v / s) * total);
@@ -131,6 +133,7 @@ function independence(i: Inputs): KitOk {
   if (T.flat().some((v) => v < 0)) fail('Counts can’t be negative.', 't');
   const [rs, cs] = [T.map((r) => r.reduce((a, b) => a + b, 0)), Array.from({ length: C }, (_, c) => T.reduce((s, r) => s + r[c], 0))];
   const total = rs.reduce((a, b) => a + b, 0);
+  if (total > 1e12) fail('Those counts are too big for UJI to work with.');
   if (rs.some((v) => v === 0) || cs.some((v) => v === 0)) fail('A whole row or column is 0, so leave it out.', 't');
   const E = T.map((_, r) => cs.map((c) => (rs[r] * c) / total));
   const { steps, add } = stepList();

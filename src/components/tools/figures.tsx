@@ -451,7 +451,7 @@ export function DotPlot({ values, mean, median }: { values: Rational[]; mean?: n
   });
   const tickStep = niceStep((hi - lo) / 5);
   const ticks: number[] = [];
-  for (let t = Math.ceil(lo / tickStep) * tickStep; t <= hi; t += tickStep) ticks.push(+t.toFixed(10));
+  for (let t = Math.ceil(lo / tickStep) * tickStep; t <= hi && ticks.length < 200; t += tickStep) ticks.push(+t.toFixed(10));
   return (
     <svg className="fig fig-dotplot" viewBox={`0 0 ${W} ${marked ? H : H - 12}`} role="img" aria-label={marked ? 'Dot plot with mean and median' : 'Dot plot of the data'}>
       <line x1={10} y1={axisY} x2={W - 10} y2={axisY} className="fig-axis" />
@@ -536,9 +536,9 @@ export function PointPlot({ points, note }: { points: [number, number][]; note?:
   const Y = (y: number) => 12 + (y1 - y) * unit;
   const step = niceStep(span / 8) || 1;
   const grid: number[] = [];
-  for (let t = Math.ceil(x0 / step) * step; t <= x1; t += step) grid.push(t);
+  for (let t = Math.ceil(x0 / step) * step; t <= x1 && grid.length < 200; t += step) grid.push(t);
   const gridY: number[] = [];
-  for (let t = Math.ceil(y0 / step) * step; t <= y1; t += step) gridY.push(t);
+  for (let t = Math.ceil(y0 / step) * step; t <= y1 && gridY.length < 200; t += step) gridY.push(t);
   const fmt = (v: number) => (Number.isInteger(v) ? String(v) : round(v, 2)).replace('-', '−');
   return (
     <svg className="fig fig-plot" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Points ${points.map((p) => `(${fmt(p[0])}, ${fmt(p[1])})`).join(' and ')}`}>
@@ -627,7 +627,7 @@ export function LinePlot({ points = [], lines = [], label }: { points?: [number,
   const step = niceStep((x1 - x0) / 10) || 1;
   const ticks = (lo: number, hi: number) => {
     const out: number[] = [];
-    for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) out.push(Math.round(t / step) * step);
+    for (let t = Math.ceil(lo / step) * step; t <= hi && out.length < 200; t += step) out.push(Math.round(t / step) * step);
     return out;
   };
   const fmt = (v: number) => (Number.isInteger(v) ? String(v) : round(v, 2)).replace('-', '−');
@@ -1143,7 +1143,7 @@ export function CentroidPlot({
   const step = niceStep((x1 - x0) / 10) || 1;
   const lines = (lo: number, hi: number) => {
     const out: number[] = [];
-    for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) out.push(Math.round(t * 1e6) / 1e6);
+    for (let t = Math.ceil(lo / step) * step; t <= hi && out.length < 200; t += step) out.push(Math.round(t * 1e6) / 1e6);
     return out;
   };
   const fmt = (n: number) => (Number.isInteger(n) ? String(n) : round(n, 2)).replace('-', '−');

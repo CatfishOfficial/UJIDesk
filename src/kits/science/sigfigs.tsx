@@ -105,6 +105,7 @@ export function readNum(src: string, key: string): Num {
   const m = /^(-?)(\d*\.?\d*)(?:\s*(?:[x×*·]\s*10\s*\^?\s*\(?(-?\d+)\)?|e([-+]?\d+)))?$/i.exec(s);
   if (!m || !/\d/.test(m[2])) return fail('Type one number, like 0.00450 or 3.20 × 10^5.', key);
   const exp = m[3] ?? m[4];
+  if (Math.abs(Number(exp ?? 0)) > 75 || m[2].length > 40) return fail('That number is too big or too small for UJI to work with.', key);
   const chars = [...m[2]];
   const point = chars.includes('.');
   const first = chars.findIndex((c) => /[1-9]/.test(c));

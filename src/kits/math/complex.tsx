@@ -1,7 +1,7 @@
 import { Rational } from '../../math/rational';
 import { fmtR, toPlain, type Markup } from '../../math/markup';
 import { fmtSurd, sqrtRational } from '../../math/surd';
-import { askNum, askPick, choiceOf, eqn, fail, int, khan, n, num, nz, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
+import { askNum, askPick, choiceOf, eqn, fail, int, khan, n, num, nz, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, frac } from '../kit';
 import { Plot } from '../figures';
 
 /** Complex numbers: arithmetic, powers, size and angle (polar form), and roots. */
@@ -27,7 +27,7 @@ export function readC(src: string, key: string): C {
   while (rest) {
     const m = /^([+-]?)(\d+(?:\.\d+)?(?:\/\d+)?|\.\d+)?(i)?(?:\/(\d+))?/.exec(rest);
     if (!m || !m[0] || (!m[2] && !m[3]) || (rest !== s && !m[1])) return fail(`I can’t read “${src}”. Use the form 3 + 2i.`, key);
-    let v = m[2] ? Rational.parse(m[2])! : R(1);
+    let v = m[2] ? frac(m[2]) : R(1);
     if (m[4]) v = v.div(R(BigInt(m[4])));
     if (m[1] === '-') v = v.neg();
     if (m[3]) b = b.add(v);

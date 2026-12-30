@@ -8,7 +8,7 @@ import { Wave } from '../toys';
 import { piM, plain } from '../math/geo';
 import { Solid, type Mesh, type V3 } from '../math/Solid';
 import { expand, graphText, mul, num as nn, pow, sub, x as X } from '../math/expr';
-import { at, both, D, eqv, exact, fnBox, integral, nodeOf, num1, point, polyOf, read, show, simplify, str, uses, val, zeros, type Node } from './calc';
+import { at, both, D, eqv, exact, fnBox, integral, nodeOf, num1, point, polyOf, read, show, simplify, str, uses, val, settles, zeros, type Node } from './calc';
 import { area } from './integrate';
 
 /** Areas between curves, solids of revolution, solids with known slices, and the length of a curve. */
@@ -33,7 +33,7 @@ function region(i: Inputs): Region {
     const [a, b] = [point(i, 'a', 'where it starts'), point(i, 'b', 'where it ends')];
     const [A, B] = [at(a, 0), at(b, 0)];
     if (A >= B) fail('The second end has to be bigger than the first.', 'b');
-    for (let k = 1; k < 400; k++) if (!Number.isFinite(gap(A + ((B - A) * k) / 400))) fail('A curve has a gap or shoots off to infinity in there.', 'a');
+    if (!settles(gap, A, B)) fail('A curve has a gap or shoots off to infinity in there.', 'a');
     return { f, g, F, G, a, b, A, B, auto: false };
   }
   const p = polyOf(simplify(sub(f, g)));
@@ -42,6 +42,7 @@ function region(i: Inputs): Region {
   const cross = zeros(gap, -bound, bound, 6000);
   if (cross.length < 2) return fail(has(i, 'g') ? `These curves ${cross.length ? 'only cross once' : 'don’t cross'}, so give the x’s it starts and ends at.` : 'Give the x’s it starts and ends at, or another curve.', 'a');
   if (cross.length > 6) return fail('These cross over and over. Give the x’s it starts and ends at.', 'a');
+  if (!settles(gap, cross[0], cross[cross.length - 1])) return fail('A curve shoots off to infinity between the places they cross, so they don’t close off an area. Give other ends if you meant a different part.', 'a');
   const [a, b] = [nodeOf(cross[0]), nodeOf(cross[cross.length - 1])];
   return { f, g, F, G, a, b, A: cross[0], B: cross[cross.length - 1], auto: true };
 }

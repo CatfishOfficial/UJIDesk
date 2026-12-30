@@ -36,7 +36,7 @@ function BoxPlot({ f, out, fences }: { f: ReturnType<typeof fiveNumbers>; out: R
   const [q1, m, q3] = [f.q1, f.med, f.q3].map((v) => v.toNumber());
   const step = niceStep((hi - lo + 2 * pad) / 7) || 1;
   const ticks: number[] = [];
-  for (let t = Math.ceil((lo - pad) / step) * step; t <= hi + pad; t += step) ticks.push(Math.round(t / step) * step);
+  for (let t = Math.ceil((lo - pad) / step) * step; t <= hi + pad && ticks.length < 60; t += step) ticks.push(Math.round(t / step) * step);
   const lab = (v: number, t: string, up: boolean, key: string) => <text key={key} x={X(v)} y={up ? 20 : 84} textAnchor="middle" className="fig-label kit-point-label">{t}</text>;
   const close = X(q3) - X(m) < 26 || X(m) - X(q1) < 26;
   return (

@@ -121,7 +121,7 @@ function change(i: Inputs): KitOk {
     add('Compare that with where it started', `{${plain(fmtR(d))}/${plain(fmtR(a))}} ${eqn(d.div(a).toNumber())}`, 'Always the old amount on the bottom.', 'out');
     add('Times 100', `${eqn(c.toNumber()).slice(2)}%`);
     asks.push(askNum({ id: 'd', teach: 'First, how much did it change? New minus old.', prompt: 'What’s the change?', answer: d.toNumber(), why: `${np(b.toNumber())} − ${np(a.toNumber())}.`, after: `${fmtR(d)}` }));
-    asks.push(askNum({ id: 'out', teach: 'Percent change compares the change with the **old** amount.', prompt: 'What’s the percent change? (Use a minus sign for a drop.)', answer: c.toNumber(), places: 1, slip: [[d.div(b).mul(H).toNumber(), 'Divide by the old amount, not the new one.']], why: `${np(d.toNumber())} ÷ ${np(a.toNumber())} × 100.`, after: `${n(c.toNumber())}%` }));
+    asks.push(askNum({ id: 'out', teach: 'Percent change compares the change with the **old** amount.', prompt: 'What’s the percent change? (Use a minus sign for a drop.)', answer: c.toNumber(), places: 1, slip: b.isZero() ? [] : [[d.div(b).mul(H).toNumber(), 'Divide by the old amount, not the new one.']], why: `${np(d.toNumber())} ÷ ${np(a.toNumber())} × 100.`, after: `${n(c.toNumber())}%` }));
   } else {
     c = num2(i, 'chg', 'the percent change');
     const k = R(1).add(c.div(H));
@@ -194,7 +194,7 @@ function price(i: Inputs): KitOk {
   return {
     ok: true, answer: `"${total}"`, answerPlain: total, steps, label: `${money(p.toNumber())} with ${used.map(([, name]) => name.toLowerCase()).join(', ')}`,
     details: [{ label: 'Price', value: `"${money(p.toNumber())}"` }, ...lines],
-    caption: has(i, 'off') && !has(i, 'up') ? `You save ${money(p.toNumber() * Number((i.off ?? '0').replace('%', '')) / 100)}.` : undefined,
+    caption: has(i, 'off') && !has(i, 'up') ? `You save ${money(p.mul(num2(i, 'off', 'the discount')).div(H).toNumber())}.` : undefined,
     quantities: [{ key: 'total', label: 'Total', symbol: 'T', value: Number(at.toNumber().toFixed(2)) }],
     asks,
     guide: { goal: 'Find what you actually pay.', idea: 'Do the changes one after another, each on the price so far: markup, then discount, then tax.', plan: ['Find each percent of the price.', 'Add it or take it off.', 'Carry the new price to the next step.'], watch: ['Discount first, then tax. Tax is on what you pay.', '20% off and then 10% off isn’t 30% off.'], check: `Round the price to something easy and do it in your head: it should be near ${cash(at.toNumber())}.` },

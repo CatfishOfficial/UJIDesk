@@ -1,6 +1,6 @@
 import { Rational } from '../../math/rational';
 import { toPlain, type Markup } from '../../math/markup';
-import { askNum, askPick, choiceOf, eqn, fail, int, khan, n, nz, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, type Rng } from '../kit';
+import { askNum, askPick, choiceOf, eqn, fail, int, khan, n, nz, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, type Rng, frac } from '../kit';
 import { NumberLine, Plot, Stack } from '../figures';
 import { Flaps } from '../toys';
 import { asInequality, asIntervals, asNumberLine, both, contains, type SolutionSet } from './intervals';
@@ -328,7 +328,7 @@ function relation(i: Inputs): KitOk {
     figure: (
       <Stack>
         <Mapping ps={ps} xs={xs} ys={ys} bad={bad} />
-        {numbers && <Plot label="The points" h={160} x={span(xs)} y={span(ys)} points={ps.map(([a, b]) => ({ x: Rational.parse(a)!.toNumber(), y: Rational.parse(b)!.toNumber(), tone: a === bad ? ('coral' as const) : ('accent' as const) }))} vlines={bad ? [{ x: Rational.parse(bad)!.toNumber(), tone: 'coral' }] : []} />}
+        {numbers && <Plot label="The points" h={160} x={span(xs)} y={span(ys)} points={ps.map(([a, b]) => ({ x: frac(a).toNumber(), y: frac(b).toNumber(), tone: a === bad ? ('coral' as const) : ('accent' as const) }))} vlines={bad ? [{ x: frac(bad).toNumber(), tone: 'coral' }] : []} />}
       </Stack>
     ),
     asks: [
@@ -339,7 +339,7 @@ function relation(i: Inputs): KitOk {
   };
 }
 const span = (vs: string[]): [number, number] => {
-  const v = vs.map((s) => Rational.parse(s)!.toNumber());
+  const v = vs.map((s) => frac(s).toNumber());
   const [lo, hi] = [Math.min(...v, 0), Math.max(...v, 0)];
   const pad = Math.max(1, (hi - lo) * 0.15);
   return [lo - pad, hi + pad];

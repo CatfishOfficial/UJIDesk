@@ -12,6 +12,8 @@ export function lnGamma(z: number): number {
 
 /** The lower incomplete gamma function, as a share of the whole. */
 export function gammaP(a: number, x: number): number {
+  // So far out that nothing's left (and the working below would overflow).
+  if (x > 1e6 && x > a * 20) return 1;
   if (x <= 0) return 0;
   const front = Math.exp(-x + a * Math.log(x) - lnGamma(a));
   if (x < a + 1) {

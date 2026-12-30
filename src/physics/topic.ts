@@ -145,6 +145,8 @@ function readBox(inputs: Inputs, f: PField): { value: string; unit: string } | n
   const short = f.label.replace(/\s+\S+$/, '');
   if (!NUMBER.test(raw)) return { error: /[a-z°/]/i.test(raw) && f.units[0] ? `Just the number in ${short}: pick its unit in the menu next to it.` : `${short} should be a number, like 12 or 3.5.` };
   if (!f.signed && Number(raw) < 0) return { error: `${short} can't be negative here.` };
+  const size = Math.abs(Number(raw));
+  if (size > 1e75 || (size !== 0 && size < 1e-75)) return { error: `${short} is too ${size > 1 ? 'big' : 'small'} for UJI to work with.` };
   return { value: raw, unit: unitOf(inputs, f) };
 }
 

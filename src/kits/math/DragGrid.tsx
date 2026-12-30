@@ -23,7 +23,7 @@ export function DragGrid({ pts, onMove, label, names = 'ABCD', caption }: { pts:
   const Y = (v: number) => ((y1 - v) / (y1 - y0)) * H;
   const unit = W / (x1 - x0);
   const every = unit < 6 ? Math.ceil(9 / unit) : 1;
-  const lines = (lo: number, hi: number) => { const out: number[] = []; for (let v = Math.ceil(lo / every) * every; v <= hi; v += every) out.push(v); return out; };
+  const lines = (lo: number, hi: number) => { const out: number[] = []; for (let v = Math.ceil(lo / every) * every; v <= hi && out.length < 80; v += every) out.push(v); return out; };
   const spot = (e: PointerEvent): [number, number] => {
     const m = svg.current!.getScreenCTM()!.inverse();
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m);

@@ -241,7 +241,7 @@ function consecutive(i: Inputs): KitOk {
   const x = (S - extra) / k;
   const word = kind === '1' ? '' : `${kind} `;
   if (!Number.isInteger(x) || (kind === 'even' && x % 2 !== 0) || (kind === 'odd' && Math.abs(x % 2) !== 1)) {
-    const near = (d: number) => { for (let s = S + d; Math.abs(s - S) < 40; s += d) { const v = (s - extra) / k; if (Number.isInteger(v) && (kind === '1' || Math.abs(v % 2) === (kind === 'odd' ? 1 : 0))) return s; } return null; };
+    const near = (d: number) => { for (let j = 1, s = S + d; j < 40; j++, s = S + j * d) { const v = (s - extra) / k; if (Number.isInteger(v) && (kind === '1' || Math.abs(v % 2) === (kind === 'odd' ? 1 : 0))) return s; } return null; };
     fail(`No ${k} ${word}numbers in a row add to ${np(S)}. The nearest that work are ${np(near(-1) ?? 0)} and ${np(near(1) ?? 0)}.`, 'S');
   }
   const list = Array.from({ length: k }, (_, j) => x + j * g);

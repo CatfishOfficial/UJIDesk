@@ -1,7 +1,7 @@
 import { Rational } from '../../math/rational';
 import { fmtR, toPlain, type Markup } from '../../math/markup';
 import { readNumber } from '../../math/surd';
-import { askNum, askPick, choiceOf, eqn, fail, int, khan, n, np, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
+import { askNum, askPick, choiceOf, eqn, fail, int, khan, n, np, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, frac } from '../kit';
 import { Row } from '../figures';
 import { Dial } from '../toys';
 
@@ -54,7 +54,7 @@ function readAngle(raw: string, key: string, inRad: boolean): { d: Rational | nu
   const s = raw.replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/pi/gi, 'π');
   const m = /^(-?)(\d+(?:\.\d+)?)?\*?(?:π)(?:\/(\d+))?$/.exec(s) ?? /^(-?)\(?(\d+(?:\.\d+)?)\/(\d+)\)?\*?π$/.exec(s);
   if (m) {
-    const d = (m[2] ? Rational.parse(m[2])! : R(1)).mul(R(180)).div(m[3] ? Rational.parse(m[3])! : R(1));
+    const d = (m[2] ? frac(m[2]) : R(1)).mul(R(180)).div(m[3] ? frac(m[3]) : R(1));
     const v = m[1] ? d.neg() : d;
     return { d: v, deg: v.toNumber(), fromRad: true };
   }
@@ -266,7 +266,7 @@ const NICE = [30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 
 const kit: KitDef = {
   modes: [
     { id: 'at', label: 'Exact values', title: 'sin, cos and tan at an angle', fields: [{ kind: 'expr', key: 'ang', label: 'Angle', placeholder: '150 or 5π/6', hint: 'Degrees, or radians with π.', reads: (v) => { const a = readAngle(v, '', false); return a.fromRad ? `${a.d ? radM(a.d) : n(rad(a.deg))} = ${a.d ? fmtR(a.d) : n(a.deg)}°` : a.d ? `${fmtR(a.d)}° = ${radM(a.d)}` : `${n(a.deg)}°`; } }], live: (i, set) => <Live i={i} set={set} />, solve: values, examples: [{ ang: '150' }, { ang: '5π/4' }, { ang: '−60' }, { ang: '270' }, { ang: '200' }], make: (r) => { const d = pick(r, NICE) + pick(r, [0, 0, 360, -360]); return { ang: r() < 0.5 ? String(d).replace('-', '−') : toPlain(radM(R(d))).replace(/-/g, '−') }; } },
-    { id: 'conv', label: 'Convert', title: 'Degrees ↔ radians', fields: [WAY, { kind: 'expr', key: 'from', label: 'Angle', placeholder: '150' }], solve: convert, examples: [{ c_way: 'rad', from: '150' }, { c_way: 'deg', from: '7π/12' }, { c_way: 'deg', from: '2.5' }], make: (r, cur) => { const d = int(r, 1, 48) * 7.5; return cur.c_way === 'deg' ? { c_way: 'deg', from: toPlain(radM(Rational.parse(String(d))!)) } : { c_way: 'rad', from: String(d) }; } },
+    { id: 'conv', label: 'Convert', title: 'Degrees ↔ radians', fields: [WAY, { kind: 'expr', key: 'from', label: 'Angle', placeholder: '150' }], solve: convert, examples: [{ c_way: 'rad', from: '150' }, { c_way: 'deg', from: '7π/12' }, { c_way: 'deg', from: '2.5' }], make: (r, cur) => { const d = int(r, 1, 48) * 7.5; return cur.c_way === 'deg' ? { c_way: 'deg', from: toPlain(radM(frac(String(d)))) } : { c_way: 'rad', from: String(d) }; } },
     { id: 'solve', label: 'Find the angle', title: 'Solve sin θ = ½ on 0° to 360°', fields: [FN, { kind: 'num', key: 'k', label: 'equals', placeholder: '1/2 or √3/2' }], solve, examples: [{ c_fn: 'sin', k: '1/2' }, { c_fn: 'cos', k: '−√2/2' }, { c_fn: 'tan', k: '−1' }, { c_fn: 'sin', k: '0.3' }], make: (r, cur) => ({ c_fn: cur.c_fn || 'sin', k: `${pick(r, ['', '−'])}${pick(r, ['1/2', '√2/2', '√3/2', '0.4', '0.75', '1'])}` }) },
   ],
   khan: [khan('unit', 'Trigonometry', 'https://www.khanacademy.org/math/trigonometry/unit-circle-trig-func')],

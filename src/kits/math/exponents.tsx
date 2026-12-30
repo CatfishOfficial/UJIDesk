@@ -1,7 +1,7 @@
 import { Rational } from '../../math/rational';
 import { fmtR, toPlain, type Markup } from '../../math/markup';
 import { squareFree } from '../../math/surd';
-import { askNum, askPick, choiceOf, eqn, fail, has, int, khan, n, pick, rat, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
+import { askNum, askPick, choiceOf, eqn, fail, has, int, khan, n, pick, rat, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, frac } from '../kit';
 import { powR, root } from './expr';
 import { Flip } from '../toys';
 import { Face } from '../Face';
@@ -64,7 +64,7 @@ function readMono(src: string, field: string): Mono {
     const m = /^([a-z])(?:\^(?:\(?(-?\d+(?:\/\d+)?)\)?))?/i.exec(rest);
     if (!m) return fail(`I can’t read “${rest}” there. Use one term, like 72x^3.`, field);
     const l = m[1].toLowerCase();
-    v.set(l, (v.get(l) ?? Rational.ZERO).add(m[2] ? Rational.parse(m[2])! : Rational.ONE));
+    v.set(l, (v.get(l) ?? Rational.ZERO).add(m[2] ? frac(m[2]) : Rational.ONE));
     rest = rest.slice(m[0].length);
   }
   return { c, v };
@@ -141,7 +141,7 @@ function addRoots(i: Inputs): KitOk {
   while (rest) {
     const m = /^([+-]?)(\d+(?:\/\d+)?)?(?:√(\d+))?/.exec(rest);
     if (!m || !m[0] || (!m[2] && !m[3])) return fail(`I can’t read “${rest}”. Use terms like 3√8, with + and − between.`, 'sum');
-    const c = (m[2] ? Rational.parse(m[2])! : Rational.ONE).mul(Rational.of(m[1] === '-' ? -1 : 1));
+    const c = (m[2] ? frac(m[2]) : Rational.ONE).mul(Rational.of(m[1] === '-' ? -1 : 1));
     terms.push({ c, r: BigInt(m[3] ?? 1) });
     rest = rest.slice(m[0].length);
   }
@@ -278,7 +278,7 @@ function rules(i: Inputs): KitOk {
     const m = /^(?:\((-?\d+(?:\/\d+)?)\)|(-?\d+))/.exec(s.slice(at));
     if (!m) return fail('A power should be a number, like ^2, ^-3 or ^(1/2).', 'mono');
     at += m[0].length;
-    return Rational.parse(m[1] ?? m[2])!;
+    return frac(m[1] ?? m[2]);
   };
   const raise = (m: Mono, e: Rational): Mono => {
     const c = e.isInteger() ? powR(m.c, Number(e.n)) : (() => { const r = root(m.c, Number(e.d)); return r && powR(r, Number(e.n)); })();
@@ -303,7 +303,7 @@ function rules(i: Inputs): KitOk {
       const nm = /^\d+(?:\.\d+)?/.exec(rest);
       if (nm) {
         at += nm[0].length;
-        m = { c: Rational.parse(nm[0])!, v: new Map() };
+        m = { c: frac(nm[0]), v: new Map() };
       } else if (/^[a-z]/i.test(rest)) {
         at++;
         m = { c: Rational.ONE, v: new Map([[rest[0].toLowerCase(), Rational.ONE]]) };

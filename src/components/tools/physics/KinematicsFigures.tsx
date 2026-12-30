@@ -24,7 +24,7 @@ export interface Fmt {
 const ticksFor = (lo: number, hi: number) => {
   const step = niceStep((hi - lo || 1) / 4);
   const out: number[] = [];
-  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) out.push(+t.toFixed(10));
+  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9 && out.length < 60; t += step) out.push(+t.toFixed(10));
   return out;
 };
 

@@ -123,7 +123,7 @@ function joins(i: Inputs): KitOk {
     if (q.kind === 'end') { add(`At x = ${np(q.c)}`, '"the graph starts or stops here"', 'Nothing on the other side to join to.'); continue; }
     add(`At x = ${np(q.c)}, from the left`, `f(x) → ${s(q.l)}`, 'Put the number into the piece on its left.', q === info[0] ? 'l' : undefined);
     add('…and from the right', `f(x) → ${s(q.r)}`, undefined, q === info[0] ? 'r' : undefined);
-    add('Do they meet?', q.kind === 'ok' ? `${s(q.l)} = ${s(q.r)} = f(${n(q.c)})` : q.kind === 'jump' ? `${s(q.l)} ≠ ${s(q.r)}` : `"both sides reach" ${s(q.l)}, "but" f(${n(q.c)}) ${Number.isFinite(q.y) ? `= ${s(q.y)}` : '"isn’t there"'}`, q.kind === 'ok' ? 'Same height and the point is there, so it’s continuous.' : q.kind === 'jump' ? `A jump of ${np(Number(Math.abs(q.r - q.l).toPrecision(6)))}.` : 'A hole.', q === info[0] ? 'meet' : undefined);
+    add('Do they meet?', q.kind === 'ok' ? `${s(q.l)} = ${s(q.r)} = f(${n(q.c)})` : q.kind === 'jump' ? `${s(q.l)} ≠ ${s(q.r)}` : `"both sides reach" ${s(q.l)}, "but" f(${n(q.c)}) ${Number.isFinite(q.y) ? `= ${s(q.y)}` : '"isn’t there"'}`, q.kind === 'ok' ? 'Same height and the point is there, so it’s continuous.' : q.kind === 'jump' ? (Number.isFinite(q.r - q.l) ? `A jump of ${np(Number(Math.abs(q.r - q.l).toPrecision(6)))}.` : 'One side never settles on a height.') : 'A hole.', q === info[0] ? 'meet' : undefined);
   }
   const bad = info.filter((q) => q.kind === 'jump' || q.kind === 'hole');
   const inner = info.filter((q) => q.kind !== 'end');

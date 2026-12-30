@@ -2,7 +2,7 @@ import { Rational } from '../../math/rational';
 import { fmtR, toPlain, type Markup } from '../../math/markup';
 import { parseExpr, FormulaSyntaxError } from '../../math/formula/parse';
 import { degree, fmtPoly, mulPoly, scalePoly, subPoly, trimPoly, type Poly } from '../../math/poly';
-import { askNum, askPick, choiceOf, eqn, fail, int, khan, n, nz, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
+import { askNum, askPick, choiceOf, eqn, fail, int, khan, n, nz, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, frac } from '../kit';
 import { Plot } from '../figures';
 import { Face } from '../Face';
 import { Flip } from '../toys';
@@ -289,7 +289,7 @@ function readLogs(src: string, field: string): { logs: LogTerm[]; rest: Rational
     }
     const m = /^(\d+(?:\.\d+)?(?:\/\d+)?)/.exec(s.slice(k));
     if (!m) return fail(`I can’t read “${s.slice(k)}”. Write logs like log_2(x + 1), log(x) or ln(x).`, field);
-    rest = rest.add(Rational.parse(m[1])!.mul(R(sign)));
+    rest = rest.add(frac(m[1]).mul(R(sign)));
     k += m[0].length;
   }
   return { logs, rest };
@@ -411,7 +411,7 @@ function factorsOf(e: Node, k: Rational, out: Factors, field: string): Factors {
     if (was) was.e = was.e.add(p);
     else out.push({ m, e: p, num: v });
   };
-  if (e.t === 'num') put1(e.raw, k, Rational.parse(e.raw)!);
+  if (e.t === 'num') put1(e.raw, k, frac(e.raw));
   else if (e.t === 'var' || e.t === 'const') put1(e.name, k);
   else if (e.t === 'fn' && (e.name === 'sqrt' || e.name === 'cbrt')) factorsOf(e.a, k.div(R(e.name === 'sqrt' ? 2 : 3)), out, field);
   else if (e.t === 'bin' && e.op === '*') factorsOf(e.b, k, factorsOf(e.a, k, out, field), field);

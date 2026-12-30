@@ -1,7 +1,7 @@
 import { Rational } from '../../math/rational';
 import { fmtR, toPlain, type Markup } from '../../math/markup';
 import { fmtSurd, sqrtRational, surdValue, type Surd } from '../../math/surd';
-import { fail, n } from '../kit';
+import { fail, n, frac } from '../kit';
 
 /** Shared by the geometry subjects: exact π and √ values, points, and triangles drawn to scale. */
 
@@ -39,7 +39,7 @@ export function readSurd(raw: string, key: string, what: string): Surd {
   const m = /^(-?)(\d+(?:\.\d+)?(?:\/\d+)?)?√\(?(\d+)\)?(?:\/(\d+))?$/.exec(s);
   if (!m) return fail(`${what} should be a number, like 12, 3.5 or 5√2.`, key);
   const root = sqrtRational(R(BigInt(m[3])));
-  let c = (m[2] ? Rational.parse(m[2])! : R(1)).mul(root.c);
+  let c = (m[2] ? frac(m[2]) : R(1)).mul(root.c);
   if (m[4]) {
     if (m[4] === '0') fail('Dividing by 0 doesn’t work.', key);
     c = c.div(R(BigInt(m[4])));

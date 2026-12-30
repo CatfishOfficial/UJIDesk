@@ -343,6 +343,7 @@ function euler(i: Inputs): KitOk {
   if (k <= 0) fail('Those steps go the wrong way. Check the step size and the end.', 'h');
   if (Math.abs(k - Math.round(k)) > 1e-6) fail('A whole number of steps has to land exactly on that x.', 'h');
   const N = Math.round(k);
+  if (N < 1) fail('That step goes right past the end. Use a smaller one.', 'h');
   if (N > 100) fail('That’s more than 100 steps. Use a bigger step.', 'h');
   const rows: { x: number; y: number; m: number }[] = [];
   let y = y0;

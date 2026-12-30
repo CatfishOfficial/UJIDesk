@@ -102,8 +102,11 @@ export function runKit(k: KitDef, i: Inputs): KitResult {
     // A step can only point at a question this particular problem asks.
     const asked = new Set(r.asks.map((a) => a.id));
     for (const s of r.steps) if (s.lesson && !asked.has(s.lesson)) delete s.lesson;
+    // Boxes were all fine, but the answer overflowed.
+    if (/\bNaN\b|Infinity/.test([r.answer, r.answerPlain, r.caption, ...r.steps.map((s) => s.eq)].join(' '))) return { ok: false, error: 'That comes out too big or too small for UJI to work with.' };
     return r;
   } catch (e) {
+    if (e instanceof RangeError && /zero/i.test(e.message)) return { ok: false, error: 'That divides by 0 somewhere, so it has no answer. Check for a 0 on the bottom.' };
     if (e instanceof KitError) return { ok: false, error: e.message, field: e.field };
     return { ok: false, error: 'UJI couldn’t work that one out. Check the numbers, or try it a different way.' };
   }
@@ -162,12 +165,20 @@ function nudged(i: Inputs, r: Rng): Inputs {
 // ─── Reading boxes ─────────────────────────────────────────────────────
 
 /** A box as a number: whole, decimal, fraction, √, π all fine. Throws a KitError otherwise. */
+/** Numbers past this (more than everything there is to count) overflow once they're squared or multiplied. */
+export const outOfRange = (v: number) => (Math.abs(v) > 1e75 ? 'big' : v !== 0 && Math.abs(v) < 1e-75 ? 'small' : null);
+const inRange = (v: number, what: string, key: string) => {
+  const out = outOfRange(v);
+  if (out) fail(`${cap(what)} is too ${out} for UJI to work with.`, key);
+};
 export function num(i: Inputs, key: string, what: string, opts: { min?: number; above?: number; max?: number; int?: boolean } = {}): number {
   const raw = (i[key] ?? '').trim();
   if (!raw) fail(`Give ${what} too.`, key);
   const v = readNumber(raw)?.value;
   if (v === undefined || !Number.isFinite(v)) return fail(`${cap(what)} should be a number, like 12, 3.5 or 2/3.`, key);
+  inRange(v, what, key);
   if (opts.int && !Number.isInteger(v)) fail(`${cap(what)} has to be a whole number.`, key);
+  if (opts.int && Math.abs(v) > 1e12) fail(`${cap(what)} is too big for UJI to work with.`, key);
   if (opts.above !== undefined && v <= opts.above) fail(`${cap(what)} has to be more than ${opts.above}.`, key);
   if (opts.min !== undefined && v < opts.min) fail(opts.min === 0 ? `${cap(what)} can’t be negative.` : `${cap(what)} has to be at least ${opts.min}.`, key);
   if (opts.max !== undefined && v > opts.max) fail(`${cap(what)} can be at most ${opts.max} here.`, key);
@@ -186,8 +197,18 @@ export function measure(i: Inputs, key: string, units: readonly string[], what: 
 export function rat(i: Inputs, key: string, what: string): Rational {
   const raw = (i[key] ?? '').trim();
   if (!raw) fail(`Give ${what} too.`, key);
-  return Rational.parse(raw) ?? fail(`${cap(what)} should be a number, like 12, -3.5 or 2/3.`, key);
+  let v: Rational | null = null;
+  try {
+    v = Rational.parse(raw);
+  } catch {
+    /* 1/0 */
+  }
+  if (!v) return fail(`${cap(what)} should be a number, like 12, -3.5 or 2/3.`, key);
+  inRange(v.toNumber(), what, key);
+  return v;
 }
+/** A number already known to look like one: only a 0 on the bottom can go wrong. */
+export const frac = (s: string): Rational => Rational.parse(s) ?? fail(`${s} divides by 0, so it isn’t a number.`);
 export const has = (i: Inputs, key: string) => !!(i[key] ?? '').trim();
 export const text = (i: Inputs, key: string, missing: string) => (i[key] ?? '').trim() || fail(missing, key);
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

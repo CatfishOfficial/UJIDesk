@@ -24,7 +24,8 @@ export function NumberLine({ spans, dots, label }: NumberLineProps) {
   const xs = [...dots.map((d) => d.x), ...spans.flatMap((s) => [s.from, s.to]).filter((x): x is number => x !== null)];
   let lo = Math.min(...(xs.length ? xs : [0]));
   let hi = Math.max(...(xs.length ? xs : [0]));
-  const spread = Math.max(hi - lo, 4);
+  // Next to a huge number a gap of 4 disappears, and ticks that far out would never end.
+  const spread = Math.max(hi - lo, 4, Math.max(Math.abs(lo), Math.abs(hi)) * 1e-9);
   lo -= spread * 0.45;
   hi += spread * 0.45;
   if (lo > 0 && lo < spread * 0.6) lo = -spread * 0.1;
@@ -32,7 +33,7 @@ export function NumberLine({ spans, dots, label }: NumberLineProps) {
   const X = (x: number) => 18 + ((x - lo) / (hi - lo)) * (W - 36);
   const step = niceStep((hi - lo) / 9);
   const ticks: number[] = [];
-  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) ticks.push(Math.round(t / step) * step);
+  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9 && ticks.length < 60; t += step) ticks.push(Math.round(t / step) * step);
   const y = 36;
   return (
     <svg className="fig kit-numline" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
@@ -106,10 +107,17 @@ const SAMPLES = 220;
 
 /** A graph of curves, points, shaded areas and bars. */
 export function Plot({ label, x, y, curves = [], paths = [], points = [], shade = [], bars = [], vlines = [], hlines = [], arrows = [], yAxis = true, numbers = true, square, w = 320, h = 200, xName, yName, children }: PlotProps) {
+  // Anything that isn't a real place (1/0) just isn't drawn.
+  [points, vlines, hlines] = [points.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y)), vlines.filter((l) => Number.isFinite(l.x)), hlines.filter((l) => Number.isFinite(l.y))];
   const clip = `kp${useId().replace(/[^\w-]/g, '')}`;
   const P = 10;
   let [x0, x1] = x;
+  // Asked for a window too thin to tell its ends apart (a mean of 10³⁰, give or take 1).
+  if (!(x1 - x0 > Math.max(Math.abs(x0), Math.abs(x1)) * 1e-12)) [x0, x1] = [x0 - Math.max(1, Math.abs(x0) * 0.2), x0 + Math.max(1, Math.abs(x0) * 0.2)];
   let [y0, y1] = y ?? fitY();
+  if (!Number.isFinite(y0) || !Number.isFinite(y1)) [y0, y1] = [-5, 5];
+  if (!(y1 - y0 > Math.max(Math.abs(y0), Math.abs(y1)) * 1e-12)) [y0, y1] = [y0 - Math.max(1, Math.abs(y0) * 0.2), y0 + Math.max(1, Math.abs(y0) * 0.2)];
+  if (!Number.isFinite(x0) || !Number.isFinite(x1)) [x0, x1] = [-5, 5];
 
   function fitY(): [number, number] {
     const ys: number[] = [...points.map((p) => p.y), ...paths.flatMap((p) => p.pts.map((q) => q[1])), ...bars.flatMap((b) => [b.y, b.base ?? 0]), ...hlines.map((l) => l.y)];
@@ -130,9 +138,11 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
     if (shade.some((s) => !s.g) || bars.length) ys.push(0);
     let lo = Math.min(...(ys.length ? ys : [-5]));
     let hi = Math.max(...(ys.length ? ys : [5]));
-    if (hi - lo < 1e-9) {
-      lo -= 1;
-      hi += 1;
+    // Flat (or only rounding dust apart): open it up, by enough to notice at any size.
+    const size = Math.max(Math.abs(lo), Math.abs(hi));
+    if (hi - lo < 1e-9 || hi - lo < size * 1e-12) {
+      lo -= Math.max(1, size * 0.2);
+      hi += Math.max(1, size * 0.2);
     }
     const pad = (hi - lo) * 0.12;
     return [lo - (lo === 0 ? pad * 0.35 : pad), hi + pad];

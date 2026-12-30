@@ -6,7 +6,7 @@ import { Plot } from '../figures';
 import { Wave } from '../toys';
 import { derive, graphText, mul, neg, num as numNode, sub, x as X } from '../math/expr';
 import { plain } from '../math/geo';
-import { at, both, D, eqv, exact, fnBox, point, polyOf, put, read, show, simplify, str, uses, valueAt, windowOf, zeros, type Node } from './calc';
+import { at, both, D, eqv, exact, fnBox, point, polyOf, put, read, show, simplify, str, uses, valueAt, windowOf, settles, zeros, type Node } from './calc';
 import { area, integrate, type IStep } from './integrate';
 
 /** Integrals: antiderivatives with steps, areas with the fundamental theorem, and derivatives of integrals. */
@@ -106,11 +106,9 @@ function definite(i: Inputs): KitOk {
   const [A, B] = [at(a, 0), at(b, 0)];
   const g = (v: number) => at(f, v);
   const [lo, hi] = [Math.min(A, B), Math.max(A, B)];
-  for (let k = 0; k <= 600; k++) { const v = g(lo + ((hi - lo) * k) / 600); if (!Number.isFinite(v) && k > 0 && k < 600) fail('The function has a gap or shoots off to infinity in between, so this area can’t be found this way.', 'a'); }
-  // A hidden blow-up between the sample points shows as an area that won't settle.
-  const [n1, n2] = [area(g, A, B, 300), area(g, A, B, 1111)];
-  const steep = Math.max(Math.abs(g(lo + (hi - lo) * 1e-9)), Math.abs(g(hi - (hi - lo) * 1e-9))) > 1e6;
-  if (A !== B && (!Number.isFinite(n1) || Math.abs(n1 - n2) > 1e-3 * Math.max(1, Math.abs(n2)) || (steep && Math.abs(n1 - n2) > 1e-7 * Math.abs(n2)))) fail('The function shoots off to infinity somewhere in there, so this area doesn’t come out to a number UJI can trust.', 'a');
+  if (A === B && !Number.isFinite(g(A))) fail('The function isn’t there at that x.', 'a');
+  if (!settles(g, A, B)) fail('The function has a gap or shoots off to infinity somewhere in there, so this area doesn’t come out to a number UJI can trust.', 'a');
+  const n2 = area(g, A, B, 1111);
   const r = integrate(f);
   const { steps, add } = stepList();
   const asks: KitOk['asks'] = [];
@@ -135,7 +133,9 @@ function definite(i: Inputs): KitOk {
   asks.push(askNum({ id: 'val', teach: 'Take away the value at the bottom end.', prompt: 'So what’s the integral?', answer: val.v, why: 'F at the top minus F at the bottom.', after: `${Int(f, 'x', ma, mb)} ${eqv(val)}` }));
   // Parts under the axis count as negative.
   const cross = lo < hi ? zeros(g, lo, hi, 800).filter((v) => v > lo + 1e-9 && v < hi - 1e-9) : [];
+  // Hundreds of little waves are one shape to look at, not hundreds.
   const cuts = [lo, ...cross, hi];
+  const shown = cuts.length > 60 ? [lo, hi] : cuts;
   const total = cuts.slice(1).reduce((s, c, k) => s + Math.abs(area(g, cuts[k], c)), 0);
   const mixed = Math.abs(total - Math.abs(val.v)) > 1e-6 * Math.max(1, total);
   const pad = Math.max(0.5, (hi - lo) * 0.3);
@@ -143,7 +143,7 @@ function definite(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: `∫ from ${plain(ma)} to ${plain(mb)} ${val.exact ? '=' : '≈'} ${plain(val.m)}`, answerSize: 'lg', steps, label: `∫ ${str(f)} from ${plain(ma)} to ${plain(mb)}`, caption: mixed ? 'Below the axis counts as negative, so some of it cancels.' : A > B ? 'It runs backwards, from right to left, so the sign flips.' : val.v < 0 ? 'It’s all below the axis, so it’s negative.' : undefined,
     details: [...(mixed ? [{ label: 'Actual area, all positive', value: n(total) }] : []), ...(A !== B ? [{ label: 'Average height', value: n(val.v / (B - A)) }] : [])],
-    figure: <Plot label={`The area under ${str(f)}`} x={[lo - pad, hi + pad]} curves={[{ f: g }]} shade={cuts.slice(1).map((c, k) => ({ f: g, from: cuts[k], to: c, tone: g((cuts[k] + c) / 2) < 0 ? 'coral' : 'accent' }))} />,
+    figure: <Plot label={`The area under ${str(f)}`} x={[lo - pad, hi + pad]} curves={[{ f: g }]} shade={shown.slice(1).map((c, k) => ({ f: g, from: shown[k], to: c, tone: g((shown[k] + c) / 2) < 0 ? 'coral' : 'accent' }))} />,
     graph: { text: `y = ${graphText(f)}` }, quantities: [{ key: 'area', label: 'Integral', symbol: 'A', value: val.v }], asks,
     guide: { goal: 'Find the area under the curve.', idea: 'Adding up infinitely many thin slices sounds awful. The **fundamental theorem** says you don’t have to: find F, and see how much it changes.', plan: ['Find an antiderivative F.', 'Work out F at the top number.', 'Take away F at the bottom number.'], watch: ['Top minus bottom, in that order.', 'Area under the axis comes out negative.'], check: `The average height, ${np(Number((val.v / (B - A || 1)).toPrecision(3)))}, should look about right on the picture.` },
   };

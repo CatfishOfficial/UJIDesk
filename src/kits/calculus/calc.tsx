@@ -54,6 +54,23 @@ export const isPlain = (x: { m: Markup }) => /^-?[\d.]+$/.test(x.m);
 export const eqv = (x: { m: Markup; v: number; exact: boolean }): Markup => (x.exact ? `= ${both(x)}` : eqn(x.v));
 
 /** Where a function is 0 in a stretch: sign changes, then narrowed down. Touching points count too. */
+/**
+ * Whether a function stays put between two x's, so its area is a number UJI can
+ * trust. A blow-up can hide between sample points, and either side of one can
+ * cancel out (1/x from −1 to 2), so this also adds up |f| twice, with different
+ * slices, and sees if they agree.
+ */
+export function settles(f: (v: number) => number, A: number, B: number): boolean {
+  const [lo, hi] = [Math.min(A, B), Math.max(A, B)];
+  if (lo === hi) return true;
+  for (let k = 1; k < 600; k++) if (!Number.isFinite(f(lo + ((hi - lo) * k) / 600))) return false;
+  const size = (v: number) => Math.abs(f(v));
+  const [n1, n2] = [area(size, lo, hi, 300), area(size, lo, hi, 1111)];
+  const steep = Math.max(size(lo + (hi - lo) * 1e-9), size(hi - (hi - lo) * 1e-9)) > 1e6;
+  const off = Math.abs(n1 - n2);
+  return Number.isFinite(n1) && Number.isFinite(n2) && off <= 1e-3 * Math.max(1, n2) && !(steep && off > 1e-7 * n2);
+}
+
 export function zeros(f: (v: number) => number, lo: number, hi: number, grid = 2400): number[] {
   const out: number[] = [];
   const h = (hi - lo) / grid;
@@ -63,7 +80,10 @@ export function zeros(f: (v: number) => number, lo: number, hi: number, grid = 2
   for (let k = 0; k <= grid; k++) {
     const x = lo + k * h;
     const y = f(x);
-    if (Math.abs(y) < 1e-12) push(x);
+    const none = (v: number) => Math.abs(v) < 1e-12;
+    // A stretch that stays at 0 (a stop, or f = 0) counts where it starts and where it ends, not all along.
+    if (none(y)) { if (!k || !none(py)) push(x); }
+    else if (k > 1 && none(py) && none(ppy)) push(px);
     else if (k && Number.isFinite(py) && Number.isFinite(y) && py * y < 0) {
       let [a, b, fa] = [px, x, py];
       for (let j = 0; j < 80; j++) { const m = (a + b) / 2; const fm = f(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } }
@@ -96,7 +116,7 @@ export const eqx = (v: number): Markup => { const q = num1(v); return `${q.exact
 export function windowOf(f: (v: number) => number, marks: number[]): [number, number] {
   const ok = marks.filter(Number.isFinite);
   let [lo, hi] = ok.length ? [Math.min(...ok), Math.max(...ok)] : [-4, 4];
-  let pad = Math.max(2, (hi - lo) * 0.45);
+  let pad = Math.max(2, (hi - lo) * 0.45, Math.abs(hi) * 1e-6);
   // A steep curve would squash the interesting part flat, so stop before it runs away.
   const inner = Array.from({ length: 41 }, (_, k) => f(lo + ((hi - lo) * k) / 40)).filter(Number.isFinite);
   const tall = Math.max(4, Math.max(...inner) - Math.min(...inner));
@@ -116,7 +136,7 @@ export function Glide({ f, d, start, x, label, normal }: { f: Node; d: Node; sta
   // With a normal line both scales have to match, or the right angle won't look like one.
   const wide = Math.max(2.5, Math.min(6, Math.abs(y) || 0));
   const view: Partial<PlotProps> = normal && ok ? { x: [v - wide, v + wide], y: [y - wide * 0.6, y + wide * 0.6], square: true } : { x };
-  const step = Number(((x[1] - x[0]) / 80).toPrecision(1));
+  const step = Math.max(Number(((x[1] - x[0]) / 80).toPrecision(1)), Math.abs(start) * 1e-9);
   return (
     <div className="kit-live kit-glide">
       <Plot label={label} x={x} {...view} curves={[{ f: F }, ...(ok ? [{ f: (t: number) => y + m * (t - v), tone: 'coral' as const, dash: normal }] : []), ...(ok && normal && Math.abs(m) > 1e-9 ? [{ f: (t: number) => y - (t - v) / m, tone: 'green' as const }] : [])]} vlines={ok && normal && Math.abs(m) <= 1e-9 ? [{ x: v, tone: 'green' }] : []} points={ok ? [{ x: v, y, label: `slope ${np(Number(m.toPrecision(3)))}`, tone: 'coral' }] : []} />

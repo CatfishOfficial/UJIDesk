@@ -112,6 +112,7 @@ function third(i: Inputs): KitOk {
   const [a, b] = [len(i, 'a', 'one side'), len(i, 'b', 'the other side')];
   const [lo, hi] = [Math.abs(a - b), a + b];
   const [p, q] = [Math.max(a, b), Math.min(a, b)];
+  if (!(hi - lo > hi * 1e-9)) fail('Next to the other one, that side is too small to see. Try sizes closer together.', a < b ? 'a' : 'b');
   const { steps, add } = stepList();
   add('It has to be less than the sum', `x < ${n(a)} + ${n(b)} ${eqn(hi)}`, 'Any longer, and the two sides you have can’t span it.', 'hi');
   add('…and more than the difference', `x > ${n(p)} - ${n(q)} ${eqn(lo)}`, 'Any shorter, and it can’t bridge the gap.', 'lo');

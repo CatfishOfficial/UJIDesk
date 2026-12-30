@@ -55,6 +55,11 @@ export function read(src: string, field: string, letter = 'x'): Node {
     throw e;
   }
   return walk(node, (n) => {
+    // Something with no letter in it has to be a number: not 1/0, √(−1) or 10^999.
+    if (n.t !== 'var' && !uses(n, letter)) {
+      const v = at(n, 0, letter);
+      if (Number.isNaN(v) || Math.abs(v) > 1e75) throw new KitError(n.t === 'bin' && n.op === '/' ? 'That divides by 0 somewhere.' : Number.isNaN(v) ? 'Part of that isn’t a real number.' : 'A number in there is too big for UJI to work with.', field);
+    }
     if (n.t !== 'var') return n;
     if (n.name === letter) return n;
     if (n.name === 'e') return E;
