@@ -7818,6 +7818,7 @@ line.fig-tick {
 }
 .pstage-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -7878,6 +7879,7 @@ line.fig-tick {
   font-family: var(--font-math);
 }
 .select-btn.pstage-speed {
+  flex: none;
   height: 26px;
   padding-inline: 8px;
   font-size: 12px;
@@ -8127,4 +8129,11 @@ line.fig-tick {
   display: block;
   height: 56px;
   flex: none;
+}
+
+/* The headline answer, a size down in the narrowest windows. */
+@container problem (max-width: 360px) {
+  .result-answer :is(.math-xl, .math-xl .math) {
+    font-size: 22px;
+  }
 }

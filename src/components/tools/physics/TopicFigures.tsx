@@ -545,7 +545,7 @@ function LoopFigure({ r }: { r: TopicOk }) {
       </Label>
       <circle cx={cx + 26} cy={ground - 6} r={6} className="pstage-cart" />
       <Vec id={id} kind="v" x={cx + 26} y={ground - 6} dx={52} dy={0} />
-      <Label x={cx + 60} y={ground - 12}>
+      <Label x={W - 4} y={ground - 12} anchor="end">
         {show(vb, 'm/s')}
       </Label>
     </svg>

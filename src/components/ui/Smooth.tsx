@@ -48,7 +48,7 @@ export function RollingValue({ text, markup, size = 'lg' }: { text: string; mark
         className="roll-num"
         value={parts.value}
         decimals={parts.decimals}
-        format={{ useGrouping: false }}
+        format={{ useGrouping: parts.value >= 10000 }}
         prefix={parts.negative ? '−' : undefined}
         fontSize="1em"
         duration={0.8}

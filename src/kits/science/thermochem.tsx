@@ -231,7 +231,7 @@ function cup(i: Inputs): KitOk {
   add('Heat the water got', `q = m c ΔT = ${n(m)} · 4.184 · ${sg(b - a)} ${eqn(Q * 1000)} "J" ${eqn(Q)} "kJ"`, '4.184 J warms 1 g of water by 1 °C.', 'q');
   add('The reaction is the other side', `"q of reaction" = ${n(-Q)} "kJ"`, Q > 0 ? 'The water warmed up, so the reaction gave that heat out.' : 'The water cooled down, so the reaction took that heat in.', 'sign');
   let answer: Markup = `${n(-Q)} "kJ"`; let plainA = `${np(-Q)} kJ`; let dH = -Q;
-  if (f && g !== null) { const mol = g / M(f); dH = -Q / mol; add('Moles', `{${n(g)}/${gmol(M(f))}} ${eqn(mol)} "mol"`, undefined, 'dH'); add('Per mole', `"ΔH" = {${n(-Q)}/${n(mol)}} ${eqn(dH)} "kJ/mol"`, undefined, 'dH'); answer = `"ΔH" ${eqn(dH)} "kJ/mol"`; plainA = `ΔH ≈ ${np(dH)} kJ/mol`; }
+  if (f && g !== null) { const mol = g / M(f); dH = -Q / mol; add('Moles', `{${n(g)}/${gmol(M(f))}} ${eqn(mol)} "mol"`, undefined, 'dH'); add('Per mole', `"ΔH" = {${n(-Q)}/${n(mol)}} ${eqn(dH)} "kJ/mol"`, undefined, 'dH'); const r = Number(dH.toPrecision(4)); answer = `"ΔH" ${Math.abs(r - dH) < 1e-9 ? '=' : '≈'} ${n(r)} "kJ/mol"`; plainA = `ΔH ≈ ${np(r)} kJ/mol`; }
   return {
     ok: true, answer, answerPlain: plainA, steps, label: `Calorimetry: ${plainA}`, caption: heatWord(-Q), details: [{ label: 'Heat into the water', value: `${n(Q)} "kJ"` }, ...(f ? [{ label: 'Heat from the reaction', value: `${n(-Q)} "kJ"` }] : [])],
     figure: <Levels from="before" to="after" dH={f ? dH : -Q} hump={false} />, quantities: [{ key: 'dH', label: f ? 'Heat per mole' : 'Heat', symbol: 'ΔH', value: dH, unit: 'kJ' }],

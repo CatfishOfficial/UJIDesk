@@ -62,11 +62,15 @@ function tallBrackets(nodes: MathNode[]): Node[] {
   });
 }
 
+/** The characters of a piece of text, or of the text a power sits on. */
+const textOf = (n?: Node): string => (!n ? '' : n.k === 'text' || n.k === 'tall' ? n.s : n.k === 'sup' ? textOf(n.base) : '');
+
 const RELATION = new Set(['=', '≈', '≠', '≤', '≥', '<', '>']);
 
 /**
  * Where a long line may break, the way a textbook does it: before a relation,
- * or if one side alone is too long, before its + − · ×. Never inside brackets.
+ * or if one side alone is too long, before its + − · ×, after a comma, or
+ * before a joining word. Never inside brackets or a power of ten (5.4 × 10¹⁴).
  * CSS only uses these when the line doesn't fit.
  */
 function lines(all: Node[]): Node[][][] {
@@ -76,7 +80,7 @@ function lines(all: Node[]): Node[][][] {
     let t = n.s;
     if (i === 0 || all[i - 1].k === 'op') t = t.trimStart();
     if (i === all.length - 1 || all[i + 1].k === 'op') t = t.trimEnd();
-    return t ? [{ k: 'text', s: t }] : [];
+    return t ? t.split(/(?<=[,:;]\s+)(?=\S)|(?<=\))(?=\()/).map((p) => ({ k: 'text', s: p })) : [];
   });
   const runs: Node[][][] = [[[]]];
   let depth = 0;
@@ -86,11 +90,12 @@ function lines(all: Node[]): Node[][][] {
     const prev = nodes[i - 1];
     const arrow = n.k === 'text' && /^\s*[→⇌]/.test(n.s);
     if (depth === 0 && started && ((n.k === 'op' && RELATION.has(n.s)) || arrow)) runs.push([[]]);
-    else if (depth === 0 && started && n.k === 'op' && prev?.k !== 'op') run.push([]);
+    else if (depth === 0 && started && n.k === 'op' && prev?.k !== 'op' && !(n.s === '×' && /^10$/.test(textOf(nodes[i + 1]).trim()))) run.push([]);
+    // "freezes at −1.86 °C, | boils at 100.51 °C", "479.4 | to 520.6", "no real | solutions" and "(3x − 2) | (2x + 1)".
+    else if (depth === 0 && started && ((prev?.k === 'text' && /[,:;]\s+$/.test(prev.s)) || (n.k === 'text' && /^\s*(to|and|or|at|with)\b/.test(n.s)) || (n.k === 'text' && /^[A-Za-z]{4}/.test(n.s) && prev?.k === 'text' && /\s$/.test(prev.s)) || (n.k === 'text' && n.s.startsWith('(') && /\)$/.test(textOf(prev))))) run.push([]);
     const now = runs[runs.length - 1];
     now[now.length - 1].push(n);
-    const t = n.k === 'text' || n.k === 'tall' ? n.s : n.k === 'sup' && (n.base.k === 'text' || n.base.k === 'tall') ? n.base.s : '';
-    for (const c of t) depth = Math.max(0, depth + (c === '(' || c === '[' ? 1 : c === ')' || c === ']' ? -1 : 0));
+    for (const c of textOf(n)) depth = Math.max(0, depth + (c === '(' || c === '[' ? 1 : c === ')' || c === ']' ? -1 : 0));
   });
   return runs;
 }
