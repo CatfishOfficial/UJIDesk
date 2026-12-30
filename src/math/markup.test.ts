@@ -14,3 +14,13 @@ describe('subscripts', () => {
     expect(nameMarkup('v_bot')).toBe('v_{bot}');
   });
 });
+
+describe('a minus that belongs to its number', () => {
+  const op = (s: string) => parseMarkup(s).some((x) => x.k === 'op' && 's' in x && x.s === '−');
+  it('hugs it after a label, a comma or a bracket', () => {
+    for (const s of ['"Al:" -1.66', '"ΔH: " -92', 'x = -3', '(2, -3)', '"at" -5']) expect(op(s), s).toBe(false);
+  });
+  it('still gets space when it takes something away', () => {
+    for (const s of ['5 - 3', 'x - 1', '"rate" - 2', '(a) - b']) expect(op(s), s).toBe(true);
+  });
+});

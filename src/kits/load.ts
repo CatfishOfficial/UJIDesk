@@ -85,6 +85,10 @@ const LOADERS: Record<KitType, Loader> = {
   trigEq: () => import('./math/trigEq'),
   polar: () => import('./math/polar'),
   wordProblems: () => import('./math/wordProblems'),
+  kinetics: () => import('./science/kinetics'),
+  redox: () => import('./science/redox'),
+  electrochem: () => import('./science/electrochem'),
+  gibbs: () => import('./science/gibbs'),
 };
 
 const ready = new Map<KitType, KitModule>();

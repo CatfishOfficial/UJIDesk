@@ -82,7 +82,11 @@ export type KitType =
   | 'sinusoid'
   | 'trigEq'
   | 'polar'
-  | 'wordProblems';
+  | 'wordProblems'
+  | 'kinetics'
+  | 'redox'
+  | 'electrochem'
+  | 'gibbs';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -199,6 +203,10 @@ export const KITS: KitMeta[] = [
   kit('trigEq', 'Math', 'Trigonometry', 'Trig equations & identities', 'Solve trig equations, test identities, and use the double, half and sum formulas.', 'It’s sin² + cos² all the way down.', 'trigeq identity identities', 'trig equation, trigonometric equation, identity, identities, verify, prove, double angle, half angle, sum formula, difference formula, pythagorean identity, general solution, sin 2x, cos 2x, sec, csc, cot'),
   kit('polar', 'Math', 'Trigonometry', 'Polar & parametric', 'Turn points and curves between x, y and r, θ, see what a polar equation draws, and get rid of the t.', 'Bears not included.', 'polar parametric', 'polar coordinates, polar form, polar curve, rose, cardioid, limaçon, spiral, lemniscate, parametric equations, eliminate the parameter, r and theta'),
   kit('wordProblems', 'Math', 'Algebra', 'Word problems', 'Two trains, two salt waters, two painters: turn the story into an equation and solve it.', 'A train leaves the station…', 'wordproblems trains mixture coins ages', 'word problem, story problem, distance rate time, travel, trains, catch up, round trip, upstream, downstream, mixture, percent solution, work rate, working together, coins, tickets, consecutive integers, ages'),
+  kit('kinetics', 'Chemistry', 'Energy & balance', 'Reaction rates', 'Rate laws from experiments, how much is left over time, which order it is, and what temperature does.', 'Some reactions just need a minute.', 'kinetics ratelaw arrhenius', 'kinetics, rate law, reaction order, rate constant, integrated rate law, half-life, first order, second order, zero order, activation energy, arrhenius'),
+  kit('redox', 'Chemistry', 'Electrons', 'Redox', 'Oxidation numbers, who gets oxidized, and balancing by half-reactions in acid or base.', 'OIL RIG. That’s the whole joke.', 'redox oxidation', 'redox, oxidation number, oxidation state, reduction, oxidizing agent, reducing agent, half-reaction, balance in acid, balance in base'),
+  kit('electrochem', 'Chemistry', 'Electrons', 'Batteries & plating', 'The voltage of a cell, the Nernst equation, and how many grams a current makes.', 'Has potential.', 'electrochem battery nernst plating', 'electrochemistry, cell potential, galvanic cell, voltaic cell, electrolytic cell, anode, cathode, standard reduction potential, nernst equation, faraday’s law, electroplating, electrolysis'),
+  kit('gibbs', 'Chemistry', 'Energy & balance', 'Free energy', 'ΔG = ΔH − TΔS, when a reaction runs by itself, ΔG from tables, and ΔG° ↔ K.', 'Is it even worth it?', 'gibbs freeenergy', 'gibbs free energy, spontaneous, spontaneity, entropy, enthalpy, delta g, delta s, thermodynamics, equilibrium constant'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

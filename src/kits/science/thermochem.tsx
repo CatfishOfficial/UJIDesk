@@ -19,11 +19,11 @@ const HF: Record<string, number> = {
   NH3: -46.1, N2H4: 50.6, NO: 90.3, NO2: 33.2, N2O: 82.1, N2O4: 9.2, HNO3: -174.1, SO2: -296.8, SO3: -395.7, H2S: -20.6, H2SO4: -814, HCl: -92.3, HF: -271.1, HBr: -36.4, HI: 26.5, H2O2: -187.8, O3: 142.7, PCl3: -287, PCl5: -374.9, CCl4: -135.4, CS2: 89.7,
   NaCl: -411.2, NaOH: -425.6, KCl: -436.7, KClO3: -397.7, CaCO3: -1206.9, CaO: -635.1, 'Ca(OH)2': -986.1, CaCl2: -795.8, Fe2O3: -824.2, Fe3O4: -1118.4, FeO: -272, Al2O3: -1675.7, MgO: -601.7, MgCl2: -641.3, CuO: -157.3, CuSO4: -771.4, ZnO: -350.5, SiO2: -910.9, TiO2: -944.7, AgCl: -127.1, NH4Cl: -314.4, NH4NO3: -365.6, Na2CO3: -1130.7, NaHCO3: -950.8, AlCl3: -704.2, P4O10: -2984, NaF: -573.6, KOH: -424.8,
 };
-const keyOf = (x: Pick<Species, 'parts'>) => x.parts.map((p) => `${p.el.symbol}${p.n}`).sort().join();
+export const keyOf = (x: Pick<Species, 'parts'>) => x.parts.map((p) => `${p.el.symbol}${p.n}`).sort().join();
 const TABLE = new Map(Object.entries(HF).map(([f, v]) => [keyOf(readFormula(f.replace(/\((l|g)\)$/, ''))) + (/\(g\)$/.test(f) ? 'g' : ''), v]));
 const PAIRS = ['H', 'N', 'O', 'F', 'Cl', 'Br', 'I'];
 /** ΔH°f for one substance, or null when it isn't in the table. */
-function formation(x: Species, gasWater: boolean): number | null {
+export function formation(x: Species, gasWater: boolean): number | null {
   if (x.charge) return null;
   if (x.parts.length === 1) {
     const { el, n: count } = x.parts[0];
@@ -35,7 +35,7 @@ function formation(x: Species, gasWater: boolean): number | null {
 }
 
 /** A reaction with the student's own numbers kept if they balance (ΔH goes with them). */
-function reaction(i: Inputs, key = 'eq'): { e: Equation; all: Species[]; c: number[]; line: string } {
+export function reaction(i: Inputs, key = 'eq'): { e: Equation; all: Species[]; c: number[]; line: string } {
   const e = readEquation(i[key] ?? '', key);
   const all = [...e.left, ...e.right];
   const c = balance(e, key);
@@ -63,7 +63,7 @@ function Levels({ from, to, dH, hump = true }: { from: string; to: string; dH: n
     </Scene>
   );
 }
-const heatWord = (dH: number) => (dH < 0 ? 'Exothermic: it gives out heat.' : dH > 0 ? 'Endothermic: it takes in heat.' : 'No heat either way.');
+export const heatWord = (dH: number) => (dH < 0 ? 'Exothermic: it gives out heat.' : dH > 0 ? 'Endothermic: it takes in heat.' : 'No heat either way.');
 
 function formationMode(i: Inputs): KitOk {
   const rx = reaction(i);

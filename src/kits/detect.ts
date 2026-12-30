@@ -365,6 +365,64 @@ const RULES: Rule[] = [
     return null;
   },
 
+  // Reaction rates, redox, batteries and free energy, by the words only they use.
+  (s, _b, _v, raw) => {
+    const t = raw.replace(/[−–]/g, '-');
+    const N = '(-?\\d[\\d,]*(?:\\.\\d+)?(?:\\s*(?:[x×*]\\s*10\\s*\\^?\\s*|e)-?\\d+)?)';
+    const val = (...res: string[]) => { for (const r of res) { const m = new RegExp(r, 'i').exec(t); if (m) return m[1].replace(/,/g, '').replace(/\s*[x×*]\s*10\s*\^?\s*/, 'e').trim(); } return ''; };
+    const temps = [...t.matchAll(/(-?\d+(?:\.\d+)?)\s*(°\s*C|K|°\s*F|degrees C)\b/g)].map((m) => ({ v: m[1], u: /K/.test(m[2]) ? 'K' : /F/.test(m[2]) ? '°F' : '°C' }));
+    const rx = () => reactionIn(raw);
+    if (/oxidation (?:number|state)s?/.test(s)) {
+      const f = /(?:of|in|for)\s+(?:[a-z]+\s+(?:in|of)\s+)?(?:the\s+)?((?:[A-Z(][A-Za-z0-9₀-₉()]*)(?:\^?\{?\d*[+-]\}?)?)\s*[.?]?\s*$/.exec(t)?.[1];
+      if (rx()) return hit('redox', { mode: 'who', rx: rx()! });
+      if (f) return hit('redox', { mode: 'ox', f });
+    }
+    if (/oxidi[sz]ed|reduced|oxidi[sz]ing agent|reducing agent|redox|half-?\s?reaction/.test(s) || /balance.*\b(?:acid|acidic|base|basic)\b/.test(s)) {
+      const r = rx();
+      if (r) { const ionic = /[+-](?=\s*(?:\+|-+>|→|⟶|=|$))/.test(r.replace(/\s\+\s/g, ' & ')) || /\^/.test(r); const side = /\b(?:base|basic|alkaline)\b/.test(s); return ionic || /half|\bacid|basic/.test(s) ? hit('redox', { mode: 'half', c_in: side ? 'base' : 'acid', eq: r }) : hit('redox', { mode: 'who', rx: r }); }
+    }
+    // A cell from two metals, plating, and the Nernst equation.
+    const metals = [...new Set([...s.matchAll(/\b(zinc|copper|silver|iron|nickel|magnesium|aluminum|aluminium|lead|tin|gold|cadmium|chromium|cobalt|manganese)\b|(?<![a-z])(zn|cu|ag|fe|ni|mg|al|pb|sn|au|cd|cr|co|mn)(?=2\+|3\+|\+|[\s/|,.?-]|$)/g)].map((m) => ({ zinc: 'zn', copper: 'cu', silver: 'ag', iron: 'fe', nickel: 'ni', magnesium: 'mg', aluminum: 'al', aluminium: 'al', lead: 'pb', tin: 'sn', gold: 'au', cadmium: 'cd', chromium: 'cr', cobalt: 'co', manganese: 'mn' } as Record<string, string>)[m[1]] ?? m[2]))];
+    if (/\b(?:cell|battery|galvanic|voltaic)\b/.test(s) && /potential|voltage|e°|emf|galvanic|voltaic/.test(s) && metals.length === 2 && !/nernst/.test(s)) return hit('electrochem', { mode: 'cell', c_a: metals[0], c_b: metals[1] });
+    if (/electroplat|\bplat(?:e|ed|ing)\b|electrolysis|deposit/.test(s) && metals.length === 1) {
+      const { got } = fill(raw, { I: ['A', 'mA'], t: ['s', 'min', 'h'], m: ['g'] });
+      const z = { ag: '1', al: '3', au: '3', cr: '3' }[metals[0]] ?? '2';
+      if ((got.I ? 1 : 0) + (got.t ? 1 : 0) + (got.m ? 1 : 0) === 2) return hit('electrochem', { mode: 'faraday', f: metals[0].replace(/^./, (c) => c.toUpperCase()), z, I: got.IU === 'mA' ? String(Number(got.I) / 1000) : got.I ?? '', t: got.t ?? '', ...(got.t ? { tU: got.tU } : {}), m: got.m ?? '' });
+    }
+    if (/nernst/.test(s) || (/\bq\s*=/.test(s) && /e°|e0|e_0|cell/.test(s))) {
+      const [E0, ne, Q] = [val(`E\\s*(?:°|0|_0)(?:\\s*cell)?\\s*=\\s*${N}`), val(`\\bn\\s*=\\s*${N}`), val(`\\bQ\\s*=\\s*${N}`)];
+      if (E0 && ne) return hit('electrochem', { mode: 'nernst', E0, ne, Q });
+    }
+    // ΔG.
+    const [dH, dS, dG] = [val(`(?:Δ|delta\\s*)H\\s*°?\\s*(?:=|is|of)?\\s*${N}`), val(`(?:Δ|delta\\s*)S\\s*°?\\s*(?:=|is|of)?\\s*${N}`), val(`(?:Δ|delta\\s*)G\\s*°?\\s*(?:=|is|of)?\\s*${N}`)];
+    if (dH && dS) {
+      const T = temps[0];
+      const kJ = /(?:Δ|delta\s*)S[^,;]*kJ/i.test(t);
+      return hit('gibbs', { mode: 'gibbs', dH, dS: kJ ? String(Number(dS) * 1000) : dS, ...(T ? { T: T.v, TU: T.u } : /what temperature|which temperature|when/.test(s) ? { dG: '0' } : { T: '25', TU: '°C' }) });
+    }
+    if (/gibbs|spontaneous|free energy|δg|delta g/.test(s)) {
+      const K = val(`\\bK\\s*=\\s*${N}`);
+      if (rx() && !dG) return hit('gibbs', { mode: 'table', eq: rx()! });
+      if (K && !dG) return hit('gibbs', { mode: 'K', K });
+      if (dG && /\bk\b|equilibrium constant/.test(s)) return hit('gibbs', { mode: 'K', G: dG });
+    }
+    // Rates.
+    if (/activation energy|arrhenius/.test(s) && temps.length === 2) {
+      const ks = [...t.matchAll(new RegExp(`${N}\\s*(?:/s|s\\^?-1|1/s|M|at\\b)`, 'gi'))].map((m) => m[1].replace(/\s*[x×*]\s*10\s*\^?\s*/, 'e')).filter((v) => !temps.some((x) => x.v === v));
+      const Ea = val(`${N}\\s*kJ`);
+      if (ks.length === 2 || (ks.length === 1 && Ea)) return hit('kinetics', { mode: 'arr', k1: ks[0], T1: temps[0].v, T1U: temps[0].u, k2: ks[1] ?? '', T2: temps[1].v, T2U: temps[1].u, Ea });
+    }
+    const ord = /\b(zero(?:th)?|first|second|1st|2nd)[- ]order\b/.exec(s)?.[1];
+    if (ord && /react|\bk\s*=|rate constant|decompos|half-life/.test(s) && !/differential/.test(s)) {
+      const k = val(`\\bk\\s*(?:=|is|of)\\s*${N}`, `rate constant\\s*(?:=|is|of)?\\s*${N}`);
+      const h = k ? '' : val(`half-?life\\s*(?:=|is|of)?\\s*${N}`);
+      const [a0, a] = [val(`\\[A\\]\\s*(?:_?0|₀)\\s*=\\s*${N}`, `(?:starts?(?: at| with)?|initial(?:ly)?(?: concentration)?(?: is| of)?|from)\\s*${N}`), val(`\\[A\\]\\s*=\\s*${N}`, `(?:falls?|drops?|down)?\\s*to\\s*${N}`)];
+      const time = val(`(?:after|in|at t =|t =)\\s*${N}\\s*(?:s|sec|min|h|hours?|minutes?|seconds?|days?)?\\b`);
+      if ((k || h) && a0) return hit('kinetics', { mode: 'time', c_ord: /zero/.test(ord) ? '0' : /first|1st/.test(ord) ? '1' : '2', c_know: k ? 'k' : 'half', a0, ...(k ? { k } : { h }), t: a ? '' : time, a });
+    }
+    return null;
+  },
+
   // Polar and parametric, before anything else with a sine in it.
   (_s, _b, _v, raw) => {
     const t = raw.replace(/[−–]/g, '-').trim().replace(/[.?]\s*$/, '');

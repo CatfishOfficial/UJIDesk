@@ -293,7 +293,7 @@ export function parseMarkup(m: Markup): MathNode[] {
         let j = i - 1;
         while (j >= 0 && m[j] === ' ') j--;
         const before = m.slice(0, j + 1);
-        const unary = j < 0 || '(=+-·×÷±≈≠≤≥<>→[,:;{/^'.includes(m[j]) || (m[j] === '|' && (before.match(/\|/g)!.length % 2 === 1)) || /(\b(and|or|at|by|to|is|of|from|min|max)\s*|[{[(]\s*)"?$/.test(before);
+        const unary = j < 0 || '(=+-·×÷±≈≠≤≥<>→[,:;{/^'.includes(m[j]) || (m[j] === '|' && (before.match(/\|/g)!.length % 2 === 1)) || /(\b(and|or|at|by|to|is|of|from|min|max)\s*|[{[(:,;=→]\s*)"?$/.test(before);
         const sign = c === '-' ? '−' : c;
         nodes.push(unary ? { k: 'text', s: sign } : { k: 'op', s: sign });
         i++;

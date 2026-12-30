@@ -856,6 +856,63 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['wordProblems', { mode: 'ages', d: '24', t: '6', k: '3' }, '6 and 30'],
   // x + 8 = 2(x − 4)
   ['wordProblems', { mode: 'ages', d: '12', t: '−4', k: '2' }, '16 and 28'],
+  // A × 2 → rate × 2; B × 2 → rate × 4; k = 0.002/(0.1 · 0.1²)
+  ['kinetics', { mode: 'rates', c_rows: '3', c_cols: '2', t: '0.1 0.1 0.002; 0.2 0.1 0.004; 0.2 0.2 0.016' }, 'rate = 2[A][B]²'],
+  ['kinetics', { mode: 'rates', c_rows: '3', c_cols: '2', t: '0.1 0.1 4e-5; 0.1 0.2 4e-5; 0.2 0.1 16e-5' }, 'rate = 0.004[A]²'],
+  ['kinetics', { mode: 'rates', c_rows: '4', c_cols: '3', t: '0.1 0.1 0.1 0.0008; 0.2 0.1 0.1 0.0016; 0.2 0.2 0.1 0.0032; 0.1 0.1 0.2 0.0032' }, 'rate = 8[A][B][C]²'],
+  ['kinetics', { mode: 'rates', c_rows: '2', c_cols: '2', t: '0.1 0.1 1; 0.2 0.2 4' }, /on its own/],
+  // 0.8/e
+  ['kinetics', { mode: 'time', a0: '0.8', k: '0.05', t: '20' }, '[A] ≈ 0.2943'],
+  // (10 − 2)/0.4
+  ['kinetics', { mode: 'time', c_ord: '2', a0: '0.5', k: '0.4', a: '0.1' }, 't = 20'],
+  // 12 · log₂5
+  ['kinetics', { mode: 'time', c_know: 'half', a0: '100', h: '12', a: '20' }, 't ≈ 27.86'],
+  ['kinetics', { mode: 'time', c_ord: '0', a0: '0.6', k: '0.02', t: '10' }, '[A] = 0.4'],
+  ['kinetics', { mode: 'time', c_ord: '0', a0: '0.6', k: '0.02', t: '40' }, /runs out at t = 30/],
+  ['kinetics', { mode: 'which', ts: '0, 10, 20, 30, 40', as: '1, 0.607, 0.368, 0.223, 0.135' }, 'first order, k ≈ 0.0501'],
+  ['kinetics', { mode: 'which', ts: '0, 10, 20, 30, 40', as: '1, 0.5, 0.3333, 0.25, 0.2' }, 'second order, k ≈ 0.1'],
+  ['kinetics', { mode: 'which', ts: '0, 10, 20, 30, 40', as: '1, 0.8, 0.6, 0.4, 0.2' }, 'zero order, k ≈ 0.02'],
+  // 0.008314 · ln 4 ÷ (1/300 − 1/320)
+  ['kinetics', { mode: 'arr', k1: '0.01', T1: '300', k2: '0.04', T2: '320', T1U: 'K', T2U: 'K' }, /≈ 55\.32 kJ\/mol/],
+  ['kinetics', { mode: 'arr', k1: '0.002', T1: '25', T1U: '°C', T2: '35', T2U: '°C', Ea: '50' }, /≈ 0\.003849/],
+  ['redox', { mode: 'ox', f: 'KMnO4' }, 'K: +1, Mn: +7, O: −2'],
+  ['redox', { mode: 'ox', f: 'Cr2O7^2-' }, 'Cr: +6, O: −2'],
+  ['redox', { mode: 'ox', f: 'NH4NO3' }, 'N in NH₄: −3, H: +1, N in NO₃: +5, O: −2'],
+  ['redox', { mode: 'ox', f: 'H2O2' }, 'H: +1, O: −1'],
+  ['redox', { mode: 'ox', f: 'Fe3O4' }, 'Fe: +8/3, O: −2'],
+  ['redox', { mode: 'ox', f: 'KSCN' }, 'K: +1, S: −2, C: +4, N: −3'],
+  ['redox', { mode: 'who', rx: 'Zn + CuSO4 -> ZnSO4 + Cu' }, 'Zn is oxidized, Cu is reduced'],
+  ['redox', { mode: 'who', rx: 'Fe2O3 + CO -> Fe + CO2' }, 'C is oxidized, Fe is reduced'],
+  ['redox', { mode: 'who', rx: 'NaOH + HCl -> NaCl + H2O' }, 'Not a redox reaction'],
+  ['redox', { mode: 'half', eq: 'MnO4- + Fe2+ -> Mn2+ + Fe3+' }, 'MnO₄⁻ + 8 H⁺ + 5 Fe²⁺ → Mn²⁺ + 4 H₂O + 5 Fe³⁺'],
+  ['redox', { mode: 'half', eq: 'Cu + NO3- -> Cu2+ + NO' }, '2 NO₃⁻ + 8 H⁺ + 3 Cu → 2 NO + 4 H₂O + 3 Cu²⁺'],
+  ['redox', { mode: 'half', eq: 'MnO4- + H2O2 -> Mn2+ + O2' }, '2 MnO₄⁻ + 6 H⁺ + 5 H₂O₂ → 2 Mn²⁺ + 8 H₂O + 5 O₂'],
+  ['redox', { mode: 'half', c_in: 'base', eq: 'MnO4- + I- -> MnO2 + I2' }, '2 MnO₄⁻ + 6 I⁻ + 4 H₂O → 2 MnO₂ + 3 I₂ + 8 OH⁻'],
+  ['redox', { mode: 'half', c_in: 'base', eq: 'MnO4- + CN- -> MnO2 + CNO-' }, '2 MnO₄⁻ + 3 CN⁻ + H₂O → 2 MnO₂ + 3 CNO⁻ + 2 OH⁻'],
+  ['redox', { mode: 'half', eq: 'Ag+ + Cl- -> AgCl' }, /isn’t a redox/],
+  // 0.34 + 0.76
+  ['electrochem', { mode: 'cell', c_a: 'zn', c_b: 'cu' }, 'E° = 1.1 V'],
+  ['electrochem', { mode: 'cell', c_a: 'ag', c_b: 'cu' }, 'E° = 0.46 V'],
+  ['electrochem', { mode: 'cell', c_a: 'al', c_b: 'mno4' }, 'E° = 3.17 V'],
+  // 1.10 − 0.0296 · 2
+  ['electrochem', { mode: 'nernst', E0: '1.10', ne: '2', Q: '100' }, 'E ≈ 1.041 V'],
+  ['electrochem', { mode: 'nernst', E0: '0.46', ne: '2', Q: '0.001' }, 'E = 0.5488 V'],
+  // 10^(−0.04 · 2/0.0592)
+  ['electrochem', { mode: 'nernst', E0: '1.10', ne: '2', E: '1.14' }, 'Q ≈ 0.04453'],
+  // 4500 C ÷ 96485 ÷ 2 × 63.55
+  ['electrochem', { mode: 'faraday', f: 'Cu', z: '2', I: '2.5', t: '30' }, 'm ≈ 1.482 g'],
+  ['electrochem', { mode: 'faraday', f: 'Ag', z: '1', I: '1.5', m: '10' }, /t ≈ 99\.38 min/],
+  ['electrochem', { mode: 'faraday', f: 'Al', z: '3', t: '2', tU: 'h', m: '50' }, /I ≈ 74\.5 A/],
+  // −92.2 + 298.15 · 0.1987
+  ['gibbs', { mode: 'gibbs', dH: '−92.2', dS: '−198.7', T: '25', TU: '°C' }, 'ΔG = −32.96 kJ'],
+  ['gibbs', { mode: 'gibbs', dH: '178.3', dS: '160.5', dG: '0' }, /T . 1111 K/],
+  ['gibbs', { mode: 'gibbs', dH: '−50', dS: '100', dG: '0' }, /at every temperature/],
+  // 178.3 − 298.15 · 0.1605
+  ['gibbs', { mode: 'table', eq: 'CaCO3 -> CaO + CO2' }, 'ΔG ≈ 130.4 kJ'],
+  ['gibbs', { mode: 'table', eq: 'N2 + H2 -> NH3' }, 'ΔG ≈ −33 kJ'],
+  // e^(32.9/2.4788)
+  ['gibbs', { mode: 'K', G: '−32.9' }, 'K ≈ 581000'],
+  ['gibbs', { mode: 'K', K: '1.8e-5' }, 'ΔG° ≈ 27.08 kJ/mol'],
 ];
 
 describe('worked by hand', () => {

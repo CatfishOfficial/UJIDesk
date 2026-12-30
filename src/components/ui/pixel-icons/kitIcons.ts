@@ -779,4 +779,38 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.hline(0, 15, 15, 'd');
     for (const x of [2, 7, 12]) c.stamp(['.d.', 'dyd', '.d.'], x, 12);
   },
+  kinetics: (c) => {
+    // A stopwatch.
+    c.rect(6, 0, 9, 1, 'd');
+    c.rect(7, 2, 8, 2, 'g');
+    c.stamp(['..dddddd..', '.dwwwwwwd.', 'dwwwwwrwwd', 'dwwwwrwwwd', 'dwwwrwwwwd', 'dwwwrwwwwd', 'dwwwwwwwwd', 'dwwwwwwwwd', '.dwwwwwwd.', '..dddddd..'], 3, 3);
+    c.px(13, 3, 'd');
+    c.px(12, 2, 'd');
+    c.hline(0, 1, 6, 'o');
+    c.hline(0, 2, 8, 'o');
+    c.hline(0, 1, 10, 'o');
+  },
+  redox: (c) => {
+    // An electron jumping from one atom to another.
+    c.ball(4, 11, RED);
+    c.ball(11, 11, BLUE);
+    c.stamp(['..yyyy..', '.y....y.', 'y......y', '......yy'], 3, 2);
+    c.rect(9, 5, 10, 6, 'Y');
+  },
+  electrochem: (c) => {
+    // A battery with a spark.
+    c.box(2, 5, 10, 14, YELLOW);
+    c.rect(4, 3, 8, 4, 'g');
+    c.rect(2, 10, 10, 14, 'd');
+    c.hline(5, 7, 7, 'K');
+    c.vline(6, 6, 8, 'K');
+    c.stamp(['..y', '.yy', 'yyy', '.yy', '.y.', 'y..'], 12, 2);
+  },
+  gibbs: (c) => {
+    // A ball ready to roll downhill.
+    c.stamp(['nn..............', 'nnnnn...........', 'NnnnnN..........', 'NNnnnnnn........', 'NNNnnnnnnn......', 'NNNNnnnnnnnnn...', 'NNNNNNnnnnnnnnnn', 'NNNNNNNNNNNnnnnn'], 0, 8);
+    c.stamp(['.rr.', 'rppr', 'rrpr', '.rr.'], 2, 4);
+    c.line(8, 6, 12, 10, 'y');
+    c.stamp(['..y', '.yy', 'yyy'], 11, 8);
+  },
 };
