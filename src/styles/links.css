@@ -957,3 +957,95 @@ html.is-linking * {
   margin-top: 4px;
   border-style: dashed;
 }
+
+/* What a result is, and what can be done with it (pad/PadCard.tsx). */
+.pad-card {
+  position: absolute;
+  z-index: 3;
+  width: min(272px, calc(100% - 12px));
+  max-width: none;
+  padding: 6px;
+  animation: pad-card-in 140ms var(--ease-out, ease-out) both;
+}
+@keyframes pad-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+:root[data-motion='reduced'] .pad-card {
+  animation: none;
+}
+.pad-card p {
+  margin: 0;
+}
+.pad-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 6px 0;
+}
+.pad-card-head strong {
+  overflow: hidden;
+  font-family: var(--font-math);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pad-card-head .pad-peek-value {
+  margin-left: auto;
+}
+.pad-card-about {
+  display: grid;
+  gap: 1px;
+  padding: 1px 6px 5px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.pad-card-state {
+  color: var(--ink-3);
+}
+.pad-card-wrong {
+  color: color-mix(in srgb, var(--coral) 75%, var(--ink));
+}
+.pad-card .pad-peek-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.pad-card .pad-peek-tools button {
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+.pad-card-list p {
+  padding: 4px 8px 2px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+@media (pointer: coarse) {
+  .pad-card button {
+    min-height: 40px;
+  }
+}
+
+/* A window's nickname, from its link menu. */
+.nick-form {
+  display: grid;
+  gap: 8px;
+  padding: 6px;
+}
+.nick-form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.nick-form p {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.nick-form > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}

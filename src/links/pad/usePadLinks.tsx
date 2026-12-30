@@ -8,11 +8,12 @@ import { useLinksOf } from '../links';
 import { isNameChar, isOnce, linkedNames, suggestNames, type NamedOffer, type Suggestion } from '../linkedNames';
 import { useNameSuggest } from '../NameSuggest';
 import { useLinkOffers } from '../offers';
+import { lightWindow } from '../pick';
 import { replaceAt, shiftTokens, type PadPiece, type PadToken } from '../padTokens';
 import { listsFromNotes, quantitiesFromNotes } from '../quantities';
 import type { Quantity } from '../types';
 import { writeName, type Around, type PadOffer } from './names';
-import { attach, clipOf, comesFrom, defAs, defineAbove, flip, forSharing, fresh as isFresh, howOf, letGo, lineOf, open, ownNames, peek, putAll, putIn, putOffer, readyIn, redefine, rejoin, rejoins, settle, shut, spanAt, srcOf, typedAs, upgrade, type Clip, type Page, type Peek, type Picked, type Span } from './page';
+import { attach, clipOf, comesFrom, defAs, defineAbove, flip, forSharing, fresh as isFresh, howOf, letGo, lineOf, open, ownNames, peek, putAll, putIn, putOffer, readyIn, redefine, rejoin, rejoins, settle, shut, spanAt, srcOf, upgrade, type Clip, type Page, type Peek, type Picked, type Span } from './page';
 import { alsoOf, PadPreview, questionOf, refText } from './PadPreview';
 import { isNumber, written, type Ref } from './work';
 
@@ -173,6 +174,13 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
 
   const question = shown && look ? questionOf(look, page, around) : null;
   const also = shown && look && !question ? alsoOf(look, here) : [];
+
+  // The window a choice means lights up while it's pointed at.
+  const lit = question?.rows[index]?.win ?? (index ? also[index - 1]?.win : undefined) ?? null;
+  useEffect(() => {
+    lightWindow(winId, lit);
+    return () => lightWindow(winId, null);
+  }, [winId, lit]);
 
   /** Puts the expression in. `after` is typed right behind it. */
   const put = (after = '', over: Peek | null = look, again = false) => {
@@ -337,7 +345,7 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
   // ─── Clicks ───
   const last = useRef({ at: -1, when: 0, x: 0, y: 0 });
   /** A click on a result, or on empty page (null). */
-  const click = (p: PadPiece | null, x: number, y: number): boolean => {
+  const click = (p: PadPiece | null, x: number, y: number, tapped = false): boolean => {
     const now = performance.now();
     const l = last.current;
     // The first click can turn "1200 m/s" into "v", out from under the second one: going by the spot catches both.
@@ -347,7 +355,12 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
     const t = p?.kind === 'link' ? tokens.find((k) => k.at === p.at) : undefined;
     if (!t) return false;
     // A definition has nothing to flip to: a click is for changing it.
-    if (t.link!.def && !t.link!.def.quiet) return edit(t), true;
+    // (A finger taps for its card first. Tapping again, or Edit in there, opens it.)
+    if (t.link!.def && !t.link!.def.quiet) {
+      if (tapped) last.current = { at: t.at, when: now, x, y };
+      else edit(t);
+      return true;
+    }
     last.current = { at: t.at, when: now, x, y };
     const next = flip(page, t);
     go(next, t.at + t.text.length + next.text.length - text.length);
@@ -449,7 +462,7 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
   ) : null;
 
   return {
-    offers, around, suggest, caret, change, keyDown, click, onBlur, clipboard, insert, preview, ask, answer, shares, lists, stuck,
+    offers, around, suggest, caret, change, keyDown, click, edit, onBlur, clipboard, insert, preview, ask, answer, shares, lists, stuck,
     popup: suggest.list ?? preview,
     onDropOffer: (o: PadOffer | null) => (dropping.current = o),
     /** Which linked values the page uses, for the tray. */
@@ -472,15 +485,4 @@ function endOfChange(old: string, now: string): [number, number] {
 function replaceInside(page: Page, start: number, end: number, insert: string): Page {
   const next = page.text.slice(0, start) + insert + page.text.slice(end);
   return { text: next, tokens: shiftTokens(page.text, next, page.tokens, start + insert.length) };
-}
-
-const time = (at: number) => new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-/** What a result is, for pointing at it. */
-export function describe(p: PadPiece): string | undefined {
-  const l = p.link;
-  if (!l || p.kind !== 'link') return undefined;
-  const from = [...new Set(Object.values(l.refs).map((r) => r.title))].join(', ');
-  const say = typedAs(l);
-  const state = l.def?.slot ? 'No value yet.' : l.bad !== undefined ? `${l.bad}${l.held ? ' This is the last value it had.' : ''}` : l.off?.includes('note') ? 'Something it uses was deleted from this page, so this is the last value it had.' : l.off ? `${from} isn’t linked any more, so this is the last value it had.` : !l.live ? `Saved at ${time(l.at)}${from ? `, from ${from}` : ''}.` : `${from ? `From ${from}` : 'Live'}${l.snaps ? `, with ${Object.keys(l.snaps).map((s) => `[${s}]`).join(' and ')} saved at ${time(Math.min(...Object.values(l.snaps).map((s) => s.at)))}` : ''}.`;
-  return `${say}  ${state}\n${l.def && !l.def.quiet ? 'Click to change it.' : `Click for the ${l.flip ? 'result' : 'symbols'}, double-click to edit.`}`;
 }

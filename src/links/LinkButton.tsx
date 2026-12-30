@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
-import { Link2, Plus, Unlink } from 'lucide-react';
+import { Link2, Plus, Tag, Unlink } from 'lucide-react';
 import type { Win, WindowType } from '../state/types';
 import { useWorkspace } from '../state/store';
 import { useUI } from '../state/ui';
@@ -12,6 +12,7 @@ import { PartnerItems, plansFor, openIn } from './UseIn';
 import type { FillPlan } from './fill';
 import { linkWindows, unlinkWindows, useLinksOf } from './links';
 import { toDesk, useLinkDrag } from './drag';
+import { cleanNick, nickOf, setNick } from './nick';
 
 const NEW_LABEL: Partial<Record<WindowType, string>> = {
   graph: 'New graph',
@@ -26,6 +27,7 @@ const NEW_LABEL: Partial<Record<WindowType, string>> = {
 export function LinkButton({ win, name }: { win: Win; name: string }) {
   const partners = useLinksOf(win.id);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [naming, setNaming] = useState<string | null>(null);
   const press = useRef<{ px: number; py: number; moved: boolean } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const drag = useLinkDrag((s) => s.set);
@@ -44,6 +46,7 @@ export function LinkButton({ win, name }: { win: Win; name: string }) {
 
   const openMenu = () => {
     const r = btn.current?.getBoundingClientRect();
+    setNaming(null);
     if (r) setMenu({ x: r.left, y: r.bottom + 4 });
   };
 
@@ -147,7 +150,44 @@ export function LinkButton({ win, name }: { win: Win; name: string }) {
         <Link2 size={14} />
         {linked > 0 && <span className="win-link-count">{linked}</span>}
       </button>
-      {menu && (
+      {menu && naming !== null && (
+        <ContextMenu x={menu.x} y={menu.y} label={`Nickname for ${name}`} onClose={() => setMenu(null)}>
+          <form
+            className="nick-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setNick(win.id, naming);
+              setMenu(null);
+            }}
+          >
+            <label>
+              Nickname
+              <input className="field" autoFocus onFocus={(e) => e.target.select()} value={naming} maxLength={20} placeholder="wave" onChange={(e) => setNaming(e.target.value)} spellCheck={false} autoComplete="off" />
+            </label>
+            <p>
+              A linked Scratchpad can use it: <code>{`{${cleanNick(naming) || 'wave'}.v}`}</code>
+            </p>
+            <div>
+              {nickOf(win) && (
+                <button
+                  type="button"
+                  className="btn btn-quiet btn-sm"
+                  onClick={() => {
+                    setNick(win.id, '');
+                    setMenu(null);
+                  }}
+                >
+                  Take it off
+                </button>
+              )}
+              <button type="submit" className="btn btn-primary btn-sm">
+                Save
+              </button>
+            </div>
+          </form>
+        </ContextMenu>
+      )}
+      {menu && naming === null && (
         <ContextMenu x={menu.x} y={menu.y} label={`Link ${name}`} onClose={() => setMenu(null)}>
           <MenuLabel>Link to</MenuLabel>
           {others.length === 0 && <MenuItem disabled>No other windows to link yet</MenuItem>}
@@ -191,6 +231,10 @@ export function LinkButton({ win, name }: { win: Win; name: string }) {
               {win.type === 'simulation' && t === 'formula' ? 'See the formulas it runs on' : (NEW_LABEL[t] ?? `New ${TOOLS[t].title}`)}
             </MenuItem>
           ))}
+          <MenuSeparator />
+          <MenuItem icon={<Tag size={14} />} hint={nickOf(win) || undefined} onSelect={() => setNaming(nickOf(win))}>
+            {nickOf(win) ? 'Change the nickname' : 'Give it a nickname'}
+          </MenuItem>
           {linked > 0 && (
             <>
               <MenuSeparator />

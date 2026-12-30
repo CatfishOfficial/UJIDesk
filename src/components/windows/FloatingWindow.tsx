@@ -15,6 +15,7 @@ import { Pixel } from '../../data/pixel';
 import { LinkButton } from '../../links/LinkButton';
 import { linkable } from '../../links/ports';
 import { useLinkTargetState } from '../../links/drag';
+import { nickOf } from '../../links/nick';
 import { usePickLift, usePickNumber, useWindowPick } from '../../links/pick';
 
 /** The casino's window keys are pixel art, like the rest of it. */
@@ -220,6 +221,11 @@ export function FloatingWindow({ win, title, headerExtra, children, bodyClassNam
             </span>
           )}
           <h2 className="win-title">{name}</h2>
+          {nickOf(win) && (
+            <span className="win-nick" title="Its nickname. Change it from its link menu">
+              {nickOf(win)}
+            </span>
+          )}
         </div>
         <div className="win-header-extra" data-no-drag>
           {headerExtra}

@@ -6,7 +6,8 @@ import { useFeed } from '../../links/feed';
 import { ANS_EVENT, putAns } from '../../links/ans';
 import { ansText, isOnce, linkedNames, type NamedOffer } from '../../links/linkedNames';
 import { LinkedText } from '../../links/NameSuggest';
-import { describe, usePadLinks } from '../../links/pad/usePadLinks';
+import { usePadLinks } from '../../links/pad/usePadLinks';
+import { PadCard, useCard } from '../../links/pad/PadCard';
 import { refText } from '../../links/pad/PadPreview';
 import type { Page } from '../../links/pad/page';
 import { PadHelp } from '../../links/pad/PadHelp';
@@ -132,7 +133,16 @@ export function ScratchpadTool({ winId }: { winId: string }) {
   };
   const [help, setHelp] = useState(false);
   const helpButton = useRef<HTMLButtonElement>(null);
-  const [over, setOver] = useState<string | undefined>();
+  const [over, setOver] = useState(false);
+  // Resting the pointer on a result, or tapping it, says what it is and what can be done with it (PadCard.tsx).
+  const { card, ...cards } = useCard();
+  const touch = useRef(false);
+  const showCard = card && mode === 'type' && !popup ? card : null;
+  /** The result the caret is in or just after. */
+  const tokenAtCaret = () => {
+    const at = textRef.current?.selectionStart ?? -1;
+    return tokens.find((t) => t.mode === 'link' && at >= t.at && at <= t.at + t.text.length);
+  };
 
   // Values written on the page ("r = 5 cm") are shared with linked windows, and so are its results.
   const padTitle = note?.name ?? 'Scratchpad';
@@ -358,7 +368,10 @@ export function ScratchpadTool({ winId }: { winId: string }) {
             data-app-undo
             className={`pad-text ${mirrored ? 'has-linked' : ''} ${over ? 'is-over-linked' : ''}`}
             value={text}
-            onChange={(e) => pad.change(e.target.value, e.target.selectionEnd)}
+            onChange={(e) => {
+              cards.close();
+              pad.change(e.target.value, e.target.selectionEnd);
+            }}
             {...pad.suggest.bind}
             onBlur={() => {
               pad.suggest.bind.onBlur();
@@ -368,16 +381,40 @@ export function ScratchpadTool({ winId }: { winId: string }) {
               pad.suggest.bind.onClick();
               if (mode !== 'type' || e.shiftKey) return;
               // A drag that picked out some text isn't a click. A second click selects a word on its own.
-              if (e.currentTarget.selectionStart === e.currentTarget.selectionEnd || e.detail > 1) pad.click(pieceAt(e.clientX, e.clientY), e.clientX, e.clientY);
+              if (e.currentTarget.selectionStart === e.currentTarget.selectionEnd || e.detail > 1) {
+                const p = pieceAt(e.clientX, e.clientY);
+                // A second tap on the same one opens it to edit.
+                const again = touch.current && !!p && card?.at === p.at;
+                cards.close();
+                const t = again ? tokens.find((k) => k.at === p.at && k.mode === 'link' && k.link?.def && !k.link.def.quiet) : undefined;
+                if (t) return pad.edit(t);
+                pad.click(p, e.clientX, e.clientY, touch.current);
+                if (touch.current && p?.kind === 'link') cards.open({ at: p.at, pinned: true });
+              }
             }}
-            onMouseMove={(e) => {
-              const p = hasLinked ? pieceAt(e.clientX, e.clientY) : null;
-              const say = p ? describe(p) : undefined;
-              if (say !== over) setOver(say);
+            onPointerDown={(e) => (touch.current = e.pointerType !== 'mouse')}
+            onPointerMove={(e) => {
+              if (e.pointerType !== 'mouse') return;
+              const p = hasLinked && !e.buttons ? pieceAt(e.clientX, e.clientY) : null;
+              if (!!p !== over) setOver(!!p);
+              cards.point(p?.kind === 'link' ? p.at : null);
             }}
-            onMouseLeave={() => over && setOver(undefined)}
-            title={over}
-            onKeyDown={(e) => pad.keyDown(e)}
+            onPointerLeave={() => {
+              if (over) setOver(false);
+              if (!touch.current) cards.point(null);
+            }}
+            onKeyDown={(e) => {
+              if (pad.keyDown(e)) return;
+              const t = e.altKey && e.key === 'Enter' ? tokenAtCaret() : undefined;
+              if (t) {
+                e.preventDefault();
+                cards.open({ at: t.at, keys: true });
+              } else if (e.key === 'Escape' && showCard) {
+                e.preventDefault();
+                e.stopPropagation();
+                cards.close();
+              }
+            }}
             {...pad.clipboard}
             placeholder="Work it out here…"
             aria-label="Scratchpad text"
@@ -390,6 +427,27 @@ export function ScratchpadTool({ winId }: { winId: string }) {
             <div className="pad-suggest" style={spot}>
               {popup}
             </div>
+          )}
+          {showCard && (
+            <PadCard
+              winId={winId}
+              card={showCard}
+              page={page}
+              around={pad.around}
+              surface={surface}
+              onPage={(next) => setPage(next, 'step')}
+              onEdit={(t) => {
+                cards.close();
+                textRef.current?.focus({ preventScroll: true });
+                pad.edit(t);
+              }}
+              onClose={(back) => {
+                cards.close();
+                if (back) textRef.current?.focus({ preventScroll: true });
+              }}
+              onEnter={cards.stay}
+              onLeave={cards.leave}
+            />
           )}
           <svg className="pad-ink" aria-hidden="true">
             {inked.map((s) => (

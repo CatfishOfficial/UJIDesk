@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { shiftTokens, type PadLink } from '../padTokens';
 import type { PadOffer } from './names';
 import { readDef } from './expr';
-import { asTyped, attach, carry, clipOf, defineAbove, redefine, forSharing, freeze, letGo, open, ownNames, peek, putIn, rejoins, settle, spanAt, spansIn, srcOf, howOf, thaw, type Page, type PeekOk, type Picked } from './page';
+import { asTyped, attach, carry, clipOf, defineAbove, redefine, changeSource, otherSources, forSharing, freeze, letGo, open, ownNames, peek, putIn, rejoins, settle, spanAt, spansIn, srcOf, howOf, thaw, type Page, type PeekOk, type Picked } from './page';
 
 const o = (symbol: string, value: number, unit?: string, more: Partial<PadOffer> = {}): PadOffer => ({ key: symbol, label: symbol, symbol, value, unit, from: 'w1', title: 'wave', ...more });
 const waves = (f: number, lam = 2, more: Partial<PadOffer> = {}): PadOffer[] => [
@@ -289,5 +289,32 @@ describe('changing and moving definitions', () => {
     expect(new Set(ids).size).toBe(2);
     expect(twice.tokens.map((t) => Object.values(t.link!.refs)[0]?.key)).toEqual([undefined, id, id, undefined, ids[1]]);
     expect(edit(twice, 0, 'v=12 m/s', []).text).toBe('v = 12 m/s then 12 m/s\nLast 12 m/sv = 10 m/s then 10 m/s');
+  });
+});
+
+describe('changing where a value comes from', () => {
+  const two = [...waves(490), ...waves(100, 3, { from: 'w2', title: 'other' })];
+  const near = (page: Page): { offers: PadOffer[]; own: ReturnType<typeof ownNames> } => ({ offers: two, own: ownNames(page.tokens) });
+  it('offers what else the name could be, and points it there', () => {
+    const page = type('{wave.v*2} [wave.v]', two);
+    expect(page.text).toBe('1960 m/s 980 m/s');
+    const [s] = otherSources(page.tokens[0], near(page));
+    expect(s).toMatchObject({ key: 'wave.v', now: { from: 'w1' }, others: [{ from: 'w2', value: 300 }] });
+    const next = changeSource(page, page.tokens[0], 'wave.v', s.others[0], near(page), 7) as Page;
+    expect(next.text).toBe('600 m/s 980 m/s');
+    expect(next.tokens[0].link!.src).toBe('other.v*2');
+    expect(upkeep(next, two).text).toBe('600 m/s 980 m/s');
+    // Frozen: taken again from the new one.
+    expect((changeSource(next, next.tokens[1], 'wave.v', s.others[0], near(next), 7) as Page).text).toBe('600 m/s 300 m/s');
+  });
+  it('switches between two definitions, but never into a circle', () => {
+    const page = type('<v=10> {v} <v=20>', [], blank, { name: 'v' });
+    const [s] = otherSources(page.tokens[1], near(page));
+    expect(s.others[0]).toMatchObject({ from: 'note', value: 20 });
+    const next = changeSource(page, page.tokens[1], 'v', s.others[0], { offers: [], own: ownNames(page.tokens) }, 7) as Page;
+    expect(next.text).toBe('v = 10 20 v = 20');
+    const loop = type('<a=1> <b={a}> <a={b}>', [], blank, { name: 'a' });
+    const [l] = otherSources(loop.tokens[1], { offers: [], own: ownNames(loop.tokens) });
+    expect(changeSource(loop, loop.tokens[1], 'a', l.others[0], { offers: [], own: ownNames(loop.tokens) }, 7)).toMatch(/circles/);
   });
 });

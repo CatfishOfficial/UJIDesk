@@ -40,6 +40,9 @@ const SUB_LETTERS: Record<string, string> = { 'ₐ': 'a', 'ₑ': 'e', 'ₒ': 'o'
 /** v₀, v_0 and v0 are the same letter however they're typed. */
 export const typed = (name: string) => [...name.replace(/_/g, '').replace(/'/g, '′')].map((c) => (SUBS.includes(c) ? String(SUBS.indexOf(c)) : SUB_LETTERS[c] ?? c)).join('');
 
+/** "Speed v" is "Speed": what a value is, for under its letter. */
+export const whatIs = (r: Pick<Ref, 'label' | 'symbol'>) => (r.label.endsWith(` ${r.symbol}`) ? r.label.slice(0, -r.symbol.length - 1) : r.label === r.symbol ? '' : r.label).trim();
+
 /** "Wave speed v" without its letter: "wave speed". */
 export const labelWords = (o: Pick<NamedOffer, 'label' | 'symbol'>) => {
   const l = o.label.trim();

@@ -43,16 +43,16 @@ export function LinkTray({ winId, offers, names, used, onPick, show = shownValue
 
   const left = !inline && nearEdge;
   const groups = new Map<string, Offer[]>();
-  for (const o of offers) groups.set(o.title, [...(groups.get(o.title) ?? []), o]);
+  for (const o of offers) groups.set(o.from, [...(groups.get(o.from) ?? []), o]);
 
   const tray = (
     <aside className={`link-tray ${inline ? 'is-inline' : left ? 'is-left' : 'is-right'} ${leaving && !inline ? 'is-leaving' : ''}`} aria-label="Values from linked windows" aria-hidden={leaving || undefined} data-no-drag>
       <div className="link-tray-head">
         <Link2 size={12} aria-hidden="true" /> Linked
       </div>
-      {[...groups].map(([title, list], g) => (
-        <div key={title} className="link-tray-group">
-          {groups.size > 1 && <div className="link-tray-from">{title}</div>}
+      {[...groups].map(([from, list], g) => (
+        <div key={from} className="link-tray-group">
+          {groups.size > 1 && <div className="link-tray-from">{list[0].title}</div>}
           {list.map((o, i) => {
             const name = o.symbol && names.get(o.symbol) === o ? o.symbol : null;
             return (

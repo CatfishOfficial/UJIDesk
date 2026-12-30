@@ -1,7 +1,7 @@
 import { linkedNames } from '../linkedNames';
 import { padPieces, replaceAt, validTokens, type PadDefined, type PadLink, type PadToken } from '../padTokens';
 import { closes, justNumber, namesIn, readDef, readExpr, snapsIn, PadError, type PadDef, type PadExpr } from './expr';
-import { choicesFor, defsOf, knownFrom, linkedFor, refNow, refOf, refOfDef, typed, type Around, type Def, type PadOffer } from './names';
+import { allFor, choicesFor, defsOf, knownFrom, linkedFor, refNow, refOf, refOfDef, typed, type Around, type Def, type PadOffer } from './names';
 import { heldFrom, isNumber, show, SIGNS, takeSnaps, Waiting, workOut, written, type Answer, type Held, type Ref, type Snap } from './work';
 
 /**
@@ -343,6 +343,9 @@ const faceOf = (l: PadLink) => {
   return `${(l.def ? l.def.name : l.src).replace(/"/g, '')}${l.mark ? ` ${SIGNS[l.mark]}` : ''}`;
 };
 
+/** Its value as text to copy. */
+export const plainOf = (l: PadLink) => l.say.replace(SIGN, '');
+
 const swap = (page: Page, t: PadToken, link: PadLink): Page => replaceAt(page.text, page.tokens, t.at, t.text.length, faceOf(link), { name: link.def?.name ?? link.src, mode: 'link', link });
 
 const valuePart = (src: string, def: unknown) => (def ? src.slice(src.indexOf('=') + 1).trim() : src);
@@ -594,6 +597,36 @@ export function thaw(page: Page, t: PadToken, around: Around, now: number): Page
   const p = peek(l.def ? defAs(l.src, true) : l.src, l.def ? 'def' : true, page, { ...around, at: t.at }, now, l);
   return p.is === 'ok' ? swap(page, t, keepLook(linkFrom(p, now, l.def?.id), l)) : null;
 }
+/** What else each name in a result could have meant, by how it's written there. */
+export function otherSources(t: PadToken, around: Around): { key: string; now: Ref; others: Ref[] }[] {
+  const l = t.link!;
+  const out: { key: string; now: Ref; others: Ref[] }[] = [];
+  try {
+    for (const n of namesIn(exprOf(l, knownFrom({ offers: [], own: [] }, l.refs)))) {
+      const now = l.refs[n.key];
+      if (!now || out.some((x) => x.key === n.key)) continue;
+      const others = allFor(n.name, { ...around, at: t.at }).filter((r) => !(r.from === now.from && r.key === now.key) && !(r.from === 'note' && r.key === l.def?.id));
+      if (others.length) out.push({ key: n.key, now, others });
+    }
+  } catch {
+    /* can't be read any more, so there's nothing to change */
+  }
+  return out;
+}
+
+/** Points one name in a result at something else. A frozen one is taken again, from there. A string is why it can't be. */
+export function changeSource(page: Page, t: PadToken, key: string, to: Ref, around: Around, now: number): Page | string {
+  const l = t.link!;
+  const expr = exprOf(l, knownFrom({ offers: [], own: [] }, l.refs));
+  const at = namesIn(expr).filter((n) => n.key === key);
+  const name = to.from !== 'note' && (at.some((n) => n.from) || defsOf(to.symbol, { ...around, at: t.at }).length) ? `${to.title}.${to.symbol}` : to.symbol;
+  let src = l.src;
+  for (const n of [...at].sort((a, b) => b.at - a.at)) src = src.slice(0, n.at) + name + src.slice(n.end);
+  const { [key]: _, ...rest } = l.refs;
+  const p = peek(src, howWas(l), page, { ...around, at: t.at }, now, { ...l, refs: rest, snaps: undefined }, { refs: { [name]: to } });
+  return p.is === 'ok' ? swap(page, t, keepLook(linkFrom(p, now, l.def?.id), l)) : p.is === 'error' ? p.message : 'That one can’t go here.';
+}
+
 const keepLook = (l: PadLink, was: PadLink): PadLink => (was.def?.quiet ? { ...l, def: { ...l.def!, quiet: true } } : l);
 
 /** A source that's gone, and windows linked now that share the same symbol. */
