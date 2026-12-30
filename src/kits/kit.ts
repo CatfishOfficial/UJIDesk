@@ -32,7 +32,7 @@ export type KitField =
   | { kind: 'num'; key: string; label: string; placeholder?: string; optional?: boolean; suffix?: string }
   | { kind: 'unit'; key: string; label: string; units: string[]; placeholder?: string }
   /** A setting. Its key starts with "c_" so it never counts as a problem being typed. */
-  | { kind: 'choice'; key: `c_${string}`; label: string; options: { id: string; label: string; title?: string }[]; /** The live picture has its own buttons for this one. */ inPicture?: boolean }
+  | { kind: 'choice'; key: `c_${string}`; label: string; options: { id: string; label: string; title?: string }[]; /** The live picture has its own buttons for this one. */ inPicture?: boolean; /** Goes under the long boxes, because what it offers depends on them. */ below?: boolean }
   /** A grid of numbers, stored as "1 2; 3 4". */
   | { kind: 'grid'; key: string; label: string; rows: number; cols: number };
 
@@ -275,13 +275,13 @@ export function askNum(a: AskBase & { answer: number; label?: string; places?: n
     calc: a.calc,
     hints: [a.hint ?? 'Work it out one piece at a time; the calculator is right there.', `It comes out to ${exactly(a.answer) ? '' : 'about '}${shown}.`],
     after: a.after,
-    answer: exactly(a.answer) ? n(a.answer) : String(Number(a.answer.toPrecision(4))),
+    answer: exactly(a.answer) ? n(a.answer) : String(Number(a.answer.toPrecision(4))).replace('e+', 'e'),
     check: (raw) => {
       const v = checkNumber(raw, a.answer, { places });
       if (v === 'invalid') return { ok: false, feedback: 'Type a number, like 4, -3.5 or 2/3.' };
       const got = readNumber(raw)!.value;
       // Close enough is close enough: within half a percent of a rounded answer.
-      if (v === 'exact' || v === 'rounded' || (!Number.isInteger(a.answer) && Math.abs(got - a.answer) <= 0.005 * Math.abs(a.answer))) return { ok: true };
+      if (v === 'exact' || v === 'rounded' || (!(Number.isInteger(a.answer) && Math.abs(a.answer) < 1e7) && Math.abs(got - a.answer) <= 0.005 * Math.abs(a.answer))) return { ok: true };
       for (const [wrong, note] of a.slip ?? []) if (Math.abs(got - wrong) <= 0.005 * Math.max(1, Math.abs(wrong))) return { ok: false, feedback: note };
       if (Math.abs(got + a.answer) <= 0.005 * Math.abs(a.answer)) return { ok: false, feedback: 'Right size, but check the sign.' };
       if (v === 'roundMore') return { ok: false, feedback: 'Close. Give one more decimal place.' };

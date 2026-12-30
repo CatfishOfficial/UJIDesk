@@ -50,6 +50,10 @@ const LOADERS: Record<KitType, Loader> = {
   heat: () => import('./science/heat'),
   thermo: () => import('./science/thermo'),
   modern: () => import('./science/modern'),
+  moles: () => import('./science/moles'),
+  composition: () => import('./science/composition'),
+  balance: () => import('./science/balance'),
+  stoich: () => import('./science/stoich'),
 };
 
 const ready = new Map<KitType, KitModule>();

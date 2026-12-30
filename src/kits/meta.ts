@@ -47,7 +47,11 @@ export type KitType =
   | 'interference'
   | 'heat'
   | 'thermo'
-  | 'modern';
+  | 'modern'
+  | 'moles'
+  | 'composition'
+  | 'balance'
+  | 'stoich';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -127,6 +131,10 @@ export const KITS: KitMeta[] = [
   kit('heat', 'Physics', 'Heat & quantum', 'Heat', 'Warming, melting, boiling and mixing, with the whole heating curve from ice to steam.', 'A watched pot does boil. You just get bored.', 'heat calorimetry', 'heat, specific heat, calorimetry, latent heat, melting, boiling, heat of fusion, heat of vaporization, heating curve, thermal equilibrium, temperature change, q = mcΔt'),
   kit('thermo', 'Physics', 'Heat & quantum', 'Thermodynamics', 'The first law, work done by a gas, engines, entropy, and how fast molecules move.', 'You can’t win, you can’t break even, and you can’t quit.', 'thermo thermodynamics engine entropy', 'thermodynamics, first law, internal energy, work done by a gas, isothermal, isobaric, heat engine, efficiency, carnot, entropy, second law, kinetic theory, rms speed'),
   kit('modern', 'Physics', 'Heat & quantum', 'Quantum physics', 'Photons, the photoelectric effect, matter waves, and the hydrogen atom’s colors.', 'Everything is a bit wavy.', 'quantum photon photoelectric debroglie bohr', 'photon, planck, photoelectric effect, work function, threshold frequency, stopping voltage, de broglie, matter wave, wavelength, bohr model, hydrogen, energy level, spectrum, balmer, lyman'),
+  kit('moles', 'Chemistry', 'Amounts & reactions', 'Moles', 'Grams, moles, particles and liters of gas, molar mass, and density.', 'Not the furry kind.', 'moles molarmass density', 'mole, avogadro, molar mass, grams to moles, moles to grams, particles, molecules, atoms, stp, 22.4, formula mass, density, mass, volume'),
+  kit('composition', 'Chemistry', 'Amounts & reactions', 'Formulas & composition', 'Percent composition, empirical and molecular formulas, and hydrates.', 'You are 65% oxygen, by the way.', 'composition empirical hydrate', 'percent composition, empirical formula, molecular formula, hydrate, percent by mass, simplest formula, combustion analysis'),
+  kit('balance', 'Chemistry', 'Amounts & reactions', 'Balancing equations', 'Balances any reaction, shows how by hand, and says what type it is.', 'Nothing gets left behind.', 'balance reaction', 'balance, balancing, chemical equation, coefficients, reaction type, synthesis, decomposition, combustion, single replacement, double replacement, conservation of mass, ionic equation'),
+  kit('stoich', 'Chemistry', 'Amounts & reactions', 'Stoichiometry', 'How much one thing makes of another, what runs out first, and percent yield.', 'A recipe with worse units.', 'stoichiometry stoich limiting yield', 'stoichiometry, mole ratio, mass to mass, limiting reactant, limiting reagent, excess, theoretical yield, actual yield, percent yield, reactant, product'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

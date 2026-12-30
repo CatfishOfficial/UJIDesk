@@ -430,4 +430,44 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.rect(7, 7, 8, 8, 'r');
     c.rect(12, 5, 13, 6, 'y');
   },
+  moles: (c) => {
+    // A flask heaped with little balls.
+    c.stamp(['..dd..', '..dd..', '..dd..', '.d..d.', 'd....d', 'd....d', 'd....d', '.dddd.'], 1, 1);
+    c.ball(4, 7, RED);
+    c.ball(11, 12, BLUE);
+    c.ball(6, 12, YELLOW);
+    c.ball(11, 6, GREEN);
+  },
+  composition: (c) => {
+    // A pie with three slices.
+    c.stamp(['....bbbb....', '..bbbbbrrr..', '.bbbbbbrrrr.', '.bbbbbbrrrr.', 'bbbbbbbrrrrr', 'bbbbbbbrrrrr', 'bbbbbbbyyyyy', 'bbbbbbyyyyyy', '.bbbbyyyyyy.', '.bbbyyyyyyy.', '..byyyyyyy..', '....yyyy....'], 2, 2);
+  },
+  balance: (c) => {
+    // A pair of scales, level.
+    c.vline(7, 2, 13, 'd');
+    c.vline(8, 2, 13, 'd');
+    c.hline(4, 11, 14, 'D');
+    c.hline(1, 14, 4, 'd');
+    c.vline(1, 5, 8, 's');
+    c.vline(4, 5, 8, 's');
+    c.vline(11, 5, 8, 's');
+    c.vline(14, 5, 8, 's');
+    c.hline(0, 5, 9, 'y');
+    c.hline(1, 4, 10, 'Y');
+    c.hline(10, 15, 9, 'y');
+    c.hline(11, 14, 10, 'Y');
+    c.rect(2, 7, 3, 8, 'r');
+    c.rect(12, 7, 13, 8, 'b');
+  },
+  stoich: (c) => {
+    // Two things in, one thing out.
+    c.ball(2, 4, RED);
+    c.ball(2, 11, BLUE);
+    c.hline(6, 9, 7, 'd');
+    c.hline(6, 9, 8, 'd');
+    c.line(8, 5, 10, 7, 'd');
+    c.line(8, 10, 10, 8, 'd');
+    c.ball(13, 6, RED);
+    c.ball(13, 9, BLUE);
+  },
 };

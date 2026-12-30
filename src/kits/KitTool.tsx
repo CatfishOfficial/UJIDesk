@@ -88,6 +88,20 @@ function KitBody({ winId, type, kit }: { winId: string; type: KitType; kit: KitD
         const choices = fields.filter((f): f is Extract<KitField, { kind: 'choice' }> => f.kind === 'choice' && !f.inPicture);
         const boxes = fields.filter((f) => f.kind !== 'choice');
         const small = boxes.filter((f) => f.kind === 'num' || f.kind === 'unit');
+        const bar = (list: typeof choices) => list.length > 0 && (
+          <div className="kin-bar">
+            {list.map((c) => (
+              <div key={c.key} className="kin-find">
+                {c.label && <span className="field-label">{c.label}</span>}
+                {c.options.length > 4 || c.options.reduce((s, o) => s + o.label.length, 0) > 44 ? (
+                  <Select label={c.label} value={choiceOf(c, inputs)} options={c.options.map((o) => ({ id: o.id, label: o.label }))} onChange={(v) => setInput(c.key, v)} />
+                ) : (
+                  <Seg label={c.label} value={choiceOf(c, inputs)} onChange={(v) => setInput(c.key, v)} options={c.options} />
+                )}
+              </div>
+            ))}
+          </div>
+        );
         let first = true;
         const ref = () => {
           if (!first) return undefined;
@@ -99,20 +113,7 @@ function KitBody({ winId, type, kit }: { winId: string; type: KitType; kit: KitD
             {kit.modes.length > 1 && (
               <Seg label="What kind of problem" className="seg-grid kin-modes" value={mode.id} onChange={(v) => setInputs({ ...inputs, mode: v })} options={kit.modes.map((m) => ({ id: m.id, label: m.label, title: m.title }))} />
             )}
-            {choices.length > 0 && (
-              <div className="kin-bar">
-                {choices.map((c) => (
-                  <div key={c.key} className="kin-find">
-                    {c.label && <span className="field-label">{c.label}</span>}
-                    {c.options.length > 4 || c.options.reduce((s, o) => s + o.label.length, 0) > 44 ? (
-                      <Select label={c.label} value={choiceOf(c, inputs)} options={c.options.map((o) => ({ id: o.id, label: o.label }))} onChange={(v) => setInput(c.key, v)} />
-                    ) : (
-                      <Seg label={c.label} value={choiceOf(c, inputs)} onChange={(v) => setInput(c.key, v)} options={c.options} />
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+            {bar(choices.filter((c) => !c.below))}
             {mode.live?.(inputs, (patch) => setInputs({ ...inputs, ...patch }))}
             {boxes.map((f) => {
               if (f.kind === 'expr')
@@ -132,6 +133,7 @@ function KitBody({ winId, type, kit }: { winId: string; type: KitType; kit: KitD
               if (f.kind === 'grid') return <GridField key={`${mode.id}-${f.key}`} field={f} value={inputs[f.key] ?? ''} onChange={(v) => setInput(f.key, v)} invalid={invalidField === f.key} inputRef={ref()} />;
               return null;
             })}
+            {bar(choices.filter((c) => c.below))}
             {small.length > 0 && (
               <div className="kin-fields">
                 {small.map((f) =>

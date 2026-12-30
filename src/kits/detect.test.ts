@@ -152,6 +152,19 @@ const TYPED: [string, KitType, string?][] = [
   ['400 nm light hits sodium. find the energy of the ejected electrons', 'modern', 'photo'],
   ['de broglie wavelength of an electron at 2000 km/s', 'modern', 'matter'],
   ['a hydrogen electron drops from n = 3 to n = 2', 'modern', 'bohr'],
+  ['balance Fe + O2 -> Fe2O3', 'balance', 'balance'],
+  ['C3H8 + O2 → CO2 + H2O', 'balance', 'balance'],
+  ['Balance: Al + HCl = AlCl3 + H2', 'balance', 'balance'],
+  ['balanced equation for the combustion of propane', 'balance', 'balance'],
+  ['N2 + 3H2 -> 2NH3. how many grams of NH3 from 28 g of N2?', 'stoich', 'amounts'],
+  ['28 g of N2 reacts with 3 g of H2: N2 + H2 -> NH3. which is limiting?', 'stoich', 'limiting'],
+  ['how many moles are in 36 g of H2O?', 'moles', 'map'],
+  ['how many molecules are in 2 moles of water', 'moles', 'map'],
+  ['molar mass of Ca(OH)2', 'moles', 'mass'],
+  ['find the density of a 54 g block with a volume of 20 cm^3', 'moles', 'density'],
+  ['percent composition of glucose', 'composition', 'percent'],
+  ['empirical formula: 40.0% C, 6.7% H, 53.3% O, molar mass 180 g/mol', 'composition', 'empirical'],
+  ['5.00 g of hydrated CuSO4 weighs 3.20 g once anhydrous', 'composition', 'hydrate'],
   ['A car worth $24000 depreciates 15% per year. What is it worth after 5 years?', 'expModels', 'growth'],
 ];
 
@@ -165,7 +178,7 @@ describe('typed problems', () => {
     expect(r.ok, `${JSON.stringify(d!.inputs)}: ${r.ok ? '' : r.error}`).toBe(true);
   });
   it('leaves everything else alone', () => {
-    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
+    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'Hi there, As I said', 'F = ma', 'a mole ate my lawn', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
       expect(isKitType(detectProblem(t)?.type ?? ''), t).toBe(false);
   });
 });

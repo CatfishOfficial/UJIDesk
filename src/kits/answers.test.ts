@@ -388,6 +388,36 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['modern', { mode: 'bohr', ni: '2', nf: '1' }, /12[12] nm/],
   ['modern', { mode: 'bohr', ni: '2', nf: '2' }, /different level/],
   ['modern', { mode: 'bohr', ni: '2.5', nf: '1' }, /whole numbers/],
+  ['moles', { mode: 'map', f: 'H2O', amt: '36.04', c_from: 'g', c_to: 'mol' }, '2 mol'],
+  ['moles', { mode: 'map', f: 'NaCl', amt: '2.5', c_from: 'mol', c_to: 'g' }, '146.1 g'],
+  ['moles', { mode: 'map', f: 'CO2', amt: '11', c_from: 'g', c_to: 'L' }, '5.599 L'],
+  ['moles', { mode: 'map', f: 'O2', amt: '3.011e23', c_from: 'part', c_to: 'mol' }, '0.5 mol'],
+  ['moles', { mode: 'map', f: 'h2o', amt: '1', c_from: 'mol', c_to: 'part' }, /6\.022 × 10²³ particles/],
+  ['moles', { mode: 'mass', f: 'Ca(OH)2' }, '74.09 g/mol'],
+  ['moles', { mode: 'mass', f: 'CuSO4·5H2O' }, /249\.6[89] g\/mol/],
+  ['moles', { mode: 'density', m: '54', v: '20' }, /2\.7 g\/mL/],
+  ['moles', { mode: 'density', d: '13.53', v: '15' }, /203 g|202\.9/],
+  ['moles', { mode: 'density', m: '1', v: '1', d: '1' }, /empty/],
+  ['composition', { mode: 'percent', f: 'H2O' }, '11.19% H, 88.81% O'],
+  ['composition', { mode: 'empirical', x: 'C 40.0, H 6.7, O 53.3', mm: '180.2' }, 'C₆H₁₂O₆'],
+  ['composition', { mode: 'empirical', x: 'P 43.6, O 56.4' }, 'P₂O₅'],
+  ['composition', { mode: 'empirical', x: '69.9% iron, 30.1% oxygen' }, 'Fe₂O₃'],
+  ['composition', { mode: 'empirical', x: 'C 40.0, H 6.7, O 53.3', mm: '100' }, /whole number of times/],
+  ['composition', { mode: 'hydrate', salt: 'CuSO4', wet: '5.00', dry: '3.20' }, 'CuSO₄·5H₂O'],
+  ['composition', { mode: 'hydrate', salt: 'MgSO4', wet: '12.3', dry: '6.01' }, 'MgSO₄·7H₂O'],
+  ['balance', { mode: 'balance', eq: 'Fe + O2 -> Fe2O3' }, '4 Fe + 3 O₂ → 2 Fe₂O₃'],
+  ['balance', { mode: 'balance', eq: 'Fe + O2 -> FeCl3' }, /missing/],
+  // 28 ÷ 28.01 × 2 × 17.03
+  ['stoich', { mode: 'amounts', eq: 'N2 + H2 -> NH3', c_a: 'N2', amt: '28', amtU: 'g', c_b: 'NH3', c_ub: 'g' }, '34.05 g NH₃'],
+  // 24.5 ÷ 122.55 × 3/2 × 22.4
+  ['stoich', { mode: 'amounts', eq: 'KClO3 -> KCl + O2', c_a: 'KClO3', amt: '24.5', amtU: 'g', c_b: 'O2', c_ub: 'L' }, '6.717 L O₂'],
+  ['stoich', { mode: 'amounts', eq: 'C3H8 + O2 -> CO2 + H2O', c_a: 'C3H8', amt: '2', amtU: 'mol', c_b: 'O2', c_ub: 'mol' }, '10 mol O₂'],
+  ['stoich', { mode: 'amounts', eq: 'N2 + H2 -> NH3', c_a: 'N2', amt: '28', c_b: 'N2' }, /same one twice/],
+  // H₂ runs out: 3 ÷ 2.02 ÷ 3 × 2 × 17.03
+  ['stoich', { mode: 'limiting', eq: 'N2 + H2 -> NH3', c_a: 'N2', va: '28', c_b2: 'H2', vb: '3', vaU: 'g', vbU: 'g' }, '16.86 g NH₃'],
+  // 5.4 ÷ 26.98 × 133.33 = 26.69; 21.5 of that
+  ['stoich', { mode: 'limiting', eq: 'Al + Cl2 -> AlCl3', c_a: 'Al', va: '5.4', c_b2: 'Cl2', vb: '30', vaU: 'g', vbU: 'g', act: '21.5' }, '80.6% yield'],
+  ['stoich', { mode: 'limiting', eq: 'H2 + O2 -> H2O', c_a: 'H2', va: '4', c_b2: 'O2', vb: '2', vaU: 'mol', vbU: 'mol' }, '72.08 g H₂O'],
 ];
 
 describe('worked by hand', () => {

@@ -1,3 +1,5 @@
+import { findElement } from '../science/elements';
+import { formulaNamed, readEquation, readFormula } from './science/reaction';
 import type { DetectedProblem } from '../math/detect';
 import type { KitType } from './meta';
 import { dimEq, parseUnit } from '../math/formula/units';
@@ -26,6 +28,33 @@ const percent = (s: string) => near(s, null, /%|percent/);
 const letters = (s: string) => [...new Set((s.match(/(?<![a-z])[a-z](?![a-z])/gi) ?? []).map((c) => c.toLowerCase()))];
 
 const strip = (t: string) => t.replace(/^\s*(please\s+)?(solve|simplify|expand|multiply|find|graph|evaluate|calculate|compute|work out|what is|what's)\s*(for\s+[a-z]\b)?\s*:?\s*/i, '').replace(/[?.]\s*$/, '').trim();
+
+/** A chemical reaction somewhere in some text: "balance Fe + O2 -> Fe2O3" gives "Fe + O2 -> Fe2O3". */
+function reactionIn(raw: string): string | null {
+  const F = String.raw`(?:\d+\s*)?(?:(?:[A-Z][a-z]?\d*|[([][A-Za-z0-9]+[)\]]\d*)+(?:\^?\{?\d*[+-]\}?(?![A-Za-z]))?(?:\s*\((?:s|l|g|aq)\))?)`;
+  const t = raw.replace(/[₀-₉]/g, (c) => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(c))).replace(/[−–]/g, '-');
+  const side = `${F}(?:\\s*\\+\\s*${F})*`;
+  const arrows = /balanc/i.test(raw) ? String.raw`(?:-+>|=+>|→|⟶|⇌|<-+>|=|yields?|produces?)` : String.raw`(?:-+>|=+>|→|⟶|⇌|<-+>)`;
+  const m = new RegExp(`${side}\\s*${arrows}\\s*${side}`).exec(t);
+  if (!m) return null;
+  try { readEquation(m[0]); return m[0]; } catch { return null; }
+}
+/** The first chemical formula in some text that UJI can read (words like water count too). */
+function formulasIn(raw: string): string[] {
+  const out: string[] = [];
+  for (const m of raw.replace(/[₀-₉]/g, (c) => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(c))).matchAll(/(?<![A-Za-z\d])(?:[A-Z][a-z]?\d*|\([A-Za-z0-9]+\)\d*)+(?:[·.*]\d*H2O)?(?![A-Za-z])/g)) {
+    // A lone capital is usually a word or a letter in a formula ("A", "I"), unless it's carrying a number.
+    if (/^(?:[A-Z]|In|As|At|He|No|Be|Co|Os|Am|Es|Po|Ho|Ho|Os)$/.test(m[0]) && !/\b(?:of|the)\s*$/.test(raw.slice(0, m.index))) continue;
+    try { readFormula(m[0]); out.push(m[0]); } catch { /* not one */ }
+  }
+  if (out.length) return out;
+  const low = raw.toLowerCase();
+  for (let len = 3; len >= 1; len--) {
+    const words = low.replace(/[^a-z() ]/g, ' ').split(/\s+/);
+    for (let j = 0; j + len <= words.length; j++) { const w = words.slice(j, j + len).join(' '); if (!/^(?:in|gold|lead|tin)$/.test(w) && formulaNamed(w)) return [formulaNamed(w)!]; }
+  }
+  return out;
+}
 
 export function detectKit(t: string): DetectedProblem | null {
   const s = t.toLowerCase().replace(/[−–]/g, '-');
@@ -633,6 +662,45 @@ const RULES: Rule[] = [
       const f = fill(raw, { lam: L, f: ['THz', 'GHz', 'Hz'], E: ['eV', 'keV', 'J'] });
       const got = Object.keys(f.got).length;
       return got ? hit('modern', { mode: 'photon', find: f.got.E ? 'lam' : 'E', ...f.got }) : null;
+    }
+    return null;
+  },
+
+  // Chemistry: reactions, amounts, and what things are made of.
+  (s, _b, _v, raw) => {
+    const eq = reactionIn(raw);
+    if (eq) {
+      const rest = raw.replace(/[₀-₉]/g, (c) => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(c))).replace(eq, ' ');
+      const all = readEquation(eq);
+      // The same one as it's written in the reaction, or nothing (then the window picks).
+      const inside = (f: string) => [...all.left, ...all.right].find((x) => x.text === f.replace(/\)$/, (c) => (f.includes('(') ? c : '')))?.text ?? '';
+      const have = [...rest.matchAll(/(\d[\d,.]*)\s*(g|grams?|mol|moles?|L|liters?)\s+(?:of\s+)?(\(?[A-Z][A-Za-z0-9()]*)/g)].map((m) => ({ v: clean(m[1]).replace(/\.$/, ''), u: /^m/i.test(m[2]) ? 'mol' : /^l/i.test(m[2]) ? 'L' : 'g', f: m[3] }));
+      if (have.length >= 2) return hit('stoich', { mode: 'limiting', eq, c_a: inside(have[0].f), va: have[0].v, vaU: have[0].u, c_b2: inside(have[1].f), vb: have[1].v, vbU: have[1].u, act: /(\d[\d.]*)\s*(?:g|grams)\s*(?:is|are|was|were|actually)/.exec(rest)?.[1] ?? '' });
+      const want = /(?:how (?:many|much)|mass|grams?|moles?|liters?)\s*(?:(grams?|moles?|liters?)\s*)?(?:of\s+)?(\(?[A-Z][A-Za-z0-9()]*)/.exec(rest.replace(/(\d[\d,.]*)\s*(g|grams?|mol|moles?|L|liters?)\s+(?:of\s+)?(\(?[A-Z][A-Za-z0-9()]*)/g, ' '));
+      if (have.length === 1) return hit('stoich', { mode: 'amounts', eq, c_a: inside(have[0].f), amt: have[0].v, amtU: have[0].u, c_b: inside(want?.[2] ?? ''), c_ub: /^mol/.test(want?.[1] ?? '') ? 'mol' : /^lit/.test(want?.[1] ?? '') ? 'L' : 'g' });
+      return hit('balance', { mode: 'balance', eq });
+    }
+    // "Combustion of propane": everything else about it is known.
+    const burn = /(?:combustion of|burning|burn)\s+(.+)/i.exec(raw);
+    if (burn && /balanc|equation|combustion/.test(s)) { const f = formulasIn(burn[1])[0]; if (f && /C/.test(f)) return hit('balance', { mode: 'balance', eq: `${f} + O2 -> CO2 + H2O` }); }
+    if (/molar mass|molecular (?:mass|weight)|formula (?:mass|weight)/.test(s) && !/\d\s*g\b.*\d\s*g\b|empirical|percent|%/.test(s)) { const f = formulasIn(raw)[0]; if (f) return hit('moles', { mode: 'mass', f }); }
+    if (/percent (?:composition|by mass)|(?:percent|%) (?:of )?\w+ (?:is )?in/.test(s)) { const f = formulasIn(raw)[0]; if (f) return hit('composition', { mode: 'percent', f }); }
+    if (/empirical|molecular formula|simplest formula/.test(s)) {
+      const parts = [...raw.matchAll(/(\d[\d.]*)\s*(?:%|g|grams|percent)\s*(?:of\s+)?([A-Za-z]+)|\b([A-Z][a-z]?)\s*[:=]?\s*(\d[\d.]*)\s*%?/g)].map((m) => [m[2] ?? m[3], m[1] ?? m[4]]).filter(([e]) => findElement(e));
+      const mm = /(\d[\d.]*)\s*g\s*\/\s*mol/.exec(s)?.[1] ?? /molar mass (?:of |is )?(?:about )?(\d[\d.]*)/.exec(s)?.[1];
+      if (parts.length > 1) return hit('composition', { mode: 'empirical', x: parts.map(([e, v]) => `${findElement(e)!.symbol} ${v}`).join(', '), mm: mm ?? '' });
+    }
+    if (/\bhydrate|anhydrous/.test(s)) { const g = [...s.matchAll(/(\d[\d.]*)\s*(?:g|grams)\b/g)].map((m) => Number(m[1])); const f = formulasIn(raw)[0]?.replace(/[·.*].*$/, ''); if (f && g.length === 2) return hit('composition', { mode: 'hydrate', salt: f, wet: String(Math.max(...g)), dry: String(Math.min(...g)) }); }
+    const way = (t: string) => (/mole(?!c)|\bmol\b/.test(t) ? 'mol' : /particle|molecule|atom|formula unit/.test(t) ? 'part' : /lit(?:er|re)|\bl\b|volume/.test(t) ? 'L' : /gram|mass|weigh|\bg\b/.test(t) ? 'g' : '');
+    if (/\bmoles?\b|\bmol\b|molecules|\bstp\b|atoms/.test(s) && !/\batm\b|kpa|molar|\bm\b|pressure|gas law|entropy|expand|work/.test(s)) {
+      const m = /(\d[\d,.]*(?:\s*(?:[x×*]\s*10\s*\^?\s*|e)\d+)?)\s*(grams?|g|moles?|mol|molecules|atoms|particles|liters?|litres?|l)\b/i.exec(s);
+      const f = formulasIn(raw)[0];
+      const to = m ? way(`${s.slice(0, m.index)} ${s.slice(m.index + m[0].length)}`.replace(/\bstp\b/g, '')) : '';
+      if (m && f) { const from = way(m[2].toLowerCase()); return hit('moles', { mode: 'map', f, amt: clean(m[1].replace(/\s*[x×*]\s*10\s*\^?\s*/, 'e')), c_from: from, c_to: to && to !== from ? to : from === 'mol' ? 'g' : 'mol' }); }
+    }
+    if (/density|dense/.test(s) && !/gas|pressure|float|buoy|fluid|molar|charge|energy/.test(s)) {
+      const f = fill(raw, { d: ['g/mL', 'g/cm^3', 'kg/m^3'], m: ['g', 'kg', 'mg'], v: ['mL', 'cm^3', 'L', 'm^3'] });
+      if (f.missing.length === 1) return hit('moles', { mode: 'density', ...f.got });
     }
     return null;
   },
