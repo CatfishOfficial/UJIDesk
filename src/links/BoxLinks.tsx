@@ -57,13 +57,13 @@ export function useBox({ name, value, label, unit, figure, onChange }: { name?: 
     if (next && name) ctx.follow(name, next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [next?.text, next?.unit, name]);
-  return { id, fill, live, lost, now: live ? null : now, put, name, label, unit: unit ?? null, figure };
+  return { id, value, fill, live, lost, now: live ? null : now, put, name, label, unit: unit ?? null, figure };
 }
 
 /** The chips under a box, and its port. `focus` is whether the box has the keyboard. */
 export function BoxLinks({ box, focus, children }: { box: ReturnType<typeof useBox>; focus: boolean; children?: ReactNode }) {
   const ctx = useContext(FillContext);
-  const fresh = useJustSent((s) => s.box === box.id);
+  const fresh = useJustSent((s) => (s.box === box.id ? s.fill : null));
   const { fill, live, lost, now, name } = box;
   const stay = { type: 'button' as const, onMouseDown: (e: React.MouseEvent) => e.preventDefault() };
   const from = fill ? (fill.name ?? fill.label) : '';
@@ -90,8 +90,8 @@ export function BoxLinks({ box, focus, children }: { box: ReturnType<typeof useB
         </span>
       )}
       {now && <NowChip now={now} onPick={box.put} />}
-      {!live && fill && !fill.once && ctx.linkable && (focus || fresh) && (
-        <button {...stay} className="link-chip is-now" onClick={() => ctx.link(name!)} title={`Keep this box up to date with ${from}`}>
+      {!live && ctx.linkable && name && ((fill && !fill.once && focus) || fresh?.text === box.value.trim()) && (
+        <button {...stay} className="link-chip is-now" onClick={() => ctx.link(name, fresh ?? undefined)} title={`Keep this box up to date with ${fresh ? (fresh.name ?? fresh.label) : from}`}>
           <Link2 size={11} aria-hidden="true" /> Link
         </button>
       )}

@@ -6,6 +6,7 @@ import { KhanLinks } from './KhanLinks';
 import { useWorkspace } from '../../../state/store';
 import type { LessonState } from './types';
 import { MathView, RichText } from '../../ui/MathView';
+import { GrabMath } from '../../../links/Grab';
 import { HandArrow, HandCheck, HandUnderline } from '../../ui/HandDrawn';
 
 interface Props {
@@ -219,7 +220,7 @@ export function LessonPanel({ decisions, state, onChange, onHelper, onNext, answ
       {state.done && (
         <div className="lesson-finish">
           <div className="lesson-finish-answer">
-            <MathView m={answer} size="xl" />
+            <GrabMath m={answer} size="xl" />
             <HandUnderline tone="green" width={160} />
           </div>
           {caption && <p className="muted small">{caption}</p>}

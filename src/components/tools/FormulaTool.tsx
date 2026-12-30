@@ -20,6 +20,7 @@ import { useFeed } from '../../links/feed';
 import { linesOf } from '../../links/equations';
 import { engineUnit } from '../../links/units';
 import { BoxPort } from '../../links/BoxLinks';
+import { Grab } from '../../links/Grab';
 import { LinkOffers, OfferChips, fieldNumber, useLinkOffers, useOffers } from '../../links/offers';
 import { ansText, isOnce, linkedNames } from '../../links/linkedNames';
 import { useNameSuggest } from '../../links/NameSuggest';
@@ -414,7 +415,9 @@ export function FormulaTool({ winId }: { winId: string }) {
                       <MathView m={nameMarkup(a.name)} size="lg" />
                     </dt>
                     <dd>
-                      <RollingValue text={a.text} markup={a.markup} />
+                      <Grab text={a.text} name={namePlain(a.name)}>
+                        <RollingValue text={a.text} markup={a.markup} />
+                      </Grab>
                       {METHOD[a.method] && <span className="formula-method">{METHOD[a.method]}</span>}
                       {a.others && a.others.length > 0 && <span className="muted small formula-others">Another answer: {a.others.join(', ')}</span>}
                       {a.full !== a.text && (

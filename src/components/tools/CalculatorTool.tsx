@@ -13,6 +13,8 @@ import { calcModelOf, type CalcModel } from './calc/guide';
 import { useFeed } from '../../links/feed';
 import { useLinkOffers } from '../../links/offers';
 import { LinkTray } from '../../links/LinkTray';
+import { Grab } from '../../links/Grab';
+import { grabbable } from '../../links/grabText';
 import { isNameChar, linkedNames, splitLinked, substituteLinked, unknownName, type NamedOffer } from '../../links/linkedNames';
 import { LinkedText, useLiveFlow, useNameSuggest } from '../../links/NameSuggest';
 
@@ -276,7 +278,7 @@ export function CalculatorTool({ winId }: { winId: string }) {
               .reverse()
               .map((t) => (
                 <li key={t.id}>
-                  <button type="button" onClick={() => setExpr(data.fresh || !expr ? t.result : expr + t.result)} title="Reuse this result">
+                  <button type="button" {...grabbable(t.result, { name: 'ans', own: true })} onClick={() => setExpr(data.fresh || !expr ? t.result : expr + t.result)} title="Click to use it again, or drag it into a box">
                     <span className="calc-tape-expr">{t.expr}</span>
                     <span className="calc-tape-res">= {t.result}</span>
                   </button>
@@ -297,6 +299,8 @@ export function CalculatorTool({ winId }: { winId: string }) {
               className={`calc-input ${hasLinked ? 'has-linked' : ''}`}
               style={{ fontSize: expr.length > 16 ? 16 : expr.length > 11 ? 20 : undefined }}
               value={expr}
+              // The last answer is showing: a value dropped here starts over, the way typing a digit does.
+              data-fresh={data.fresh ? '' : undefined}
               placeholder="0"
               onChange={(e) => setExpr(e.target.value)}
               {...suggest.bind}
@@ -345,7 +349,7 @@ export function CalculatorTool({ winId }: { winId: string }) {
                 <span className="calc-no-exact">no exact form: the decimal is the answer</span>
               ) : preview ? (
                 <>
-                  = {preview.value}
+                  = <Grab text={preview.value}>{preview.value}</Grab>
                   {noExact && <span className="calc-no-exact is-after">(no exact form)</span>}
                 </>
               ) : (

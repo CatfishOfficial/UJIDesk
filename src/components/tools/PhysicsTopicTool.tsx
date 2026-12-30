@@ -11,6 +11,7 @@ import type { WindowType } from '../../state/types';
 import type { Series } from '../../links/types';
 import type { Thing } from '../../links/things';
 import { boxesOf, sheetFromRun } from '../../links/sheet';
+import { Grab } from '../../links/Grab';
 import { TOPIC_DEFS, TOPIC_EMPTY, topicExamples, topicSeries, topicThings, type TopicType } from '../../physics/topics';
 import { gOptions, readG } from '../../physics/kinematics';
 import { nameMarkup, namePlain } from '../../math/formula/format';
@@ -81,10 +82,10 @@ function view({ def, figure, series, things }: TopicSource, r: TopicOk): SolvedV
     answerView: (
       <span className="kin-answer">
         {main.map((a) => (
-          <span key={a.name} className="kin-answer-one">
+          <Grab key={a.name} text={`${namePlain(a.name)} = ${a.text}`} className="kin-answer-one">
             <MathView m={`${nameMarkup(a.name)} =`} size={size} />
             <RollingValue text={a.text} markup={a.markup} size={size} />
-          </span>
+          </Grab>
         ))}
       </span>
     ),

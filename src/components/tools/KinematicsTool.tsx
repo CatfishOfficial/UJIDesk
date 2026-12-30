@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { ProblemShell } from './problem/ProblemShell';
 import type { Inputs, SolvedView } from './problem/types';
 import { Seg, UnitField } from './problem/fields';
@@ -11,6 +12,7 @@ import { nameMarkup, namePlain } from '../../math/formula/format';
 import { detectProblem } from '../../math/detect';
 import { kinematicsMeanings, kinematicsPath, kinematicsQuantities, kinematicsSeries, kinematicsThings } from '../../physics/kinematicsFeed';
 import { boxesOf, sheetFromRun } from '../../links/sheet';
+import { Grab } from '../../links/Grab';
 
 /**
  * Kinematics, built like the math solvers: pick the kind of motion, fill in
@@ -39,10 +41,17 @@ export function solve(inputs: Inputs): SolvedView {
       <span className="kin-answer">
         {main.map((a) => (
           <span key={a.name} className="kin-answer-one">
-            <MathView m={`${nameMarkup(a.name)} =`} size={main.length > 1 ? 'lg' : 'xl'} />
-            <RollingValue text={a.text} markup={a.markup} size={main.length > 1 ? 'lg' : 'xl'} />
+            <Grab text={`${namePlain(a.name)} = ${a.text}`} className="kin-answer-one">
+              <MathView m={`${nameMarkup(a.name)} =`} size={main.length > 1 ? 'lg' : 'xl'} />
+              <RollingValue text={a.text} markup={a.markup} size={main.length > 1 ? 'lg' : 'xl'} />
+            </Grab>
             {a.others?.map((o) => (
-              <MathView key={o} m={`"or"  ${valueText(o)}`} size={main.length > 1 ? 'lg' : 'xl'} />
+              <Fragment key={o}>
+                <MathView m={'"or"'} size={main.length > 1 ? 'lg' : 'xl'} />
+                <Grab text={o} name={namePlain(a.name)}>
+                  <MathView m={valueText(o)} size={main.length > 1 ? 'lg' : 'xl'} />
+                </Grab>
+              </Fragment>
             ))}
           </span>
         ))}

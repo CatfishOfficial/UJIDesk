@@ -8,6 +8,7 @@ import { RollingNumber } from '../ui/controls/RollingNumber';
 import { OfferChips, offersFor, useLinkOffers } from '../../links/offers';
 import { useShare } from '../../links/shareWindow';
 import { sameKind } from '../../links/units';
+import { Grab } from '../../links/Grab';
 import type { Quantity } from '../../links/types';
 import { fmtTime as fmt, lapTimes } from './timer';
 
@@ -159,7 +160,7 @@ export function TimerTool({ winId }: { winId: string }) {
         <ol className="timer-laps" aria-label="Laps">
           {laps.map((v, i) => (
             <li key={i}>
-              <span>Lap {i + 1}</span> {fmt(v, true)}
+              <span>Lap {i + 1}</span> <Grab text={`${hundredths(v)} s`} name={`Lap ${i + 1}`}>{fmt(v, true)}</Grab>
             </li>
           )).reverse()}
         </ol>

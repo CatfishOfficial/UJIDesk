@@ -165,7 +165,7 @@ export function LinkButton({ win, name }: { win: Win; name: string }) {
           >
             <label>
               Nickname
-              <input className="field" autoFocus onFocus={(e) => e.target.select()} value={naming} maxLength={20} placeholder="wave" onChange={(e) => setNaming(e.target.value)} spellCheck={false} autoComplete="off" />
+              <input className="field" data-no-paste autoFocus onFocus={(e) => e.target.select()} value={naming} maxLength={20} placeholder="wave" onChange={(e) => setNaming(e.target.value)} spellCheck={false} autoComplete="off" />
             </label>
             <p>
               A linked Scratchpad can use it: <code>{`{${cleanNick(naming) || 'wave'}.v}`}</code>

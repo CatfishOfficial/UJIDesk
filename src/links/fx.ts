@@ -20,6 +20,13 @@ export function linkBurstAt(p: { x: number; y: number }) {
   burst(r.left + p.x * scale, r.top + p.y * scale);
 }
 
+let spark: ((x: number, y: number) => void) | null = null;
+export function setDropSpark(fn: ((x: number, y: number) => void) | null) {
+  spark = fn;
+}
+/** A few small sparks where a dragged value lands, in screen pixels (grab.ts). */
+export const dropSparkAt = (x: number, y: number) => spark?.(x, y);
+
 /** A springy pop on the chain buttons of windows that just linked. */
 export function popChains(...ids: string[]) {
   for (const id of ids) {

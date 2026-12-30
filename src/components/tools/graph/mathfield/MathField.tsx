@@ -2,6 +2,8 @@ import { Fragment, forwardRef, useEffect, useImperativeHandle, useMemo, useRef, 
 import { Radical } from '../../../ui/MathView';
 import { BUILTINS } from '../../../../math/graph/parse';
 import { ansFor, lightUp } from '../../../../links/ans';
+import { registerArea, type Held } from '../../../../links/grab';
+import { ansText } from '../../../../links/linkedNames';
 import { Block, Editor, type Item } from './model';
 
 /**
@@ -217,6 +219,23 @@ export const MathField = forwardRef<FieldApi, Props>(function MathField({ value,
     }
     return { block, i: block.items.length };
   };
+
+  // A value dragged onto the math goes in where it's dropped, as a number (links/grab.ts).
+  const drop = (h: Held, at: { x: number; y: number } | null) => {
+    const spot = at && spotAt(document.elementFromPoint(at.x, at.y), at.x);
+    if (spot) ed.moveTo(spot.block, spot.i);
+    const n = h.sent ? graphNumber(ansText(h.sent.offer.value)) : h.say;
+    ed.paste(h.sent && !ed.isEmpty() && (n.startsWith('-') || n.includes('^')) ? `(${n})` : n);
+    changed();
+    lightUp(root.current);
+    return true;
+  };
+  const latestDrop = useRef(drop);
+  latestDrop.current = drop;
+  useEffect(() => {
+    const win = root.current?.closest<HTMLElement>('[data-window-id]')?.dataset.windowId;
+    return win ? registerArea({ win, el: () => root.current, drop: (h, at) => latestDrop.current(h, at) }) : undefined;
+  }, []);
 
   // Clicks: 1 places the cursor (drag to select), 2 selects a word, 3 selects everything.
   const press = useRef({ t: 0, x: 0, y: 0, n: 0, dragging: false, armed: false });

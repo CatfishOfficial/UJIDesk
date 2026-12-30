@@ -37,7 +37,7 @@ export function rollParts(text: string): { negative: boolean; value: number; dec
  * unit drawn as math beside it. `text` is the plain value ("8.06 m/s"); `markup`
  * is what's drawn when it can't roll.
  */
-export function RollingValue({ text, markup, size = 'lg' }: { text: string; markup: string; size?: 'sm' | 'lg' | 'xl' }) {
+export function RollingValue({ text, markup, size = 'lg', intro = true }: { text: string; markup: string; size?: 'sm' | 'lg' | 'xl'; /** Roll up from zero when it first shows. */ intro?: boolean }) {
   const smooth = useSmooth();
   const parts = smooth ? rollParts(text) : null;
   if (!parts) return <MathView m={markup} size={size} wrap />;
@@ -55,6 +55,7 @@ export function RollingValue({ text, markup, size = 'lg' }: { text: string; mark
         bounce={0.18}
         stagger={0.05}
         fade={0.25}
+        intro={intro}
       />
       {unit && <MathView m={unit} className={parts.unit === '°' ? 'roll-unit is-degree' : 'roll-unit'} />}
     </span>

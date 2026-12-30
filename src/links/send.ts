@@ -10,9 +10,9 @@ import { figureOffers, offersFor, type FieldOffer, type Offer } from './offers';
 import type { Fill } from './types';
 
 /**
- * Sending a scratchpad's result to a box in another window: once, or linked,
- * so the box keeps up. Every number box on the desk registers here while it's
- * on screen, so a dragged value can land on it and "Send to…" can list it.
+ * Sending a value to a box in another window: once, or linked, so the box
+ * keeps up. Every number box on the desk registers here while it's on screen,
+ * so a dragged value can land on it (grab.ts) and "Send to…" can list it.
  */
 export interface Box {
   id: string;
@@ -64,13 +64,13 @@ export function boxesFor(s: Sent, from: string): { win: string; boxes: { box: Bo
   return [...out].map(([win, list]) => ({ win, boxes: list })).sort((a, b) => windows[b.win].z - windows[a.win].z);
 }
 
-/** The box a value was just copied into: it offers to stay linked for a moment. */
-export const useJustSent = create<{ box: string | null }>()(() => ({ box: null }));
+/** The box a value was just dropped in, and what it was: it offers to stay linked for a moment. */
+export const useJustSent = create<{ box: string | null; fill: Fill | null }>()(() => ({ box: null, fill: null }));
 let timer = 0;
-function justSent(box: string) {
-  useJustSent.setState({ box });
+function justSent(box: string, fill: Fill) {
+  useJustSent.setState({ box, fill });
   window.clearTimeout(timer);
-  timer = window.setTimeout(() => useJustSent.setState({ box: null }), 12000);
+  timer = window.setTimeout(() => useJustSent.setState({ box: null, fill: null }), 12000);
 }
 
 /** The way round, if a window's box following this would go in a circle. */
@@ -111,91 +111,11 @@ export function sendTo(box: Box, s: Sent, live: boolean): boolean {
     shareName(from, key);
     linkWindows(from, box.win, { record: false });
   }
-  box.put({ ...f, ...(live ? { live } : s.follows ? {} : { once: true }) });
-  if (!live && s.follows && box.name) justSent(box.id);
+  // Like "ans", what's dropped is just a number from then on. Only a link keeps it tied.
+  box.put({ ...f, ...(live ? { live } : { once: true }) });
+  if (!live && s.follows && box.name && box.win !== from) justSent(box.id, f);
   const el = box.el();
   lightUp(el?.querySelector('input') ?? el);
   linkFlow(from, box.win);
   return true;
-}
-
-/** A result being dragged, in screen pixels. */
-interface ValueDrag {
-  sent: Sent | null;
-  from: string;
-  x: number;
-  y: number;
-  /** The box under it, and what it would get. */
-  over: string | null;
-  gets: string;
-  live: boolean;
-}
-export const useValueDrag = create<ValueDrag>()(() => ({ sent: null, from: '', x: 0, y: 0, over: null, gets: '', live: false }));
-
-/** Any other text box can take the number itself. */
-function plainBox(el: Element | undefined, from: string): HTMLInputElement | HTMLTextAreaElement | null {
-  const f = el?.closest<HTMLInputElement | HTMLTextAreaElement>('input:not([type]), input[type="text"], input[type="number"], textarea');
-  if (!f || f.readOnly || f.disabled) return null;
-  const win = f.closest<HTMLElement>('[data-window-id]')?.dataset.windowId;
-  return win && win !== from ? f : null;
-}
-const ringed = new Set<HTMLElement>();
-const ring = (el: HTMLElement | null | undefined, how: 'fits' | 'over') => {
-  if (!el) return;
-  ringed.add(el);
-  el.dataset.drop = how;
-};
-
-export function startDrag(sent: Sent, from: string, x: number, y: number) {
-  useValueDrag.setState({ sent, from, x, y, over: null, gets: '', live: false });
-  document.documentElement.classList.add('is-sending');
-  for (const { boxes: list } of boxesFor(sent, from)) for (const { box } of list) ring(box.el(), 'fits');
-}
-function under(x: number, y: number, sent: Sent, from: string): { box: Box; gets: FieldOffer } | null {
-  for (const el of document.elementsFromPoint(x, y)) {
-    const box = allBoxes().find((b) => b.win !== from && b.el()?.contains(el));
-    const gets = box && fits(sent, box);
-    if (gets) return { box, gets };
-    // Don't reach through one window into the one behind it.
-    if (el.closest('[data-window-id]')) return null;
-  }
-  return null;
-}
-export function moveDrag(x: number, y: number, live: boolean) {
-  const { sent, from } = useValueDrag.getState();
-  if (!sent) return;
-  const hit = under(x, y, sent, from);
-  for (const el of ringed) if (el.dataset.drop === 'over') el.dataset.drop = 'fits';
-  if (hit) ring(hit.box.el(), 'over');
-  const plain = hit ? null : plainBox(document.elementFromPoint(x, y) ?? undefined, from);
-  useValueDrag.setState({ x, y, live, over: hit ? hit.box.id : plain ? 'plain' : null, gets: hit ? `${hit.gets.text}${hit.gets.unit ? ` ${hit.gets.unit}` : ''}` : '' });
-}
-/** What was dropped belongs to the window it landed on, so Ctrl+Z is about that window now, not the notes. */
-function arrive(win: string | undefined) {
-  if (!win) return;
-  (document.activeElement as HTMLElement | null)?.blur();
-  useWorkspace.getState().focusWindow(win);
-}
-export function endDrag(drop: boolean) {
-  const { sent, from, x, y, live } = useValueDrag.getState();
-  useValueDrag.setState({ sent: null, over: null });
-  document.documentElement.classList.remove('is-sending');
-  for (const el of ringed) delete el.dataset.drop;
-  ringed.clear();
-  if (!drop || !sent) return;
-  const hit = under(x, y, sent, from);
-  if (hit) {
-    if (sendTo(hit.box, sent, live)) arrive(hit.box.win);
-    return;
-  }
-  const f = plainBox(document.elementFromPoint(x, y) ?? undefined, from);
-  if (!f) return;
-  // Writing gets it as written, a box for a number just the number.
-  const text = f instanceof HTMLTextAreaElement ? sent.say : (offersFor([{ ...sent.offer, unit: undefined }], null, '', 1)[0]?.text ?? sent.say);
-  const [a, b] = f instanceof HTMLTextAreaElement ? [f.selectionStart, f.selectionEnd] : [0, f.value.length];
-  const proto = f instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-  Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(f, f.value.slice(0, a) + text + f.value.slice(b));
-  f.dispatchEvent(new Event('input', { bubbles: true }));
-  arrive(f.closest<HTMLElement>('[data-window-id]')?.dataset.windowId);
-  lightUp(f);
 }

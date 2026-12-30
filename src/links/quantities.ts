@@ -23,7 +23,7 @@ const value = (s: string) => {
 const BIG = /^\s*([-−]?[\d.]+)\s*×\s*10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)\s*(.*)$/;
 const SUPER = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 /** "12.5 cm", "−3/2", "2√13", "9π m²", "4.2 × 10⁷", "30%", "$20.25": the number and its unit, if that's all it is. */
-function amount(text: string): { value: number; unit?: string } | null {
+export function amount(text: string): { value: number; unit?: string } | null {
   const t = text.trim().replace(/^\$/, '').replace(/(\d),(?=\d{3})/g, '$1');
   // A point or a list isn't one number.
   if (!t || t.includes(',')) return null;

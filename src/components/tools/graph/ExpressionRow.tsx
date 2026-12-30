@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Link2, ChevronDown, ChevronRight, Copy, Eye, EyeOff, FolderClosed, GripVertical, Lightbulb, MoreHorizontal, Pause, Play, Plus, Trash2, X } from 'lucide-react';
+import { Grab } from '../../../links/Grab';
 import { formatNumber } from '../../../math/expression';
 import type { LineResult } from '../../../math/graph/program';
 import { REG_MODELS, type RegModelId } from '../../../math/graph/regModels';
@@ -185,7 +186,7 @@ export function ExpressionRow(p: Props) {
             )}
           </div>
         )}
-        {result?.value && status === 'ok' && <div className="gp-value">= {result.value}</div>}
+        {result?.value && status === 'ok' && <div className="gp-value">= <Grab text={result.value}>{result.value}</Grab></div>}
         {!!p.linked?.length && status === 'ok' && (
           <div className="gp-linked">
             <Link2 size={11} aria-hidden="true" />

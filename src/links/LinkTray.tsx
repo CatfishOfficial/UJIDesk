@@ -8,6 +8,7 @@ import { shownValue } from './NameSuggest';
 import { linkFlow } from './fx';
 import { ansText, isOnce, type NamedOffer } from './linkedNames';
 import { useSmooth } from '../components/ui/Smooth';
+import { grabbable } from './grabText';
 
 /** How long the drawer takes to tuck back in (matches link-tray-in in links.css). */
 const TUCK_MS = 200;
@@ -20,7 +21,7 @@ const TUCK_MS = 200;
  * clicking away tucks it back in behind the window.
  * On a phone, where a window fills the screen, it sits inside the window instead.
  */
-export function LinkTray({ winId, offers, names, used, onPick, show = shownValue, onDrag }: { winId: string; offers: Offer[]; names: Map<string, NamedOffer>; used?: Set<NamedOffer>; onPick: (text: string, offer: Offer) => void; show?: (o: Offer) => string; /** Values can be dragged out of it (onto a scratchpad). */ onDrag?: (o: Offer | null) => void }) {
+export function LinkTray({ winId, offers, names, used, onPick, show = shownValue, letters }: { winId: string; offers: Offer[]; names: Map<string, NamedOffer>; used?: Set<NamedOffer>; onPick: (text: string, offer: Offer) => void; show?: (o: Offer) => string; /** Every value goes by its letter, even when two windows have the same one: a scratchpad can tell {rocket.v} from {car.v}. */ letters?: boolean }) {
   const focused = useUI((s) => s.focusedId === winId);
   const win = useWorkspace((s) => s.windows[winId]);
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -54,27 +55,20 @@ export function LinkTray({ winId, offers, names, used, onPick, show = shownValue
         <div key={from} className="link-tray-group">
           {groups.size > 1 && <div className="link-tray-from">{list[0].title}</div>}
           {list.map((o, i) => {
-            const name = o.symbol && names.get(o.symbol) === o ? o.symbol : null;
+            const name = o.symbol && (letters || names.get(o.symbol) === o) ? o.symbol : null;
             return (
               <button
                 key={`${o.from}:${o.key}`}
                 type="button"
                 className={`link-tray-item ${used?.has(o as NamedOffer) ? 'is-used' : ''}`}
                 style={{ '--i': g * 2 + i } as React.CSSProperties}
-                // Keep the keyboard where it was typing. A drag needs the press to go through.
-                onMouseDown={(e) => !onDrag && e.preventDefault()}
-                draggable={!!onDrag}
-                onDragStart={(e) => {
-                  e.dataTransfer.setData('text/plain', show(o));
-                  e.dataTransfer.effectAllowed = 'copy';
-                  onDrag?.(o);
-                }}
-                onDragEnd={() => onDrag?.(null)}
+                // It can be dragged into any box too (grab.ts). The press leaves the keyboard where it was typing.
+                {...grabbable(show(o), { name: o.symbol ?? o.label, key: o.key, from: o.from, own: true })}
                 onClick={() => {
                   onPick(name ?? (isOnce(o) ? ansText(o.value) : fieldNumber(o.value)), o);
                   if (!isOnce(o)) linkFlow(o.from, winId);
                 }}
-                title={onDrag ? `${o.label}, from ${o.title}. ${isOnce(o) ? 'Puts the number in once.' : 'Click to put it in live, or drag it for a copy that stays the same.'}` : `${o.label}, from ${o.title}${name ? `. Puts in ${name}, which stays up to date.` : isOnce(o) ? '. Puts the number in once.' : ''}`}
+                title={`${o.label}, from ${o.title}. ${isOnce(o) || !name ? 'Click to put the number in.' : `Click to put in ${name}, which stays up to date.`} Drag it for a copy.`}
               >
                 <span className={name ? 'linked-name' : 'link-tray-label'}>{name ?? o.label}</span>
                 <span className="link-tray-value">{show(o)}</span>

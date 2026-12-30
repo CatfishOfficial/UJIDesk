@@ -4,7 +4,8 @@ import { canonicalName, namePlain } from '../../math/formula';
 import { toPlain } from '../../math/markup';
 import { useFeed } from '../feed';
 import { linkFlow } from '../fx';
-import { useLinksOf } from '../links';
+import { linkWindows, useLinksOf } from '../links';
+import { besideWord, spaced, type Held } from '../grab';
 import { isNameChar, isOnce, linkedNames, suggestNames, type NamedOffer, type Suggestion } from '../linkedNames';
 import { useNameSuggest } from '../NameSuggest';
 import { useLinkOffers } from '../offers';
@@ -391,7 +392,6 @@ export function usePadLinks({ winId, title, page, setPage, field, typing, fresh,
     const put = putOffer(base, start + gap.length, gap ? 0 : end - start, name, offer, live, around, Date.now());
     if (put) go(put.page, put.end);
   };
-  const dropping = useRef<PadOffer | null>(null);
   const pasting = useRef(false);
   const clipboard = {
     onCopy: () => remember(),
@@ -405,21 +405,47 @@ export function usePadLinks({ winId, title, page, setPage, field, typing, fresh,
     const el = field.current;
     if (el) clip = clipOf(page, el.selectionStart, el.selectionEnd);
   };
+  /** A live value dropped here from a window that wasn't linked yet: it goes in once that window's names arrive. */
+  const waiting = useRef<{ from: string; key: string; at: number } | null>(null);
+  /** A value dragged onto the page. Frozen, like [v], or live with Shift. From a window that isn't linked it's just writing. */
+  const drop = (h: Held, at: number, live: boolean): boolean => {
+    const o = h.sent && offers.find((x) => x.from === h.sent!.offer.from && x.key === h.sent!.offer.key && !isOnce(x));
+    const inside = spanAt(text, tokens, at);
+    if (o && inside && !(inside.closed && at >= inside.end)) {
+      insert(o, live, at, at);
+      return true;
+    }
+    at = besideWord(text, at);
+    if (o) {
+      // Dropped against a word, it still gets a space of its own.
+      const before = /[\p{L}\d]/u.test(text[at - 1] ?? '') ? ' ' : '';
+      const after = /[\p{L}\d]/u.test(text[at] ?? '') ? ' ' : '';
+      const base = before || after ? replaceAt(text, tokens, at, 0, before + after) : page;
+      const put = putOffer(base, at + before.length, 0, writeName(o, around), o, live, around, Date.now());
+      if (put) go(put.page, put.end);
+      return !!put;
+    }
+    if (live && h.sent?.follows) {
+      linkWindows(h.sent.offer.from, winId, { record: false });
+      waiting.current = { from: h.sent.offer.from, key: h.sent.offer.key, at };
+      return true;
+    }
+    const put = spaced(text, at, h.say);
+    const next = text.slice(0, at) + put + text.slice(at);
+    go({ text: next, tokens: shiftTokens(text, next, tokens, at + put.length) }, at + put.length);
+    return true;
+  };
+  useEffect(() => {
+    const w = waiting.current;
+    const o = w && offers.find((x) => x.from === w.from && x.key === w.key);
+    if (!w || !o) return;
+    waiting.current = null;
+    drop({ say: '', sent: { offer: o, say: '', follows: true } }, Math.min(w.at, text.length), true);
+  }, [offers]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Every change to the box comes through here. */
   const change = (next: string, at: number) => {
     setStuck(false);
     setPasted(null);
-    const drop = dropping.current;
-    dropping.current = null;
-    if (drop && next.length > text.length) {
-      const start = at - (next.length - text.length);
-      // Dropped against a word, it still gets a space of its own.
-      const before = /[\p{L}\d]/u.test(text[start - 1] ?? '') ? ' ' : '';
-      const after = /[\p{L}\d]/u.test(text[start] ?? '') ? ' ' : '';
-      const base = before || after ? replaceAt(text, tokens, start, 0, before + after) : page;
-      const put = putOffer(base, start + before.length, 0, writeName(drop, around), drop, false, around, Date.now());
-      if (put) return go(put.page, put.end);
-    }
     typed.current = next;
     const from = at - (clip?.text.length ?? 0);
     if (pasting.current && clip?.tokens.length && from >= 0 && next.slice(from, at) === clip.text) {
@@ -500,7 +526,7 @@ export function usePadLinks({ winId, title, page, setPage, field, typing, fresh,
   return {
     offers, around, suggest, caret, change, keyDown, click, edit, onBlur, clipboard, insert, preview, ask, answer, shares, sendable, onSlide, lists, stuck,
     popup: suggest.list ?? preview,
-    onDropOffer: (o: PadOffer | null) => (dropping.current = o),
+    drop,
     /** Which linked values the page uses, for the tray. */
     uses: (o: NamedOffer) => tokens.some((t) => t.link && Object.values(t.link.refs).some((r) => r.from === o.from && r.key === o.key)),
   };

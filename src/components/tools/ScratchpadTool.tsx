@@ -10,7 +10,7 @@ import { usePadLinks } from '../../links/pad/usePadLinks';
 import { PadCard, useCard } from '../../links/pad/PadCard';
 import { PadSliders } from '../../links/pad/PadSliders';
 import { PAD_EDIT } from '../../links/BoxLinks';
-import { endDrag, moveDrag, startDrag, useValueDrag } from '../../links/send';
+import { caretAt, justDropped, press, registerArea } from '../../links/grab';
 import { refText } from '../../links/pad/PadPreview';
 import type { Page } from '../../links/pad/page';
 import { PadHelp } from '../../links/pad/PadHelp';
@@ -163,49 +163,20 @@ export function ScratchpadTool({ winId }: { winId: string }) {
     window.addEventListener(PAD_EDIT, go);
     return () => window.removeEventListener(PAD_EDIT, go);
   }, [winId]);
-  // A result can be dragged onto a box in another window (links/send.ts).
-  const dropped = useRef(-1000);
-  const grab = useRef<{ x: number; y: number; token: PadToken; shift: number | null; going: boolean } | null>(null);
-  const dragMove = (e: { clientX: number; clientY: number; shiftKey: boolean }) => {
-    const g = grab.current;
-    if (!g) return;
-    if (!g.going) {
-      if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 6) return;
-      const sent = pad.sendable(g.token);
-      if (!sent) return void (grab.current = null);
-      g.going = true;
-      cards.close();
-      startDrag(sent, winId, e.clientX, e.clientY);
-    }
-    moveDrag(e.clientX, e.clientY, e.shiftKey);
-  };
-  const dragEnd = (drop: boolean) => {
-    const g = grab.current;
-    grab.current = null;
-    if (g?.going) endDrag(drop);
-    return !!g?.going;
-  };
-  useEffect(() => {
-    // Escape lets go of it. Pressing Shift shows what it would do without moving.
-    const key = (e: KeyboardEvent) => {
-      if (!grab.current?.going) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        dragEnd(false);
-      } else if (e.key === 'Shift') {
-        const d = useValueDrag.getState();
-        moveDrag(d.x, d.y, e.type === 'keydown');
-      }
-    };
-    window.addEventListener('keydown', key, true);
-    window.addEventListener('keyup', key, true);
-    return () => {
-      window.removeEventListener('keydown', key, true);
-      window.removeEventListener('keyup', key, true);
-      if (grab.current?.going) endDrag(false);
-    };
-  }, []);
+  // A result can be dragged onto a box in another window, the way any answer can (links/grab.ts).
+  const pressed = useRef<{ token: PadToken; shift: number | null } | null>(null);
+  // Values from anywhere can be dropped on the page.
+  const latestDrop = useRef(pad.drop);
+  latestDrop.current = pad.drop;
+  useEffect(() => registerArea({
+    win: winId,
+    page: true,
+    el: () => textRef.current,
+    drop: (h, at, live) => {
+      const el = textRef.current;
+      return !!el && !el.readOnly && latestDrop.current(h, at ? caretAt(el, at).at : el.selectionStart, live);
+    },
+  }), [winId]);
   /** The result the caret is in or just after. */
   const tokenAtCaret = () => {
     const at = textRef.current?.selectionStart ?? -1;
@@ -449,7 +420,7 @@ export function ScratchpadTool({ winId }: { winId: string }) {
             onClick={(e) => {
               pad.suggest.bind.onClick();
               // Letting go of a dragged result isn't a click.
-              if (mode !== 'type' || e.shiftKey || performance.now() - dropped.current < 80) return;
+              if (mode !== 'type' || e.shiftKey || justDropped()) return;
               // A drag that picked out some text isn't a click. A second click selects a word on its own.
               if (e.currentTarget.selectionStart === e.currentTarget.selectionEnd || e.detail > 1) {
                 const p = pieceAt(e.clientX, e.clientY);
@@ -467,12 +438,22 @@ export function ScratchpadTool({ winId }: { winId: string }) {
               const p = e.pointerType === 'mouse' && e.button === 0 && mode === 'type' ? pieceAt(e.clientX, e.clientY) : null;
               const t = p?.kind === 'link' ? tokens.find((k) => k.at === p.at && k.mode === 'link') : undefined;
               const el = e.currentTarget;
-              grab.current = t ? { x: e.clientX, y: e.clientY, token: t, shift: e.shiftKey && document.activeElement === el ? (el.selectionDirection === 'backward' ? el.selectionEnd : el.selectionStart) : null, going: false } : null;
-              if (t) el.setPointerCapture(e.pointerId);
+              pressed.current = t ? { token: t, shift: e.shiftKey && document.activeElement === el ? (el.selectionDirection === 'backward' ? el.selectionEnd : el.selectionStart) : null } : null;
+              if (!t) return;
+              press({ x: e.clientX, y: e.clientY }, {
+                held: () => {
+                  const sent = pad.sendable(t);
+                  return sent && { say: sent.say, name: sent.follows ? (sent.offer.symbol ?? sent.offer.label) : undefined, sent };
+                },
+                el: surface.current?.querySelector<HTMLElement>(`.pad-mirror .linked-name[data-at="${t.at}"]`) ?? null,
+                from: winId,
+                skip: winId,
+                onStart: cards.close,
+              });
             }}
             // A press on a result picks it up, instead of selecting the text in it.
             onMouseDown={(e) => {
-              const g = grab.current;
+              const g = pressed.current;
               if (!g) return;
               e.preventDefault();
               const el = e.currentTarget;
@@ -481,13 +462,11 @@ export function ScratchpadTool({ winId }: { winId: string }) {
               if (g.shift !== null) el.setSelectionRange(Math.min(g.shift, g.token.at), Math.max(g.shift, end), g.shift > g.token.at ? 'backward' : 'forward');
               else el.setSelectionRange(end, end);
             }}
-            onPointerUp={() => {
-              if (dragEnd(true)) dropped.current = performance.now();
-            }}
-            onPointerCancel={() => dragEnd(false)}
+            onPointerUp={() => void (pressed.current = null)}
+            onPointerCancel={() => void (pressed.current = null)}
             onPointerMove={(e) => {
               if (e.pointerType !== 'mouse') return;
-              if (grab.current) return dragMove(e);
+              if (pressed.current && e.buttons) return;
               const p = hasLinked && !e.buttons ? pieceAt(e.clientX, e.clientY) : null;
               if (!!p !== over) setOver(!!p);
               cards.point(p?.kind === 'link' ? p.at : null);
@@ -559,7 +538,7 @@ export function ScratchpadTool({ winId }: { winId: string }) {
           names={trayNames}
           used={new Set(pad.offers.filter(pad.uses))}
           show={refText}
-          onDrag={(o) => pad.onDropOffer(o)}
+          letters
           onPick={(_, o) => {
             const el = textRef.current;
             el?.focus({ preventScroll: true });

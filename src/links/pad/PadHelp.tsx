@@ -95,7 +95,7 @@ export function PadHelp({ onClose }: { onClose: () => void }) {
           </dl>
         </section>
       ))}
-      <p className="pad-help-foot">Click a result to see its symbols, or double-click to change it. Point at one (Alt+Enter from the keyboard) for its card. Drag one onto a box in another window to copy it there, or hold Shift to keep them linked. For a plain bracket, type \[, \{'{'} or \{'<'}.</p>
+      <p className="pad-help-foot">Click a result to see its symbols, or double-click to change it. Point at one (Alt+Enter from the keyboard) for its card. Drag one onto a box in another window to copy it there, or hold Shift to keep them linked. Answers from other windows can be dropped here the same way. For a plain bracket, type \[, \{'{'} or \{'<'}.</p>
     </div>
   );
 }

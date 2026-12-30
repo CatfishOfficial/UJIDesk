@@ -492,14 +492,28 @@ the shared `ProblemShell` (`components/tools/problem/ProblemShell.tsx`):
   (`fills` in the window's data). If that number changes, a small chip shows
   the new one. Nothing changes until it's clicked. Fields need `name` (their
   input key) for this.
-- **Linked boxes:** a result from the Scratchpad can be dragged onto a box, or
-  sent from its card. That copies it once. Shift, or the Link chip after,
+- **Picking up a value** (`links/grab.ts`): any answer can be clicked to copy it
+  or dragged into a box. There's one drag for the whole desk, so answers, the
+  Linked tray and Scratchpad results all look and act the same.
+  - Anything that shows a value joins in with `grabbable(text)`, or the `Grab`
+    and `GrabMath` components. `links/grabText.ts` reads the text: which part is
+    the number, its unit, and where one answer ends and the next begins.
+  - `links/ValueDrag.tsx` draws it: a spring in one animation frame loop, never
+    a render per move. Lite and reduced motion skip the spring.
+  - A drop works like `ans`: a number, in where it lands, with nothing tied.
+  - An editor of its own (the Scratchpad, the Graph's math) says how it takes a
+    value with `registerArea`. Every other text box works already.
+  - `links/Clip.tsx` is the "Copied" tag and the paste offer. It only knows what
+    was copied inside UJI: the clipboard is never read. For a minute after, a
+    box offers it in its own unit, and Ctrl+V converts too.
+  - None of it works while a Challenge is running.
+- **Linked boxes:** a result from the Scratchpad (or any shared answer) can be
+  dragged onto a box, or sent from its card. That copies it once. Shift, or the Link chip after,
   makes it stay tied (`live` on its `fills` entry). Then the box and the answer
   follow by themselves, with no history entry and no undo step. If the new
   number can't be solved, the last answer stays and says so.
   - `links/send.ts` knows every box on screen and what fits in it.
-    `links/BoxLinks.tsx` draws the chips under a box, and `links/ValueDrag.tsx`
-    the value under the pointer.
+    `links/BoxLinks.tsx` draws the chips under a box.
   - `links/loops.ts` is asked before anything is tied, and refuses a circle
     (Scratchpad → Kinematics → Scratchpad) with the path spelled out.
 - **Nicknames** (`links/nick.ts`): `nick` in any window's data, set in its link

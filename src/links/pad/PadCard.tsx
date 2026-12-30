@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { Copy, Eye, Link2, Pause, Pencil, Play, Replace, Send } from 'lucide-react';
 import { useWorkspace } from '../../state/store';
 import { useUI } from '../../state/ui';
-import { copyText } from '../../components/tools/bridge';
+import { copySay } from '../Clip';
 import type { PadToken } from '../padTokens';
 import { lightWindow } from '../pick';
 import { boxesFor, sendTo, type Sent } from '../send';
@@ -208,7 +208,7 @@ export function PadCard({ winId, card, page, around, surface, onPage, onEdit, on
               </button>
             )}
             {!l.def?.slot && about.value !== '?' && (
-              <button type="button" onClick={() => void copyText(about.value, `Copied ${about.value}`)}>
+              <button type="button" onClick={(e) => copySay(about.value, e.currentTarget)}>
                 <Copy size={12} aria-hidden="true" /> Copy value
               </button>
             )}

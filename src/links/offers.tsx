@@ -66,8 +66,8 @@ export const FillContext = createContext<{
   fills: Fills;
   /** Its window remembers links, so a box in it can stay linked. */
   linkable: boolean;
-  /** Links a box to what it was filled with, from then on. */
-  link: (name: string) => void;
+  /** Links a box to what it was filled with, from then on (or to what was just dropped in it). */
+  link: (name: string, fill?: Fill) => void;
   /** Stops following. The number stays. */
   unlink: (name: string) => void;
   /** A linked value changed: into the box, and the answer with it. */

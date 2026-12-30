@@ -3,13 +3,14 @@ import { Camera, Copy, ClipboardList, History, LineChart, RotateCcw, ArrowRight,
 import { useWorkspace, useWindowData, uid, usePracticeLock } from '../../../state/store';
 import { PixelIcon } from '../../ui/pixel-icons/PixelIcon';
 import { stepsToPlain } from '../../../math/steps';
-import { MathView, grouped } from '../../ui/MathView';
+import { grouped } from '../../ui/MathView';
 import { HandArrow } from '../../ui/HandDrawn';
 import { StepsList } from './StepsList';
 import { LessonPanel } from './LessonPanel';
 import { RecognitionDialog, type RecognitionKind, type RecognitionResult } from './RecognitionDialog';
 import { PhotoChip, PhotoView } from './PhotoChip';
 import { copyText, openHelper } from '../bridge';
+import { Grab, GrabMath } from '../../../links/Grab';
 import { useGraphChoice } from '../../../links/GraphChoice';
 import { canDraw, graphIt } from '../../../links/sync';
 import { freshLesson, type Inputs, type LessonState, type ProblemData, type SolvedView } from './types';
@@ -155,8 +156,8 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
       update((d) => linked(d, { ...(d.inputs ?? emptyInputs), [name]: fill.text }, { ...d.fills, [name]: fill }), { record: false });
       linkFlow(fill.from, winId);
     },
-    link: (name: string) => {
-      const f = data.fills?.[name];
+    link: (name: string, given?: Fill) => {
+      const f = given ?? data.fills?.[name];
       if (!f) return;
       const way = wouldLoop({ win: f.from, key: f.key }, winId);
       if (way) return refuseLoop(way);
@@ -418,7 +419,9 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
         <div className="previous">
           <span className="muted small">Previous</span>
           <span className="previous-label">{data.previous.label}</span>
-          <span className="previous-answer">{data.previous.answerPlain}</span>
+          <Grab className="previous-answer" text={data.previous.answerPlain}>
+            {data.previous.answerPlain}
+          </Grab>
           <button type="button" className="btn btn-quiet btn-sm btn-icon" onClick={() => copyText(data.previous!.answerPlain, 'Answer copied')} aria-label="Copy previous answer">
             <Copy size={13} />
           </button>
@@ -461,7 +464,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
               <GlowCard className="result-card">
                 <div className="result-head">
                   <div className="result-answer">
-                    {solvedView.answerView ?? <MathView m={solvedView.answer} size={solvedView.answerSize ?? 'xl'} wrap />}
+                    {solvedView.answerView ?? <GrabMath m={solvedView.answer} size={solvedView.answerSize ?? 'xl'} />}
                   </div>
                   <ResultTools winId={winId} type={type} view={solvedView} />
                 </div>
@@ -472,7 +475,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
                       <div key={d.label} className="result-detail">
                         <dt>{d.label}</dt>
                         <dd>
-                          <MathView m={d.value} wrap />
+                          <GrabMath m={d.value} name={d.label} />
                         </dd>
                       </div>
                     ))}

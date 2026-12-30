@@ -1104,45 +1104,221 @@ html.is-linking * {
   color: color-mix(in srgb, var(--coral) 75%, var(--ink));
 }
 
-/* A result on its way to a box (send.ts, ValueDrag.tsx). */
-.value-drag {
-  position: fixed;
-  z-index: 95;
-  display: grid;
-  padding: 5px 10px;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
-  border-radius: 10px;
-  background: var(--surface);
-  box-shadow: var(--shadow-md, 0 6px 20px rgb(0 0 0 / 0.18));
-  color: var(--ink);
-  font-size: 13px;
+/* ─── Values you can pick up (grab.ts, ValueDrag.tsx, Clip.tsx) ─── */
+
+/* At rest it's just the answer. Pointing at it says it can be picked up. */
+[data-grab] {
+  border-radius: 6px;
+  cursor: grab;
+  -webkit-touch-callout: none;
+  user-select: none;
+  transition: background var(--dur-fast), box-shadow var(--dur-fast), opacity var(--dur-fast);
+}
+[data-grab]:not([data-grab-own]):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 11%, transparent);
+  outline: none;
+}
+[data-grab]:not([data-grab-own]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+/* What it leaves behind while it's away. */
+.is-lifted {
+  opacity: 0.3 !important;
+}
+.grab-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 0.55em;
+}
+.grab-one {
+  display: inline-flex;
+  align-items: baseline;
+}
+.grab-sep {
+  color: var(--ink-3);
+}
+.grab-sep.is-word {
+  margin-left: 0.7em;
+}
+.result-answer {
+  margin: -4px -6px;
+  padding: 6px 6px 8px;
+}
+
+.grab-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 100001;
   pointer-events: none;
 }
-.value-drag-what {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+.grab-cord {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
-.value-drag-what svg,
-.value-drag-what strong {
+.grab-caret {
+  position: absolute;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+/* The value itself, on a slip of paper. */
+.grab-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  padding: 3px 12px 4px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 10px 24px -8px rgb(20 20 50 / 0.35), 0 2px 5px rgb(20 20 50 / 0.12);
+  color: var(--ink);
+  will-change: transform;
+}
+.grab-pill.is-over {
+  border-color: var(--accent);
+  box-shadow: 0 3px 10px -3px rgb(20 20 50 / 0.3);
+}
+.grab-pill.is-no {
+  border-color: var(--line);
+  color: var(--ink-3);
+}
+.grab-pill-what {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-family: var(--font-math);
+  font-size: 19px;
+  white-space: nowrap;
+}
+.grab-pill-what > svg {
+  align-self: center;
   color: var(--accent);
 }
-.value-drag-hint {
-  color: var(--ink-3);
-  font-size: 11px;
+.grab-pill-name {
+  color: var(--accent);
+  font-style: italic;
+}
+.grab-pill-text {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.grab-pill-hint {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  white-space: nowrap;
+  transform: translateX(-50%);
 }
 .is-sending,
 .is-sending * {
   cursor: grabbing !important;
 }
+/* The boxes it fits in, quietly. */
 [data-drop] {
   border-radius: 9px;
-  outline: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent);
-  outline-offset: 3px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+  transition: box-shadow var(--dur-fast);
 }
 [data-drop='over'] {
-  outline: 2px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+.copied-tag-spot {
+  position: absolute;
+  z-index: 100002;
+  pointer-events: none;
+}
+.copied-tag {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  display: block;
+  padding: 3px 9px 3px 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: copied-tag 1300ms ease-out both;
+}
+.copied-tag * {
+  color: inherit !important;
+}
+@keyframes copied-tag {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  12%,
+  78% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -3px;
+  }
+}
+:root[data-motion='reduced'] .copied-tag {
+  animation: none;
+}
+
+.paste-chip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: 0 6px 16px -6px rgb(20 20 50 / 0.3);
+  color: var(--ink);
+  font-family: var(--font-math);
+  font-size: 15px;
+  cursor: pointer;
+  animation: paste-chip 180ms ease-out;
+}
+.paste-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.paste-chip svg {
+  flex: none;
+  color: var(--accent);
+}
+.paste-chip:hover {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+@keyframes paste-chip {
+  from {
+    opacity: 0;
+  }
+}
+@media (pointer: coarse) {
+  .paste-chip {
+    min-height: 38px;
+    padding: 6px 14px;
+  }
 }
 
 /* "Send to…" in a result's card. */
