@@ -689,6 +689,54 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['chiSquare', { mode: 'fit', o: '45, 30, 25', e: '50, 30' }, /match up/],
   // 2·56.25/22.5 + 2·56.25/27.5
   ['chiSquare', { mode: 'table', t: '30 20; 15 35', c_r: '2', c_c: '2' }, 'χ² ≈ 9.091, p ≈ 0.0026'],
+  ['congruence', { mode: 'rule', s: 'AB = DE, ∠B = ∠E, BC = EF' }, 'SAS: △ABC ≅ △DEF'],
+  ['congruence', { mode: 'rule', s: 'AB, BC, CA' }, 'SSS: △ABC ≅ △DEF'],
+  ['congruence', { mode: 'rule', s: '∠A = ∠D, AB = DE, ∠B = ∠E' }, 'ASA: △ABC ≅ △DEF'],
+  ['congruence', { mode: 'rule', s: '∠A = ∠D, ∠B = ∠E, BC = EF' }, 'AAS: △ABC ≅ △DEF'],
+  // AB is across from the right angle at C, so it's the hypotenuse.
+  ['congruence', { mode: 'rule', s: '∠C = ∠F = 90°, AB = DE, BC = EF' }, 'HL: △ABC ≅ △DEF'],
+  // Both legs of a right triangle: the right angle is between them.
+  ['congruence', { mode: 'rule', s: 'right angle C, AC = DF, BC = EF' }, 'SAS: △ABC ≅ △DEF'],
+  ['congruence', { mode: 'rule', s: 'AB = DE, BC = EF, ∠A = ∠D' }, 'Not enough to say'],
+  ['congruence', { mode: 'rule', s: '∠A = ∠D, ∠B = ∠E, ∠C = ∠F' }, 'Not enough to say'],
+  ['congruence', { mode: 'rule', s: 'AB = EF, BC = EF' }, /AB matches DE/],
+  ['congruence', { mode: 'parts', st: 'ABC ≅ DEF', p: 'AB = 3x + 1', q: 'DE = 16' }, 'x = 5, AB = 16'],
+  // 5x − 8 = 3x + 24, so x = 16 and the angle is 72
+  ['congruence', { mode: 'parts', st: 'PQR ≅ XYZ', p: '∠Q = 5x − 8', q: '∠Y = 3x + 24' }, 'x = 16, ∠Q = 72°'],
+  ['congruence', { mode: 'parts', st: 'ABC ≅ DEF', p: 'AB = 3x + 1', q: 'EF = 16' }, /AB matches DE, not EF/],
+  ['congruence', { mode: 'parts', st: 'CAT ≅ DOG' }, /CA = DO, AT = OG, CT = DG/],
+  // 25 + 49 = 74 < 100
+  ['triInequality', { mode: 'can', a: '5', b: '7', c: '10' }, 'Yes: obtuse and scalene'],
+  ['triInequality', { mode: 'can', a: '5', b: '12', c: '13' }, 'Yes: right and scalene'],
+  ['triInequality', { mode: 'can', a: '3', b: '4', c: '9' }, 'No triangle'],
+  ['triInequality', { mode: 'can', a: '4', b: '6', c: '10' }, 'No triangle'],
+  ['triInequality', { mode: 'can', a: '6', b: '6', c: '6' }, 'Yes: acute and equilateral'],
+  ['triInequality', { mode: 'third', a: '7', b: '12' }, '5 < x < 19'],
+  // The third angle is 60: A 50 < C 60 < B 70
+  ['triInequality', { mode: 'order', A: '50', B: '70' }, 'BC < AB < AC'],
+  ['triInequality', { mode: 'order', c_know: 'sides', A: '9', B: '6', C: '11' }, '∠B < ∠A < ∠C'],
+  ['quads', { mode: 'quad', p: '(0, 0)', q: '(4, 1)', r: '(5, 5)', s: '(1, 4)' }, 'Rhombus'],
+  ['quads', { mode: 'quad', p: '(0, 0)', q: '(3, 1)', r: '(2, 4)', s: '(-1, 3)' }, 'Square'],
+  ['quads', { mode: 'quad', p: '(0, 0)', q: '(6, 0)', r: '(4, 3)', s: '(2, 3)' }, 'Isosceles trapezoid'],
+  ['quads', { mode: 'quad', p: '(0, 3)', q: '(2, 0)', r: '(0, -5)', s: '(-2, 0)' }, 'Kite'],
+  // Typed across instead of round: still the 4 by 2 rectangle
+  ['quads', { mode: 'quad', p: '(0, 0)', q: '(4, 2)', r: '(4, 0)', s: '(0, 2)' }, 'Rectangle'],
+  ['quads', { mode: 'tri', p: '(1, 1)', q: '(5, 1)', r: '(1, 4)' }, 'Right scalene triangle'],
+  ['quads', { mode: 'tri', p: '(0, 0)', q: '(2, 2)', r: '(5, 5)' }, /in a line/],
+  ['quads', { mode: 'fourth', p: '(1, 2)', q: '(5, 3)', r: '(7, 7)' }, 'D = (3, 6)'],
+  ['variation', { mode: 'direct', x1: '4', y1: '10', x2: '6' }, 'y = 15'],
+  ['variation', { mode: 'direct', c_pow: '2', x1: '3', y1: '18', x2: '5' }, 'y = 50'],
+  ['variation', { mode: 'direct', c_pow: 'r', x1: '16', y1: '12', x2: '25' }, 'y = 15'],
+  ['variation', { mode: 'direct', x1: '8', y1: '6' }, 'y = 3/4x'],
+  ['variation', { mode: 'inverse', x1: '4', y1: '9', x2: '6' }, 'y = 6'],
+  ['variation', { mode: 'inverse', c_pow: '2', x1: '2', y1: '9', x2: '3' }, 'y = 4'],
+  ['variation', { mode: 'joint', x1: '2', y1: '3', z1: '30', x2: '4', y2: '5' }, 'z = 100'],
+  // k = 6·4/8 = 3, then 3·12/9
+  ['variation', { mode: 'joint', c_form: 'x/y2', x1: '8', y1: '2', z1: '6', x2: '12', y2: '3' }, 'z = 4'],
+  ['variation', { mode: 'joint', x1: '2', y1: '5', z1: '40', x2: '3', z2: '48' }, 'y = 4'],
+  ['variation', { mode: 'table', xs: '1, 2, 4, 8', ys: '24, 12, 6, 3' }, 'Inverse: y = 24/x'],
+  ['variation', { mode: 'table', xs: '2, 4, 6', ys: '5, 10, 15' }, 'Direct: y = 5/2x'],
+  ['variation', { mode: 'table', xs: '1, 2, 3', ys: '5, 7, 9' }, 'Neither'],
 ];
 
 describe('worked by hand', () => {

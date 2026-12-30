@@ -682,4 +682,48 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.line(6, 4, 8, 6, 'g');
     c.line(8, 6, 12, 1, 'g');
   },
+  congruence: (c) => {
+    // Two matching triangles, each with a tick on the same side.
+    for (const x of [0, 8]) {
+      c.line(x, 12, x + 4, 4, 'b');
+      c.line(x + 4, 4, x + 7, 12, 'b');
+      for (let y = 6; y < 12; y++) c.hline(x + Math.max(1, Math.round((12 - y) / 2) + (y > 8 ? 0 : 1)), x + 4 + Math.round((y - 4) / 3), y, 'l');
+      c.hline(x, x + 7, 12, 'b');
+      c.vline(x + 3, 11, 14, 'r');
+      c.vline(x + 5, 11, 14, 'r');
+    }
+  },
+  triInequality: (c) => {
+    // Two short sides that don't quite reach across a long one.
+    c.hline(1, 14, 12, 'b');
+    c.hline(1, 14, 13, 'B');
+    c.line(1, 11, 6, 5, 'r');
+    c.line(2, 11, 7, 5, 'R');
+    c.line(14, 11, 10, 6, 'y');
+    c.line(13, 11, 9, 6, 'Y');
+    c.px(8, 2, 's');
+    c.px(8, 4, 's');
+  },
+  quads: (c) => {
+    // A tilted shape on squared paper, with dots at its corners.
+    c.rect(0, 0, 15, 15, 'w');
+    for (const v of [3, 7, 11, 15]) { c.vline(v, 0, 15, 's'); c.hline(0, 15, v, 's'); }
+    for (let y = 4; y < 12; y++) c.hline(3 + Math.round((11 - y) / 3), 10 + Math.round((11 - y) / 3), y, 'l');
+    c.line(3, 11, 5, 4, 'b');
+    c.line(10, 11, 12, 4, 'b');
+    c.hline(3, 10, 11, 'b');
+    c.hline(5, 12, 4, 'b');
+    for (const [x, y] of [[2, 10], [10, 10], [4, 3], [12, 3]]) c.rect(x, y, x + 1, y + 1, 'r');
+  },
+  variation: (c) => {
+    // One line going up while a curve comes down.
+    c.vline(1, 1, 14, 'd');
+    c.hline(1, 14, 14, 'd');
+    c.line(2, 13, 13, 3, 'b');
+    c.line(2, 12, 12, 3, 'l');
+    c.vline(3, 1, 4, 'r');
+    c.vline(4, 4, 7, 'r');
+    c.line(5, 8, 7, 10, 'r');
+    c.line(7, 10, 14, 12, 'r');
+  },
 };

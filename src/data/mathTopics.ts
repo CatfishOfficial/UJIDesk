@@ -47,6 +47,8 @@ export const MATH_TOPICS: MathTopic[] = [
       { type: 'anyTriangle', label: 'Any triangle', title: 'Law of sines and law of cosines' },
       { type: 'specialRight', label: 'Special right', title: '45-45-90 and 30-60-90' },
       { type: 'similar', label: 'Similar', title: 'Scale factor and matching sides' },
+      { type: 'congruence', label: 'Congruent', title: 'Which rule proves it, and matching parts' },
+      { type: 'triInequality', label: 'Inequality', title: 'Which lengths make a triangle' },
       { type: 'triangleAngles', label: 'Angles', title: 'Angle sum and exterior angles' },
       { type: 'isosceles', label: 'Isosceles', title: 'Equal sides, equal base angles' },
       { type: 'midsegment', label: 'Midsegments', title: 'Half the third side, and parallel to it' },

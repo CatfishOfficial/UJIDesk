@@ -75,6 +75,10 @@ const LOADERS: Record<KitType, Loader> = {
   confidence: () => import('./math/confidence'),
   hypothesis: () => import('./math/hypothesis'),
   chiSquare: () => import('./math/chiSquare'),
+  congruence: () => import('./math/congruence'),
+  triInequality: () => import('./math/triInequality'),
+  quads: () => import('./math/quads'),
+  variation: () => import('./math/variation'),
 };
 
 const ready = new Map<KitType, KitModule>();

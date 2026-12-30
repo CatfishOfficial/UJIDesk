@@ -72,7 +72,11 @@ export type KitType =
   | 'diffEq'
   | 'confidence'
   | 'hypothesis'
-  | 'chiSquare';
+  | 'chiSquare'
+  | 'congruence'
+  | 'triInequality'
+  | 'quads'
+  | 'variation';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -178,6 +182,11 @@ export const KITS: KitMeta[] = [
   kit('confidence', 'Math', 'Statistics', 'Confidence intervals', 'Estimate a proportion or mean with a margin of error, compare two groups, and plan a sample.', 'Give or take. Mostly take.', 'confidence margin samplesize', 'confidence interval, margin of error, standard error, critical value, t interval, z interval, proportion, sample size, poll, two sample, difference of means, difference of proportions, p-hat'),
   kit('hypothesis', 'Math', 'Statistics', 'Hypothesis tests', 'One and two sample z and t tests, with the p-value shaded and the conclusion in words.', 'Innocent until proven significant.', 'hypothesis ttest ztest pvalue', 'hypothesis test, significance test, null hypothesis, alternative hypothesis, p-value, t test, z test, two sample t test, significance level, alpha, reject, test statistic'),
   kit('chiSquare', 'Math', 'Statistics', 'Chi-square', 'Do your counts fit? Goodness of fit, genetics crosses and two-way tables.', 'Expected the unexpected.', 'chisquare chi', 'chi square, chi-square, χ², goodness of fit, test of independence, homogeneity, observed, expected, contingency table, genetics, mendel, 9:3:3:1, degrees of freedom, critical value'),
+  // Wave 3: shapes, and how things vary
+  kit('congruence', 'Math', 'Geometry', 'Congruent triangles', 'Tap what matches and see which rule proves it: SSS, SAS, ASA, AAS or HL.', 'Identical twins, with paperwork.', 'congruence congruent cpctc', 'congruent triangles, congruence, sss, sas, asa, aas, hl, hypotenuse leg, cpctc, corresponding parts, prove triangles, matching sides', { topic: 'triangles' }),
+  kit('triInequality', 'Math', 'Geometry', 'Triangle inequality', 'Can three lengths close up? How long can the third side be? Which side is longest?', 'Some sides just can’t reach.', 'triinequality thirdside', 'triangle inequality, third side, possible triangle, range of third side, longest side, largest angle, order the sides, acute, obtuse', { topic: 'triangles' }),
+  kit('quads', 'Math', 'Geometry', 'Shapes on a grid', 'Name a quadrilateral or triangle from its corners. Drag them about, or type them.', 'Connect the dots, then judge them.', 'quads quadrilateral parallelogram', 'quadrilateral, coordinates, classify, square, rectangle, rhombus, parallelogram, trapezoid, kite, vertices, coordinate geometry, slopes, missing vertex, coordinate proof, shoelace, area from points'),
+  kit('variation', 'Math', 'Algebra', 'Variation', 'Direct, inverse and joint variation: find k, then the missing number.', 'k is doing all the work here.', 'variation directvariation inversevariation', 'direct variation, inverse variation, joint variation, combined variation, varies directly, varies inversely, varies jointly, constant of variation, proportional, inversely proportional'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

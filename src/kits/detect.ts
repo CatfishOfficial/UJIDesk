@@ -363,6 +363,47 @@ const RULES: Rule[] = [
     return null;
   },
 
+  // Shapes from corners, congruent triangles, which sides fit, and how things vary.
+  (_s, _b, _v, raw) => {
+    const t = raw.replace(/[−–]/g, '-').trim();
+    const low = t.toLowerCase();
+    const N = '(-?\\d+(?:\\.\\d+)?)';
+    const pts = [...t.matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g)].map((m) => `(${m[1]}, ${m[2]})`);
+    const corners = (k: number) => Object.fromEntries(['p', 'q', 'r', 's'].slice(0, k).map((key, j) => [key, pts[j]]));
+    if (pts.length === 4 && /quadrilateral|parallelogram|rectangle|rhombus|square|trapezoid|kite|classif|shape|what kind|vertices|area|perimeter/.test(low)) return hit('quads', { mode: 'quad', ...corners(4) });
+    if (pts.length === 3 && /parallelogram/.test(low)) return hit('quads', { mode: 'fourth', ...corners(3) });
+    if (pts.length === 3 && /triangle/.test(low) && !/reflect|rotat|translat|dilat|centroid|median|circumc|midsegment|orthocent/.test(low)) return hit('quads', { mode: 'tri', ...corners(3) });
+    if (/≅|congruent/.test(low)) {
+      const st = /\b([A-Z]{3})\s*(?:≅|is congruent to|congruent to|=~)\s*(?:△|∆|triangle)?\s*([A-Z]{3})\b/i.exec(t);
+      const eqs = [...t.matchAll(/((?:m?∠|angle\s*)?\b[A-Z]{1,3})\s*=\s*([^,;=]*?)(?=\s*(?:,|;|\band\b|\bfind\b|\.\s|\.?$))/g)].filter((m) => /\d|x/.test(m[2]));
+      if (st) return hit('congruence', { mode: 'parts', st: `${st[1].toUpperCase()} ≅ ${st[2].toUpperCase()}`, p: eqs[0] ? `${eqs[0][1]} = ${eqs[0][2].trim()}` : '', q: eqs[1] ? `${eqs[1][1]} = ${eqs[1][2].trim()}` : '' });
+    }
+    const marks = [...t.matchAll(/(?:∠\s*|angle\s+)?\b([A-C]{1,2})\s*=\s*(?:∠\s*|angle\s+)?([D-F]{1,2})\b/g)];
+    if (marks.length > 1) return hit('congruence', { mode: 'rule', s: marks.map((m) => (m[1].length === 1 ? `∠${m[1]} = ∠${m[2]}` : `${m[1]} = ${m[2]}`)).join(', ') });
+    if (/third side/.test(low) && /range|possible|could|can|between|how long|what lengths|values/.test(low) && !/right triangle|hypotenuse|\bangle|°/.test(low)) {
+      const v = low.match(/\d+(?:\.\d+)?/g) ?? [];
+      if (v.length === 2) return hit('triInequality', { mode: 'third', a: v[0], b: v[1] });
+    }
+    if (/(?:can|could|do|will|does|is it possible).*(?:make|form|be|sides of).*triangle|triangle inequality/.test(low) && !/right triangle/.test(low)) {
+      const v = low.match(/\d+(?:\.\d+)?/g) ?? [];
+      if (v.length === 3) return hit('triInequality', { mode: 'can', a: v[0], b: v[1], c: v[2] });
+      if (v.length === 2 && /inequality/.test(low)) return hit('triInequality', { mode: 'third', a: v[0], b: v[1] });
+    }
+    const vary = /\b([a-z])\s+(?:varies|is)\s+(directly|inversely|jointly)?\s*(?:proportional\s+)?(?:with|as|to)\s+(?:the\s+)?(square root of|square of|cube of)?\s*([a-z])(²|³|\^2|\^3)?(?:\s*(squared|cubed))?(?:\s+and\s+(inversely)?\s*(?:with|as|to)?\s*(?:the\s+)?(square of)?\s*([a-z])(²|\^2)?(?:\s*(squared))?)?/.exec(low);
+    if (vary && (vary[2] || /proportional/.test(vary[0]) || /varies/.test(vary[0]))) {
+      const [, z, how, pre, x, sup, post, inv, pre2, y, sup2, post2] = vary;
+      const val = (l: string) => [...low.replace(vary[0], ' ').matchAll(new RegExp(`\\b${l}\\s*(?:=|is|equals)\\s*${N}`, 'g'))].map((m) => m[1]);
+      const [zs, xs] = [val(z), val(x)];
+      if (y) {
+        const ys = val(y);
+        const sq = !!(pre2 || sup2 || post2);
+        return hit('variation', { mode: 'joint', c_form: `${inv ? 'x/y' : 'xy'}${sq ? '2' : ''}`, x1: xs[0] ?? '', y1: ys[0] ?? '', z1: zs[0] ?? '', x2: xs[1] ?? '', y2: ys[1] ?? '', z2: zs[1] ?? '' });
+      }
+      const c_pow = pre === 'square root of' ? 'r' : pre === 'cube of' || /3|³/.test(sup ?? '') || post === 'cubed' ? '3' : pre || sup || post ? '2' : '1';
+      return hit('variation', { mode: how === 'inversely' ? 'inverse' : 'direct', c_pow, x1: xs[0] ?? '', y1: zs[0] ?? '', x2: xs[1] ?? '', y2: zs[1] ?? '' });
+    }
+    return null;
+  },
   // Intervals, tests and chi-square.
   (s, _b, _v, raw) => {
     const t = raw.toLowerCase().replace(/[−–]/g, '-').replace(/,(?=\d{3}\b)/g, '');

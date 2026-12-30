@@ -41,7 +41,7 @@ function both(i: Inputs): KitOk {
     figure: <Fig a={p} b={q} m={m} name="midpoint" legs />,
     quantities: [{ key: 'd', label: 'Distance', symbol: 'd', value: surdValue(d) }, { key: 'mx', label: 'Midpoint x', symbol: 'x', value: m[0].toNumber() }, { key: 'my', label: 'Midpoint y', symbol: 'y', value: m[1].toNumber() }],
     asks: [
-      askNum({ id: 'dx', teach: 'Going from one point to the other is a walk across, then a walk up: two legs of a right triangle.', prompt: 'How far across is it? (Second x minus first x.)', answer: dx.toNumber(), why: `${plain(minus(q[0], p[0]))}. Up is ${np(dy.toNumber())}.`, after: `"across" ${fmtR(dx)},  "up" ${fmtR(dy)}` }),
+      askNum({ id: 'dx', teach: 'Going from one point to the other is a walk across, then a walk up: two legs of a right triangle.', prompt: 'How far across is it? (Second x minus first x.)', answer: dx.toNumber(), why: `${plain(minus(q[0], p[0]))}. Up is ${np(dy.toNumber())}.`, after: `"across": ${fmtR(dx)},  "up": ${fmtR(dy)}` }),
       askNum({ id: 'd', teach: 'The straight line between them is the **hypotenuse**. Square both legs, add, take the root.', prompt: 'What’s the distance?', answer: surdValue(d), places: 1, calc: `√(${np(dx.toNumber())}² + ${np(dy.toNumber())}²)`, slip: [[d2.toNumber(), 'That’s the distance squared. Take the square root.']], why: `√${np(d2.toNumber())}.`, after: `d = ${fmtSurd(d)}` }),
       askNum({ id: 'mx', teach: 'The **midpoint** is halfway in both directions, so take the average of the x’s and of the y’s.', prompt: 'What’s the x of the midpoint?', answer: m[0].toNumber(), slip: [[dx.toNumber() / 2, 'That’s half the distance across. Add the x’s, then halve.']], why: `The y is ${np(m[1].toNumber())}.`, after: `"midpoint" ${ptM(m)}` }),
     ],
