@@ -20,6 +20,19 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-30-d',
+    date: '2026-12-30',
+    title: 'A Scratchpad that keeps up',
+    items: [
+      'Link a solver to the Scratchpad and type [v] to put in its v as it is now, or {v} for one that changes when the solver does.',
+      'Both do math. {f*λ} multiplies, {v-[v]} shows how much v has changed, and {v>20 m/s} turns green, yellow or red.',
+      'Name a number to use it again: [start:=v], then {v-start}.',
+      'Pick how it looks: {v:2} for decimals, {v->mph} for another unit.',
+      'Click a result to see its letters. Double-click to change it, freeze it or make it live.',
+      'Letters in your notes don’t light up on their own now. Type one by itself and UJI offers to put it in. The { } button has the whole list.',
+    ],
+  },
+  {
     id: '2026-12-30-c',
     date: '2026-12-30',
     title: 'Tools that work together',

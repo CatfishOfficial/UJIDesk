@@ -987,17 +987,44 @@ with its engine in `src/math/graph/`. It replaced the graphing calculator.
 
 - Lined paper to type on or sketch on, in pen mode with an eraser.
 - You can have as many as you like.
-- Its data is `{ text, strokes, mode, code?, noteId? }`.
+- Its data is `{ text, tokens, strokes, mode, code?, noteId?, brackets }`.
 - Clearing the page is separate from closing it, and has its own undo.
 - It opens big enough for Code mode's toolbar.
 - It shares values written on it (`v = 12 m/s`) and lists (`x = 3, 5, 8`) with
   linked windows (`listsFromNotes` in `links/quantities.ts`).
+- **`[v]` puts in a linked value and freezes it. `{v}` keeps it live.** Both
+  take math, units, comparisons, names and formats. Everything they understand
+  is in `docs/SCRATCHPAD-SYNTAX.md`. The `{ }` button opens a short version
+  (`links/pad/PadHelp.tsx`).
+
+**How the brackets work** (`links/pad/`):
+
+- The result is real text in the pad, so search, saving, printing and the
+  Terminal need to know nothing. A `PadToken` (`links/padTokens.ts`) marks where
+  it is and holds what was typed, which values it used, and when.
+- `expr.ts` reads what's in the brackets. It's a fixed grammar with a list of
+  allowed functions, and nothing typed is ever run as code.
+- `work.ts` works it out: calculate, convert, then format. Units and their
+  messages come from the Formula engine. Full precision is kept underneath.
+- `names.ts` finds which window a name means. `page.ts` has every change to a
+  page (put in, flip, open, freeze, reconnect…) as plain functions, tested in
+  `pad.test.ts`.
+- `usePadLinks.tsx` joins that to the text box: keys, clicks, the line under
+  the caret (`PadPreview.tsx`), and `settle`, which brings live results up to
+  date without making undo steps.
+- **Text and tokens always change together.** Save both in one `updateData`
+  with `whole: true`, or undo can put back one without the other.
+- A pad from before the brackets has no `brackets` flag. `upgrade` turns its
+  lit-up letters into live results once, when it opens.
 
 **Saved notes** (`state/notes.ts`):
 
 - **Save** in a pad keeps the whole page as a named note (its first line, or
   "Doodle 3") and links the pad to it (`noteId`).
-- The toolbar shows which note the pad is, and a dot for unsaved changes.
+- The toolbar shows which note the pad is, and a dot for unsaved changes. A
+  live number moving isn't one: `samePage` compares what was typed.
+- What the brackets stand for goes with the note (`links`), so a live number is
+  live again when its window is.
 - The bag's **Notes** tab shows miniatures drawn like the real page, with
   search, open, rename, duplicate, and delete with Undo.
 - Opening a note focuses a pad already showing it, or opens a new pad: Code

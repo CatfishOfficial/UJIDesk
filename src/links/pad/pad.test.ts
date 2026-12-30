@@ -270,3 +270,10 @@ describe('the rest of the page', () => {
 expect(p0.tokens.map((t) => [t.text, t.link!.src, !!t.link!.flip, !!t.link!.off])).toEqual([['v', 'v', true, false], ['v', 'v', true, false], ['980 m/s', 'v', false, false], ['7 kg', 'M', false, true]]);
   });
 });
+
+describe('angles', () => {
+  it.each([
+    ['sin(30 deg)', '0.5'], ['sin(30°)', '0.5'], ['sin(30)', '0.5'], ['cos(π)', '-1'], ['cos(π rad)', '-1'], ['cos(2π rad)', '1'], ['sin(pi/2)', '1'], ['tan(45 deg)', '1'], ['asin(f/600 Hz)', '54.75°'],
+  ])('%s is %s', (src, want) => expect(says(src, waves(490))!.replace('−', '-')).toBe(want));
+  it('says what round() takes', () => expect(says('round(v,4 s)', waves(490))).toBe('! round() takes a value and how many decimals, like round(v, 2).'));
+});

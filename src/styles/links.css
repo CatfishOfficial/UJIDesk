@@ -693,6 +693,72 @@ html.is-linking * {
   --pad-no: color-mix(in srgb, var(--coral) 75%, var(--ink));
 }
 
+/* The cheat sheet, over the page (PadHelp.tsx). */
+.pad-help {
+  position: absolute;
+  z-index: 4;
+  inset: 42px 0 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px 16px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+  outline: none;
+}
+.pad-help-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pad-help-head p {
+  display: grid;
+  margin: 0;
+}
+.pad-help-head strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+.pad-help h4 {
+  margin: 12px 0 4px;
+  color: var(--ink);
+  font-size: 12.5px;
+}
+.pad-help dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.pad-help dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+}
+.pad-help dt {
+  flex: 0 0 108px;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  /* The font joins := and -> into one sign, and nobody could type that. */
+  font-variant-ligatures: none;
+  white-space: nowrap;
+}
+.pad-help dd {
+  flex: 1 1 170px;
+  margin: 0;
+}
+.pad-help dd .linked-name {
+  padding: 0 2px;
+  font-family: var(--font-math);
+  font-size: 14px;
+}
+.pad-help-foot {
+  margin: 14px 0 0;
+}
+
 /* What an expression comes to, under the caret (PadPreview.tsx). */
 .pad-peek {
   gap: 2px;

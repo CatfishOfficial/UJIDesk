@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Check, Code2, Eraser, FolderOpen, PenLine, Save, Type, Trash2 } from 'lucide-react';
+import { Braces, Check, Code2, Eraser, FolderOpen, PenLine, Save, Type, Trash2 } from 'lucide-react';
 import { padPieces, type PadPiece, type PadToken } from '../../links/padTokens';
 import { LinkTray } from '../../links/LinkTray';
 import { useFeed } from '../../links/feed';
@@ -9,6 +9,7 @@ import { LinkedText } from '../../links/NameSuggest';
 import { describe, usePadLinks } from '../../links/pad/usePadLinks';
 import { refText } from '../../links/pad/PadPreview';
 import type { Page } from '../../links/pad/page';
+import { PadHelp } from '../../links/pad/PadHelp';
 import { PadCode, PadCodeActions } from './code/PadCode';
 import { useWindowData, useWorkspace, uid } from '../../state/store';
 import { useUI } from '../../state/ui';
@@ -129,6 +130,8 @@ export function ScratchpadTool({ winId }: { winId: string }) {
     }
     return null;
   };
+  const [help, setHelp] = useState(false);
+  const helpButton = useRef<HTMLButtonElement>(null);
   const [over, setOver] = useState<string | undefined>();
 
   // Values written on the page ("r = 5 cm") are shared with linked windows, and so are its results.
@@ -255,6 +258,11 @@ export function ScratchpadTool({ winId }: { winId: string }) {
             </>
           )}
         </span>
+        {mode === 'type' && (
+          <button ref={helpButton} type="button" className="btn btn-quiet btn-sm btn-icon pad-help-open" onClick={() => setHelp(!help)} aria-expanded={help} aria-label="What brackets do" title="What [ ] and { } do">
+            <Braces size={14} />
+          </button>
+        )}
         <button
           type="button"
           className="btn btn-quiet btn-sm btn-icon"
@@ -279,6 +287,14 @@ export function ScratchpadTool({ winId }: { winId: string }) {
           <Trash2 size={14} />
         </button>
       </div>
+      {help && mode === 'type' && (
+        <PadHelp
+          onClose={() => {
+            setHelp(false);
+            helpButton.current?.focus({ preventScroll: true });
+          }}
+        />
+      )}
       {pad.ask && mode !== 'code' && (
         <div className="pad-ask" role="alert">
           <span>

@@ -98,6 +98,9 @@ export function say(n: PadNode): string {
   }
 }
 
+/** A plain number in sin() is in degrees, but nobody writes π and means degrees. */
+const usesPi = (n: PadNode): boolean => (n.t === 'const' ? n.name === 'π' : n.t === 'bin' ? usesPi(n.a) || usesPi(n.b) : n.t === 'neg' && usesPi(n.a));
+
 const unitName = (h: Held) => (h.unit ? (linkUnit(h.unit)?.label ?? h.unit) : h.angle ? '°' : formatDim(h.dim));
 
 /** One step of arithmetic, by the formula engine's rules for units. */
@@ -180,7 +183,7 @@ function calc(n: PadNode, w: Work, snaps: Record<string, Snap>): Held {
       throw new PadError(`${n.what}() is words, so it can’t be part of a calculation.`);
     case 'fn': {
       const a = calc(n.a, w, snaps);
-      const r = evaluate({ t: 'fn', name: n.name, a: { t: 'var', name: 'a' } }, { env: new Map([['a', val(a)]]), angle: 'deg', show: () => say(n.a) });
+      const r = evaluate({ t: 'fn', name: n.name, a: { t: 'var', name: 'a' } }, { env: new Map([['a', val(a)]]), angle: usesPi(n.a) ? 'rad' : 'deg', show: () => say(n.a) });
       return n.name === 'abs' ? { ...a, v: r.v } : scaled(r, [a]);
     }
     case 'bin': {

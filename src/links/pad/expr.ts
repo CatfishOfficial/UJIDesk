@@ -204,7 +204,12 @@ export function readExpr(src: string, known: Known, inside = false): PadExpr {
       if (FUNCTIONS[low] && !known.isName(w)) return fail(`Put brackets after ${w}: ${w}(…).`);
       if (CONSTANTS[w] && src[i + w.length] !== '.') {
         i += w.length;
-        return { t: 'const', name: CONSTANTS[w] };
+        const c: PadNode = { t: 'const', name: CONSTANTS[w] };
+        // "π rad" and "2π rad"
+        const angle = /^\s*(rad|deg|°)(?![A-Za-z])/.exec(rest());
+        if (!angle) return c;
+        i += angle[0].length;
+        return { t: 'bin', op: '*', a: c, b: { t: 'num', v: 1, unit: angle[1] } };
       }
       // "fλ" is f · λ, when both are linked and "fλ" isn't.
       if (!known.isName(w) && src[i + w.length] !== '.') {

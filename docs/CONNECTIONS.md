@@ -151,7 +151,7 @@ the main thing a tool finds or draws can't be shared yet.
 | Calculator | its answer | Its answer, and any line of its history | Any number | Formula, Scratchpad, Any triangle |
 | Graph | sliders, fitted and named numbers | A point you click, where two curves cross, a table's numbers, a fitted equation, one row as an equation | Curves, points, shapes, data lists | Distance & midpoint, Mean/median/mode, Derivatives, Systems of equations |
 | Formula | numbers | Each letter it worked out, and the equation itself | Numbers with units, a rearranged equation | Rearrange a formula, Kinematics, Circuits |
-| Scratchpad | numbers | Any value, equation or list written on the page, and lists made in Code mode | Numbers (live already), steps, pictures | Calculator, Graph, Mean/median/mode |
+| Scratchpad | numbers | Any value, equation or list written on the page, its named results, and lists made in Code mode | Numbers, frozen with `[v]` or live with `{v}` (`docs/SCRATCHPAD-SYNTAX.md`), steps, pictures | Calculator, Graph, Mean/median/mode |
 | Sticky note | nothing | Nothing: it's a label | An answer or a few steps, dropped on it | Scratchpad |
 | Formulas | nothing | The formula you're looking at | What's needed: Formulas could open at the page for the tool it's linked to | Formula, Rearrange a formula |
 | Units & sig figs | numbers | The converted number with its new unit, and how many figures to keep | Any number with a unit | Calculator, Moles, Kinematics, Maps |

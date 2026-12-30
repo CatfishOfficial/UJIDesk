@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link2 } from 'lucide-react';
 import { useWorkspace } from '../state/store';
@@ -34,12 +34,14 @@ export function LinkTray({ winId, offers, names, used, onPick, show = shownValue
     return () => window.clearTimeout(t);
   }, [focused, smooth]);
   const leaving = !focused && out;
+  // Measuring the desk makes the browser lay the page out, so only when something moved, not on every key typed.
+  const [x, w] = [win?.x ?? 0, win?.w ?? 0];
+  const nearEdge = useMemo(() => x > 190 && x + w + 190 > (document.querySelector<HTMLElement>('.desk')?.offsetWidth ?? Infinity), [x, w, focused, window.innerWidth]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!offers.length || !win) return null;
   const inline = !host || host.classList.contains('is-compact') || win.maximized;
   if (!inline && !focused && !out) return null;
 
-  const desk = document.querySelector<HTMLElement>('.desk');
-  const left = !inline && !!desk && win.x + win.w + 190 > desk.offsetWidth && win.x > 190;
+  const left = !inline && nearEdge;
   const groups = new Map<string, Offer[]>();
   for (const o of offers) groups.set(o.title, [...(groups.get(o.title) ?? []), o]);
 
