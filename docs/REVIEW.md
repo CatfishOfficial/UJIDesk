@@ -103,13 +103,14 @@ and with reduced motion, and work in light and dark.
 | What | OK? |
 | --- | --- |
 | Time just goes on. Freezing (Space) only stops the physics: you can still move, add and change things. No start, Reset, time slider or 120 s limit. | |
-| The backpack is the menu: Tab, then drag something out or click and place it. It closes by itself. | |
+| It's a normal window on the desk again, not the whole screen. Its keys only work while you're in it, and time waits while it's put away. | |
+| Things (or Tab) opens its own small bag: drag something out, or click and place it. It closes by itself. | |
 | Nine tools down the right (1 to 9). Joining two things is one drag, even while they move. | |
 | Right-click opens a small card with a thing's numbers. The big side panels are gone. | |
 | New: balloon, conveyor, thruster, motor, fan and magnet, each tested against its formula. | |
 | Wood, Steel, Rubber and Ice for balls and blocks. | |
 | Maps: Room, Open field, Moon and Space. | |
-| **Taken out for now:** experiments, and a solver's "Try it in the Physics Sandbox". The code is kept. | |
+| **Taken out for now:** experiments, a solver's "Try it in the Physics Sandbox", and links to other windows. The code is kept. | |
 
 How it works is in `HOW-UJI-WORKS.md`, section 33.
 

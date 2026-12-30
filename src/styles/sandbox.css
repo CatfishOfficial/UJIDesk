@@ -1,25 +1,23 @@
 /* ─── Physics Sandbox (components/tools/sandbox) ─────────────────────── */
 
-/* It fills the whole screen: the stage is everything, and small pieces float on it. No glass: it repaints every frame. */
-.sbx-app {
-  position: absolute;
-  inset: 0;
+/* The stage fills the window, and small pieces float on it. No glass: it repaints every frame. */
+.win-simulation .win-body {
+  position: relative;
   overflow: hidden;
-  background: var(--surface-2);
 }
 .sbx {
   --sky: var(--surface-2);
   --grid: var(--line);
   --soil: color-mix(in srgb, var(--green) 14%, var(--surface-2));
   --soil-edge: color-mix(in srgb, var(--green) 45%, var(--ink-3));
-  container: sbx / inline-size;
+  container: sbx / size;
   position: absolute;
   inset: 0;
   user-select: none;
 }
 .sbx-float {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--surface);
   box-shadow: var(--shadow-1);
 }
@@ -37,7 +35,8 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  border: 3px solid var(--accent);
+  border: 2px solid var(--accent);
+  border-radius: 0 0 var(--radius) var(--radius);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur);
@@ -49,20 +48,20 @@
 /* ─── Along the top ─── */
 .sbx-top {
   position: absolute;
-  top: 12px;
+  top: 8px;
   z-index: 3;
   display: flex;
   gap: 6px;
 }
 .sbx-top.is-left {
-  left: 12px;
+  left: 8px;
 }
 .sbx-top.is-mid {
   left: 50%;
   transform: translateX(-50%);
 }
 .sbx-top.is-right {
-  right: 12px;
+  right: 8px;
   flex-direction: column;
   align-items: flex-end;
 }
@@ -70,16 +69,16 @@
   gap: 5px;
 }
 .sbx-top > .btn {
-  height: 36px;
-  padding: 0 12px;
+  height: 32px;
+  padding: 0 10px;
 }
 .sbx-time,
 .sbx-view {
   display: flex;
   align-items: center;
   gap: 2px;
-  height: 36px;
-  padding: 0 3px;
+  height: 32px;
+  padding: 0 2px;
 }
 .sbx-time .sbx-freeze {
   min-width: 96px;
@@ -95,7 +94,9 @@
   display: grid;
   gap: 5px;
   width: 292px;
+  max-height: calc(100cqh - 56px);
   margin: 0;
+  overflow-y: auto;
   padding: 12px 14px;
   font-size: 12.5px;
 }
@@ -116,24 +117,24 @@
 /* ─── The tools ─── */
 .sbx-strip {
   position: absolute;
-  top: 50%;
-  right: 12px;
+  /* Centred in what's left under the top row. */
+  top: calc(50% + 24px);
+  right: 8px;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 4px;
+  display: grid;
+  gap: 1px;
+  padding: 3px;
   transform: translateY(-50%);
 }
 .sbx-tool {
   position: relative;
   display: grid;
   place-items: center;
-  width: 50px;
-  height: 44px;
-  padding: 0 0 0 9px;
+  width: 44px;
+  height: 38px;
+  padding: 0 0 0 8px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 7px;
   background: transparent;
   cursor: pointer;
   transition: background var(--dur-fast);
@@ -160,13 +161,14 @@
 /* ─── What it says, along the bottom ─── */
 .sbx-says {
   position: absolute;
-  bottom: 18px;
+  bottom: 10px;
   left: 50%;
   z-index: 2;
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: calc(100% - 180px);
+  width: max-content;
+  max-width: calc(100% - 24px);
   transform: translateX(-50%);
 }
 .sbx-says > span {
@@ -428,29 +430,25 @@
   font-size: 11px;
 }
 
-/* ─── The backpack here: small, and only as tall as what's in it ─── */
-.backpack-panel.sbx-bag {
-  width: min(344px, calc(100vw / var(--ui-scale, 1) - 24px));
-  padding: 10px 12px 12px;
-}
-.is-sheet .backpack-panel.sbx-bag {
-  width: 100%;
-  max-height: 46dvh;
-}
-.sbx-bag-head {
-  position: relative;
+/* ─── Its backpack: small, and only as tall as what's in it ─── */
+.sbx-bag {
+  position: absolute;
+  top: 46px;
+  left: 8px;
+  z-index: 5;
   display: flex;
-  align-items: center;
-  gap: 2px;
-  margin-bottom: 6px;
+  flex-direction: column;
+  width: min(332px, calc(100% - 16px));
+  max-height: calc(100% - 54px);
+  padding: 7px 10px 2px;
+  box-shadow: var(--shadow-2);
 }
 .sbx-bag-tip {
-  padding-left: 4px;
+  margin: 0 0 6px;
   color: var(--ink-3);
   font-size: 12px;
 }
 .sbx-bag-body {
-  position: relative;
   min-height: 0;
   overflow: auto;
 }
@@ -462,12 +460,12 @@
 }
 .sbx-bag .inv-slots .inv-items {
   grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
-  gap: 6px;
+  gap: 5px;
 }
 .sbx-bag .inv-slots .inv-item {
-  gap: 3px;
-  min-height: 66px;
-  padding: 7px 3px 6px;
+  gap: 1px;
+  min-height: 54px;
+  padding: 3px;
   cursor: grab;
 }
 .sbx-bag .inv-name {
@@ -928,23 +926,37 @@ polygon.sbx-surface.is-selected {
   fill: color-mix(in srgb, var(--green) 16%, var(--soil));
 }
 
-/* Narrow screens. */
-@container sbx (max-width: 720px) {
+/* A small window, or a phone. */
+@container sbx (max-width: 600px) {
   .sbx-top.is-mid {
-    top: 56px;
+    left: 164px;
+    transform: none;
+  }
+  .sbx-bag-button span {
+    display: none;
   }
   .sbx-key {
     display: none;
   }
   .sbx-tool {
-    width: 40px;
-    height: 40px;
+    width: 38px;
     padding: 0;
   }
-  .sbx-says {
-    bottom: 76px;
-    max-width: calc(100% - 24px);
-    width: max-content;
+}
+@container sbx (max-width: 440px) {
+  .sbx-top.is-mid {
+    top: 46px;
+    left: 8px;
+  }
+  .sbx-time .sbx-freeze {
+    min-width: 0;
+  }
+}
+/* Too short for all nine tools in a row: two rows. */
+@container sbx (max-height: 420px) {
+  .sbx-strip {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(5, auto);
   }
 }
 @media (prefers-reduced-motion: reduce) {

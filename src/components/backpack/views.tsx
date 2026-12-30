@@ -481,7 +481,7 @@ export function StickersView({ compact }: { compact: boolean }) {
 }
 
 /** Settings → Customize: every look-and-feel option lives in the Customize window. */
-export function CustomizeLink() {
+function CustomizeLink() {
   const openWindow = useWorkspace((s) => s.openWindow);
   const setBackpack = useUI((s) => s.setBackpack);
   return (

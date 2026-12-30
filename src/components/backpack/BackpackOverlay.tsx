@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { X } from 'lucide-react';
 import { useWorkspace } from '../../state/store';
-import { SANDBOX_VIEWS, useUI, type BagView } from '../../state/ui';
+import { useUI, type BagView } from '../../state/ui';
 import { PixelIcon, type PixelIconName } from '../ui/pixel-icons/PixelIcon';
 import { RecognitionDialog } from '../tools/problem/RecognitionDialog';
 import { detectProblem } from '../../math/detect';
@@ -12,7 +12,6 @@ import { ArcadeView, CatalogView, HomeView, SettingsView, StickersView, StuffVie
 import { DesksView } from './DesksView';
 import { NotesView } from './NotesView';
 import { UpdatesView } from './UpdatesView';
-import { SandboxBag } from '../tools/sandbox/SandboxBag';
 import { createSlamDetector } from '../../state/slam';
 import { reducedMotion } from '../../state/motion';
 import { RollingNumber } from '../ui/controls/RollingNumber';
@@ -100,10 +99,7 @@ function slammed(panel: HTMLElement | null) {
  */
 export function BackpackOverlay({ compact }: { compact: boolean }) {
   const open = useUI((s) => s.backpackOpen);
-  const asked = useUI((s) => s.backpackView);
-  // In the Physics Sandbox the bag is its inventory; on the desk, the sandbox's views aren't there.
-  const inSandbox = useWorkspace((s) => s.inSandbox);
-  const view: BagView = inSandbox ? (SANDBOX_VIEWS.includes(asked) ? asked : 'sbx-inventory') : SANDBOX_VIEWS.includes(asked) && asked !== 'settings' ? 'home' : asked;
+  const view = useUI((s) => s.backpackView);
   const setBackpack = useUI((s) => s.setBackpack);
   const setDrawMode = useUI((s) => s.setDrawMode);
   const openWindow = useWorkspace((s) => s.openWindow);
@@ -187,15 +183,6 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
       setBackpack(false);
     } else setBackpack(true, id);
   };
-
-  if (inSandbox)
-    return (
-      <div className={`backpack ${compact ? 'is-sheet' : ''}`} id="backpack">
-        <div ref={panelRef} className="backpack-panel sbx-bag" style={compact ? undefined : panelStyle(pos, panelH, uiScale)} role="dialog" aria-label="Backpack">
-          <SandboxBag settings={view === 'settings'} compact={compact} />
-        </div>
-      </div>
-    );
 
   return (
     <div className={`backpack ${compact ? 'is-sheet' : ''}`} id="backpack">

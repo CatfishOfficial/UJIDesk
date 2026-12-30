@@ -51,19 +51,6 @@ export interface WorkspaceState {
   /** Which saved desk is on the board right now (null: not saved as a desk yet). */
   deskId: string | null;
   setDeskId: (id: string | null) => void;
-  /**
-   * In the Physics Sandbox: it's its own board (the sandbox window and its
-   * panels), swapped in while you're there, like going to a different site.
-   */
-  inSandbox: boolean;
-  /** The board that isn't out: the desk while in the sandbox, the sandbox while on the desk (null before it's first opened). */
-  parked: ParkedBoard | null;
-  /** Goes into the Physics Sandbox (making it the first time), with `data` added to it. Returns its window id. */
-  enterSandbox: (data?: Record<string, unknown>) => string;
-  /** Back to the desk. */
-  leaveSandbox: () => void;
-  /** Moves old sandbox windows off the desk and into the one sandbox. */
-  adoptSandboxes: () => void;
   /** Swaps the whole board for a saved one. */
   loadBoard: (board: { windows: Record<string, Win>; zTop: number; strokes: Stroke[]; stickers: PlacedSticker[]; mode: AssistMode }, deskId: string | null) => void;
 
@@ -341,39 +328,22 @@ export const initialProgress: Progress = {
 
 export const initialSettings: Settings = { theme: 'light', grid: true, motion: 'system', backpackPos: { edge: 'bottom', t: 0 }, arrange: DEFAULT_ARRANGE, uiScale: 1, tips: true, invert: false, grayscale: false };
 
-/** A board's windows, put aside while the other board is out (see inSandbox). */
-export interface ParkedBoard {
-  windows: Record<string, Win>;
-  zTop: number;
-  recentlyClosed: Win[];
-}
-
-/** The desk's windows, wherever they are right now (out, or parked while in the sandbox): what desks and sync save. */
-export function deskBoardOf(s: Pick<WorkspaceState, 'inSandbox' | 'parked' | 'windows' | 'zTop' | 'recentlyClosed'>): ParkedBoard {
-  if (s.inSandbox) return s.parked ?? { windows: {}, zTop: 10, recentlyClosed: [] };
-  return { windows: s.windows, zTop: s.zTop, recentlyClosed: s.recentlyClosed };
-}
-
-/** A new sandbox window: it fills the screen, so its place on a board doesn't matter. */
-const sandboxWin = (data: Record<string, unknown>, z: number): Win => ({ id: uid('simulation'), type: 'simulation', x: 0, y: 0, w: 0, h: 0, z, minimized: false, maximized: false, data: { ...TOOLS.simulation.initialData(), ...data } });
-
 /**
- * A desk's windows without old sandbox windows (from before it took over the
- * screen), and the sandbox board: the newest old one becomes the sandbox if
- * there isn't one yet. Its links pointed at desk windows, so they go.
+ * For a while the Physics Sandbox filled the screen and had a board of its own,
+ * with the desk put aside in `parked`. It's a window on the desk again: the
+ * desk comes back, and the sandbox goes on it (tucked away if it wasn't open).
  */
-function adopt(windows: Record<string, Win>, recentlyClosed: Win[], sandbox: ParkedBoard | null): { windows: Record<string, Win>; recentlyClosed: Win[]; sandbox: ParkedBoard | null } {
-  const old = Object.values(windows).filter((w) => w.type === 'simulation');
-  if (!old.length && !recentlyClosed.some((w) => w.type === 'simulation')) return { windows, recentlyClosed, sandbox };
-  const kept = Object.fromEntries(Object.entries(windows).filter(([, w]) => w.type !== 'simulation'));
-  let board = sandbox;
-  const newest = old.sort((a, b) => b.z - a.z)[0];
-  if (newest && !(board && Object.values(board.windows).some((w) => w.type === 'simulation'))) {
-    const { links: _l, linksMade: _m, ...data } = newest.data;
-    const win = { ...sandboxWin(data, 11), id: newest.id };
-    board = { windows: { ...(board?.windows ?? {}), [win.id]: win }, zTop: Math.max(11, board?.zTop ?? 10), recentlyClosed: board?.recentlyClosed ?? [] };
-  }
-  return { windows: kept, recentlyClosed: recentlyClosed.filter((w) => w.type !== 'simulation'), sandbox: board };
+export function sandboxToDesk(s: Record<string, any>) {
+  const { inSandbox, parked } = s as { inSandbox?: boolean; parked?: { windows?: Record<string, Win>; zTop?: number; recentlyClosed?: Win[] } | null };
+  delete s.inSandbox;
+  delete s.parked;
+  if (!parked) return;
+  const board: Record<string, Win> = (inSandbox ? s.windows : parked.windows) ?? {};
+  const sandbox = Object.values(board).find((w) => w.type === 'simulation');
+  if (inSandbox) Object.assign(s, { windows: parked.windows ?? {}, zTop: parked.zTop ?? 10, recentlyClosed: parked.recentlyClosed ?? [] });
+  if (!sandbox || (!inSandbox && !TOOLS.simulation.hasContent(sandbox.data))) return;
+  s.zTop = (s.zTop ?? 10) + 1;
+  s.windows = { ...s.windows, [sandbox.id]: { ...sandbox, x: 72, y: 48, ...TOOLS.simulation.size, z: s.zTop, minimized: !inSandbox, maximized: false } };
 }
 
 const isTaskOpen = (windows: Record<string, Win>) => Object.values(windows).some((w) => TOOLS[w.type].isTask);
@@ -403,78 +373,10 @@ export const useWorkspace = create<WorkspaceState>()(
       markGuideSeen: (model) => set((s) => (s.guideSeen.includes(model) ? s : { guideSeen: [...s.guideSeen, model] })),
       deskId: null,
       setDeskId: (id) => set({ deskId: id }),
-      inSandbox: false,
-      parked: null,
-      enterSandbox: (data) => {
-        const s = get();
-        const find = (w: Record<string, Win>) => Object.values(w).find((x) => x.type === 'simulation');
-        if (s.inSandbox) {
-          let sbx = find(s.windows);
-          if (!sbx) {
-            sbx = sandboxWin(data ?? {}, s.zTop + 1);
-            set((st) => ({ windows: { ...st.windows, [sbx!.id]: sbx! }, zTop: st.zTop + 1 }));
-          } else if (data) set((st) => ({ windows: { ...st.windows, [sbx!.id]: { ...sbx!, data: { ...sbx!.data, ...data } } } }));
-          return sbx.id;
-        }
-        const a = adopt(s.windows, s.recentlyClosed, s.parked);
-        const board: ParkedBoard = a.sandbox ?? { windows: {}, zTop: 10, recentlyClosed: [] };
-        let sbx = find(board.windows);
-        if (!sbx) sbx = sandboxWin({}, board.zTop + 1);
-        if (data) sbx = { ...sbx, data: { ...sbx.data, ...data } };
-        const ui = useUI.getState();
-        ui.setFocused(null);
-        ui.setBackpack(false);
-        set({
-          inSandbox: true,
-          parked: { windows: a.windows, zTop: s.zTop, recentlyClosed: a.recentlyClosed },
-          windows: { ...board.windows, [sbx.id]: sbx },
-          zTop: Math.max(board.zTop, sbx.z),
-          recentlyClosed: board.recentlyClosed,
-        });
-        // The other board's undo steps don't apply here.
-        clearHistory();
-        return sbx.id;
-      },
-      leaveSandbox: () => {
-        let s = get();
-        if (!s.inSandbox) return;
-        // This moment of the sandbox is saved into its window before the board is parked.
-        saveSandbox();
-        s = get();
-        const desk = s.parked ?? { windows: {}, zTop: 10, recentlyClosed: [] };
-        const ui = useUI.getState();
-        ui.setFocused(null);
-        ui.setBackpack(false);
-        set({ inSandbox: false, parked: { windows: s.windows, zTop: s.zTop, recentlyClosed: s.recentlyClosed }, windows: desk.windows, zTop: desk.zTop, recentlyClosed: desk.recentlyClosed });
-        clearHistory();
-        get().clampAll();
-      },
-      adoptSandboxes: () => {
-        const s = get();
-        if (s.inSandbox) {
-          if (!s.parked) return;
-          const a = adopt(s.parked.windows, s.parked.recentlyClosed, null);
-          if (a.windows !== s.parked.windows) set({ parked: { ...s.parked, windows: a.windows, recentlyClosed: a.recentlyClosed } });
-          return;
-        }
-        const a = adopt(s.windows, s.recentlyClosed, s.parked);
-        if (a.windows !== s.windows || a.sandbox !== s.parked) set({ windows: a.windows, recentlyClosed: a.recentlyClosed, parked: a.sandbox });
-      },
       loadBoard: (board, deskId) => {
         const ui = useUI.getState();
         ui.setFocused(null);
         ui.selectSticker(null);
-        // A desk never holds the sandbox: old sandbox windows move into it.
-        const s0 = get();
-        if (s0.inSandbox) {
-          // In the sandbox: the desk is parked, so the new one goes there.
-          const a = adopt(board.windows, [], null);
-          set({ parked: { windows: a.windows, zTop: board.zTop, recentlyClosed: [] }, strokes: board.strokes, stickers: withoutOrphans(board.stickers, a.windows, []), mode: board.mode, deskId });
-          return;
-        }
-        const a = adopt(board.windows, [], s0.parked);
-        if (a.sandbox !== s0.parked) set({ parked: a.sandbox });
-        board = { ...board, windows: a.windows };
         set({ windows: board.windows, zTop: board.zTop, strokes: board.strokes, stickers: withoutOrphans(board.stickers, board.windows, []), mode: board.mode, deskId, recentlyClosed: [], nudge: false });
         get().clampAll();
         // A different desk: the old one's undo steps don't apply here.
@@ -482,10 +384,6 @@ export const useWorkspace = create<WorkspaceState>()(
       },
 
       openWindow: (type, opts = {}) => {
-        // The Physics Sandbox isn't a window on the desk: it takes over the screen.
-        if (type === 'simulation') return get().enterSandbox(opts.data);
-        // Desk tools open on the desk (the sandbox has no windows of its own yet), so going there first.
-        if (get().inSandbox) get().leaveSandbox();
         const meta = TOOLS[type];
         const state = get();
         // opts.at arrives as a real pointer-drop point; findPlacement works in logical pixels.
@@ -546,6 +444,8 @@ export const useWorkspace = create<WorkspaceState>()(
       },
 
       closeWindow: (id) => {
+        // The sandbox runs on its own between saves: what's kept is this moment of it.
+        if (get().windows[id]?.type === 'simulation') saveSandbox();
         const win = get().windows[id];
         if (!win) return;
         const meta = TOOLS[win.type];
@@ -984,9 +884,10 @@ export const useWorkspace = create<WorkspaceState>()(
     }),
     {
       name: 'uji.workspace',
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => localStorage),
       // v1 → v2: points became tokens, the menu window moved into the backpack.
+      // v2 → v3: the Physics Sandbox is a window on the desk again.
       migrate: (persisted, version) => {
         const s = (persisted ?? {}) as Record<string, any>;
         if (version < 2) {
@@ -1002,6 +903,7 @@ export const useWorkspace = create<WorkspaceState>()(
           s.windows = windows;
           s.recentlyClosed = ((s.recentlyClosed ?? []) as Win[]).filter((w) => (w.type as string) !== 'menu');
         }
+        if (version < 3) sandboxToDesk(s);
         return s as WorkspaceState;
       },
       // Nested objects get defaults for any fields added since the save was written.

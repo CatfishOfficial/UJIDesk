@@ -2128,8 +2128,8 @@ Challenge practice yet, and 1D relative motion isn't in.
 
 ## 33. The Physics Sandbox
 
-A place of its own that fills the screen (`enterSandbox` in `state/store.ts`).
-You drop things in and play with them **while time runs**. There's no start to
+A window on the desk like any other tool; there's one of it at a time. You
+drop things in and play with them **while time runs**. There's no start to
 go back to: freezing time only stops the physics, and everything can still be
 moved, added and changed.
 
@@ -2137,14 +2137,16 @@ moved, added and changed.
 
 - **Time:** Space freezes and unfreezes, G is slow motion, `.` steps 0.05 s
   on while frozen.
-- **The backpack** (Tab) holds everything. Drag a thing out, or click it and
+- **Things** (Tab), its own small bag, holds everything. Drag a thing out, or click it and
   click the stage. E drops another of the last one at the pointer.
 - **The hand** drags, throws and turns (A and D) whatever's there. Tools 1 to
   9 join things with one drag (spring, rope, rod, pulley) and measure.
 - **Right-click** (or press and hold) opens a thing's card with its numbers.
   Changes apply at once, without restarting anything.
 - **Machines:** thruster, motor, fan and magnet, switched with F. Balloons and
-  conveyors are under Things.
+  conveyors are in the bag's first group.
+- **Carts** bounce off each other and off walls with their ends, never off the
+  floor with their wheels.
 - **Materials:** Wood, Steel, Rubber and Ice set a ball's or block's mass
   (from its size and density), bounciness and friction.
 - **Maps:** Room, Open field, Moon and Space. Gravity comes with the map, and
@@ -2159,9 +2161,12 @@ moved, added and changed.
   steps, readings and saving.
 - `components/tools/sandbox/`: `Sandbox.tsx` (keys, picking, the bag's
   things), `Stage.tsx` (drawing and the pointer), `ObjectCard.tsx` (the card),
-  `Backdrop.tsx` (how the maps look).
-- It saves itself every couple of seconds, on freezing and on leaving
-  (`state/sandboxSave.ts`), and opens at the same moment.
+  `SandboxBag.tsx` (the bag), `Backdrop.tsx` (how the maps look).
+- Its keys only work while its window is the one in use. While it's put away
+  or out of sight, time waits.
+- It saves itself every couple of seconds, on freezing, and when its window
+  closes or the desk is saved (`state/sandboxSave.ts`), and opens at the same
+  moment.
 
 **The rules machines follow:**
 
@@ -2201,5 +2206,5 @@ physics in `world.ts`, a drawing in `draw.tsx`, its numbers in `FIELDS`
 (`ObjectCard.tsx`), a line in `kinds.ts`, and a pixel icon.
 
 **Not back yet:** experiments, a solver's "Try it in the Physics Sandbox",
-and the Formula and graph windows. Their code and tests are kept
+and links to Formula and graph windows. Their code and tests are kept
 (`presets.ts`, `laws.ts`, `links/sandboxLaws.ts`).

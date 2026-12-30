@@ -410,12 +410,13 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     title: 'Physics Sandbox',
     description: 'Drop in balls, blocks, springs, fans and magnets and play with them while time runs. Freeze it, slow it down, and measure anything.',
     tip: 'The lab where nothing breaks. Except the laws of physics, if you ask nicely.',
-    size: { w: 1180, h: 780 },
-    min: { w: 720, h: 520 },
+    size: { w: 780, h: 560 },
+    min: { w: 480, h: 400 },
     resizable: true,
-    // It takes the whole screen (state/store.ts enterSandbox). What's in it is saved in `setup` (physics/sandbox/model.ts); old windows' scenes still open.
+    singleton: true,
+    // What's in it is saved in `setup` (physics/sandbox/model.ts); old windows' scenes still open.
     initialData: () => ({}),
-    hasContent: () => false,
+    hasContent: (d) => !!(d.setup as { els?: unknown[] } | undefined)?.els?.length,
   },
   terminal: {
     type: 'terminal',

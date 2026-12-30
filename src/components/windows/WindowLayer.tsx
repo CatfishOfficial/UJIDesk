@@ -39,6 +39,7 @@ import { CentroidTool } from '../tools/CentroidTool';
 import { StatsTool } from '../tools/StatsTool';
 import { SequencesTool } from '../tools/SequencesTool';
 import { FormulaTool } from '../tools/FormulaTool';
+import { Sandbox } from '../tools/sandbox/Sandbox';
 import { KinematicsTool } from '../tools/KinematicsTool';
 import { PhysicsTopicTool } from '../tools/PhysicsTopicTool';
 import { FeedbackTool } from '../tools/FeedbackTool';
@@ -126,8 +127,7 @@ function body(win: Win): ReactNode {
     case 'formula':
       return <FormulaTool winId={win.id} />;
     case 'simulation':
-      // It fills the screen instead (SandboxApp).
-      return null;
+      return <Sandbox winId={win.id} />;
     case 'terminal':
       return <TerminalTool winId={win.id} />;
     case 'customize':
@@ -143,10 +143,7 @@ export function WindowLayer({ compact }: { compact: boolean }) {
   // Closing, minimizing and maximizing animate (ghosts.ts).
   useEffect(() => installWindowGhosts(), []);
   useEffect(() => installBagGhost(), []);
-  // The Physics Sandbox never floats on a board: it fills the screen (SandboxApp).
-  const list = Object.values(windows)
-    .filter((w) => w.type !== 'simulation')
-    .sort((a, b) => a.id.localeCompare(b.id));
+  const list = Object.values(windows).sort((a, b) => a.id.localeCompare(b.id));
   // On small screens one window is in front at a time; the backpack lists them all.
   const front = compact ? Object.values(windows).filter((w) => !w.minimized && TOOLS[w.type].chrome !== 'bare').sort((a, b) => b.z - a.z)[0]?.id : undefined;
 

@@ -5,18 +5,19 @@
  * - physics/sandbox has the physics; session.ts is the one going on now.
  * - This folder has what you see: the stage (Stage.tsx), the tools down the
  *   right (ToolStrip), time along the top (TimePill), the card a right-click
- *   opens (ObjectCard), probes' tags, and the backpack (SandboxBag).
+ *   opens (ObjectCard), probes' tags, and a small backpack (SandboxBag).
+ *
+ * It's a window like any other, so its keys only work while it's the one in use.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, Keyboard, Maximize, ScanEye } from 'lucide-react';
-import { useWorkspace } from '../../../state/store';
+import { ChevronDown, Keyboard, ScanEye, Shrink } from 'lucide-react';
 import { useUI } from '../../../state/ui';
 import { svgPoint } from '../physics/PhysicsStage';
 import { MAPS, isBody, isPowered, isRound, mapOf, type El, type Kind, type Vec } from '../../../physics/sandbox/model';
 import { withLaw } from '../../../physics/sandbox/laws';
 import { copyOf, inside } from '../../../physics/sandbox/session';
 import { ContextMenu, MenuItem, MenuSeparator } from '../../ui/ContextMenu';
-import { setSandboxActions } from './bridge';
+import { PixelIcon } from '../../ui/pixel-icons/PixelIcon';
 import { anyInView, extent, fitCamera, px, toWorldPt } from './camera';
 import { addOnBody, bodyAt, spawnEl } from './edits';
 import { TOOLS, infoOf, labelOf, type OnBodyKind, type ToolId } from './kinds';
@@ -24,15 +25,16 @@ import { Glyph } from './Glyph';
 import { ObjectCard, type CardActions } from './ObjectCard';
 import { useSandboxPrefs } from './prefs';
 import { ProbeTag } from './ProbeTag';
+import { SandboxBag } from './SandboxBag';
 import { GRID_SNAP, Stage } from './Stage';
 import { TimePill } from './TimePill';
 import { ToolStrip } from './ToolStrip';
 import { useSandbox } from './useSandbox';
 
-const INSETS = { top: 64, right: 64, bottom: 90, left: 24 };
+const INSETS = { top: 52, right: 60, bottom: 24, left: 16 };
 
 const KEYS: [string, string][] = [
-  ['Tab', 'Backpack'],
+  ['Tab', 'Things to bring in'],
   ['E', 'Another of the last thing, at the pointer (Q: mirrored)'],
   ['Space', 'Freeze time, or let it run'],
   ['G', 'Slow motion'],
@@ -49,7 +51,8 @@ const KEYS: [string, string][] = [
 ];
 
 export function Sandbox({ winId }: { winId: string }) {
-  const { session, failed, redraw, cam, setCam } = useSandbox(winId);
+  const root = useRef<HTMLDivElement>(null);
+  const { session, failed, redraw, cam, setCam } = useSandbox(winId, root);
   const { snap, details, setDetails } = useSandboxPrefs();
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [tool, setTool] = useState<ToolId>('hand');
@@ -60,9 +63,12 @@ export function Sandbox({ winId }: { winId: string }) {
   const [maps, setMaps] = useState<{ x: number; y: number } | null>(null);
   const [keys, setKeys] = useState(false);
   const [watch, setWatch] = useState<{ from: number; to: number | null } | null>(null);
-  const root = useRef<HTMLDivElement>(null);
+  const [bag, setBag] = useState(false);
+  const inUse = useUI((s) => s.focusedId === winId);
   /** Where the pointer last was on the page. */
   const pointer = useRef<{ x: number; y: number } | null>(null);
+  /** Whether the last press was a finger: then the bag is for tapping, so it can scroll. */
+  const finger = useRef(false);
   const last = useRef<Kind>('ball');
   const slow = useRef(0.25);
   const clip = useRef<El[]>([]);
@@ -116,6 +122,7 @@ export function Sandbox({ winId }: { winId: string }) {
   };
 
   const take = (kind: Kind, at?: { x: number; y: number }) => {
+    setBag(false);
     if (!session) return;
     if (at) pointer.current = at;
     if (infoOf(kind).place === 'drop') {
@@ -152,21 +159,26 @@ export function Sandbox({ winId }: { winId: string }) {
     setPicked([el.id]);
   };
 
-  const live = useRef({ take, letGo, carry });
-  live.current = { take, letGo, carry };
+  const live = useRef({ letGo, carry });
+  live.current = { letGo, carry };
   useEffect(() => {
-    setSandboxActions({ take: (k, at) => live.current.take(k, at) });
     const move = (e: PointerEvent) => {
       pointer.current = { x: e.clientX, y: e.clientY };
       if (live.current.carry) redraw();
     };
     const up = () => live.current.carry?.drag && live.current.letGo();
     const cancel = () => live.current.carry?.drag && setCarry(null);
+    // A press anywhere else closes the bag.
+    const down = (e: PointerEvent) => {
+      finger.current = e.pointerType === 'touch';
+      if (!(e.target as HTMLElement).closest?.('.sbx-bag, .sbx-bag-button')) setBag(false);
+    };
+    window.addEventListener('pointerdown', down, true);
     window.addEventListener('pointermove', move, true);
     window.addEventListener('pointerup', up, true);
     window.addEventListener('pointercancel', cancel, true);
     return () => {
-      setSandboxActions(null);
+      window.removeEventListener('pointerdown', down, true);
       window.removeEventListener('pointermove', move, true);
       window.removeEventListener('pointerup', up, true);
       window.removeEventListener('pointercancel', cancel, true);
@@ -219,13 +231,13 @@ export function Sandbox({ winId }: { winId: string }) {
     redraw();
   };
 
-  // ─── Keys: anywhere but in a text box ───
+  // ─── Keys: while this window is the one in use, and not in a text box ───
   const onKey = (e: KeyboardEvent) => {
     const t = e.target as HTMLElement;
-    if (!session || e.defaultPrevented || t.closest?.('input:not([type=checkbox], [type=radio]), textarea, select, [contenteditable], [role=dialog]:not(.sbx-card, .backpack-panel), [role=menu], [role=listbox]')) return;
+    if (!session || !inUse || e.defaultPrevented || !(t === document.body || root.current?.contains(t))) return;
+    if (t.closest('input:not([type=checkbox], [type=radio]), textarea, select, [contenteditable], [role=dialog]:not(.sbx-card, .sbx-bag), [role=menu], [role=listbox]')) return;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    const bag = useUI.getState();
     const act = (f: () => void) => {
       e.preventDefault();
       f();
@@ -237,15 +249,16 @@ export function Sandbox({ winId }: { winId: string }) {
     }
     if (k === 'Tab') {
       // Shift+Tab still moves between the buttons, so the keyboard is never stuck here.
-      if (!e.shiftKey && (t === document.body || t.closest('.sbx-stage, .backpack-panel'))) act(() => bag.setBackpack(!bag.backpackOpen, 'sbx-inventory'));
+      if (!e.shiftKey && (t === document.body || t.closest('.sbx-stage, .sbx-bag'))) act(() => setBag(!bag));
       return;
     }
     if (k === 'Escape') {
-      if (carry) setCarry(null);
+      if (bag) setBag(false);
+      else if (carry) setCarry(null);
       else if (keys) setKeys(false);
       else if (card) setCard(null);
       else if (tool !== 'hand') pickTool('hand');
-      else if (!bag.backpackOpen) setPicked([]);
+      else setPicked([]);
       return;
     }
     // A button reached with the keyboard keeps its own keys.
@@ -272,11 +285,10 @@ export function Sandbox({ winId }: { winId: string }) {
     else if (k === 'v') act(() => paste());
     else if (k === 's') act(() => setDetails(!details));
   };
-  // Ctrl Z works on this window's own steps, without a toast each time: you can see what it did.
-  const focused = useUI((s) => s.focusedId);
+  // Gone to another window: whatever was turning stops.
   useEffect(() => {
-    if (focused !== winId) useUI.getState().setFocused(winId);
-  }, [focused, winId]);
+    if (!inUse) session?.turn([], 0);
+  }, [inUse, session]);
   const keyRef = useRef(onKey);
   keyRef.current = onKey;
   useEffect(() => {
@@ -336,7 +348,11 @@ export function Sandbox({ winId }: { winId: string }) {
       data-map={map?.id}
       ref={root}
       // The mouse never leaves a button focused, so Space and the letters always go to the sandbox.
-      onMouseDown={(e) => (e.target as HTMLElement).closest('button') && e.preventDefault()}
+      onMouseDown={(e) => {
+        if (!(e.target as HTMLElement).closest('button')) return;
+        e.preventDefault();
+        stageEl()?.focus({ preventScroll: true });
+      }}
     >
       {session && setup && frame && (
         <Stage
@@ -361,14 +377,18 @@ export function Sandbox({ winId }: { winId: string }) {
           onEmpty={() => (setPicked([]), setCard(null))}
           cam={cam ?? { cx: 0, cy: 3, scale: 80 }}
           onCam={setCam}
-          onSize={setSize}
+          onSize={(to) => {
+            // Made taller or shorter, the window keeps its floor where it was: the sky grows and shrinks.
+            if (cam && size.h && setup.world.ground) setCam({ ...cam, cy: cam.cy + (to.h - size.h) / 2 / cam.scale });
+            setSize(to);
+          }}
           snap={snap}
           details={details}
           onHint={setHint}
           redraw={redraw}
         />
       )}
-      {!session && <p className="sbx-empty">{failed ? 'The physics didn’t load. Check your connection, then go back to the desk and open the sandbox again.' : 'Getting the physics ready…'}</p>}
+      {!session && <p className="sbx-empty">{failed ? 'The physics didn’t load. Check your connection, then close this window and open it again.' : 'Getting the physics ready…'}</p>}
 
       {/* A machine or tool in hand: its picture follows the pointer. */}
       {carry && infoOf(carry.kind).place !== 'drop' && pointer.current && stageEl() && (
@@ -391,8 +411,8 @@ export function Sandbox({ winId }: { winId: string }) {
       )}
 
       <div className="sbx-top is-left">
-        <button type="button" className="btn btn-sm sbx-float" onClick={() => useWorkspace.getState().leaveSandbox()} title="Back to the desk (the sandbox keeps everything)">
-          <ArrowLeft size={14} /> Desk
+        <button type="button" className={`btn btn-sm sbx-float sbx-bag-button${bag ? ' is-on' : ''}`} onClick={() => setBag(!bag)} aria-expanded={bag} aria-controls="sbx-bag" aria-label="Things to bring in" title="Things to bring in (Tab)">
+          <PixelIcon name="backpackRed" size={16} /> <span>Things</span>
         </button>
         {map && (
           <button type="button" className="btn btn-sm sbx-float" onClick={(e) => setMaps({ x: e.currentTarget.getBoundingClientRect().left, y: e.currentTarget.getBoundingClientRect().bottom + 6 })} aria-haspopup="menu" title="Where you are">
@@ -418,7 +438,7 @@ export function Sandbox({ winId }: { winId: string }) {
             <ScanEye size={16} />
           </button>
           <button type="button" className="btn btn-quiet btn-sm btn-icon" onClick={() => session && fit()} aria-label="Show everything" title="Show everything">
-            <Maximize size={15} />
+            <Shrink size={15} />
           </button>
           <button type="button" className={`btn btn-quiet btn-sm btn-icon${keys ? ' is-on' : ''}`} onClick={() => setKeys(!keys)} aria-expanded={keys} aria-label="Keys" title="Keys">
             <Keyboard size={16} />
@@ -437,6 +457,8 @@ export function Sandbox({ winId }: { winId: string }) {
       </div>
 
       <ToolStrip tool={tool} onPick={pickTool} />
+
+      {bag && <SandboxBag touch={finger.current} onTake={take} />}
 
       <div className="sbx-says" role="status">
         {(hint || (tool !== 'hand' && toolHint)) && <span className="sbx-float">{hint ?? toolHint}</span>}
@@ -458,7 +480,7 @@ export function Sandbox({ winId }: { winId: string }) {
       </div>
       {setup && !setup.els.length && !carry && (
         <p className="sbx-empty">
-          Open the backpack<span className="sbx-tab"> (<kbd>Tab</kbd>)</span> and drag something in.
+          Open Things<span className="sbx-tab"> (<kbd>Tab</kbd>)</span> and drag something in.
         </p>
       )}
 

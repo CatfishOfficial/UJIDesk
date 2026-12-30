@@ -219,7 +219,7 @@ function InventorySlot({
         d.ghost = ghost;
         document.body.classList.add('is-placing');
       }
-      if (outRef.current && !document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.backpack-panel')) {
+      if (outRef.current && !document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.backpack-panel, .sbx-bag')) {
         d.stop();
         outRef.current(item, { x: ev.clientX, y: ev.clientY });
         return;

@@ -1,17 +1,18 @@
 /**
- * Opens the sandbox's session (physics/sandbox/session.ts) for as long as it
- * has the screen: loads the physics, runs the clock, and saves this moment
- * every couple of seconds, when time is frozen, and on the way out.
+ * Opens the sandbox's session (physics/sandbox/session.ts) for as long as its
+ * window is open: loads the physics, runs the clock (it waits while the window
+ * is put away or out of sight), and saves this moment every couple of seconds,
+ * when time is frozen, and when the window closes.
  *
  * The saved data is read once. After that the session is what's true, and the
  * window's data only follows it, so saving never restarts anything.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { EMPTY_SETUP, type Setup } from '../../../physics/sandbox/model';
 import { setupFromData } from '../../../physics/sandbox/presets';
 import { SandboxSession } from '../../../physics/sandbox/session';
 import type { Planck } from '../../../physics/sandbox/world';
-import { onSandboxLeave } from '../../../state/sandboxSave';
+import { onSandboxSave } from '../../../state/sandboxSave';
 import { useWorkspace } from '../../../state/store';
 import type { Camera } from './camera';
 
@@ -37,7 +38,7 @@ const readCam = (v: unknown): Camera | null => {
   return c && [c.cx, c.cy, c.scale].every(Number.isFinite) && c.scale > 0 ? { cx: c.cx, cy: c.cy, scale: c.scale } : null;
 };
 
-export function useSandbox(winId: string) {
+export function useSandbox(winId: string, root: RefObject<HTMLElement>) {
   const [session, setSession] = useState<SandboxSession | null>(null);
   const [failed, setFailed] = useState(false);
   const [, setTick] = useState(0);
@@ -67,13 +68,13 @@ export function useSandbox(winId: string) {
         if (!gone) setFailed(true);
       },
     );
-    onSandboxLeave(save);
+    const stopSaving = onSandboxSave(save);
     const every = window.setInterval(save, SAVE_MS);
     window.addEventListener('pagehide', save);
     return () => {
       gone = true;
       save();
-      onSandboxLeave(null);
+      stopSaving();
       window.clearInterval(every);
       window.removeEventListener('pagehide', save);
       s?.dispose();
@@ -84,13 +85,23 @@ export function useSandbox(winId: string) {
   useEffect(() => {
     if (!session) return;
     let last = performance.now();
-    let id = requestAnimationFrame(function go(now) {
+    let id = 0;
+    const go = (now: number) => {
       if (session.advance((now - last) / 1000)) redraw();
       last = now;
       id = requestAnimationFrame(go);
+    };
+    const seen = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(id);
+      last = performance.now();
+      if (e.isIntersecting) id = requestAnimationFrame(go);
     });
-    return () => cancelAnimationFrame(id);
-  }, [session, redraw]);
+    if (root.current) seen.observe(root.current);
+    return () => {
+      seen.disconnect();
+      cancelAnimationFrame(id);
+    };
+  }, [session, redraw, root]);
 
   // Laws rewritten in a Formula window (links/sandboxLaws.ts) take over from this moment.
   const laws = useWorkspace((s) => JSON.stringify((s.windows[winId]?.data.setup as Setup | undefined)?.laws ?? {}));

@@ -15,9 +15,7 @@ export interface Toast {
 
 export type DrawTool = StrokeTool | 'eraser';
 
-export type BagView = 'home' | 'catalog' | 'desks' | 'notes' | 'arcade' | 'stuff' | 'settings' | 'stickers' | 'updates' | 'sbx-inventory';
-/** The backpack's views while the Physics Sandbox has the screen (settings is shared). */
-export const SANDBOX_VIEWS: BagView[] = ['sbx-inventory', 'settings'];
+export type BagView = 'home' | 'catalog' | 'desks' | 'notes' | 'arcade' | 'stuff' | 'settings' | 'stickers' | 'updates';
 
 interface UIState {
   backpackOpen: boolean;

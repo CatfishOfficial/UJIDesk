@@ -379,7 +379,7 @@ const DRAW = {
     c.px(11, 12, 'm');
   },
   backpack: (c: Canvas) => bag(c, BLUE, 'y', ['o', 'o', 'O'], 'u'),
-  /** The backpack while the Physics Sandbox has the screen. */
+  /** The Physics Sandbox’s own small bag. */
   backpackRed: (c: Canvas) => bag(c, RED, 'u', YELLOW, 'u'),
 
   clock: (c: Canvas) => {

@@ -16,7 +16,6 @@ import { Screensaver } from './screensaver/Screensaver';
 import { StickerLayer } from './components/StickerLayer';
 import { InkLayer, DrawingSurface } from './components/drawing/DrawingLayer';
 import { GuideLayer } from './components/windows/GuideLayer';
-import { SandboxApp } from './components/tools/sandbox/SandboxApp';
 import { BoardMenu } from './components/BoardMenu';
 import { AuthDialog } from './components/account/AuthDialog';
 import { startAccount } from './state/account';
@@ -79,8 +78,6 @@ export default function App() {
   const arranging = useUI((s) => s.arranging);
   const downUnder = useUI((s) => s.downUnder);
   const arrange = useWorkspace((s) => s.settings.arrange ?? DEFAULT_ARRANGE);
-  // The Physics Sandbox takes over the whole screen: no desk, stickers or drawing while it's open.
-  const inSandbox = useWorkspace((s) => s.inSandbox);
   const [boardMenu, setBoardMenu] = useState<{ x: number; y: number } | null>(null);
   useApplyTheme();
   useApplyUIScale();
@@ -97,8 +94,6 @@ export default function App() {
       // Everything is new on a first visit: no "what's new" card until the next update.
       ws.markUpdatesSeen();
     }
-    // Old sandbox windows (from before it took over the screen) move into the one sandbox.
-    ws.adoptSandboxes();
     ws.clampAll();
     startAccount();
     startSync();
@@ -148,7 +143,7 @@ export default function App() {
   return (
     <MotionRoot>
     <div
-      className={`workspace ${inSandbox ? 'is-sandbox' : ''} ${grid && !inSandbox ? 'has-grid' : ''} ${arrange.grid ? 'snap-grid' : ''} ${drawMode ? 'is-drawing' : ''} ${compact ? 'is-compact' : ''} ${arranging ? 'is-arranging' : ''} ${downUnder ? 'is-down-under' : ''}`}
+      className={`workspace ${grid ? 'has-grid' : ''} ${arrange.grid ? 'snap-grid' : ''} ${drawMode ? 'is-drawing' : ''} ${compact ? 'is-compact' : ''} ${arranging ? 'is-arranging' : ''} ${downUnder ? 'is-down-under' : ''}`}
       style={{ '--snap': `${arrange.gridSize}px` } as CSSProperties}
       // The board never scrolls (see .workspace); this catches browsers without overflow: clip.
       onScroll={(e) => {
@@ -163,10 +158,6 @@ export default function App() {
           and InventoryGrid's drag ghost target this element by class so they scale too. */}
       <div className="stage">
         <h1 className="sr-only">UJI workspace</h1>
-        {inSandbox ? (
-          <SandboxApp />
-        ) : (
-        <>
         <AppearanceBackdrop />
         <div
           className="board"
@@ -190,8 +181,6 @@ export default function App() {
         </main>
         {boardMenu && <BoardMenu x={boardMenu.x} y={boardMenu.y} onClose={() => setBoardMenu(null)} />}
         <DrawingSurface />
-        </>
-        )}
         <BackpackButton />
         <BackpackOverlay compact={compact} />
         <AuthDialog />

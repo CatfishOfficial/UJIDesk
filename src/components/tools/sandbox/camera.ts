@@ -96,7 +96,7 @@ export function fitCamera(setup: Setup, w: number, h: number, extra: Vec[] = [],
   const ow = Math.max(120, w - ins.left - ins.right);
   const oh = Math.max(120, h - ins.top - ins.bottom);
   const pts = [...setup.els.flatMap((e) => extent(e, setup)), ...extra];
-  if (!pts.length) pts.push(...(ow < 500 ? [{ x: -2, y: 0 }, { x: 2, y: 5 }] : [{ x: -6, y: 0 }, { x: 6, y: 5 }]));
+  if (!pts.length) pts.push(...(ow < 500 ? [{ x: -2, y: 0 }, { x: 2, y: 5 }] : ow < 1000 ? [{ x: -3.5, y: 0 }, { x: 3.5, y: 4 }] : [{ x: -6, y: 0 }, { x: 6, y: 5 }]));
   // The ground under them shows too.
   if (setup.world.ground) pts.push({ x: (Math.min(...pts.map((p) => p.x)) + Math.max(...pts.map((p) => p.x))) / 2, y: 0 });
   let x0 = Math.min(...pts.map((p) => p.x));
