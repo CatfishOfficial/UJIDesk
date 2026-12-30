@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { uid, useWorkspace } from './store';
+import { deskBoardOf, uid, useWorkspace } from './store';
 import { useUI } from './ui';
 import { viewport } from './placement';
 import type { AssistMode, PlacedSticker, Stroke, Win } from './types';
@@ -90,9 +90,11 @@ export function replaceDesks(desks: SavedDesk[]) {
 export function snapshotBoard(): DeskSnapshot {
   const s = useWorkspace.getState();
   const { vw, vh } = viewport();
+  // The desk, even while the Physics Sandbox has the screen.
+  const desk = deskBoardOf(s);
   return {
-    windows: s.windows,
-    zTop: s.zTop,
+    windows: desk.windows,
+    zTop: desk.zTop,
     strokes: s.strokes,
     stickers: s.stickers,
     mode: s.mode,

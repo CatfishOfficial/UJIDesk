@@ -13,7 +13,7 @@
  *   readings and a starter's measured values.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Compass, FlaskConical, Link2, Maximize, Minus, Pause, Play, Plus, RotateCcw, Ruler, SkipForward, Timer, X, Grid3x3, Spline } from 'lucide-react';
+import { ArrowLeft, Compass, FlaskConical, Table, Link2, Maximize, Minus, Pause, Play, Plus, RotateCcw, Ruler, SkipForward, Timer, X, Grid3x3, Spline } from 'lucide-react';
 import { useWindowData, useWorkspace } from '../../../state/store';
 import { useSmooth } from '../../ui/Smooth';
 import { Select } from '../../ui/controls/Select';
@@ -29,11 +29,12 @@ import { useLinksOf } from '../../../links/links';
 import { linkFlow } from '../../../links/fx';
 import { OverTime } from '../../../links/OverTime';
 import type { FeedLaws, Quantity, Series } from '../../../links/types';
-import { fitCamera, include, zoomAt, type Camera } from './camera';
+import { fitCamera, include, toWorldPt, zoomAt, type Camera, type Insets } from './camera';
 import { fmtN } from './draw';
 import { addAt, addJoin, addOnBody, addPulley, duplicate, endAt, moveEl } from './edits';
 import { infoOf, labelOf } from './kinds';
 import { Palette } from './Palette';
+import { DEFAULT_HOTBAR, Hotbar } from './Hotbar';
 import { Inspector } from './Inspector';
 import { DataPanel, type StarterTable } from './DataPanel';
 import { Stage, type Tool } from './Stage';
@@ -128,6 +129,7 @@ export function SandboxTool({ winId }: { winId: string }) {
   const [menu, setMenu] = useState<{ x: number; y: number; id: string | null } | null>(null);
   const [experiments, setExperiments] = useState<{ x: number; y: number } | null>(null);
   const [confirm, setConfirm] = useState<StarterId | 'empty' | null>(null);
+  const [more, setMore] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   /** Keys go to the sandbox again after a menu closes. */
   const focusStage = () => window.requestAnimationFrame(() => root.current?.querySelector<SVGElement>('.sbx-stage')?.focus({ preventScroll: true }));
@@ -157,11 +159,15 @@ export function SandboxTool({ winId }: { winId: string }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [cam, setCam] = useState<Camera | null>(null);
   const fitNext = useRef(true);
+  // The stage fills the screen under floating panels: fitting keeps things in the open part.
+  const [dataOpen, setDataOpen] = useState(() => !!setup.starter);
+  const narrow = size.w > 0 && size.w < 760;
+  const insets: Insets = { top: 64, right: narrow ? 12 : 316, bottom: 156 + (dataOpen ? 214 : 0), left: 12 };
   const ghosts = useMemo(() => (paths && run.P && run.atStart ? preview(run.P, shown) : []), [paths, run.P, run.atStart, shown]);
-  const fit = () => size.w > 0 && setCam(fitCamera(setup, size.w, size.h, ghosts.flat()));
+  const fit = () => size.w > 0 && setCam(fitCamera(setup, size.w, size.h, ghosts.flat(), insets));
   /** Play, first zooming out if what's about to happen would leave the stage. */
   const play = () => {
-    if (run.atStart && cam && ghosts.length) setCam(include(cam, size.w, size.h, ghosts.flat()));
+    if (run.atStart && cam && ghosts.length) setCam(include(cam, size.w, size.h, ghosts.flat(), insets));
     run.toggle();
   };
   useEffect(() => {
@@ -319,7 +325,8 @@ export function SandboxTool({ winId }: { winId: string }) {
     if (info.place !== 'drop') run.pause();
     if (info.place === 'drop') {
       // Clicked in: bodies and gates are set down on the ground (dragged in, they go where they're let go).
-      const c = cam ? { x: cam.cx, y: cam.cy } : { x: 0, y: 1 };
+      // The middle of the open part of the stage (not under the panels).
+      const c = cam ? toWorldPt(cam, size.w, size.h, { x: (insets.left + size.w - insets.right) / 2, y: (insets.top + size.h - insets.bottom) / 2 }) : { x: 0, y: 1 };
       const onGround = shown.world.ground && (info.group === 'Bodies' || kind === 'gate' || kind === 'ramp');
       if (onGround) c.y = kind === 'gate' ? 0.35 : 0;
       const done = addAt(base(), kind, c, snapStep);
@@ -379,16 +386,25 @@ export function SandboxTool({ winId }: { winId: string }) {
   };
 
   // ─── Keys ───
-  const onKey = (e: React.KeyboardEvent) => {
+  const onKey = (e: KeyboardEvent) => {
     const t = e.target as HTMLElement;
     if (t.closest('input, textarea, select, [contenteditable]')) return;
+    // 1–9: the hotbar.
+    if (/^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const k = DEFAULT_HOTBAR[Number(e.key) - 1];
+      if (k) {
+        e.preventDefault();
+        pick(k);
+      }
+      return;
+    }
     if (e.key === 'Escape') {
       if (placing) stopPlacing();
       else if (tool) setTool(null);
       else setSelected(null);
       return;
     }
-    if (e.key === ' ' && t.closest('.sbx-stage')) {
+    if (e.key === ' ' && (t.closest('.sbx-stage') || t === document.body)) {
       e.preventDefault();
       play();
       return;
@@ -412,6 +428,22 @@ export function SandboxTool({ winId }: { winId: string }) {
       apply(moveEl(base(), selected, dx, dy), `sbx-nudge:${selected}`);
     }
   };
+
+  // The sandbox is the whole screen: its keys work wherever focus is, except in its panels and the backpack.
+  const keyRef = useRef(onKey);
+  keyRef.current = onKey;
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t === document.body || root.current?.contains(t)) keyRef.current(e);
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
+  // A starter opens the data drawer: its table is the point.
+  useEffect(() => {
+    if (starterId) setDataOpen(true);
+  }, [starterId]);
 
   // A selection that's gone (taken away, undone) is dropped.
   useEffect(() => {
@@ -439,8 +471,12 @@ export function SandboxTool({ winId }: { winId: string }) {
   const menuEl = menu?.id ? shown.els.find((e) => e.id === menu.id) : undefined;
 
   return (
-    <div className="sbx" ref={root} onKeyDown={onKey}>
-      <div className="sbx-bar">
+    <div className={`sbx${selEl ? ' has-sel' : ''}`} ref={root}>
+      <div className="sbx-bar sbx-float">
+        <button type="button" className="btn btn-sm" onClick={() => useWorkspace.getState().leaveSandbox()} title="Back to the desk (the sandbox keeps everything)">
+          <ArrowLeft size={14} /> Desk
+        </button>
+        <span className="sbx-sep" />
         <button type="button" className="btn btn-sm sbx-experiments" onClick={(e) => setExperiments({ x: e.clientX, y: e.clientY })} aria-haspopup="menu">
           <FlaskConical size={14} /> Experiments
         </button>
@@ -522,127 +558,73 @@ export function SandboxTool({ winId }: { winId: string }) {
         </div>
       )}
 
-      <div className="sbx-main">
-        <Palette onPick={pick} placing={placing?.kind ?? null} disabled={!run.ready} />
-
-        <div className="sbx-center">
-          <div className="sbx-stage-wrap">
-            {cam && (
-              <Stage
-                setup={shown}
-                editable={editable && !playing}
-                live={playing}
-                onGrab={run.grab}
-                onGrabMove={run.moveGrab}
-                onGrabEnd={run.letGo}
-                onLiveMove={(id, dx, dy) => {
-                  const m = run.moment();
-                  if (m) run.moveLive(moveEl(m, id, dx, dy));
-                }}
-                showStart={run.atStart && !playing}
-                selected={selected}
-                onSelect={setSelected}
-                cam={cam}
-                onCam={setCam}
-                onSize={setSize}
-                placing={placing}
-                onPlace={place}
-                onDraft={setDraft}
-                onCommit={(next) => {
-                  setDraft(null);
-                  apply(next);
-                }}
-                onContext={(x, y, id) => {
-                  if (id) setSelected(id);
-                  setMenu({ x, y, id });
-                }}
-                onDropKind={(kind, p) => {
-                  if (!editable) return;
-                  const done = addAt(base(), kind, p, snapStep);
-                  if (done) {
-                    apply(done.setup);
-                    setSelected(done.id);
-                  }
-                }}
-                ghosts={ghosts}
-                gateTimes={gateTimes}
-                tool={tool}
-                snap={snapStep}
-                label={`Physics Sandbox stage, at ${fmtN(run.t)} s`}
-                marker={`sbx-${winId}`}
-                glow={glow}
-                lawMarks={lawMarks}
-              />
-            )}
-            {!cam && <SizeProbe onSize={(s) => (setSize(s), setCam(fitCamera(setup, s.w, s.h)))} />}
-            {hint && (
-              <div className="sbx-hintbar" role="status">
-                {hint}
-                {placing && (
-                  <button type="button" className="btn btn-quiet btn-sm" onClick={stopPlacing}>
-                    Stop
-                  </button>
-                )}
-              </div>
-            )}
-            {setup.els.length === 0 && !placing && run.ready && (
-              <p className="sbx-empty">
-                Bring things in from the left, or pick one of the <b>Experiments</b>.
-              </p>
-            )}
-          </div>
-
-          <div className="pstage-bar sbx-transport">
-            <button type="button" className="btn btn-sm btn-icon sbx-play" onClick={play} disabled={!run.ready || !!run.ended} aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause (Space)' : 'Play (Space)'}>
-              {playing ? <Pause size={15} /> : <Play size={15} />}
-            </button>
-            <button type="button" className="btn btn-quiet btn-sm btn-icon" onClick={() => run.step()} disabled={!run.ready || playing || !!run.ended} aria-label="Step forward 0.05 s" title="Step forward 0.05 s">
-              <SkipForward size={14} />
-            </button>
-            <button type="button" className="btn btn-quiet btn-sm" onClick={run.reset} disabled={!run.ready || (run.atStart && run.end === 0)} title="Back to the setup, at t = 0">
-              <RotateCcw size={14} /> Reset
-            </button>
-            <input
-              type="range"
-              className="pstage-scrub"
-              min={0}
-              max={Math.max(run.end, 1e-6)}
-              step={1 / 60}
-              value={run.t}
-              disabled={run.end <= 0}
-              onChange={(e) => {
-                run.pause();
-                run.scrub(Number(e.target.value));
-              }}
-              aria-label="Time so far"
-              aria-valuetext={`${fmtN(run.t)} s`}
-              style={{ '--p': `${run.end > 0 ? (run.t / run.end) * 100 : 0}%` } as React.CSSProperties}
-            />
-            <span className="pstage-time">
-              <i>t</i> = {run.t.toFixed(2)} s
-            </span>
-            <Select className="pstage-speed" label="Playback speed" value={String(run.speed)} options={SPEEDS.map((x) => ({ id: String(x), label: speedLabel(x) }))} onChange={(v) => run.setSpeed(Number(v))} />
-          </div>
-          <div className="sbx-status" aria-live="polite">
-            <span>{status}</span>
-            {!run.atStart && !playing && run.ready && (
-              <button
-                type="button"
-                className="btn btn-quiet btn-sm"
-                onClick={() => {
-                  const m = run.moment();
-                  if (!m) return;
-                  const { starter: _drop, ...rest } = m;
-                  save(rest);
-                }}
-                title="Make this moment the new start: everything where it is, moving as it is"
-              >
-                Keep this as the setup
+      <div className="sbx-stage-wrap">
+        {cam && (
+          <Stage
+            setup={shown}
+            editable={editable && !playing}
+            live={playing}
+            onGrab={run.grab}
+            onGrabMove={run.moveGrab}
+            onGrabEnd={run.letGo}
+            onLiveMove={(id, dx, dy) => {
+              const m = run.moment();
+              if (m) run.moveLive(moveEl(m, id, dx, dy));
+            }}
+            showStart={run.atStart && !playing}
+            selected={selected}
+            onSelect={setSelected}
+            cam={cam}
+            onCam={setCam}
+            onSize={setSize}
+            placing={placing}
+            onPlace={place}
+            onDraft={setDraft}
+            onCommit={(next) => {
+              setDraft(null);
+              apply(next);
+            }}
+            onContext={(x, y, id) => {
+              if (id) setSelected(id);
+              setMenu({ x, y, id });
+            }}
+            onDropKind={(kind, p) => {
+              if (!editable) return;
+              const done = addAt(base(), kind, p, snapStep);
+              if (done) {
+                apply(done.setup);
+                setSelected(done.id);
+              }
+            }}
+            ghosts={ghosts}
+            gateTimes={gateTimes}
+            tool={tool}
+            snap={snapStep}
+            label={`Physics Sandbox stage, at ${fmtN(run.t)} s`}
+            marker={`sbx-${winId}`}
+            glow={glow}
+            lawMarks={lawMarks}
+          />
+        )}
+        {!cam && <SizeProbe onSize={(s) => (setSize(s), setCam(fitCamera(setup, s.w, s.h, [], insets)))} />}
+        {hint && (
+          <div className="sbx-hintbar" role="status">
+            {hint}
+            {placing && (
+              <button type="button" className="btn btn-quiet btn-sm" onClick={stopPlacing}>
+                Stop
               </button>
             )}
           </div>
-        </div>
+        )}
+        {setup.els.length === 0 && !placing && run.ready && (
+          <p className="sbx-empty">
+            Bring things in from the left, or pick one of the <b>Experiments</b>.
+          </p>
+        )}
+      </div>
 
+      <div className="sbx-side">
         <Inspector
           setup={playing ? (moment ?? shown) : shown}
           selected={selEl ? selected : null}
@@ -656,7 +638,78 @@ export function SandboxTool({ winId }: { winId: string }) {
         />
       </div>
 
-      <DataPanel setup={run.world?.setup ?? setup} world={run.world} frame={run.frame} gates={run.gates} table={table} selected={selected} onSelect={setSelected} />
+      <div className="sbx-dock">
+        {dataOpen && (
+          <div className="sbx-drawer sbx-float">
+            <DataPanel setup={run.world?.setup ?? setup} world={run.world} frame={run.frame} gates={run.gates} table={table} selected={selected} onSelect={setSelected} />
+          </div>
+        )}
+        <div className="sbx-status" aria-live="polite">
+          <span>{status}</span>
+          {!run.atStart && !playing && run.ready && (
+            <button
+              type="button"
+              className="btn btn-quiet btn-sm"
+              onClick={() => {
+                const m = run.moment();
+                if (!m) return;
+                const { starter: _drop, ...rest } = m;
+                save(rest);
+              }}
+              title="Make this moment the new start: everything where it is, moving as it is"
+            >
+              Keep this as the setup
+            </button>
+          )}
+        </div>
+        <div className="pstage-bar sbx-transport">
+          <button type="button" className="btn btn-sm btn-icon sbx-play" onClick={play} disabled={!run.ready || !!run.ended} aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause (Space)' : 'Play (Space)'}>
+            {playing ? <Pause size={15} /> : <Play size={15} />}
+          </button>
+          <button type="button" className="btn btn-quiet btn-sm btn-icon" onClick={() => run.step()} disabled={!run.ready || playing || !!run.ended} aria-label="Step forward 0.05 s" title="Step forward 0.05 s">
+            <SkipForward size={14} />
+          </button>
+          <button type="button" className="btn btn-quiet btn-sm" onClick={run.reset} disabled={!run.ready || (run.atStart && run.end === 0)} title="Back to the setup, at t = 0">
+            <RotateCcw size={14} /> Reset
+          </button>
+          <input
+            type="range"
+            className="pstage-scrub"
+            min={0}
+            max={Math.max(run.end, 1e-6)}
+            step={1 / 60}
+            value={run.t}
+            disabled={run.end <= 0}
+            onChange={(e) => {
+              run.pause();
+              run.scrub(Number(e.target.value));
+            }}
+            aria-label="Time so far"
+            aria-valuetext={`${fmtN(run.t)} s`}
+            style={{ '--p': `${run.end > 0 ? (run.t / run.end) * 100 : 0}%` } as React.CSSProperties}
+          />
+          <span className="pstage-time">
+            <i>t</i> = {run.t.toFixed(2)} s
+          </span>
+          <Select className="pstage-speed" label="Playback speed" value={String(run.speed)} options={SPEEDS.map((x) => ({ id: String(x), label: speedLabel(x) }))} onChange={(v) => run.setSpeed(Number(v))} />
+        <button type="button" className={`btn btn-quiet btn-sm${dataOpen ? ' is-on' : ''}`} aria-pressed={dataOpen} onClick={() => setDataOpen(!dataOpen)} title="Probes, photogates, and a starter beside its solver">
+          <Table size={14} /> Data
+        </button>
+        </div>
+        <Hotbar slots={DEFAULT_HOTBAR} onPick={pick} placing={placing?.kind ?? null} disabled={!run.ready} onMore={() => setMore(!more)} moreOpen={more} />
+        {more && (
+          <div className="sbx-more sbx-float">
+            <Palette
+              onPick={(k) => {
+                setMore(false);
+                pick(k);
+              }}
+              placing={placing?.kind ?? null}
+              disabled={!run.ready}
+            />
+          </div>
+        )}
+      </div>
 
       {experiments && (
         <ContextMenu x={experiments.x} y={experiments.y} label="Experiments" onClose={() => setExperiments(null)}>

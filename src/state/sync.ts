@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { initialProgress, initialSettings, uid, useWorkspace, type WorkspaceState } from './store';
+import { deskBoardOf, initialProgress, initialSettings, uid, useWorkspace, type WorkspaceState } from './store';
 import { localDeskStorage, replaceDesks, useDesks, type DeskSnapshot, type SavedDesk } from './desks';
 import { localNoteStorage, replaceNotes, useNotes, type PadStroke, type SavedNote } from './notes';
 import { localFormulaStorage, replaceFormulas, useFormulas, type SavedFormula } from './formulas';
@@ -99,10 +99,12 @@ function writeRecord(r: SyncRecord | null) {
 
 function currentPayload(): Payload {
   const s = useWorkspace.getState();
+  // The desk, even while the Physics Sandbox has the screen (its board stays on this device).
+  const desk = deskBoardOf(s);
   return {
     progress: s.progress,
     settings: s.settings,
-    board: { windows: s.windows, zTop: s.zTop, strokes: s.strokes, stickers: s.stickers, mode: s.mode, deskId: s.deskId, recent: s.recent, recentlyClosed: s.recentlyClosed },
+    board: { windows: desk.windows, zTop: desk.zTop, strokes: s.strokes, stickers: s.stickers, mode: s.mode, deskId: s.deskId, recent: s.recent, recentlyClosed: desk.recentlyClosed },
     flags: { seenWelcome: s.seenWelcome, nextTip: s.nextTip, introSeen: s.introSeen, guideSeen: s.guideSeen, lastSeenUpdate: s.lastSeenUpdate },
   };
 }
@@ -233,6 +235,12 @@ function apply(p: Payload) {
     useWorkspace.getState().loadBoard({ windows, zTop, strokes, stickers, mode }, deskId);
     // loadBoard empties the closed list; put the synced one back.
     patch.recentlyClosed = recentlyClosed;
+  }
+  // In the sandbox, the desk's closed list is parked with the desk.
+  const ws = useWorkspace.getState();
+  if (ws.inSandbox && patch.recentlyClosed) {
+    if (ws.parked) patch.parked = { ...ws.parked, recentlyClosed: patch.recentlyClosed };
+    delete patch.recentlyClosed;
   }
   if (Object.keys(patch).length) useWorkspace.setState(patch);
 }

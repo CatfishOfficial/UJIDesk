@@ -8,7 +8,7 @@ import { GROUPS, KINDS } from './kinds';
 import { DRAG_KIND } from './Stage';
 
 /** A tiny drawing of each kind, for its palette button. */
-function Glyph({ kind }: { kind: Kind }) {
+export function Glyph({ kind }: { kind: Kind }) {
   const s = { className: 'sbx-glyph', viewBox: '0 0 28 20', 'aria-hidden': true } as const;
   switch (kind) {
     case 'ball':

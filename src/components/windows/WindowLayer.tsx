@@ -143,7 +143,10 @@ export function WindowLayer({ compact }: { compact: boolean }) {
   // Closing, minimizing and maximizing animate (ghosts.ts).
   useEffect(() => installWindowGhosts(), []);
   useEffect(() => installBagGhost(), []);
-  const list = Object.values(windows).sort((a, b) => a.id.localeCompare(b.id));
+  // The Physics Sandbox never floats on a board: it fills the screen (SandboxApp).
+  const list = Object.values(windows)
+    .filter((w) => w.type !== 'simulation')
+    .sort((a, b) => a.id.localeCompare(b.id));
   // On small screens one window is in front at a time; the backpack lists them all.
   const front = compact ? Object.values(windows).filter((w) => !w.minimized && TOOLS[w.type].chrome !== 'bare').sort((a, b) => b.z - a.z)[0]?.id : undefined;
 

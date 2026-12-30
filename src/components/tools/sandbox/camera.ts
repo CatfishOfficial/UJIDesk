@@ -14,6 +14,21 @@ export interface Camera {
   scale: number;
 }
 
+/** How much of each side of the stage is covered by floating panels (pixels): fitting keeps things in the open part. */
+export interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+const NONE: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+/** A camera framing [x0, x1] × [y0, y1] at `scale` in the open part of the stage. */
+function framed(x0: number, x1: number, y0: number, y1: number, scale: number, ins: Insets): Camera {
+  // The open part's middle sits (left − right) / 2 right of the stage's middle, and (top − bottom) / 2 below it.
+  return { cx: (x0 + x1) / 2 - (ins.left - ins.right) / 2 / scale, cy: (y0 + y1) / 2 + (ins.top - ins.bottom) / 2 / scale, scale };
+}
+
 export const MIN_SCALE = 4;
 export const MAX_SCALE = 1200;
 
@@ -71,7 +86,9 @@ function extent(el: El, setup: Setup): Vec[] {
 }
 
 /** A camera that shows the whole setup (and `extra` points, like where things will go), with room round it. */
-export function fitCamera(setup: Setup, w: number, h: number, extra: Vec[] = []): Camera {
+export function fitCamera(setup: Setup, w: number, h: number, extra: Vec[] = [], ins: Insets = NONE): Camera {
+  const ow = Math.max(120, w - ins.left - ins.right);
+  const oh = Math.max(120, h - ins.top - ins.bottom);
   const pts = [...setup.els.flatMap((e) => extent(e, setup)), ...extra];
   if (setup.world.ground) pts.push({ x: 0, y: 0 });
   if (!pts.length) pts.push({ x: -2, y: 0 }, { x: 2, y: 2 });
@@ -93,23 +110,25 @@ export function fitCamera(setup: Setup, w: number, h: number, extra: Vec[] = [])
     y0 = -0.12 * span;
     y1 = y0 + span;
   }
-  const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.min((w * 0.86) / (x1 - x0), (h * 0.82) / (y1 - y0))));
-  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, scale };
+  const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.min((ow * 0.86) / (x1 - x0), (oh * 0.82) / (y1 - y0))));
+  return framed(x0, x1, y0, y1, scale, ins);
 }
 
 /** The camera, zoomed out only as far as needed to also show `pts` (where things will go). */
-export function include(cam: Camera, w: number, h: number, pts: Vec[]): Camera {
+export function include(cam: Camera, w: number, h: number, pts: Vec[], ins: Insets = NONE): Camera {
   if (!pts.length) return cam;
-  const tl = toWorldPt(cam, w, h, { x: 0, y: 0 });
-  const br = toWorldPt(cam, w, h, { x: w, y: h });
+  const tl = toWorldPt(cam, w, h, { x: ins.left, y: ins.top });
+  const br = toWorldPt(cam, w, h, { x: w - ins.right, y: h - ins.bottom });
   const pad = 30 / cam.scale;
   if (pts.every((p) => p.x > tl.x + pad && p.x < br.x - pad && p.y < tl.y - pad && p.y > br.y + pad)) return cam;
   const x0 = Math.min(tl.x, ...pts.map((p) => p.x));
   const x1 = Math.max(br.x, ...pts.map((p) => p.x));
   const y0 = Math.min(br.y, ...pts.map((p) => p.y));
   const y1 = Math.max(tl.y, ...pts.map((p) => p.y));
-  const scale = Math.max(MIN_SCALE, Math.min((w * 0.9) / (x1 - x0), (h * 0.88) / (y1 - y0)));
-  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, scale };
+  const ow = Math.max(120, w - ins.left - ins.right);
+  const oh = Math.max(120, h - ins.top - ins.bottom);
+  const scale = Math.max(MIN_SCALE, Math.min((ow * 0.9) / (x1 - x0), (oh * 0.88) / (y1 - y0)));
+  return framed(x0, x1, y0, y1, scale, ins);
 }
 
 /** A round grid spacing (1, 2 or 5 × a power of ten) with squares about `target` pixels wide. */

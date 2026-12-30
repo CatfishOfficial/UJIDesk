@@ -1,20 +1,34 @@
 /* ─── Physics Sandbox (components/tools/sandbox) ─────────────────────── */
 
+/* It fills the whole screen (SandboxApp): the stage is the background, and the rest floats on it. */
+.sbx-app {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--surface-2);
+}
 .sbx {
   container: sbx / inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  height: 100%;
-  min-height: 0;
-  padding: 10px 12px 12px;
-  overflow: auto;
+  position: absolute;
+  inset: 0;
+}
+.sbx-float {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
 }
 .sbx-bar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  left: 10px;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
+  padding: 6px 8px;
 }
 .sbx-bar-gap {
   flex: 1;
@@ -62,6 +76,13 @@
   display: inline;
 }
 .sbx-follow {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  z-index: 3;
+  max-width: min(640px, calc(100% - 24px));
+  box-shadow: var(--shadow-1);
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -79,28 +100,13 @@
   font-weight: 600;
 }
 .sbx-confirm {
+  top: 104px;
   background: color-mix(in srgb, var(--sun) 22%, var(--surface));
 }
 
-/* Palette | stage | inspector. */
-.sbx-main {
-  display: grid;
-  flex: 1 1 auto;
-  grid-template-columns: 150px minmax(0, 1fr) 264px;
-  gap: 10px;
-  min-height: 380px;
-}
-.sbx-center {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  min-height: 0;
-}
 .sbx-stage-wrap {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 260px;
+  position: absolute;
+  inset: 0;
 }
 .sbx-stage {
   position: absolute;
@@ -108,8 +114,6 @@
   display: block;
   width: 100%;
   height: 100%;
-  border: 1px solid var(--line);
-  border-radius: 10px;
   background: var(--surface-2);
   touch-action: none;
   user-select: none;
@@ -131,8 +135,156 @@
 .sbx-stage.is-aiming [data-id] {
   cursor: crosshair;
 }
-.sbx-sizer {
+/* The inspector floats on the right; the dock (data, status, transport, hotbar) along the bottom. */
+.sbx-side {
+  position: absolute;
+  top: 62px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: 296px;
+  pointer-events: none;
+}
+.sbx-side .sbx-inspector {
+  max-height: 100%;
+  pointer-events: auto;
+}
+.sbx-side .sbx-panel {
+  box-shadow: var(--shadow-1);
+}
+.sbx-dock {
+  position: absolute;
+  right: 318px;
+  bottom: 10px;
+  left: 84px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.sbx-dock > * {
+  pointer-events: auto;
+}
+.sbx-drawer {
+  align-self: stretch;
+  height: 204px;
+  padding: 8px;
+}
+.sbx-drawer .sbx-data {
+  height: 100%;
+}
+.sbx-drawer .sbx-panel {
+  border: 0;
+  padding: 4px 6px;
+}
+.sbx-drawer .sbx-panel + .sbx-panel {
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+}
+.sbx-side .sbx-tips {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+.sbx-dock .sbx-transport {
+  width: min(760px, 100%);
+  padding: 5px 8px;
   border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+.sbx-dock .sbx-status {
+  min-height: 0;
+  padding: 2px 4px 2px 12px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+.sbx-dock .sbx-status:has(> span:empty) {
+  display: none;
+}
+
+/* ─── Hotbar ─── */
+.sbx-hotbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 5px;
+  overflow-x: auto;
+}
+.sbx-slot {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 58px;
+  height: 54px;
+  padding: 4px 2px 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast),
+    background var(--dur-fast),
+    transform var(--dur-fast);
+}
+.sbx-slot:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+.sbx-slot:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.sbx-slot[draggable='true'] {
+  cursor: grab;
+}
+.sbx-slot.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.sbx-slot:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.sbx-slot-key {
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  color: var(--ink-4);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+.sbx-slot-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sbx-more {
+  position: absolute;
+  right: 0;
+  bottom: 70px;
+  width: 340px;
+  max-height: min(60vh, 520px);
+  padding: 10px;
+  overflow-y: auto;
+}
+.sbx-more .sbx-group-items {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 /* ─── Palette ─── */
@@ -395,7 +547,7 @@
 }
 .sbx-hintbar {
   position: absolute;
-  top: 8px;
+  top: 66px;
   left: 50%;
   display: flex;
   align-items: center;
@@ -756,35 +908,32 @@ polygon.sbx-surface.is-glow {
   fill: var(--ink);
 }
 
-/* Narrow (made small by hand): everything stacks and the window scrolls; the palette is one row. */
-@container sbx (max-width: 860px) {
-  .sbx-main {
-    flex: none;
-    grid-template-columns: minmax(0, 1fr);
+/* Narrow screens: the inspector shows only for something picked, as a sheet over the bottom; the hotbar shrinks. */
+@container sbx (max-width: 760px) {
+  .sbx-side {
+    top: auto;
+    right: 10px;
+    bottom: 170px;
+    left: 10px;
+    width: auto;
+    max-height: 42%;
   }
-  .sbx-palette {
-    flex-direction: row;
-    gap: 12px;
-    overflow-x: auto;
-    padding-bottom: 4px;
+  .sbx:not(.has-sel) .sbx-side {
+    display: none;
   }
-  .sbx-group {
-    flex: none;
+  .sbx-dock {
+    right: 10px;
+    left: 10px;
   }
-  .sbx-group-items {
-    display: flex;
+  .sbx-slot {
+    width: 44px;
+    height: 44px;
   }
-  .sbx-item {
-    width: 62px;
+  .sbx-slot-name {
+    display: none;
   }
-  .sbx-stage-wrap {
-    flex: none;
-    height: clamp(280px, 60cqw, 420px);
-  }
-  .sbx-inspector {
-    overflow: visible;
-  }
-  .sbx-data {
-    height: auto;
+  .sbx-more {
+    width: auto;
+    left: 0;
   }
 }
