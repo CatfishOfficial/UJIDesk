@@ -480,6 +480,8 @@ export const useWorkspace = create<WorkspaceState>()(
       openWindow: (type, opts = {}) => {
         // The Physics Sandbox isn't a window on the desk: it takes over the screen.
         if (type === 'simulation') return get().enterSandbox(opts.data);
+        // Desk tools open on the desk (the sandbox has no windows of its own yet), so going there first.
+        if (get().inSandbox) get().leaveSandbox();
         const meta = TOOLS[type];
         const state = get();
         // opts.at arrives as a real pointer-drop point; findPlacement works in logical pixels.

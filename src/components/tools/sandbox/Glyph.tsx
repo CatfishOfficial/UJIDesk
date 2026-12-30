@@ -1,13 +1,6 @@
-/**
- * The sandbox's palette: every element, in its four groups. Drag one onto the
- * stage, or click it: bodies, surfaces and gates drop in the middle; the rest
- * ask where to go (two ends, a body, or a wheel and two bodies).
- */
+/** A tiny drawing of each kind of sandbox element, for the hotbar and the inventory. */
 import type { Kind } from '../../../physics/sandbox/model';
-import { GROUPS, KINDS } from './kinds';
-import { DRAG_KIND } from './Stage';
 
-/** A tiny drawing of each kind, for its palette button. */
 export function Glyph({ kind }: { kind: Kind }) {
   const s = { className: 'sbx-glyph', viewBox: '0 0 28 20', 'aria-hidden': true } as const;
   switch (kind) {
@@ -101,37 +94,4 @@ export function Glyph({ kind }: { kind: Kind }) {
         </svg>
       );
   }
-}
-
-export function Palette({ onPick, placing, disabled }: { onPick: (k: Kind) => void; placing: Kind | null; disabled?: boolean }) {
-  return (
-    <nav className="sbx-palette" aria-label="Things to bring in">
-      {GROUPS.map((g) => (
-        <section key={g} className="sbx-group">
-          <h3>{g}</h3>
-          <div className="sbx-group-items">
-            {KINDS.filter((k) => k.group === g).map((k) => (
-              <button
-                key={k.kind}
-                type="button"
-                className={`sbx-item${placing === k.kind ? ' is-on' : ''}`}
-                draggable={k.place === 'drop' && !disabled}
-                disabled={disabled}
-                aria-pressed={placing === k.kind}
-                onDragStart={(e) => {
-                  e.dataTransfer.setData(DRAG_KIND, k.kind);
-                  e.dataTransfer.effectAllowed = 'copy';
-                }}
-                onClick={() => onPick(k.kind)}
-                title={k.blurb}
-              >
-                <Glyph kind={k.kind} />
-                <span>{k.name}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
-    </nav>
-  );
 }

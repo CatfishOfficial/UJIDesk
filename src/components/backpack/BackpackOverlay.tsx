@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { X } from 'lucide-react';
 import { useWorkspace } from '../../state/store';
-import { useUI, type BagView } from '../../state/ui';
+import { SANDBOX_VIEWS, useUI, type BagView } from '../../state/ui';
 import { PixelIcon, type PixelIconName } from '../ui/pixel-icons/PixelIcon';
 import { RecognitionDialog } from '../tools/problem/RecognitionDialog';
 import { detectProblem } from '../../math/detect';
@@ -12,6 +12,7 @@ import { ArcadeView, CatalogView, HomeView, SettingsView, StickersView, StuffVie
 import { DesksView } from './DesksView';
 import { NotesView } from './NotesView';
 import { UpdatesView } from './UpdatesView';
+import { SandboxExperimentsView, SandboxInventoryView, SandboxSettingsView } from '../tools/sandbox/BagViews';
 import { createSlamDetector } from '../../state/slam';
 import { reducedMotion } from '../../state/motion';
 import { RollingNumber } from '../ui/controls/RollingNumber';
@@ -59,6 +60,13 @@ const BAR: { id: BagView | 'challenge' | 'trip' | 'casino'; icon: PixelIconName;
   { id: 'settings', icon: 'settings', label: 'Settings' },
 ];
 
+/** The bag's top bar while the Physics Sandbox has the screen: it's the sandbox's inventory. */
+const SANDBOX_BAR: { id: BagView; icon: PixelIconName; label: string }[] = [
+  { id: 'sbx-inventory', icon: 'backpack', label: 'Inventory' },
+  { id: 'sbx-experiments', icon: 'simulation', label: 'Experiments' },
+  { id: 'settings', icon: 'settings', label: 'Settings' },
+];
+
 /*
  * Easter egg: drag the bag's scroll bar hard into an end and the bag shakes.
  * The fifth slam this visit finds the Squished Fish, and owning it shows the
@@ -99,7 +107,10 @@ function slammed(panel: HTMLElement | null) {
  */
 export function BackpackOverlay({ compact }: { compact: boolean }) {
   const open = useUI((s) => s.backpackOpen);
-  const view = useUI((s) => s.backpackView);
+  const asked = useUI((s) => s.backpackView);
+  // In the Physics Sandbox the bag is its inventory; on the desk, the sandbox's views aren't there.
+  const inSandbox = useWorkspace((s) => s.inSandbox);
+  const view: BagView = inSandbox ? (SANDBOX_VIEWS.includes(asked) ? asked : 'sbx-inventory') : SANDBOX_VIEWS.includes(asked) && asked !== 'settings' ? 'home' : asked;
   const setBackpack = useUI((s) => s.setBackpack);
   const setDrawMode = useUI((s) => s.setDrawMode);
   const openWindow = useWorkspace((s) => s.openWindow);
@@ -162,7 +173,7 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
     const onDown = (e: PointerEvent) => {
       const t = e.target as HTMLElement;
       // The account dialog opens from Settings; using it shouldn't close the bag behind it.
-      if (panelRef.current?.contains(t) || t.closest('.bp-button, .auth-backdrop, .select-pop')) return;
+      if (panelRef.current?.contains(t) || t.closest('.bp-button, .auth-backdrop, .select-pop, .sbx-slot.is-more')) return;
       setBackpack(false);
     };
     window.addEventListener('pointerdown', onDown);
@@ -191,11 +202,38 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
         className="backpack-panel"
         style={compact ? undefined : panelStyle(pos, panelH, uiScale)}
         role="dialog"
-        aria-label="Backpack"
+        aria-label={inSandbox ? 'Inventory' : 'Backpack'}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && !importing) setBackpack(false);
         }}
       >
+        {inSandbox ? (
+          <header className="bag-bar">
+            <nav className="bag-tabs" aria-label="Inventory sections">
+              {SANDBOX_BAR.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  className={`bag-tab ${view === b.id ? 'is-active' : ''}`}
+                  onClick={() => setBackpack(true, b.id)}
+                  title={b.label}
+                  aria-label={b.label}
+                  aria-current={view === b.id ? 'page' : undefined}
+                >
+                  <PixelIcon name={b.icon} size={32} />
+                </button>
+              ))}
+            </nav>
+            <div className="bag-bar-end">
+              <button type="button" className="btn btn-sm" onClick={() => useWorkspace.getState().leaveSandbox()} title="Back to the desk (the sandbox keeps everything)">
+                Back to the desk
+              </button>
+              <button type="button" className="btn btn-quiet btn-sm btn-icon" onClick={() => setBackpack(false)} aria-label="Close the inventory">
+                <X size={15} />
+              </button>
+            </div>
+          </header>
+        ) : (
         <header className="bag-bar">
           <nav className="bag-tabs" aria-label="Backpack sections">
             {BAR.map((b) => (
@@ -221,9 +259,12 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
             </button>
           </div>
         </header>
-        <div className="bag-tokens" title="Tokens: earned in Challenge practice, spent on tickets for da Ship">
-          <PixelIcon name="token" size={16} /> <RollingNumber value={tokens} />
-        </div>
+        )}
+        {!inSandbox && (
+          <div className="bag-tokens" title="Tokens: earned in Challenge practice, spent on tickets for da Ship">
+            <PixelIcon name="token" size={16} /> <RollingNumber value={tokens} />
+          </div>
+        )}
 
         <div
           className="backpack-scroll"
@@ -243,9 +284,11 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
           {view === 'notes' && <NotesView />}
           {view === 'arcade' && <ArcadeView />}
           {view === 'stuff' && <StuffView />}
-          {view === 'settings' && <SettingsView />}
+          {view === 'settings' && (inSandbox ? <SandboxSettingsView /> : <SettingsView />)}
           {view === 'stickers' && <StickersView compact={compact} />}
           {view === 'updates' && <UpdatesView />}
+          {view === 'sbx-inventory' && <SandboxInventoryView compact={compact} />}
+          {view === 'sbx-experiments' && <SandboxExperimentsView />}
         </div>
 
         {importing && (

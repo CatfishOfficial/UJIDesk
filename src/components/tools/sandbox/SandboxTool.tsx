@@ -15,6 +15,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Compass, FlaskConical, Table, Link2, Maximize, Minus, Pause, Play, Plus, RotateCcw, Ruler, SkipForward, Timer, X, Grid3x3, Spline } from 'lucide-react';
 import { useWindowData, useWorkspace } from '../../../state/store';
+import { useUI } from '../../../state/ui';
+import { svgPoint } from '../physics/PhysicsStage';
+import { setSandboxActions } from './bridge';
+import { useSandboxPrefs } from './prefs';
+
+/** Linked windows (graphs, solvers) become small panels inside the sandbox; off until those exist. */
+const SHOW_PANELS = false;
 import { useSmooth } from '../../ui/Smooth';
 import { Select } from '../../ui/controls/Select';
 import { ContextMenu, MenuItem, MenuSeparator } from '../../ui/ContextMenu';
@@ -33,7 +40,6 @@ import { fitCamera, include, toWorldPt, zoomAt, type Camera, type Insets } from 
 import { fmtN } from './draw';
 import { addAt, addJoin, addOnBody, addPulley, duplicate, endAt, moveEl } from './edits';
 import { infoOf, labelOf } from './kinds';
-import { Palette } from './Palette';
 import { DEFAULT_HOTBAR, Hotbar } from './Hotbar';
 import { Inspector } from './Inspector';
 import { DataPanel, type StarterTable } from './DataPanel';
@@ -123,13 +129,12 @@ export function SandboxTool({ winId }: { winId: string }) {
   const [placing, setPlacing] = useState<Placing | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [tool, setTool] = useState<Tool>(null);
-  const [snap, setSnap] = useState(true);
-  const [paths, setPaths] = useState(true);
+  const { snap, paths, setSnap, setPaths } = useSandboxPrefs();
   const [draft, setDraft] = useState<Setup | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; id: string | null } | null>(null);
   const [experiments, setExperiments] = useState<{ x: number; y: number } | null>(null);
   const [confirm, setConfirm] = useState<StarterId | 'empty' | null>(null);
-  const [more, setMore] = useState(false);
+  const bagOpen = useUI((s) => s.backpackOpen);
   const root = useRef<HTMLDivElement>(null);
   /** Keys go to the sandbox again after a menu closes. */
   const focusStage = () => window.requestAnimationFrame(() => root.current?.querySelector<SVGElement>('.sbx-stage')?.focus({ preventScroll: true }));
@@ -440,6 +445,37 @@ export function SandboxTool({ winId }: { winId: string }) {
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
   }, []);
+  // The backpack is the inventory: it brings things in through here (BagViews.tsx).
+  const actRef = useRef({ pick, dropAt: (_k: Kind, _at: Vec) => {}, experiment: pickExperiment });
+  actRef.current = {
+    pick,
+    dropAt: (k: Kind, at: Vec) => {
+      // Springs, ropes, pushes… ask where they go, wherever they were let go.
+      if (infoOf(k).place !== 'drop') return pick(k);
+      const el = root.current?.querySelector<SVGSVGElement>('.sbx-stage');
+      if (!el || !cam || !editable) return;
+      const p = toWorldPt(cam, size.w, size.h, svgPoint(el, { clientX: at.x, clientY: at.y }));
+      const done = addAt(base(), k, p, snapStep);
+      if (!done) return setHint('That’s as many things as the stage holds.');
+      apply(done.setup);
+      setSelected(done.id);
+    },
+    experiment: pickExperiment,
+  };
+  useEffect(() => {
+    setSandboxActions({
+      pick: (k) => actRef.current.pick(k),
+      dropAt: (k, at) => actRef.current.dropAt(k, at),
+      experiment: (id) => actRef.current.experiment(id),
+      get current() {
+        return currentStarter.current;
+      },
+    });
+    return () => setSandboxActions(null);
+  }, []);
+  const currentStarter = useRef<StarterId | null>(null);
+  currentStarter.current = starterId && builtAs ? starterId : null;
+
   // A starter opens the data drawer: its table is the point.
   useEffect(() => {
     if (starterId) setDataOpen(true);
@@ -509,8 +545,13 @@ export function SandboxTool({ winId }: { winId: string }) {
           <button type="button" className="btn btn-quiet btn-sm btn-icon" onClick={fit} aria-label="Fit everything in" title="Fit everything in">
             <Maximize size={14} />
           </button>
-          <span className="sbx-sep" />
-          <OverTime winId={winId} series={series} />
+          {/* Graphs over time come back as a sandbox panel (they'd open on the hidden board now). */}
+          {SHOW_PANELS && (
+            <>
+              <span className="sbx-sep" />
+              <OverTime winId={winId} series={series} />
+            </>
+          )}
         </div>
       </div>
 
@@ -619,7 +660,7 @@ export function SandboxTool({ winId }: { winId: string }) {
         )}
         {setup.els.length === 0 && !placing && run.ready && (
           <p className="sbx-empty">
-            Bring things in from the left, or pick one of the <b>Experiments</b>.
+            Bring things in from the bar below or the backpack, or pick one of the <b>Experiments</b>.
           </p>
         )}
       </div>
@@ -696,19 +737,7 @@ export function SandboxTool({ winId }: { winId: string }) {
           <Table size={14} /> Data
         </button>
         </div>
-        <Hotbar slots={DEFAULT_HOTBAR} onPick={pick} placing={placing?.kind ?? null} disabled={!run.ready} onMore={() => setMore(!more)} moreOpen={more} />
-        {more && (
-          <div className="sbx-more sbx-float">
-            <Palette
-              onPick={(k) => {
-                setMore(false);
-                pick(k);
-              }}
-              placing={placing?.kind ?? null}
-              disabled={!run.ready}
-            />
-          </div>
-        )}
+        <Hotbar slots={DEFAULT_HOTBAR} onPick={pick} placing={placing?.kind ?? null} disabled={!run.ready} onMore={() => useUI.getState().setBackpack(!bagOpen, 'sbx-inventory')} moreOpen={bagOpen} />
       </div>
 
       {experiments && (

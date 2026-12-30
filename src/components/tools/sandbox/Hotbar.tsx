@@ -6,7 +6,7 @@
 import { Backpack } from 'lucide-react';
 import type { Kind } from '../../../physics/sandbox/model';
 import { infoOf } from './kinds';
-import { Glyph } from './Palette';
+import { Glyph } from './Glyph';
 import { DRAG_KIND } from './Stage';
 
 export const DEFAULT_HOTBAR: Kind[] = ['ball', 'block', 'cart', 'ramp', 'platform', 'spring', 'rope', 'push', 'probe'];

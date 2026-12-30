@@ -112,7 +112,7 @@ export function Inspector({ setup, selected, onChange, onStarter, onDelete, edit
           {w.ground && <NumField label="Ground friction" symbol="μ" value={w.groundMu} min={0} max={2} onCommit={(v) => setWorld({ groundMu: v }, 'groundMu')} />}
         </section>
         <Rewritten setup={setup} id="world" keys={rewritten} onPutBack={onPutBack} />
-        <p className="sbx-hint sbx-tips">Click something to change it. Drag empty space to look around; scroll to zoom. Link a Formula window to see the formulas behind it all.</p>
+        <p className="sbx-hint sbx-tips">Click something to change it. Drag empty space to look around; scroll to zoom. Keys 1–9 bring in what’s on the bar below.</p>
       </aside>
     );
   }

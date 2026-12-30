@@ -182,49 +182,71 @@ function InventorySlot({
   onActivate: (item: InventoryItem) => void;
   onDrop?: (item: InventoryItem, at: { x: number; y: number }) => void;
 }) {
-  const drag = useRef<{ x: number; y: number; ghost: HTMLElement | null; moved: boolean } | null>(null);
+  const drag = useRef<{ x: number; y: number; ghost: HTMLElement | null; moved: boolean; stop: () => void } | null>(null);
   const suppressClick = useRef(false);
   const status = item.status ?? 'ready';
   const canDrag = !!onDrop && status === 'ready';
+  const dropRef = useRef(onDrop);
+  dropRef.current = onDrop;
+  useEffect(() => () => drag.current?.stop(), []);
 
+  // The drag is followed on the window, not through pointer capture, so it
+  // keeps working whatever the panel underneath does while the pointer moves.
   const onPointerDown = (e: RPointerEvent<HTMLButtonElement>) => {
     if (!canDrag || e.button !== 0) return;
-    drag.current = { x: e.clientX, y: e.clientY, ghost: null, moved: false };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-  const onPointerMove = (e: RPointerEvent<HTMLButtonElement>) => {
-    const d = drag.current;
-    if (!d) return;
-    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
-    if (!d.moved) {
-      d.moved = true;
-      const ghost = document.createElement('div');
-      ghost.className = 'inv-ghost';
-      ghost.innerHTML = e.currentTarget.querySelector('.inv-icon')?.innerHTML ?? '';
-      // Into .stage, not document.body: it needs to scale and track the cursor
-      // the same way everything else inside the scaled stage does.
-      (document.querySelector('.stage') ?? document.body).appendChild(ghost);
-      d.ghost = ghost;
-      document.body.classList.add('is-placing');
-    }
-    // The ghost renders through the stage's scale, so its translate needs logical px to track the real cursor.
-    if (d.ghost) {
-      const scale = currentScale();
-      d.ghost.style.transform = `translate(${(e.clientX - 22) / scale}px, ${(e.clientY - 22) / scale}px)`;
-    }
-  };
-  const onPointerUp = (e: RPointerEvent<HTMLButtonElement>) => {
-    const d = drag.current;
-    drag.current = null;
-    if (!d) return;
-    d.ghost?.remove();
-    document.body.classList.remove('is-placing');
-    if (d.moved && onDrop) {
-      suppressClick.current = true;
-      const target = document.elementFromPoint(e.clientX, e.clientY);
-      // Only place when released over the board, not back inside the backpack.
-      if (!target?.closest('.backpack-panel')) onDrop(item, { x: e.clientX, y: e.clientY });
-    }
+    drag.current?.stop();
+    const iconHtml = e.currentTarget.querySelector('.inv-icon')?.innerHTML ?? '';
+    const id = e.pointerId;
+    const move = (ev: PointerEvent) => {
+      const d = drag.current;
+      if (!d || ev.pointerId !== id) return;
+      if (!d.moved && Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 6) return;
+      if (!d.moved) {
+        d.moved = true;
+        const ghost = document.createElement('div');
+        ghost.className = 'inv-ghost';
+        ghost.innerHTML = iconHtml;
+        // Into .stage, not document.body: it needs to scale and track the cursor
+        // the same way everything else inside the scaled stage does.
+        (document.querySelector('.stage') ?? document.body).appendChild(ghost);
+        d.ghost = ghost;
+        document.body.classList.add('is-placing');
+      }
+      // The ghost renders through the stage's scale, so its translate needs logical px to track the real cursor.
+      if (d.ghost) {
+        const scale = currentScale();
+        d.ghost.style.transform = `translate(${(ev.clientX - 22) / scale}px, ${(ev.clientY - 22) / scale}px)`;
+      }
+    };
+    const up = (ev: PointerEvent) => {
+      const d = drag.current;
+      if (!d || ev.pointerId !== id) return;
+      d.stop();
+      if (d.moved && dropRef.current) {
+        suppressClick.current = true;
+        // The click that follows may land elsewhere; never leave it armed.
+        setTimeout(() => (suppressClick.current = false), 0);
+        const target = document.elementFromPoint(ev.clientX, ev.clientY);
+        // Only place when released over the board, not back inside the backpack.
+        if (!target?.closest('.backpack-panel')) dropRef.current(item, { x: ev.clientX, y: ev.clientY });
+      }
+    };
+    const cancel = (ev: PointerEvent) => {
+      if (ev.pointerId === id) drag.current?.stop();
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+      const d = drag.current;
+      d?.ghost?.remove();
+      if (d?.moved) document.body.classList.remove('is-placing');
+      drag.current = null;
+    };
+    drag.current = { x: e.clientX, y: e.clientY, ghost: null, moved: false, stop };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
   };
 
   return (
@@ -242,13 +264,6 @@ function InventorySlot({
         onActivate(item);
       }}
       onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={() => {
-        drag.current?.ghost?.remove();
-        drag.current = null;
-        document.body.classList.remove('is-placing');
-      }}
     >
       {item.wide && variant === 'slots' && item.art ? (
         <span className="inv-art" aria-hidden="true">

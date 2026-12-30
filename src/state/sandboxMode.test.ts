@@ -42,6 +42,14 @@ describe('the Physics Sandbox has its own board', () => {
     expect(types(ws().windows)).toEqual(['simulation']);
   });
 
+  it('a desk tool opened from inside goes back to the desk and opens there', () => {
+    const calc = ws().openWindow('calculator');
+    ws().enterSandbox();
+    const custom = ws().openWindow('customize');
+    expect(ws().inSandbox).toBe(false);
+    expect(Object.keys(ws().windows).sort()).toEqual([calc, custom].sort());
+  });
+
   it('moves old sandbox windows off the desk: the newest becomes the sandbox, without its old links', () => {
     useWorkspace.setState({
       windows: {
