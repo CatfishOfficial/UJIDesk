@@ -1,22 +1,17 @@
 import { useMemo, useRef, useState } from 'react';
 import { CornerDownLeft } from 'lucide-react';
 import { launchProblem } from '../../state/problems';
+import { quickRoute, runQuick } from '../../state/quickAnswer';
 import { useUI } from '../../state/ui';
-import { detectProblem, extractPoints, type DetectedProblem } from '../../math/detect';
+import { extractPoints, type DetectedProblem } from '../../math/detect';
 import { LayoutGrid } from 'lucide-react';
 import { PixelIcon } from '../ui/pixel-icons/PixelIcon';
 import { PixelFire } from '../ui/PixelFire';
 import { TOOL_ICONS } from '../ui/icons';
 import { TOOLS } from '../../data/tools';
 import { UI_EXAMPLES } from '../../data/reader/tools';
-import { graphInstead } from '../../math/graph/quickGraph';
-import { sendToGraph } from '../tools/bridge';
-import { useWorkspace } from '../../state/store';
 import type { WindowType } from '../../state/types';
-import { looksLikeWordProblem, quickCalc, typedFormula } from '../../math/quickRoute';
-import { uid } from '../../state/store';
 import { toPlain } from '../../math/markup';
-import { openTerminal, terminal } from '../../terminal/session';
 
 type ProblemTool = DetectedProblem['type'];
 const PINNED: ProblemTool[] = ['standardToSlope', 'slopeFromPoints'];
@@ -41,7 +36,7 @@ const SHORT: Record<string, string> = {
   stats: 'Mean, median, mode',
   sequences: 'Sequences & series',
 };
-const shortName = (t: ProblemTool) => SHORT[t] ?? TOOLS[t].title;
+export const shortName = (t: ProblemTool) => SHORT[t] ?? TOOLS[t].title;
 
 /**
  * "Just type it": always at the top of the backpack. The problem type is
@@ -49,18 +44,19 @@ const shortName = (t: ProblemTool) => SHORT[t] ?? TOOLS[t].title;
  * already open, the problem loads into it instead of opening another window.
  * A line with nothing left to solve (y = 3x + 9, y = sin(x)) goes on a graph.
  * When no tool fits, formulas UJI can work out open in the Formula window, and
- * word problems go to the AI in the Terminal (math/quickRoute.ts).
+ * word problems go to the AI in the Terminal (state/quickAnswer.ts).
  */
 export function QuickProblem({ onImport, paused }: { onImport: () => void; paused?: boolean }) {
   const setBackpack = useUI((s) => s.setBackpack);
   const [text, setText] = useState('');
   const [unsure, setUnsure] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const detected = useMemo(() => detectProblem(text), [text]);
-  const graphText = useMemo(() => graphInstead(text, detected), [text, detected]);
-  const calc = useMemo(() => (graphText || detected ? null : quickCalc(text)), [text, detected, graphText]);
-  const formula = useMemo(() => (graphText || detected || calc ? null : typedFormula(text)), [text, detected, graphText, calc]);
-  const wordy = !graphText && !detected && !calc && !formula && looksLikeWordProblem(text);
+  const route = useMemo(() => quickRoute(text), [text]);
+  const graphText = route?.kind === 'graph';
+  const calc = route?.kind === 'calc' ? route.calc : null;
+  const formula = route?.kind === 'formula' ? route.formula : null;
+  const wordy = route?.kind === 'ask';
+  const detected = route?.kind === 'tool' ? route.detected : null;
 
   const launch = (type: WindowType, inputs?: Record<string, string>) => {
     launchProblem(type, inputs);
@@ -68,56 +64,9 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
     setBackpack(false);
   };
 
-  /** Onto the front graph (or a new one), which gets the keyboard. */
-  const graphIt = (eq: string) => {
-    sendToGraph('', eq);
-    const g = Object.values(useWorkspace.getState().windows)
-      .filter((w) => w.type === 'graph')
-      .sort((a, b) => b.z - a.z)[0];
-    if (g) useUI.getState().setFocused(g.id);
-    setText('');
-    setBackpack(false);
-  };
-
-  /** Onto the tape of the front calculator (or a new one), with the answer showing. */
-  const calcIt = () => {
-    if (!calc) return;
-    const ws = useWorkspace.getState();
-    const entry = { id: uid('t'), expr: calc.expr, result: calc.value };
-    const front = Object.values(ws.windows)
-      .filter((w) => w.type === 'calculator')
-      .sort((a, b) => b.z - a.z)[0];
-    if (front) {
-      const tape = Array.isArray(front.data?.tape) ? (front.data.tape as unknown[]) : [];
-      ws.updateData(front.id, { expr: calc.value, fresh: true, tape: [entry, ...tape].slice(0, 30) });
-      ws.restore(front.id);
-      ws.focusWindow(front.id);
-    } else {
-      const scientific = /[a-zπ√!]/i.test(calc.expr);
-      ws.openWindow('calculator', { data: { model: scientific ? 'scientific' : 'basic', expr: calc.value, fresh: true, tape: [entry] } });
-    }
-    setText('');
-    setBackpack(false);
-  };
-
-  /** Into a new Formula window, worked out as it opens. */
-  const formulaIt = () => {
-    if (!formula) return;
-    useWorkspace.getState().openWindow('formula', { data: { ...formula.sheet, ran: null, showWork: false, formulaId: null, runOnOpen: true } });
-    setText('');
-    setBackpack(false);
-  };
-
-  /** To the AI in the Terminal. It hands the math back to UJI, which shows its own result. */
-  const askIt = () => {
-    const question = text.trim().replace(/\s+/g, ' ');
-    if (!question) return;
-    openTerminal();
-    const id = Object.values(useWorkspace.getState().windows).find((w) => w.type === 'terminal')?.id;
-    const eng = terminal(id);
-    // A question the terminal is waiting on would take this as its answer: stop it first.
-    if (eng.getSnapshot().state.awaiting) eng.interrupt();
-    eng.submit(`ai ${question}`);
+  const go = () => {
+    if (!route) return;
+    runQuick(route);
     setText('');
     setBackpack(false);
   };
@@ -140,11 +89,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
         className="quick-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (graphText) graphIt(graphText);
-          else if (detected) launch(detected.type, detected.inputs);
-          else if (calc) calcIt();
-          else if (formula) formulaIt();
-          else if (wordy) askIt();
+          if (route) go();
           else if (text.trim()) setUnsure(true);
           else inputRef.current?.focus();
         }}
@@ -244,7 +189,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
 
       <div className="quick-tools">
         {graphText && (
-          <button type="button" className="quick-tool is-match" disabled={paused} onClick={() => graphIt(graphText)} title="Draw it on graph paper">
+          <button type="button" className="quick-tool is-match" disabled={paused} onClick={go} title="Draw it on graph paper">
             {(() => {
               const I = TOOL_ICONS.graph;
               return <I size={26} />;
@@ -253,7 +198,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
           </button>
         )}
         {calc && (
-          <button type="button" className="quick-tool is-match" disabled={paused} onClick={calcIt} title={TOOLS.calculator.description}>
+          <button type="button" className="quick-tool is-match" disabled={paused} onClick={go} title={TOOLS.calculator.description}>
             {(() => {
               const I = TOOL_ICONS.calculator;
               return <I size={26} />;
@@ -262,7 +207,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
           </button>
         )}
         {formula && (
-          <button type="button" className="quick-tool is-match" disabled={paused} onClick={formulaIt} title={TOOLS.formula.description}>
+          <button type="button" className="quick-tool is-match" disabled={paused} onClick={go} title={TOOLS.formula.description}>
             {(() => {
               const I = TOOL_ICONS.formula;
               return <I size={26} />;
@@ -271,7 +216,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
           </button>
         )}
         {wordy && (
-          <button type="button" className="quick-tool is-match" disabled={paused} onClick={askIt} title="The AI reads the problem; UJI's formula engine and tools do the math">
+          <button type="button" className="quick-tool is-match" disabled={paused} onClick={go} title="The AI reads the problem; UJI's formula engine and tools do the math">
             {(() => {
               const I = TOOL_ICONS.terminal;
               return <I size={26} />;
@@ -282,7 +227,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
         {shown.map((t) => {
           const I = TOOL_ICONS[t];
           return (
-            <button key={t} type="button" className={`quick-tool ${detected?.type === t && !graphText ? 'is-match' : ''}`} disabled={paused} onClick={() => pick(t)} title={TOOLS[t].description}>
+            <button key={t} type="button" className={`quick-tool ${detected?.type === t ? 'is-match' : ''}`} disabled={paused} onClick={() => pick(t)} title={TOOLS[t].description}>
               <I size={26} />
               <span>{shortName(t)}</span>
             </button>
@@ -298,7 +243,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
           <span>Practice</span>
         </button>
         {shown.length + (graphText || calc || formula || wordy ? 1 : 0) < 3 && (
-          <button type="button" className="quick-tool is-more" onClick={() => setBackpack(true, 'catalog')} title="Every math tool, searchable">
+          <button type="button" className="quick-tool is-more" onClick={() => setBackpack(true, 'catalog')} title="Every tool, searchable">
             <LayoutGrid size={20} aria-hidden="true" />
             <span>All tools</span>
           </button>

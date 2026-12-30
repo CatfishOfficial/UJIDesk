@@ -19,7 +19,8 @@ import { TOOL_ICONS } from '../ui/icons';
 import { HandUnderline } from '../ui/HandDrawn';
 import { Pixel } from '../../data/pixel';
 import { windowLabel } from '../windows/windowLabel';
-import { QuickProblem } from './QuickProblem';
+import { QuickProblem, shortName } from './QuickProblem';
+import { quickRoute, runQuick } from '../../state/quickAnswer';
 import { localPoint, windowAt } from '../StickerLayer';
 import { undoEntry } from '../../state/history';
 import { RollingNumber } from '../ui/controls/RollingNumber';
@@ -212,7 +213,32 @@ function SquishedButtons() {
   );
 }
 
-/* ── Math tools catalog ─────────────────────────── */
+/* ── The tool library ───────────────────────────── */
+
+const LEAD = 'typed:';
+/** A whole problem typed into the search: offer to solve it, not just to find a tool. */
+function quickLead(typed: string): InventoryItem | null {
+  // Plain words are a search ("quadratic"). A problem has a number, an equals sign or a question in it.
+  if (!/[\d=?²³√^]/.test(typed)) return null;
+  const route = quickRoute(typed);
+  if (!route) return null;
+  const as = (type: keyof typeof TOOL_ICONS, name: string, description: string): InventoryItem => {
+    const I = TOOL_ICONS[type];
+    return { id: LEAD + typed, name, description, icon: <I size={32} />, badge: 'Enter' };
+  };
+  switch (route.kind) {
+    case 'tool':
+      return as(route.detected.type, `Solve it in ${shortName(route.detected.type)}`, 'Opens with your problem filled in.');
+    case 'graph':
+      return as('graph', 'Graph it', 'Nothing to solve here, so it goes on graph paper.');
+    case 'calc':
+      return as('calculator', `${route.calc.expr} = ${route.calc.value}`, 'Puts it on the calculator.');
+    case 'formula':
+      return as('formula', route.formula.solved ? `Formulas: ${route.formula.answer}` : 'Open it in Formulas', route.formula.solved ? 'Shows how it was worked out.' : 'Fill in the letters there.');
+    case 'ask':
+      return as('terminal', 'Ask the AI', 'It reads the word problem, and UJI does the math.');
+  }
+}
 
 export function CatalogView() {
   const practicing = usePracticeLock();
@@ -221,17 +247,24 @@ export function CatalogView() {
   const setBackpack = useUI((s) => s.setBackpack);
   const toast = useUI((s) => s.toast);
   return (
-    <div className="bag-view">
-      <h3 className="bag-h3">Math tools</h3>
+    <div className="bag-view is-library">
+      <h3 className="bag-h3">All tools</h3>
       <InventoryGrid
         items={practicing ? MATH_CATALOG.map((c) => (pausedDuringPractice(c.id) ? { ...c, status: 'locked', badge: 'Paused' } : c)) : MATH_CATALOG}
         variant="cards"
         search
         chips
         autoFocus
-        searchPlaceholder="Search tools and topics"
-        label="Math tool catalog"
+        searchPlaceholder="Search, or type a problem"
+        emptyText="Nothing matches that. Try a topic, or type the whole problem."
+        lead={practicing ? undefined : quickLead}
+        label="Tool library"
         onActivate={(item) => {
+          if (item.id.startsWith(LEAD)) {
+            const route = quickRoute(item.id.slice(LEAD.length));
+            if (route) runQuick(route);
+            return setBackpack(false);
+          }
           const c = MATH_CATALOG.find((x) => x.id === item.id)!;
           if (!c.opens) return toast(`${c.name} is planned. It isn't built yet.`);
           if (practicing && pausedDuringPractice(c.id)) return toast('Solvers are paused while a practice set is going.');

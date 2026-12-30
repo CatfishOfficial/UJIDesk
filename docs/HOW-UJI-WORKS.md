@@ -105,7 +105,7 @@ Text size setting scales as a whole:
 Global keys live in `App.tsx`:
 
 - **Undo and redo:** Ctrl/⌘ Z, Ctrl/⌘ Y and Ctrl/⌘ Shift Z go to `handleUndoKey`.
-- **Ctrl/⌘ K** opens Math tools in the bag.
+- **Ctrl/⌘ K** opens All tools in the bag.
 - **Ctrl/⌘ B** toggles the bag.
 - **Escape** closes the bag, then leaves Draw mode, then deselects a sticker.
 - **↑↑↓↓←→←→BA** on the desk (not while typing) opens the Terminal.
@@ -316,7 +316,7 @@ switches views (`BagView` in `state/ui.ts`):
 
   Click a tool to place it, or drag it onto the board. Taking things out never
   empties the bag.
-- **Math tools:** a searchable catalog with filter chips (`MATH_CATALOG`).
+- **All tools:** a searchable library (`MATH_CATALOG`). Chips pick a subject, then a topic in it (`SUBJECTS`). A whole problem typed into the search gets a "Solve it in …" card first (`state/quickAnswer.ts`, shared with the "Type a problem" box).
   Entries without `opens` are planned, not built.
 - **Desks:** see §20.
 - **Notes:** a grid of saved notes drawn like the real page. Open, rename,

@@ -115,21 +115,21 @@ export const BACKPACK_ITEMS: BackpackItem[] = [
   tool('clock', 'Items'),
 ];
 
-/** The searchable math tool library in the main menu. Planned items are honest about it. */
+/** The searchable tool library in the main menu. Planned items are honest about it. */
 export interface CatalogItem extends InventoryItem {
   opens?: WindowType;
   /** Initial window data, e.g. a calculator model. */
   data?: Record<string, unknown>;
 }
 
-export const MATH_CATALOG: CatalogItem[] = [
+const ALL_TOOLS: CatalogItem[] = [
   ...KITS.map((k) => ({ id: k.type, name: k.title, description: k.description, icon: icon(k.type), category: k.shelf ?? k.category, keywords: k.keywords, opens: k.type })),
   {
     id: 'kinematics',
     name: 'Kinematics',
     description: 'Motion with constant acceleration: the kinematic equations, free fall, projectiles drawn to scale, and river crossings.',
     icon: icon('kinematics'),
-    category: 'Physics',
+    category: 'Motion & forces',
     keywords: ['physics', 'motion', 'velocity', 'acceleration', 'free fall', 'projectile', 'suvat', 'dropped', 'launched', 'relative velocity'],
     opens: 'kinematics',
   },
@@ -138,7 +138,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Forces',
     description: 'Newton’s laws with free-body arrows: net force, friction, ramps you can tilt, pulleys and elevators.',
     icon: icon('forces'),
-    category: 'Physics',
+    category: 'Motion & forces',
     keywords: ['physics', 'force', 'newton\'s laws', 'f=ma', 'net force', 'friction', 'incline', 'ramp', 'atwood', 'pulley', 'elevator', 'normal force', 'free body'],
     opens: 'forces',
   },
@@ -147,7 +147,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Energy',
     description: 'Kinetic and potential energy, work, drops with live energy bars, springs and power.',
     icon: icon('energy'),
-    category: 'Physics',
+    category: 'Motion & forces',
     keywords: ['physics', 'energy', 'kinetic energy', 'potential energy', 'work', 'power', 'joules', 'conservation of energy', 'spring energy', 'watts'],
     opens: 'energy',
   },
@@ -156,7 +156,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Momentum',
     description: 'Momentum and impulse; carts that collide (sticky or bouncy) or fly apart, with the totals checked.',
     icon: icon('momentum'),
-    category: 'Physics',
+    category: 'Motion & forces',
     keywords: ['physics', 'momentum', 'impulse', 'collision', 'elastic', 'inelastic', 'explosion', 'centre of mass', 'center of mass', 'conservation of momentum'],
     opens: 'momentum',
   },
@@ -165,7 +165,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Circular motion',
     description: 'Centripetal force, banked curves, loop-the-loops, Newton’s gravity and orbits.',
     icon: icon('circular'),
-    category: 'Physics',
+    category: 'Motion & forces',
     keywords: ['physics', 'circular motion', 'centripetal', 'banked curve', 'loop', 'gravity', 'gravitation', 'orbit', 'satellite', 'period'],
     opens: 'circular',
   },
@@ -174,7 +174,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Rotation',
     description: 'Torque, a seesaw you can balance by dragging, moments of inertia, spinning, and rolling races.',
     icon: icon('rotation'),
-    category: 'Physics',
+    category: 'Motion & forces',
     keywords: ['physics', 'rotation', 'torque', 'seesaw', 'lever', 'moment of inertia', 'angular velocity', 'angular acceleration', 'rolling', 'rpm'],
     opens: 'rotation',
   },
@@ -183,7 +183,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Oscillations',
     description: 'Springs and pendulums: period, frequency, top speed and energy, bouncing in real time.',
     icon: icon('oscillations'),
-    category: 'Physics',
+    category: 'Motion & forces',
     keywords: ['physics', 'oscillation', 'spring', 'pendulum', 'period', 'frequency', 'simple harmonic motion', 'shm', 'amplitude', 'hooke'],
     opens: 'oscillations',
   },
@@ -192,7 +192,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Fluids',
     description: 'Density, pressure under water, does it float (and how much is under), and flow through pipes.',
     icon: icon('fluids'),
-    category: 'Physics',
+    category: 'Motion & forces',
     keywords: ['physics', 'fluids', 'density', 'pressure', 'buoyancy', 'archimedes', 'float', 'sink', 'bernoulli', 'flow', 'continuity'],
     opens: 'fluids',
   },
@@ -201,7 +201,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Physics Sandbox',
     description: 'Drop in balls, blocks, springs, fans and magnets and play with them while time runs. Freeze it, slow it down, and measure anything.',
     icon: icon('simulation'),
-    category: 'Physics',
+    category: 'Motion & forces',
     keywords: SIM_WORDS,
     opens: 'simulation',
   },
@@ -210,7 +210,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Formula',
     description: 'Any formula with units: give the letters values, pick what to find, and UJI rearranges and works it out step by step.',
     icon: icon('formula'),
-    category: 'Formulas',
+    category: 'Tools',
     keywords: ['plug in', 'solve for', 'units', 'physics', 'rearrange', 'substitute', 'sig figs', 'kinematics', 'energy', 'force'],
     opens: 'formula',
   },
@@ -237,7 +237,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Graph paper',
     description: 'Graph anything: curves, circles, inequalities, sliders, tables and regressions.',
     icon: icon('graph'),
-    category: 'Graphing',
+    category: 'Tools',
     keywords: ['plot', 'function', 'axes', 'coordinate plane', 'graphing calculator', 'desmos', 'circle', 'inequality', 'table', 'slider', 'polar', 'parametric', 'regression', 'trace', 'zoom'],
     opens: 'graph',
   },
@@ -246,7 +246,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Basic calculator',
     description: 'Arithmetic with exact fractions on request and a tape.',
     icon: icon('calculator'),
-    category: 'Instruments',
+    category: 'Tools',
     keywords: ['arithmetic', 'compute'],
     opens: 'calculator',
   },
@@ -255,7 +255,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Formula sheet',
     description: 'Slope, lines, geometry and quadratics at a glance.',
     icon: icon('reference'),
-    category: 'Instruments',
+    category: 'Tools',
     keywords: ['formulas', 'reference', 'cheat sheet'],
     opens: 'reference',
   },
@@ -264,7 +264,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Periodic table',
     description: 'All 118 elements: masses, categories and electron configurations.',
     icon: icon('periodicTable'),
-    category: 'Science',
+    category: 'Atoms & bonds',
     keywords: ['chemistry', 'elements', 'atomic number', 'electron configuration'],
     opens: 'periodicTable',
   },
@@ -273,7 +273,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Nuclear decay',
     description: 'Alpha, beta and positron decay with balanced equations and steps.',
     icon: icon('nuclearDecay'),
-    category: 'Science',
+    category: 'Atoms & bonds',
     keywords: ['alpha', 'beta', 'positron', 'radioactive', 'isotope', 'physics', 'chemistry'],
     opens: 'nuclearDecay',
   },
@@ -282,7 +282,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Electron configuration',
     description: 'Long and short (noble-gas) configurations for atoms and ions, with steps and orbital boxes.',
     icon: icon('electronConfig'),
-    category: 'Science',
+    category: 'Atoms & bonds',
     keywords: ['electron configuration', 'orbitals', 'aufbau', 'noble gas', 'shorthand', 'ion', 'chemistry'],
     opens: 'electronConfig',
   },
@@ -291,7 +291,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Bonding',
     description: 'Type a formula or pick elements: ionic or covalent, Lewis dot diagrams, a 3D model, shape and polarity, molar mass.',
     icon: icon('bonding'),
-    category: 'Science',
+    category: 'Atoms & bonds',
     keywords: BOND_WORDS,
     opens: 'bonding',
   },
@@ -300,7 +300,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Atom model',
     description: 'Any element as a Bohr model, with its electrons circling the nucleus shell by shell.',
     icon: icon('atomModel'),
-    category: 'Science',
+    category: 'Atoms & bonds',
     keywords: ['atom', 'bohr model', 'electron shells', 'orbit', 'nucleus', 'protons', 'neutrons', 'valence', 'chemistry'],
     opens: 'atomModel',
   },
@@ -309,7 +309,7 @@ export const MATH_CATALOG: CatalogItem[] = [
     name: 'Scientific calculator',
     description: 'Trig in degrees or radians, logs, powers, factorials, ×10ⁿ.',
     icon: X('calcScientific'),
-    category: 'Science',
+    category: 'Tools',
     keywords: ['sin', 'cos', 'tan', 'log', 'ln', 'trig'],
     opens: 'calculator',
     data: { model: 'scientific' },
@@ -441,6 +441,23 @@ export const MATH_CATALOG: CatalogItem[] = [
     opens: 'sequences',
   },
 ];
+
+/** The library's subjects, and the shelves in each, in the order they're shown. */
+export const SUBJECTS: Record<string, string[]> = {
+  Math: ['Algebra', 'Lines', 'Quadratics', 'Systems', 'Algebra 2', 'Geometry', 'Trigonometry', 'Statistics'],
+  Calculus: ['Derivatives', 'Integrals'],
+  Physics: ['Motion & forces', 'Vectors & units', 'Electricity & magnetism', 'Waves & light', 'Heat & quantum'],
+  Chemistry: ['Atoms & bonds', 'Amounts & reactions', 'States & solutions', 'Energy & balance', 'Electrons'],
+  Biology: ['Cells', 'Genetics', 'Ecology'],
+  'Earth & space': ['Earth', 'Space'],
+  Tools: ['Tools'],
+};
+const SHELF_ORDER = Object.values(SUBJECTS).flat();
+const subjectOf = (shelf: string) => Object.keys(SUBJECTS).find((s) => SUBJECTS[s].includes(shelf));
+
+export const MATH_CATALOG: CatalogItem[] = ALL_TOOLS.map((c) => ({ ...c, subject: subjectOf(c.category ?? '') })).sort(
+  (a, b) => SHELF_ORDER.indexOf(a.category ?? '') - SHELF_ORDER.indexOf(b.category ?? ''),
+);
 
 /** Calculator models, sharing the same inventory pattern. */
 export const CALCULATOR_MODELS: InventoryItem[] = [

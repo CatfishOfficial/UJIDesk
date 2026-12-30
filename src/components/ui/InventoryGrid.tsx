@@ -12,6 +12,8 @@ export interface InventoryItem {
   description?: string;
   icon: ReactNode;
   category?: string;
+  /** The wider group its category belongs to: with chips, subjects come first and a picked one shows its categories. */
+  subject?: string;
   status?: 'ready' | 'planned' | 'locked';
   /** Small label in the corner, e.g. "New", "×∞", "Later". */
   badge?: string;
@@ -35,11 +37,39 @@ interface Props {
   search?: boolean;
   searchPlaceholder?: string;
   chips?: boolean;
+  /** Something the typed text leads straight to. It goes first, and Enter takes it. */
+  lead?: (typed: string) => InventoryItem | null;
   /** Group into labelled sections instead of filter chips. */
   sections?: boolean;
   selectedId?: string;
   autoFocus?: boolean;
   emptyText?: string;
+}
+
+/**
+ * Every word has to match somewhere. Names count most, then keywords, then the
+ * rest, so "acids" gives Acids & bases before anything that only mentions them.
+ */
+export function searchItems<T extends InventoryItem>(items: T[], needle: string): T[] {
+  const words = needle.toLowerCase().split(/\s+/).filter(Boolean);
+  const scored: { item: T; score: number; at: number }[] = [];
+  items.forEach((item, at) => {
+    const name = item.name.toLowerCase();
+    const keys = (item.keywords ?? []).map((k) => k.toLowerCase());
+    const hay = [name, item.description, item.category, item.subject, ...keys].join(' ').toLowerCase();
+    if (!words.every((w) => hay.includes(w))) return;
+    const whole = words.join(' ');
+    let score = 0;
+    if (name === whole) score += 100;
+    if (name.startsWith(whole)) score += 40;
+    if (keys.includes(whole)) score += 30;
+    for (const w of words) {
+      if (name.split(/[^a-z0-9]+/).some((n) => n.startsWith(w))) score += 12;
+      else if (keys.some((k) => k.split(/[^a-z0-9]+/).some((n) => n.startsWith(w)))) score += 5;
+    }
+    scored.push({ item, score, at });
+  });
+  return scored.sort((a, b) => b.score - a.score || a.at - b.at).map((s) => s.item);
 }
 
 export function InventoryGrid({
@@ -52,6 +82,7 @@ export function InventoryGrid({
   search,
   searchPlaceholder = 'Search',
   chips,
+  lead,
   sections,
   selectedId,
   autoFocus,
@@ -59,6 +90,7 @@ export function InventoryGrid({
 }: Props) {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
+  const [subject, setSubject] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -68,17 +100,18 @@ export function InventoryGrid({
     el?.focus({ preventScroll: true });
   }, [autoFocus, search]);
 
-  const categories = useMemo(() => [...new Set(items.map((i) => i.category).filter(Boolean))] as string[], [items]);
+  const subjects = useMemo(() => [...new Set(items.map((i) => i.subject).filter(Boolean))] as string[], [items]);
+  const categories = useMemo(
+    () => [...new Set(items.filter((i) => !subjects.length || i.subject === subject).map((i) => i.category).filter(Boolean))] as string[],
+    [items, subjects, subject],
+  );
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return items.filter((i) => {
-      if (cat && i.category !== cat) return false;
-      if (!needle) return true;
-      const hay = [i.name, i.description, i.category, ...(i.keywords ?? [])].join(' ').toLowerCase();
-      return needle.split(/\s+/).every((w) => hay.includes(w));
-    });
-  }, [items, q, cat]);
+    const within = items.filter((i) => (!subject || i.subject === subject) && (!cat || i.category === cat));
+    return needle ? searchItems(within, needle) : within;
+  }, [items, q, cat, subject]);
+  const first = useMemo(() => (lead && q.trim() ? lead(q) : null), [lead, q]);
 
   const groups = useMemo(() => {
     if (!sections) return [{ name: '', items: filtered }];
@@ -119,7 +152,7 @@ export function InventoryGrid({
 
   return (
     <div className={`inv inv-${variant}`}>
-      {(search || (chips && categories.length > 1)) && (
+      {(search || (chips && (subjects.length > 1 || categories.length > 1))) && (
         <div className="inv-tools">
           {search && (
             <label className="inv-search">
@@ -130,9 +163,17 @@ export function InventoryGrid({
                 type="search"
                 value={q}
                 placeholder={searchPlaceholder}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => {
+                  // A new search looks everywhere, whatever was picked before.
+                  if (!q.trim() && e.target.value.trim()) {
+                    setSubject(null);
+                    setCat(null);
+                  }
+                  setQ(e.target.value);
+                }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && filtered[0]) onActivate(filtered[0]);
+                  const top = first ?? filtered[0];
+                  if (e.key === 'Enter' && top) onActivate(top);
                   if (e.key === 'ArrowDown') {
                     e.preventDefault();
                     listRef.current?.querySelector<HTMLElement>('[data-inv-item]')?.focus();
@@ -141,11 +182,42 @@ export function InventoryGrid({
               />
             </label>
           )}
-          {chips && categories.length > 1 && (
-            <div className="inv-chips" role="group" aria-label="Filter by category">
-              <button type="button" className="chip" aria-pressed={cat === null} onClick={() => setCat(null)}>
+          {chips && subjects.length > 1 && (
+            <div className="inv-chips" role="group" aria-label="Filter by subject">
+              <button
+                type="button"
+                className="chip"
+                aria-pressed={subject === null}
+                onClick={() => {
+                  setSubject(null);
+                  setCat(null);
+                }}
+              >
                 All
               </button>
+              {subjects.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className="chip"
+                  aria-pressed={subject === s}
+                  onClick={() => {
+                    setSubject(subject === s ? null : s);
+                    setCat(null);
+                  }}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
+          {chips && categories.length > 1 && (
+            <div className={`inv-chips ${subjects.length ? 'is-sub' : ''}`} role="group" aria-label={subject ? `Filter ${subject} by topic` : 'Filter by category'}>
+              {!subjects.length && (
+                <button type="button" className="chip" aria-pressed={cat === null} onClick={() => setCat(null)}>
+                  All
+                </button>
+              )}
               {categories.map((c) => (
                 <button key={c} type="button" className="chip" aria-pressed={cat === c} onClick={() => setCat(cat === c ? null : c)}>
                   {c}
@@ -156,6 +228,11 @@ export function InventoryGrid({
         </div>
       )}
       <div ref={listRef} className="inv-list" role="group" aria-label={label} onKeyDown={onKeyDown}>
+        {first && (
+          <div className="inv-items inv-lead" role="presentation">
+            <InventorySlot item={first} variant={variant} selected={false} onActivate={onActivate} />
+          </div>
+        )}
         {groups.map((g) => (
           <div key={g.name || 'all'} className="inv-group" role="presentation">
             {g.name && <div className="inv-group-name">{g.name}</div>}
@@ -166,7 +243,7 @@ export function InventoryGrid({
             </div>
           </div>
         ))}
-        {filtered.length === 0 && <p className="inv-empty muted">{emptyText}</p>}
+        {filtered.length === 0 && !first && <p className="inv-empty muted">{emptyText}</p>}
       </div>
     </div>
   );

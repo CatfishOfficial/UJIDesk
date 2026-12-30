@@ -49,7 +49,7 @@ function panelStyle(pos: EdgePosition, panelH: number, uiScale: number): CSSProp
 /** The bag's top bar. Views switch in place; activities open their own windows. */
 const BAR: { id: BagView | 'challenge' | 'trip' | 'casino'; icon: PixelIconName; label: string }[] = [
   { id: 'home', icon: 'backpack', label: 'Backpack' },
-  { id: 'catalog', icon: 'mathTools', label: 'Math tools (Ctrl+K)' },
+  { id: 'catalog', icon: 'mathTools', label: 'All tools (Ctrl+K)' },
   { id: 'desks', icon: 'desks', label: 'Desks' },
   { id: 'notes', icon: 'scratchpad', label: 'Notes' },
   { id: 'challenge', icon: 'challenge', label: 'Challenge practice' },

@@ -100,11 +100,12 @@ function lines(all: Node[]): Node[][][] {
   return runs;
 }
 
-function renderNodes(raw: Node[], keyPrefix = ''): ReactNode[] {
+/** `kept`: a piece of a longer line, whose spare spaces are already gone, so a space at its edge is a real one (10²³ particles). */
+function renderNodes(raw: Node[], keyPrefix = '', kept = false): ReactNode[] {
   const nodes = tallBrackets(raw as MathNode[]);
   return nodes.map((n, i) => {
     // Spaces next to operators are handled by operator padding; others are kept.
-    if (n.k === 'text' && !n.s.trim() && (i === 0 || i === nodes.length - 1 || nodes[i - 1].k === 'op' || nodes[i + 1].k === 'op')) return null;
+    if (!kept && n.k === 'text' && !n.s.trim() && (i === 0 || i === nodes.length - 1 || nodes[i - 1].k === 'op' || nodes[i + 1].k === 'op')) return null;
     const key = `${keyPrefix}${i}`;
     switch (n.k) {
       case 'var':
@@ -199,7 +200,7 @@ function OneMath({ m, className = '', size, wrap = false }: { m: string; classNa
               <span key={i} className="m-run">
                 {run.map((piece, j) => (
                   <span key={j} className="m-piece">
-                    {renderNodes(piece)}
+                    {renderNodes(piece, '', true)}
                   </span>
                 ))}
               </span>

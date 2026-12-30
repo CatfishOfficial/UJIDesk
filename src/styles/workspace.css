@@ -1168,6 +1168,18 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+.inv-chips.is-sub {
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+/* The search box stays where it is while results come and go. */
+.bag-view.is-library {
+  min-height: calc(100vh / var(--ui-scale, 1) - 196px);
+}
+.inv-lead .inv-item {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
 .inv-list {
   display: flex;
   flex-direction: column;
