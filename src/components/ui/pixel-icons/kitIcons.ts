@@ -109,4 +109,75 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.line(7, 8, 12, 3, 'r');
     c.ball(12, 3, RED);
   },
+  anyTriangle: (c) => {
+    // A lopsided triangle with one corner marked.
+    const top = 2;
+    for (let y = top; y <= 13; y++) {
+      const t = (y - top) / 11;
+      const [a, b] = [Math.round(10 - 9 * t), Math.round(10 + 4 * t)];
+      c.hline(a, b, y, 'v');
+      c.px(a, y, 'i');
+      c.px(b, y, 'V');
+    }
+    c.hline(1, 14, 13, 'V');
+    c.rect(3, 11, 5, 12, 'y');
+    c.px(5, 11, 'Y');
+  },
+  specialRight: (c) => {
+    // A set square with its window.
+    for (let y = 1; y <= 14; y++) c.hline(2, 1 + y, y, y === 14 ? 'Y' : 'y');
+    c.vline(2, 1, 14, 'u');
+    for (let y = 1; y <= 14; y++) c.px(1 + y, y, 'Y');
+    for (let y = 8; y <= 11; y++) c.hline(5, y - 2, y, 'w');
+  },
+  similar: (c) => {
+    // The same triangle, small and big.
+    for (let y = 0; y <= 4; y++) c.hline(3 - Math.floor(y / 2), 3 + Math.ceil(y / 2), 9 + y, y === 4 ? 'R' : 'r');
+    for (let y = 0; y <= 10; y++) c.hline(11 - Math.floor(y / 2.6), 11 + Math.floor(y / 2.6), 3 + y, y === 10 ? 'B' : 'b');
+    c.px(11, 4, 'l');
+    c.px(10, 6, 'l');
+    c.px(3, 10, 'p');
+  },
+  circles: (c) => {
+    // A pie with one slice pulled out.
+    c.disc(7, 8.5, 6.4, 'b');
+    c.disc(6.5, 8, 5.2, 'l');
+    c.rect(8, 1, 15, 8, '.');
+    for (let y = 1; y <= 6; y++) c.hline(9, 14 - Math.max(0, 3 - y), y, y === 6 ? 'R' : 'r');
+    c.hline(9, 10, 1, 'p');
+    c.vline(9, 1, 5, 'p');
+  },
+  solids: (c) => {
+    // A cube with a ball sitting in front.
+    c.stamp(['..eeeeeee', '.eeeeeeeG', 'ggggggGGG', 'ggggggGGG', 'ggggggGGG', 'ggggggGGG', 'ggggggGG.', 'ggggggG..'], 1, 2);
+    c.ball(11, 10, YELLOW);
+    c.disc(11, 11, 3, 'y');
+    c.px(10, 9, 'u');
+    c.px(9, 10, 'u');
+    c.hline(10, 12, 14, 'Y');
+    c.px(13, 13, 'Y');
+  },
+  distance: (c) => {
+    // Two pins on a grid and the line between.
+    grid(c);
+    c.line(4, 12, 12, 4, 'r');
+    c.ball(3, 12, BLUE);
+    c.ball(12, 3, BLUE);
+    c.px(8, 8, 'y');
+    c.px(7, 8, 'y');
+    c.px(8, 7, 'y');
+    c.px(7, 7, 'Y');
+  },
+  angles: (c) => {
+    // A protractor.
+    c.disc(7.5, 12, 7.2, 'A');
+    c.disc(7.5, 12, 5.8, 'a');
+    c.disc(7.5, 12, 2.4, 'A');
+    c.rect(0, 13, 15, 15, '.');
+    c.hline(1, 14, 12, 'q');
+    c.line(7, 11, 12, 5, 'r');
+    c.px(2, 9, 'q');
+    c.px(4, 7, 'q');
+    c.px(7, 6, 'q');
+  },
 };

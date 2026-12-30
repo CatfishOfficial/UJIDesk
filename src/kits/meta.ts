@@ -16,7 +16,14 @@ export type KitType =
   | 'logs'
   | 'transforms'
   | 'matrices'
-  | 'unitCircle';
+  | 'unitCircle'
+  | 'anyTriangle'
+  | 'specialRight'
+  | 'similar'
+  | 'circles'
+  | 'solids'
+  | 'distance'
+  | 'angles';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -61,6 +68,14 @@ export const KITS: KitMeta[] = [
   kit('transforms', 'Math', 'Algebra 2', 'Transformations', 'Slide, stretch and flip a graph with sliders, or move a shape on a grid.', 'Left is right and right is left, but only inside.', 'transform transforms', 'transformation, translate, translation, reflection, reflect, rotation, rotate, dilation, dilate, scale factor, shift, stretch, compress, parent function, vertex form'),
   kit('matrices', 'Math', 'Algebra 2', 'Matrices', 'Multiply, add, determinants, inverses, and systems of two or three equations.', 'Rows then columns. Always rows then columns.', 'matrix matrices det', 'matrix, matrices, determinant, inverse matrix, row reduction, gaussian elimination, augmented, three variables, 3x3 system, multiply matrices'),
   kit('unitCircle', 'Math', 'Trigonometry', 'Unit circle', 'Exact trig values, reference angles, radians, and every angle that fits.', 'Round and round it goes.', 'circle unitcircle radians', 'unit circle, radians, degrees, reference angle, exact value, sin, cos, tan, sec, csc, cot, quadrant, coterminal, trig equation'),
+  // Geometry
+  kit('anyTriangle', 'Math', 'Trigonometry', 'Any triangle', 'Three parts in, the rest out: the law of sines and the law of cosines.', 'No right angle needed.', 'anytriangle lawofsines lawofcosines', 'law of sines, law of cosines, sine rule, cosine rule, oblique triangle, sss, sas, asa, aas, ssa, ambiguous case, solve the triangle', { topic: 'triangles' }),
+  kit('specialRight', 'Math', 'Geometry', 'Special right triangles', '45-45-90 and 30-60-90, with exact answers.', 'Two triangles that skip trig class.', 'specialright 306090 454590', 'special right triangles, 45-45-90, 30-60-90, isosceles right triangle, half an equilateral, exact sides', { topic: 'triangles' }),
+  kit('similar', 'Math', 'Geometry', 'Similar triangles', 'The scale factor, missing sides, and what happens to area and volume.', 'Same shape, different size. Like a fun-size candy bar.', 'similar scalefactor', 'similar triangles, similarity, scale factor, proportional sides, area ratio, volume ratio, indirect measurement', { topic: 'triangles' }),
+  kit('circles', 'Math', 'Geometry', 'Circles', 'Arcs, sectors, angles, chords and tangents, and the equation of a circle.', 'All curve, no corners.', 'circles sector arclength', 'circle, circumference, arc length, sector, central angle, inscribed angle, chord, secant, tangent, radius, diameter, equation of a circle, centre, center, standard form'),
+  kit('solids', 'Math', 'Geometry', 'Volume & surface area', 'Boxes, cylinders, cones, pyramids and spheres you can turn, with missing sizes and joined solids.', 'How much fits in, how much wraps round.', 'volume solids surfacearea', 'volume, surface area, box, rectangular prism, cylinder, cone, pyramid, sphere, triangular prism, composite solid, hemisphere, slant height, 3d'),
+  kit('distance', 'Math', 'Geometry', 'Distance & midpoint', 'How far apart two points are, the point halfway, and splitting a line in a ratio.', 'Pythagoras, on a grid.', 'distance midpoint', 'distance formula, midpoint, endpoint, partition, ratio, segment, coordinates, two points', { topic: 'lines' }),
+  kit('angles', 'Math', 'Geometry', 'Angles', 'Parallel lines, complementary and supplementary pairs, and the angles of any polygon.', 'Either they match or they add up.', 'angles polygons parallel', 'angle, parallel lines, transversal, corresponding, alternate interior, alternate exterior, same-side interior, vertical angles, supplementary, complementary, polygon, interior angle, exterior angle, regular polygon, hexagon, octagon'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

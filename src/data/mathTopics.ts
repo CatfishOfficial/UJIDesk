@@ -20,6 +20,7 @@ export const MATH_TOPICS: MathTopic[] = [
       { type: 'standardToSlope', label: 'Standard form', title: 'Ax + By = C to y = mx + b' },
       { type: 'slopeFromPoints', label: 'Two points', title: 'The slope (and line) through two points' },
       { type: 'pointSlope', label: 'Point-slope', title: 'A line from a point and a slope' },
+      { type: 'distance', label: 'Distance', title: 'How far apart, and the point halfway' },
     ],
   },
   {
@@ -40,6 +41,9 @@ export const MATH_TOPICS: MathTopic[] = [
     modes: [
       { type: 'pythag', label: 'Pythagorean', title: 'a² + b² = c²' },
       { type: 'trig', label: 'Trig', title: 'SOH CAH TOA: sides and angles of a right triangle' },
+      { type: 'anyTriangle', label: 'Any triangle', title: 'Law of sines and law of cosines' },
+      { type: 'specialRight', label: 'Special right', title: '45-45-90 and 30-60-90' },
+      { type: 'similar', label: 'Similar', title: 'Scale factor and matching sides' },
       { type: 'triangleAngles', label: 'Angles', title: 'Angle sum and exterior angles' },
       { type: 'isosceles', label: 'Isosceles', title: 'Equal sides, equal base angles' },
       { type: 'midsegment', label: 'Midsegments', title: 'Half the third side, and parallel to it' },

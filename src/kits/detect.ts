@@ -177,4 +177,72 @@ const RULES: Rule[] = [
     if (/(\^[3-9]|³|⁴|⁵)/.test(f) && (/roots?\b|zeroe?s\b/.test(s) || /=\s*0$/.test(f)) && !WORDS.test(f)) return hit('polynomials', { mode: 'roots', f });
     return null;
   },
+
+  // Triangles: "a = 8, b = 11, C = 37", 30-60-90.
+  (s, body) => {
+    const parts = [...body.matchAll(/(?<![a-z])(angle\s+)?([abcABC])\s*=\s*(\d+(?:\.\d+)?)\s*(°|deg)?/g)].map((m) => ({ k: m[1] || m[4] ? m[2].toUpperCase() : m[2], v: m[3] }));
+    if (parts.length === 3 && new Set(parts.map((p) => p.k)).size === 3 && (parts.some((p) => /[ABC]/.test(p.k)) || /law of|triangle/.test(s)) && parts.some((p) => /[abc]/.test(p.k)) && !/x|y/.test(s.replace(/[a-z]{3,}/g, ''))) return hit('anyTriangle', Object.fromEntries(parts.map((p) => [/[ABC]/.test(p.k) ? `${p.k.toLowerCase()}A` : p.k, p.v])));
+    const special = /(45-45-90|30-60-90)/.exec(s.replace(/\s*[-–°]\s*/g, '-'));
+    if (special) {
+      const v = /(?:leg|hypotenuse|side)\s*(?:is|of|=|length)?\s*(\d[\d.]*(?:√\d+)?)|(\d[\d.]*(?:√\d+)?)\s*(?:short|long)?\s*(?:leg|hypotenuse)/.exec(s.replace(/30-60-90|45-45-90|30\s*-\s*60\s*-\s*90|45\s*-\s*45\s*-\s*90/g, ''));
+      const hyp = /hypotenuse\s*(?:is|of|=)?\s*\d|\d[\d.√]*\s*hypotenuse/.test(s);
+      return special[1].startsWith('45') ? hit('specialRight', { mode: '45', c_45: hyp ? 'hyp' : 'leg', v: v?.[1] ?? v?.[2] ?? '' }) : hit('specialRight', { mode: '30', c_30: hyp ? 'hyp' : /long/.test(s) ? 'long' : 'short', v: v?.[1] ?? v?.[2] ?? '' });
+    }
+    return null;
+  },
+
+  // Points: distance, midpoint, and circles.
+  (s, body) => {
+    const pts: string[] = body.match(/\(\s*[-−\d./]+\s*,\s*[-−\d./]+\s*\)/g) ?? [];
+    if (/circle/.test(s) && pts.length) {
+      const r = near(s, /radius/, null);
+      if (/diameter|endpoints/.test(s) && pts.length === 2) return hit('circles', { mode: 'eq', c_from: 'dia', p: pts[0], q: pts[1] });
+      if (r) return hit('circles', { mode: 'eq', c_from: 'cr', c: pts[0], r });
+      if (pts.length === 2 && /cent(er|re)|through/.test(s)) return hit('circles', { mode: 'eq', c_from: 'pt', c: pts[0], q: pts[1] });
+    }
+    if (pts.length === 2 && /distance|midpoint|how far|halfway/.test(s) && !/charge|coulomb/.test(s)) {
+      if (/midpoint\s*(?:is|at|=)?\s*\(/.test(s) && /endpoint|other end|one end/.test(s)) {
+        const m = /midpoint\s*(?:is|at|=)?\s*(\([^)]*\))/.exec(s)![1];
+        return hit('distance', { mode: 'end', m, p: pts.find((p) => p.replace(/\s/g, '') !== m.replace(/\s/g, '')) ?? '' });
+      }
+      return hit('distance', { mode: 'both', p: pts[0], q: pts[1] });
+    }
+    // x² + y² with an x or y term: its centre and radius are hiding.
+    const c = body.replace(/\s|\*/g, '').replace(/²/g, '^2').replace(/^.*?(?=-?\d*x\^2)/, '');
+    if (/^(\d*)x\^2([-+]\d*\.?\d*x)?\+(\d*)y\^2/.test(c) && /=/.test(c) && !/[a-wz]|[xy][xy]/i.test(c) && (/cent(er|re)|radius/.test(s) || /\dx(?!\^)|\dy(?!\^)/.test(c))) {
+      const m = /^(\d*)x\^2([-+]\d*\.?\d*x)?\+(\d*)y\^2/.exec(c)!;
+      if (m[1] === m[3]) return hit('circles', { mode: 'eq', c_from: 'eq', eq: c });
+    }
+    return null;
+  },
+
+  // Slices of circles, solids and polygons, in words.
+  (s) => {
+    if (/arc length|sector/.test(s) && !/economy|private|public/.test(s)) {
+      const r = near(s, /radius/, null) || (near(s, /diameter/, null) && String(Number(near(s, /diameter/, null)) / 2));
+      const t = near(s, /(?:central )?angle/, /°|deg/);
+      if (r && t) return hit('circles', { mode: 'arc', c_find: 'arc', r, t });
+    }
+    const shape = /\b(cylinder|cone|sphere|ball|pyramid|triangular prism|rectangular prism|box|cube)\b/.exec(s)?.[1];
+    if (shape && /volume|surface area/.test(s)) {
+      const r = near(s, /radius/, null) || (near(s, /diameter/, null) && String(Number(near(s, /diameter/, null)) / 2));
+      const h = near(s, /height|tall|high/, /(?:cm|m|in|ft)?\s*(?:tall|high)/);
+      if (shape === 'cylinder' || shape === 'cone') return hit('solids', { mode: 'vol', c_shape: shape === 'cone' ? 'cone' : 'cyl', r, h });
+      if (shape === 'sphere' || shape === 'ball') return hit('solids', { mode: 'vol', c_shape: 'sph', r });
+      if (shape === 'cube') { const e = near(s, /side|edge/, null) || (/\d[\d.]*/.exec(s)?.[0] ?? ''); return hit('solids', { mode: 'vol', c_shape: 'box', l: e, w: e, h: e }); }
+      const by = /(\d[\d.]*)\s*(?:by|x|×)\s*(\d[\d.]*)(?:\s*(?:by|x|×)\s*(\d[\d.]*))?/.exec(s);
+      const l = by?.[1] ?? near(s, /length|long/, null);
+      const w = by?.[2] ?? near(s, /width|wide/, null);
+      return hit('solids', { mode: 'vol', c_shape: shape === 'pyramid' ? 'pyr' : shape === 'triangular prism' ? 'tri' : 'box', l, w, h: (by?.[3] as string | undefined) ?? h });
+    }
+    if (/angle/.test(s)) {
+      const name = Object.entries({ triangle: 3, quadrilateral: 4, pentagon: 5, hexagon: 6, heptagon: 7, octagon: 8, nonagon: 9, decagon: 10, dodecagon: 12 }).find(([k]) => new RegExp(`\\b${k}`).test(s));
+      const N = name && name[1] > 4 ? String(name[1]) : /(\d+)\s*-?\s*(?:gon|sided|sides)/.exec(s)?.[1];
+      if (N && /interior|exterior|inside|outside|sum|each/.test(s)) return hit('angles', { mode: 'poly', c_know: 'n', n: N });
+      const pair = /(supplement|complement)/.exec(s);
+      const v = /(\d[\d.]*)\s*(?:°|deg)?/.exec(s)?.[1];
+      if (pair && v) return hit('angles', { mode: 'pair', c_pair: pair[1] === 'supplement' ? 'line' : 'right', p: v });
+    }
+    return null;
+  },
 ];

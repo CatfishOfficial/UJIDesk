@@ -261,3 +261,17 @@
 .kit-circle.is-live:active { cursor: grabbing; }
 .kit-ring { fill: none; stroke: var(--line-strong); stroke-width: 1.6; }
 .kit-ring-dot { fill: var(--ink-4); }
+
+/* ─── Geometry ─── */
+.kit-tri { max-width: 320px; }
+.kit-row > .kit-tri { flex: 1 1 170px; max-width: 260px; }
+.fig-label.is-found { fill: var(--accent-ink); font-weight: 600; }
+.kit-solid { max-width: 300px; cursor: grab; touch-action: pan-y; border-radius: 10px; }
+.kit-solid:active { cursor: grabbing; }
+.kit-solid:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kit-solid-mark { stroke: var(--coral); stroke-width: 1.8; stroke-linecap: round; }
+.kit-solid-mark.is-dash { stroke-dasharray: 4 3; }
+.kit-solid-mark.is-found { stroke-width: 2.6; }
+
+/* A long mode name takes two lines instead of being cut off. */
+.seg.kin-modes > button { height: auto; min-height: 28px; line-height: 1.15; }

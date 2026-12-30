@@ -46,6 +46,21 @@ const TYPED: [string, KitType, string?][] = [
   ['5π/6 to degrees', 'unitCircle', 'conv'],
   ['sin(x) = 1/2', 'unitCircle', 'solve'],
   ['reference angle of 210', 'unitCircle', 'at'],
+  ['a = 8, b = 11, C = 37', 'anyTriangle'],
+  ['triangle with a = 5, b = 7, c = 9', 'anyTriangle'],
+  ['30-60-90 triangle with hypotenuse 14', 'specialRight', '30'],
+  ['45-45-90 with a leg of 7', 'specialRight', '45'],
+  ['distance between (1, 2) and (5, 5)', 'distance', 'both'],
+  ['midpoint of (-3, 4) and (3, -2)', 'distance', 'both'],
+  ['circle with center (3, -2) and radius 5', 'circles', 'eq'],
+  ['x^2 + y^2 - 6x + 4y - 12 = 0', 'circles', 'eq'],
+  ['center and radius of x^2 + y^2 = 49', 'circles', 'eq'],
+  ['arc length with radius 6 and angle 60', 'circles', 'arc'],
+  ['volume of a cylinder with radius 3 and height 8', 'solids', 'vol'],
+  ['surface area of a sphere with diameter 12', 'solids', 'vol'],
+  ['volume of a 4 by 5 by 6 box', 'solids', 'vol'],
+  ['sum of the interior angles of an octagon', 'angles', 'poly'],
+  ['supplement of a 65° angle', 'angles', 'pair'],
   ['A car worth $24000 depreciates 15% per year. What is it worth after 5 years?', 'expModels', 'growth'],
 ];
 
@@ -59,7 +74,7 @@ describe('typed problems', () => {
     expect(r.ok, `${JSON.stringify(d!.inputs)}: ${r.ok ? '' : r.error}`).toBe(true);
   });
   it('leaves everything else alone', () => {
-    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)'])
+    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
       expect(isKitType(detectProblem(t)?.type ?? ''), t).toBe(false);
   });
 });

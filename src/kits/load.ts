@@ -19,6 +19,13 @@ const LOADERS: Record<KitType, Loader> = {
   transforms: () => import('./math/transforms'),
   matrices: () => import('./math/matrices'),
   unitCircle: () => import('./math/unitCircle'),
+  anyTriangle: () => import('./math/anyTriangle'),
+  specialRight: () => import('./math/specialRight'),
+  similar: () => import('./math/similar'),
+  circles: () => import('./math/circles'),
+  solids: () => import('./math/solids'),
+  distance: () => import('./math/distance'),
+  angles: () => import('./math/angles'),
 };
 
 const ready = new Map<KitType, KitModule>();
