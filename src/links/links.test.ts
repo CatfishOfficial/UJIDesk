@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { canLink } from './ports';
 import { cordPath } from './LinkLayer';
 import { applyFeed, fitSeries, graphIt, syncGraphs, tableNames } from './sync';
-import { linksOf } from './links';
+import { linkForValue, linksOf, linkWindows, sourcesOf, usesValuesOf } from './links';
 import { useFeed } from './feed';
 import { useWorkspace } from '../state/store';
 import type { GraphEquation } from '../components/tools/bridge';
@@ -227,6 +227,38 @@ describe('graph it', () => {
     expect(made).toHaveLength(1);
     expect(linksOf(k)).toEqual(made);
     expect(rows(made[0])).toEqual(['folder', 'graph']);
+  });
+});
+
+describe('a link for one value', () => {
+  beforeAll(() => void vi.stubGlobal('window', { setTimeout: () => 0 }));
+  afterAll(() => void vi.unstubAllGlobals());
+  const S = useWorkspace.getState;
+  it('goes one way, until the windows are linked by hand', () => {
+    const pad = S().openWindow('scratchpad');
+    const k = S().openWindow('kinematics');
+    linkForValue(pad, k);
+    expect([linksOf(pad), linksOf(k)]).toEqual([[k], [pad]]);
+    expect([sourcesOf(pad), sourcesOf(k)]).toEqual([[], [pad]]);
+    // A value back the other way makes it both ways.
+    linkForValue(k, pad);
+    expect([sourcesOf(pad), sourcesOf(k)]).toEqual([[k], [pad]]);
+    const other = S().openWindow('waves');
+    linkForValue(pad, other);
+    linkWindows(pad, other);
+    expect(sourcesOf(pad)).toEqual([k, other]);
+    // One more value doesn't take that away.
+    linkForValue(pad, other);
+    expect(sourcesOf(pad)).toEqual([k, other]);
+  });
+  it('knows whether anything still uses it', () => {
+    const k = S().openWindow('kinematics', { data: { fills: { v0: { from: 'p', key: 'x', label: 'x', text: '1' } } } });
+    expect(usesValuesOf('p', S().windows[k])).toBe(false);
+    S().updateData(k, { fills: { v0: { from: 'p', key: 'x', label: 'x', text: '1', live: true } } });
+    expect(usesValuesOf('p', S().windows[k])).toBe(true);
+    const pad = S().openWindow('scratchpad', { data: { text: '5', tokens: [{ name: 'v', mode: 'link', at: 0, text: '5', link: { refs: { v: { from: 'k' } } } }] } });
+    expect(usesValuesOf('k', S().windows[pad])).toBe(true);
+    expect(usesValuesOf('z', S().windows[pad])).toBe(false);
   });
 });
 

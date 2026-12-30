@@ -158,6 +158,8 @@ export function CalculatorTool({ winId }: { winId: string }) {
   const lastExact = useMemo(() => (data.fresh && tape[0] ? compute(tape[0].calc ?? tape[0].expr, angle) : null), [data.fresh, tape, angle]);
 
   const pieces = useMemo(() => splitLinked(expr, names), [expr, names]);
+  // After "=" the display is an answer, to copy or drag like any other. Editing it makes it math again.
+  const showsAnswer = !!data.fresh && !!expr && expr === tape[0]?.result;
   const hasLinked = !data.fresh && pieces.some((p) => p.offer);
   useLiveFlow(winId, data.fresh ? [] : pieces);
   const suggest = useNameSuggest({ value: expr, names, field: inputRef, onChange: (next) => setExpr(next) });
@@ -296,7 +298,7 @@ export function CalculatorTool({ winId }: { winId: string }) {
             <div className="calc-line">
             <input
               ref={inputRef}
-              className={`calc-input ${hasLinked ? 'has-linked' : ''}`}
+              className={`calc-input ${hasLinked || showsAnswer ? 'has-linked' : ''}`}
               style={{ fontSize: expr.length > 16 ? 16 : expr.length > 11 ? 20 : undefined }}
               value={expr}
               // The last answer is showing: a value dropped here starts over, the way typing a digit does.
@@ -329,6 +331,16 @@ export function CalculatorTool({ winId }: { winId: string }) {
               data-app-undo
             />
             {hasLinked && <LinkedText pieces={pieces} className="calc-input calc-mirror" style={{ fontSize: expr.length > 16 ? 16 : expr.length > 11 ? 20 : undefined }} divRef={mirror} />}
+            {showsAnswer && (
+              <div
+                className="calc-input calc-mirror calc-answer"
+                style={{ fontSize: expr.length > 16 ? 16 : expr.length > 11 ? 20 : undefined }}
+                // Copying it leaves the keyboard here, to go on with the math.
+                onClick={() => inputRef.current?.focus({ preventScroll: true })}
+              >
+                <Grab text={expr} name="ans" key={tape[0].id} from={winId}>{expr}</Grab>
+              </div>
+            )}
             </div>
             {suggest.list}
             <button type="button" className="calc-back" onClick={() => press({ id: 'back', label: '⌫', act: 'back' })} aria-label="Backspace">

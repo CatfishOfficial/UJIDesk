@@ -1004,6 +1004,18 @@ p.problem-error {
   white-space: pre;
   pointer-events: none;
 }
+/* The answer after "=", which can be picked up. Room around it for its highlight. */
+.calc-answer {
+  inset: -4px;
+  padding: 4px;
+}
+.calc-answer [data-grab] {
+  pointer-events: auto;
+}
+/* While something's being dragged, it lands on the box under this. */
+.is-sending .calc-answer [data-grab] {
+  pointer-events: none;
+}
 .calc-input.has-linked {
   color: transparent;
   caret-color: var(--ink);

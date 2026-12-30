@@ -1,6 +1,6 @@
 import { useWorkspace } from '../state/store';
 import { useFeed } from './feed';
-import { linksOf } from './links';
+import { sourcesOf } from './links';
 import { ansText, isOnce } from './linkedNames';
 
 /**
@@ -17,7 +17,7 @@ export function ansFor(el: Element): string | null {
   const id = el.closest<HTMLElement>('[data-window-id]')?.dataset.windowId;
   if (!id) return null;
   const { feeds } = useFeed.getState();
-  const found = linksOf(id, useWorkspace.getState().windows)
+  const found = sourcesOf(id, useWorkspace.getState().windows)
     .flatMap((p) => (feeds[p] ? feeds[p].quantities.filter(isOnce).map((q) => ({ q, at: feeds[p].at })) : []))
     .sort((a, b) => b.at - a.at)[0];
   return found ? ansText(found.q.value) : null;

@@ -169,6 +169,7 @@ What changed from the draft, or what it left open:
 - **A nickname belongs to the window,** not to one note, so every linked note sees the same one. Two windows can't have the same nickname: the second becomes `wave 2`.
 - **A broken result** keeps its last good value, faded, with ⚠. The reason is on its card, and it isn't sent on.
 - **A dropped copy is just a number,** the way `ans` is. It doesn't say "now 14" later. A Link chip stays by the box for a few seconds in case you meant to tie it.
+- **Linking one box shares only that value.** The other window's values don't show up in the notes unless the two windows are linked by hand.
 - **Answers in every other window drag the same way** (see "Picking up a value" in `HOW-UJI-WORKS.md`).
 - **A linked box that can't solve** keeps the last answer and says so.
 - **`~` means within 1%.** `near(a,b,0.5)` sets how close.

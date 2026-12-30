@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Link2 } from 'lucide-react';
 import { useFeed } from '../links/feed';
 import { linkFlowInto } from '../links/fx';
-import { useLinksOf } from '../links/links';
+import { useSourcesOf } from '../links/links';
 import type { Thing } from '../links/things';
 import type { Quantity } from '../links/types';
 import { chemOffers, type ChemWindow } from './share';
@@ -19,7 +19,7 @@ export function useShareChem(winId: string, title: string, things: Thing[], quan
 
 /** "Fe from Electron configuration": what linked windows could show here. It never changes by itself, only with a click. */
 export function ChemChips({ winId, type, shows, onPick }: { winId: string; type: ChemWindow; /** What it shows now, by the same names as an offer's data. */ shows: Record<string, unknown>; onPick: (data: Record<string, unknown>) => void }) {
-  const partners = useLinksOf(winId);
+  const partners = useSourcesOf(winId);
   const feeds = useFeed((s) => s.feeds);
   const items = useMemo(() => {
     const all = partners.flatMap((p) => (feeds[p] ? chemOffers(type, feeds[p].things ?? []).map((o) => ({ ...o, from: p, title: feeds[p].title })) : []));

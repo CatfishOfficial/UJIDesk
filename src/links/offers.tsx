@@ -3,7 +3,7 @@ import { Link2 } from 'lucide-react';
 import { fromSI, toSI, dimEq } from '../math/formula/units';
 import { linkUnit, sameKind } from './units';
 import { useFeed } from './feed';
-import { useLinksOf } from './links';
+import { useSourcesOf } from './links';
 import type { Feed, Fill, Fills, Quantity } from './types';
 import { asText, type Kind, type Thing, type ThingText } from './things';
 import { linkFlowInto } from './fx';
@@ -28,7 +28,7 @@ const OffersContext = createContext<Offer[]>([]);
 
 /** Every value the windows linked to this one share right now. */
 export function useLinkOffers(winId: string): Offer[] {
-  const partners = useLinksOf(winId);
+  const partners = useSourcesOf(winId);
   const feeds = useFeed((s) => s.feeds);
   return useMemo(
     () => partners.flatMap((p) => (feeds[p] ? feeds[p].quantities.filter((q) => !q.via?.includes(winId)).map((q) => ({ ...q, from: p, title: feeds[p].title })) : [])),
@@ -51,7 +51,7 @@ const ThingsContext = createContext<ThingFrom[]>([]);
 
 export function LinkOffers({ winId, children }: { winId: string; children: ReactNode }) {
   const offers = useLinkOffers(winId);
-  const partners = useLinksOf(winId);
+  const partners = useSourcesOf(winId);
   const feeds = useFeed((s) => s.feeds);
   const things = useMemo(() => partners.flatMap((p) => (feeds[p] ? thingsIn(feeds[p]).map((thing) => ({ thing, from: p, title: feeds[p].title })) : [])), [partners, feeds]);
   return (

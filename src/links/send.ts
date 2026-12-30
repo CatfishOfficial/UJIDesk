@@ -4,7 +4,7 @@ import { useUI } from '../state/ui';
 import { lightUp } from './ans';
 import { useFeed } from './feed';
 import { linkFlow } from './fx';
-import { linkWindows } from './links';
+import { linkForValue } from './links';
 import { loopBy } from './loops';
 import { figureOffers, offersFor, type FieldOffer, type Offer } from './offers';
 import type { Fill } from './types';
@@ -109,7 +109,7 @@ export function sendTo(box: Box, s: Sent, live: boolean): boolean {
       return false;
     }
     shareName(from, key);
-    linkWindows(from, box.win, { record: false });
+    linkForValue(from, box.win);
   }
   // Like "ans", what's dropped is just a number from then on. Only a link keeps it tied.
   box.put({ ...f, ...(live ? { live } : { once: true }) });

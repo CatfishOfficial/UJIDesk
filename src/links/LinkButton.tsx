@@ -10,7 +10,7 @@ import { windowLabel } from '../components/windows/windowLabel';
 import { canLink, goesWith, hasPartners, partnersToOpen } from './ports';
 import { PartnerItems, plansFor, openIn } from './UseIn';
 import type { FillPlan } from './fill';
-import { linkWindows, unlinkWindows, useLinksOf } from './links';
+import { isForOneValue, linkWindows, unlinkWindows, useLinksOf } from './links';
 import { toDesk, useLinkDrag } from './drag';
 import { useFeed } from './feed';
 import { showValue } from './quantities';
@@ -125,7 +125,7 @@ export function LinkButton({ win, name }: { win: Win; name: string }) {
   const ws = useWorkspace.getState().windows;
   const others = menu
     ? Object.values(ws)
-        .filter((w) => w.id !== win.id && canLink(win.type, w.type) && !partners.includes(w.id))
+        .filter((w) => w.id !== win.id && canLink(win.type, w.type) && (!partners.includes(w.id) || isForOneValue(win.id, w.id, ws)))
         .sort((a, b) => b.z - a.z)
     : [];
   const linked = partners.length;

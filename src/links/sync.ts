@@ -6,7 +6,7 @@ import { GRAPH_COLORS, type GraphEquation } from '../components/tools/bridge';
 import { useFeed } from './feed';
 import { drawsOnGraph } from './ports';
 import { linkFlow } from './fx';
-import { linkWindows, linksOf } from './links';
+import { linksOf, linkWindows, sourcesOf } from './links';
 import type { Feed, Series } from './types';
 import { num } from './series';
 import { drawnRow, tableOf } from './things';
@@ -259,7 +259,7 @@ export function syncGraphs() {
     const data = g.data as GraphData;
     let eqs = data.equations ?? [];
     const before = eqs;
-    for (const p of linksOf(g.id, ws.windows)) {
+    for (const p of sourcesOf(g.id, ws.windows)) {
       // Only solvers (and the simulation) draw on a graph; a calculator or scratchpad linked to it just shares values.
       if (!ws.windows[p] || !drawsOnGraph(ws.windows[p].type)) continue;
       const f = feeds[p];

@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlaskConical, Lock, Pencil, RotateCcw, X } from 'lucide-react';
 import { useFeed } from '../../../links/feed';
-import { useLinksOf } from '../../../links/links';
+import { useSourcesOf } from '../../../links/links';
 import { rewriteLaw, useLawHover } from '../../../links/sandboxLaws';
 import { useWorkspace } from '../../../state/store';
 import { compileLaw, type Law } from '../../../physics/sandbox/laws';
@@ -24,7 +24,7 @@ import { MathView } from '../../ui/MathView';
 
 /** The linked sandbox sharing its formulas, if any. */
 export function useLinkedSandbox(winId: string): { id: string; laws: FeedLaws } | null {
-  const partners = useLinksOf(winId);
+  const partners = useSourcesOf(winId);
   const id = useWorkspace((s) => partners.find((p) => s.windows[p]?.type === 'simulation') ?? null);
   const laws = useFeed((s) => (id ? s.feeds[id]?.laws : undefined));
   return id && laws ? { id, laws } : null;

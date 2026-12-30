@@ -3,7 +3,7 @@ import { Unlink } from 'lucide-react';
 import { useWorkspace } from '../state/store';
 import { useUI } from '../state/ui';
 import { useFeed } from './feed';
-import { mountOf, useLinkPairs, unlinkWindows, type LinkPair } from './links';
+import { mountOf, useLinkPairs, tidyLinks, unlinkWindows, type LinkPair } from './links';
 import { toDesk, useLinkDrag, windowRect, type Rect } from './drag';
 import { listenForAns } from './ans';
 import { useGraphSync } from './sync';
@@ -160,6 +160,7 @@ function measure(pairs: LinkPair[], born?: Map<string, number>, now = 0): Cord[]
 }
 
 export function LinkLayer({ compact }: { compact: boolean }) {
+  useEffect(tidyLinks, []);
   useGraphSync();
   useEffect(listenForAns, []);
   const pairs = useLinkPairs();

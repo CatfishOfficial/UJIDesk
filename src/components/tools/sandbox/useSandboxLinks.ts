@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { sceneFrom, type Scene } from '../../../physics/sandbox/scene';
 import type { SandboxSession } from '../../../physics/sandbox/session';
 import { sameFeed, useFeed } from '../../../links/feed';
-import { useLinksOf } from '../../../links/links';
+import { useSourcesOf } from '../../../links/links';
 import { sandboxFeed } from '../../../links/sandboxFeed';
 import { hasScene } from '../../../links/scenes';
 import type { Feed } from '../../../links/types';
@@ -14,7 +14,7 @@ const EVERY = 1000;
 
 /** Shares the probes', gates' and stopwatch's readings, only while something's linked to hear them. */
 export function useShareReadings(winId: string, session: SandboxSession | null, frozen: boolean, watch: number | null) {
-  const linked = useLinksOf(winId).length > 0;
+  const linked = useSourcesOf(winId).length > 0;
   const stopped = useRef(watch);
   stopped.current = watch;
   const sent = useRef<Omit<Feed, 'at'>>();
@@ -51,7 +51,7 @@ export function sceneOf(from: string): SceneFrom | null {
 
 /** Scenes from linked solvers that aren't in the sandbox yet. */
 export function useLinkedScenes(winId: string, empty: boolean): SceneFrom[] {
-  const partners = useLinksOf(winId);
+  const partners = useSourcesOf(winId);
   const feeds = useFeed((s) => s.feeds);
   const brought = useWorkspace((s) => s.windows[winId]?.data.brought as Record<string, string> | undefined);
   const all = useMemo(() => partners.flatMap((p) => sceneOf(p) ?? []), [partners, feeds]); // eslint-disable-line react-hooks/exhaustive-deps

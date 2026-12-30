@@ -506,7 +506,14 @@ the shared `ProblemShell` (`components/tools/problem/ProblemShell.tsx`):
   - `links/Clip.tsx` is the "Copied" tag and the paste offer. It only knows what
     was copied inside UJI: the clipboard is never read. For a minute after, a
     box offers it in its own unit, and Ctrl+V converts too.
+  - A calculator's answer sits over its text box after "=", so it can be picked
+    up too. Typing or editing turns it back into math.
   - None of it works while a Challenge is running.
+- **A link for one value** (`linkForValue` in `links/links.ts`): linking one box
+  links its two windows, but only that way. The window giving the value lists
+  the other in `linksOut` and gets nothing back, so its Linked list stays
+  empty. The link goes once nothing uses it (`tidyLinks`), and comes back with
+  undo. Linking the windows by hand makes it an ordinary link.
 - **Linked boxes:** a result from the Scratchpad (or any shared answer) can be
   dragged onto a box, or sent from its card. That copies it once. Shift, or the Link chip after,
   makes it stay tied (`live` on its `fills` entry). Then the box and the answer

@@ -32,7 +32,7 @@ import { GlowCard } from '../../ui/Smooth';
 import { topicOfType } from '../../../data/mathTopics';
 import { mathSheet } from '../../../links/mathSheets';
 import type { FeedSheet, Fill, Fills } from '../../../links/types';
-import { linkWindows } from '../../../links/links';
+import { linkForValue } from '../../../links/links';
 import { linkFlow } from '../../../links/fx';
 import { refuseLoop, wouldLoop } from '../../../links/send';
 
@@ -161,7 +161,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
       if (!f) return;
       const way = wouldLoop({ win: f.from, key: f.key }, winId);
       if (way) return refuseLoop(way);
-      linkWindows(f.from, winId, { record: false });
+      linkForValue(f.from, winId);
       update((d) => linked(d, d.inputs ?? emptyInputs, { ...d.fills, [name]: { ...f, live: true } }), { merge: false });
     },
     unlink: (name: string) => update((d) => ({ fills: { ...d.fills, [name]: { ...d.fills![name], live: undefined } } }), { merge: false }),

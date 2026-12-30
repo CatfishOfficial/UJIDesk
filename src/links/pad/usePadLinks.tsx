@@ -4,7 +4,7 @@ import { canonicalName, namePlain } from '../../math/formula';
 import { toPlain } from '../../math/markup';
 import { useFeed } from '../feed';
 import { linkFlow } from '../fx';
-import { linkWindows, useLinksOf } from '../links';
+import { linkForValue, useSourcesOf } from '../links';
 import { besideWord, spaced, type Held } from '../grab';
 import { isNameChar, isOnce, linkedNames, suggestNames, type NamedOffer, type Suggestion } from '../linkedNames';
 import { useNameSuggest } from '../NameSuggest';
@@ -67,7 +67,7 @@ export function usePadLinks({ winId, title, page, setPage, field, typing, fresh,
 }) {
   const { text, tokens } = page;
   const plainOffers = useLinkOffers(winId);
-  const partners = useLinksOf(winId);
+  const partners = useSourcesOf(winId);
   const feeds = useFeed((s) => s.feeds);
   const offers = useMemo<PadOffer[]>(() => plainOffers.map((o) => {
     const lines = feeds[o.from]?.sheet?.lines;
@@ -426,7 +426,7 @@ export function usePadLinks({ winId, title, page, setPage, field, typing, fresh,
       return !!put;
     }
     if (live && h.sent?.follows) {
-      linkWindows(h.sent.offer.from, winId, { record: false });
+      linkForValue(h.sent.offer.from, winId);
       waiting.current = { from: h.sent.offer.from, key: h.sent.offer.key, at };
       return true;
     }

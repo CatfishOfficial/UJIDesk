@@ -31,7 +31,7 @@ import { byRarity, visibleFish } from '../data/fish';
 import { DECOR } from '../data/decor';
 import { STICKERS } from '../data/stickers';
 import { useFeed } from '../links/feed';
-import { linksOf } from '../links/links';
+import { sourcesOf } from '../links/links';
 import { sendToGraph } from '../components/tools/bridge';
 import { windowLabel } from '../components/windows/windowLabel';
 import type { Win, WindowType } from '../state/types';
@@ -174,7 +174,7 @@ const env: DeskEnv = {
   sendToGraph: (text) => sendToGraph(selfId ?? '', text),
   linked: () => {
     const { feeds } = useFeed.getState();
-    return selfId ? linksOf(selfId).flatMap((p) => (feeds[p]?.quantities ?? []).map((q) => ({ ...q, from: p, title: feeds[p].title }))) : [];
+    return selfId ? sourcesOf(selfId).flatMap((p) => (feeds[p]?.quantities ?? []).map((q) => ({ ...q, from: p, title: feeds[p].title }))) : [];
   },
   shareAnswer: (value) => {
     lastAnswer = value;

@@ -3,7 +3,7 @@ import type { GraphEquation } from '../components/tools/bridge';
 import { TOOLS } from '../data/tools';
 import { useWorkspace } from '../state/store';
 import { useFeed } from './feed';
-import { useLinksOf } from './links';
+import { useSourcesOf } from './links';
 import { drawsOnGraph } from './ports';
 import { canDraw } from './sync';
 
@@ -12,7 +12,7 @@ import { canDraw } from './sync';
  * nothing, so an empty graph never looks broken. Gone once anything is drawn.
  */
 export function LinkNote({ winId, rows }: { winId: string; rows: GraphEquation[] }) {
-  const partners = useLinksOf(winId);
+  const partners = useSourcesOf(winId);
   const windows = useWorkspace((s) => s.windows);
   const feeds = useFeed((s) => s.feeds);
   const quiet = partners.find((p) => windows[p] && drawsOnGraph(windows[p].type) && !rows.some((e) => e.link?.from === p) && !(feeds[p] && (canDraw(feeds[p]) || feeds[p].series.length)));

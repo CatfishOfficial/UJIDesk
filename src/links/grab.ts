@@ -310,19 +310,21 @@ export function press(at: { x: number; y: number }, p: Press) {
     window.clearTimeout(dwell.timer);
     if (!going) return;
     justNow = performance.now();
+    // Where it is now, not where it first came over the box: in a line of math that's another spot.
+    const { held, live } = useDrag.getState();
+    const hit = drop && held ? under(held, p.skip ?? null) : null;
     document.documentElement.classList.remove('is-sending');
     for (const el of ringed) delete el.dataset.drop;
     ringed.clear();
     p.el?.classList.remove('is-lifted');
-    // Where it is now, not where it first came over the box: in a line of math that's another spot.
-    const { held, live } = useDrag.getState();
-    const hit = drop && held ? under(held, p.skip ?? null) : null;
     const over = hit && 'drop' in hit ? hit : null;
     const done = !!over && over.drop(live);
     if (over && done) {
       seen();
       // What was dropped belongs to the window it landed on, so Ctrl+Z is about that window now.
-      (document.activeElement as HTMLElement | null)?.blur();
+      // A calculator's display knows that already, so the math can go on from there.
+      if (over.el.dataset.appUndo !== undefined) over.el.focus({ preventScroll: true });
+      else (document.activeElement as HTMLElement | null)?.blur();
       useWorkspace.getState().focusWindow(over.win);
       if (over.el.isConnected && !over.page) {
         const r = over.el.getBoundingClientRect();

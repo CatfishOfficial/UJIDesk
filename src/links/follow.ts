@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useWorkspace } from '../state/store';
 import { useFeed } from './feed';
-import { useLinksOf } from './links';
+import { useSourcesOf } from './links';
 import { isSolver } from './ports';
 import { linkFlow } from './fx';
 import type { Feed, FeedSheet } from './types';
@@ -117,7 +117,7 @@ type Update = (patch: Record<string, unknown>, opts?: { record?: boolean; merge?
 
 /** Keeps a Formula window and the solver it's linked to in step. */
 export function useFollowSheet(winId: string, sheet: SheetLike & { sigFigs: number | 'auto'; angle: string }, follow: Follow | null | undefined, update: Update): { state: FollowState; followAgain: () => void } {
-  const partners = useLinksOf(winId);
+  const partners = useSourcesOf(winId);
   const giver = useWorkspace((s) => partners.find((p) => s.windows[p] && isSolver(s.windows[p].type)) ?? null);
   const feed = useFeed((s) => (giver ? s.feeds[giver] : undefined));
   const title = feed?.title ?? '';

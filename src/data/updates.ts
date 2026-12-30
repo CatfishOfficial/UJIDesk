@@ -27,7 +27,7 @@ export const UPDATES: Update[] = [
       'Click an answer to copy it. The next box you click into offers to paste it, already in that box’s unit.',
       'Or drag the answer into a box, a calculator, a graph or your notes. It goes in as a plain number.',
       'Hold Shift while you drag to keep the two linked. You’ll see a cord when it will stay tied.',
-      'Two answers, like x = 3 or x = −2, pick up one at a time.',
+      'Two answers, like x = 3 or x = −2, pick up one at a time. A calculator’s answer works too.',
       'Drag onto a window that’s partly covered and wait a moment: it comes to the front.',
     ],
   },
