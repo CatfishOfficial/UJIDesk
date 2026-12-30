@@ -201,7 +201,8 @@ export class SandboxSession {
       const shaped = SHAPE_KEYS.some((k) => k in q);
       here[id] = shaped ? { ...q, ...keptIn(now.world, { ...el, ...q } as El) } : q;
     }
-    if (Object.keys(here).length) this.run(this.patching(here), label, merge);
+    // Dragged while time runs: held things slide there, knocking into what's in the way.
+    if (Object.keys(here).length) this.run(this.patching(here, merge === 'move' && !this.frozen), label, merge);
   }
 
   setWorld(p: Partial<WorldSettings>, label: string, merge?: string) {
@@ -245,7 +246,7 @@ export class SandboxSession {
     () =>
       this.adding(this.world.remove(ids));
   private patching =
-    (p: Patches): Cmd =>
+    (p: Patches, slide = false): Cmd =>
     () => {
       const before = this.setup.els;
       const back: Patches = {};
@@ -253,7 +254,7 @@ export class SandboxSession {
         const el = before.find((e) => e.id === id) as Record<string, unknown> | undefined;
         if (!el) continue;
         back[id] = Object.fromEntries(Object.keys(q).map((k) => [k, el[k]])) as Partial<El>;
-        this.world.patch(id, q);
+        this.world.patch(id, q, slide);
       }
       // A rope that had to get longer to reach gets its own length back too.
       for (const e of before) {

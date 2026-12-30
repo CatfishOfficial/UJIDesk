@@ -2189,6 +2189,13 @@ walls. Every joint needs `collideConnected`: fixed points belong to the
 ground's body, so without it a held or tied thing falls through the floor.
 `rest.test.ts` checks all of this.
 
+**Nothing goes through anything:** quick things are followed along their whole
+path (`watchFast`), so they can't skip past something thin. When things sink
+into each other, `watchSquashed` has Planck work harder on just that cluster
+until it holds. A held thing dragged while time runs slides there at a real
+speed (`slide`) instead of jumping, and stops rather than crush what's in its
+way. `solid.test.ts` checks all of this.
+
 **Adding a thing:** its shape in `model.ts` (`El`, `makeEl`, `readEl`), its
 physics in `world.ts`, a drawing in `draw.tsx`, its numbers in `FIELDS`
 (`ObjectCard.tsx`), a line in `kinds.ts`, and a pixel icon.

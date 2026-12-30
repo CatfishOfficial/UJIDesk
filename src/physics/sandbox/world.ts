@@ -27,6 +27,7 @@ import {
   isBody,
   isConnector,
   isRound,
+  isSurface,
   onBody,
   platformEnds,
   rampCorners,
@@ -115,6 +116,9 @@ export const DT_PLAY = 1 / 240;
 export const DT_EXACT = 1 / 960;
 const VEL_ITERS = 20;
 const POS_ITERS = 10;
+const MAX_EFFORT = 40;
+/** The fastest a held thing follows the pointer, m/s. */
+const SLIDE_MAX = 25;
 const GROUND_HALF = 2000;
 /**
  * How far Planck lets resting things sink into each other before it pushes
@@ -129,6 +133,8 @@ export const SLOP = 0.001;
  * A shape thinner than two skins keeps a sliver.
  */
 const SKIN = 2 * SLOP;
+/** Overlapping by more than this, things are being squashed. */
+const DEEP = 3 * SLOP;
 const inset = (half: number) => Math.max(half - SKIN, half * 0.25);
 
 type Role = { role: 'body'; id: string; mu: number; e: number; cart: boolean; own?: boolean } | { role: 'surface'; id: string; mu: number; belt?: number };
@@ -204,6 +210,10 @@ export class SandboxWorld {
    */
   private pushing = new Set<string>();
   private pushedBefore = new Set<string>();
+  /** Things being squashed together: when they last were, and how many times harder than usual they're worked on. */
+  private readonly squashed = new Map<string, { t: number; effort: number }>();
+  /** Things on their way somewhere (slide): where to, when they were last sent, and the directions they're blocked in. */
+  private readonly slides = new Map<string, { x: number; y: number; t: number; into: Vec[] }>();
   lastStep = new Map<string, StepInfo>();
 
   constructor(P: Planck, setup: Setup, opts: WorldOptions = {}) {
@@ -215,6 +225,7 @@ export class SandboxWorld {
     this.t = opts.t0 ?? 0;
     const w = setup.world;
     this.world = new P.World({ gravity: { x: 0, y: -w.g }, allowSleep: false });
+    this.solveHarder();
     this.ground = this.world.createBody();
     // Shapes take their skin from this when they're made. (Shared by every world, like the bounce threshold.)
     P.Settings.linearSlop = SLOP;
@@ -229,7 +240,8 @@ export class SandboxWorld {
       if (!a || !b) return;
       const r = contactRule(a, b);
       contact.setFriction(r.mu);
-      contact.setRestitution(r.e);
+      // Squashed things don't bounce: a hair's bounce off the wall would mean the wall isn't holding them.
+      contact.setRestitution(this.isSquashed(a.id) || this.isSquashed(b.id) ? 0 : r.e);
       const belt = (a.role === 'surface' && a.belt) || (b.role === 'surface' && b.belt);
       if (belt) contact.setTangentSpeed(belt);
     });
@@ -496,6 +508,11 @@ export class SandboxWorld {
     }
   }
 
+  private isSquashed(id: string) {
+    const q = this.squashed.get(id);
+    return !!q && this.t - q.t < 0.1;
+  }
+
   private dynamicBodies(): [string, PBody][] {
     return [...this.bodies].filter(([, b]) => b.isDynamic());
   }
@@ -525,6 +542,124 @@ export class SandboxWorld {
     });
   }
 
+  /**
+   * Has Planck follow quick things along their whole path (a "bullet"), however
+   * they got quick, so they hit what's in the way instead of skipping past it.
+   */
+  private watchFast(list: [string, PBody][]) {
+    for (const [id, b] of list) {
+      const el = this.els.get(id) as BodyEl;
+      const small = isRound(el) ? el.r : Math.min(el.w, el.h) / 2;
+      const reach = isRound(el) ? el.r : Math.hypot(el.w, el.h) / 2;
+      const v = b.getLinearVelocity();
+      const far = (Math.hypot(v.x, v.y) + Math.abs(b.getAngularVelocity()) * reach) * this.dt;
+      const fast = far > Math.min(small / 3, 0.05);
+      if (fast !== b.isBullet()) b.setBullet(fast);
+    }
+  }
+
+  /**
+   * Things squashed together hard (a tonne on a small block) need far more
+   * rounds of solving than usual to hold. So when two start sinking into each
+   * other, the steps after work harder on them, and ease off once it's sorted.
+   */
+  private watchSquashed() {
+    for (const [id, q] of this.squashed) if ((q.effort *= 0.9) < 1) this.squashed.delete(id);
+    for (let c = this.world.getContactList(); c; c = c.getNext()) {
+      if (!c.isTouching()) continue;
+      const m = c.getWorldManifold(null);
+      if (!m) continue;
+      let deep = 0;
+      for (let i = 0; i < m.pointCount; i++) deep = Math.max(deep, -m.separations[i]);
+      if (deep <= DEEP) continue;
+      const [a, b] = [c.getFixtureA(), c.getFixtureB()];
+      const n = { x: m.normal.x, y: m.normal.y };
+      for (const [f, side] of [[a, 1], [b, -1]] as const) {
+        const { id } = f.getUserData() as Role;
+        this.squashed.set(id, { t: this.t, effort: Math.min(MAX_EFFORT, (this.squashed.get(id)?.effort ?? 1) * 4) });
+        // Something being slid along (slide) doesn't push on into what it's squashing.
+        this.slides.get(id)?.into.push({ x: n.x * side, y: n.y * side });
+      }
+    }
+  }
+
+  /**
+   * Planck solves each cluster of touching things by itself, all with the same
+   * number of rounds. This gives the clusters with something squashed in them
+   * more, and leaves the rest alone. (Planck has no setting for it, so this
+   * wraps its solver; `planck` is pinned in package.json.)
+   */
+  private solveHarder() {
+    const solver = (this.world as unknown as { m_solver: { solveIsland(step: Rounds): void; m_bodies: PBody[]; m_contacts: unknown[] } }).m_solver;
+    const plain = solver.solveIsland.bind(solver);
+    solver.solveIsland = (step) => {
+      let effort = 1;
+      if (this.squashed.size) for (const b of solver.m_bodies) if (!b.isStatic()) effort = Math.max(effort, this.squashed.get(idOf(b))?.effort ?? 1);
+      const { velocityIterations: v, positionIterations: p } = step;
+      effort = Math.min(effort, Math.max(1, 400 / (solver.m_contacts.length + 1)));
+      step.velocityIterations = v * effort;
+      step.positionIterations = p * effort;
+      plain(step);
+      step.velocityIterations = v;
+      step.positionIterations = p;
+    };
+  }
+
+  /**
+   * Moves a held thing or a surface to a place at a real speed, over the next
+   * few steps, so it knocks things out of its way and doesn't skip past them.
+   */
+  private slide(el: BodyEl | SurfaceEl, to: Vec) {
+    const body = this.bodies.get(el.id) ?? this.surfaces.get(el.id)?.body;
+    if (!body) return;
+    if (!body.isKinematic()) body.setType('kinematic');
+    this.slides.set(el.id, { x: to.x, y: to.y, t: this.t, into: this.slides.get(el.id)?.into ?? [] });
+  }
+
+  /** Before a step: how fast each thing being slid goes. */
+  private aimSlides() {
+    for (const [id, s] of this.slides) {
+      const body = this.bodies.get(id) ?? this.surfaces.get(id)!.body;
+      const el = this.els.get(id) as BodyEl | SurfaceEl;
+      const d = { x: s.x - el.x, y: s.y - el.y };
+      const far = Math.hypot(d.x, d.y);
+      // Quick to catch up with the pointer, but never so quick that it's past something in one step.
+      const v = Math.min(far / this.dt, Math.max(0.1, far / 0.03), SLIDE_MAX);
+      const go = far > 0 ? { x: (d.x / far) * v, y: (d.y / far) * v } : { x: 0, y: 0 };
+      for (const n of s.into) {
+        const push = go.x * n.x + go.y * n.y;
+        if (push > 0) (go.x -= push * n.x), (go.y -= push * n.y);
+      }
+      s.into = [];
+      body.setLinearVelocity(go);
+      body.setAngularVelocity(0);
+    }
+  }
+
+  /** After a step: where they've got to. Done when they're there, or when they're stuck and the pointer has stopped. */
+  private endSlides() {
+    if (!this.slides.size) return;
+    const moved = new Map<string, El>();
+    for (const [id, s] of this.slides) {
+      const body = this.bodies.get(id) ?? this.surfaces.get(id)!.body;
+      const el = this.els.get(id) as BodyEl | SurfaceEl;
+      const v = body.getLinearVelocity();
+      const now = { ...el, x: el.x + v.x * this.dt, y: el.y + v.y * this.dt } as El;
+      const there = Math.hypot(s.x - (now as BodyEl).x, s.y - (now as BodyEl).y) < 1e-5;
+      moved.set(id, now);
+      this.els.set(id, now);
+      if (there || this.t - s.t > 0.5) this.stopSlide(id);
+    }
+    this.setup = { ...this.setup, els: this.setup.els.map((e) => moved.get(e.id) ?? e) };
+    for (const id of moved.keys()) if (!this.slides.has(id) && this.bodies.has(id)) this.refit(id);
+  }
+
+  private stopSlide(id: string) {
+    if (!this.slides.delete(id)) return;
+    (this.bodies.get(id) ?? this.surfaces.get(id)?.body)?.setType('static');
+    this.placeStill(this.els.get(id)!);
+  }
+
   /** One step forward. */
   step() {
     const dt = this.dt;
@@ -538,9 +673,13 @@ export class SandboxWorld {
     for (const [id, w] of this.turning) this.bodies.get(id)?.setAngularVelocity(w);
     this.applyForces();
     bounceThreshold(this.P, this.gravity(), this.dt);
+    this.watchFast(list);
+    this.aimSlides();
     this.world.step(dt, VEL_ITERS, POS_ITERS);
     this.unstepped.clear();
     this.t += dt;
+    this.endSlides();
+    this.watchSquashed();
     const hits = new Set<string>();
     for (const pair of this.pushing) if (!this.pushedBefore.has(pair)) for (const id of pair.split('|')) hits.add(id);
     this.pushedBefore = this.pushing;
@@ -710,6 +849,7 @@ export class SandboxWorld {
     const gone = attachedTo(this.setup.els, ids);
     const out = this.setup.els.filter((e) => gone.has(e.id));
     for (const id of gone) this.dropJoint(id);
+    for (const id of gone) this.slides.delete(id);
     this.hands = this.hands.filter((h) => {
       if (gone.has(h.id)) this.world.destroyJoint(h.joint);
       return !gone.has(h.id);
@@ -735,11 +875,18 @@ export class SandboxWorld {
    * this moment: a ball made heavier keeps flying the way it was going. A body
    * that's put somewhere else takes its rods, pins and pulley ropes along at
    * their new lengths, and a rope that no longer reaches gets longer.
+   *
+   * With `slide`, a held thing or a surface that's only moved goes there at a
+   * real speed instead of jumping, as time runs.
    */
-  patch(id: string, p: Partial<El>) {
+  patch(id: string, p: Partial<El>, slide = false) {
     this.sync();
     const old = this.els.get(id);
     if (!old) return;
+    if (slide && Object.keys(p).every((k) => k === 'x' || k === 'y') && ((isBody(old) && old.fixed) || isSurface(old))) {
+      return this.slide(old, { x: (p as Partial<Vec>).x ?? old.x, y: (p as Partial<Vec>).y ?? old.y });
+    }
+    this.stopSlide(id);
     const el = { ...old, ...p } as El;
     this.els.set(id, el);
     this.setup = { ...this.setup, els: this.setup.els.map((e) => (e.id === id ? el : e)) };
@@ -920,6 +1067,14 @@ function rampShape(r: SurfaceEl): Vec[] {
   const low = toe.y - SKIN;
   return [{ x: toe.x + (dir * SKIN * (1 / Math.cos(a) - 1)) / Math.tan(a), y: low }, { x: back, y: slope(back) }, { x: back, y: low }];
 }
+
+/** How many rounds of solving Planck does each step. */
+interface Rounds {
+  velocityIterations: number;
+  positionIterations: number;
+}
+
+const idOf = (b: PBody) => (b.getFixtureList()?.getUserData() as Role | undefined)?.id ?? '';
 
 /** Whether a push is acting during the step that starts at `t`. */
 export function pushOn(p: { start: number; duration: number }, t: number, dt: number): boolean {
