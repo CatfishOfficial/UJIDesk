@@ -1,6 +1,6 @@
 import { linkedNames } from '../linkedNames';
 import { padPieces, replaceAt, validTokens, type PadDefined, type PadLink, type PadToken } from '../padTokens';
-import { closes, justNumber, namesIn, readDef, readExpr, snapsIn, PadError, type PadDef, type PadExpr } from './expr';
+import { closes, commas, justNumber, namesIn, readDef, readExpr, snapsIn, PadError, type PadDef, type PadExpr } from './expr';
 import { allFor, choicesFor, defsOf, knownFrom, linkedFor, refNow, refOf, refOfDef, typed, type Around, type Def, type PadOffer } from './names';
 import { heldFrom, isNumber, show, SIGNS, takeSnaps, Waiting, workOut, written, type Answer, type Held, type Ref, type Snap } from './work';
 
@@ -342,6 +342,7 @@ const SIGN = / [✓=✗]$/;
 const valueOf = (l: PadLink) => (l.bad !== undefined && l.say !== '?' ? `${l.say} ⚠` : l.say);
 /** What a token shows: the result, or the symbols with the same sign after them. */
 const faceOf = (l: PadLink) => {
+  if (l.def?.range) return `${l.def.name} = ${GAP} ${valueOf(l)}`;
   if (l.def && !l.def.quiet) return `${l.def.name}${l.def.fn ? `(${l.def.fn.params.join(', ')})` : ''} = ${valueOf(l)}`;
   if (!l.flip) return valueOf(l);
   return `${(l.def ? l.def.name : l.src).replace(/"/g, '')}${l.mark ? ` ${SIGNS[l.mark]}` : ''}`;
@@ -349,6 +350,9 @@ const faceOf = (l: PadLink) => {
 
 /** Its value as text to copy. */
 export const plainOf = (l: PadLink) => l.say.replace(SIGN, '');
+
+/** The room a slider takes in its line: spaces as wide as a digit, which lines don't break at. */
+export const GAP = '\u2007'.repeat(12);
 
 const swap = (page: Page, t: PadToken, link: PadLink): Page => replaceAt(page.text, page.tokens, t.at, t.text.length, faceOf(link), { name: link.def?.name ?? link.src, mode: 'link', link });
 
@@ -570,6 +574,19 @@ export function carry(page: Page): Page {
 
 /** Shows the symbols, or the result again. */
 export const flip = (page: Page, t: PadToken): Page => swap(page, t, { ...t.link!, flip: t.link!.flip ? undefined : true });
+
+/** Where a slider is after this many steps from its low end. */
+export const slideAt = (r: NonNullable<PadDefined['range']>, k: number) => Number(Math.min(r.max, r.min + k * r.step).toPrecision(12));
+
+/** Moves a slider. Its new start is part of what was typed, so opening it shows <a=7.5,0..10,0.5>. */
+export function slide(page: Page, id: string, v: number, now: number): Page {
+  const t = page.tokens.find((x) => x.mode === 'link' && x.link?.def?.id === id);
+  const l = t?.link;
+  if (!t || !l?.held || !isNumber(l.held) || !l.def?.range || l.held.v === v) return page;
+  const held = { ...l.held, v };
+  const [, ...rest] = commas(l.src.slice(l.src.indexOf('=') + 1));
+  return swap(page, t, { ...l, held, say: show(held), at: now, src: `${l.def.name}=${typedValue(held)},${rest.join(',')}` });
+}
 
 /** Turns a result back into what was typed, to edit. */
 export function open(page: Page, t: PadToken): Page {

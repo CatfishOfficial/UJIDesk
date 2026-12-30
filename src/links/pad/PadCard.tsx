@@ -16,7 +16,7 @@ const time = (at: number) => new Date(at).toLocaleTimeString('en-US', { hour: 'n
 const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 
 /** What's behind a result, in a few short lines. */
-export function aboutToken(t: PadToken, tokens: PadToken[]): { name: string; value: string; from: { key: string; say: string }[]; state: string; wrong?: string } {
+export function aboutToken(t: PadToken, tokens: PadToken[]): { name: string; value: string; from: { key: string; say: string }[]; state: string; wrong?: string; about?: string } {
   const l = t.link!;
   const refs = [...new Map(Object.values(l.refs).map((r) => [`${r.from}:${r.key}`, r])).values()];
   const single = !l.def && refs.length === 1 && !/[-+*/^(<>=]/.test(l.src);
@@ -35,11 +35,12 @@ export function aboutToken(t: PadToken, tokens: PadToken[]): { name: string; val
       : l.bad !== undefined
         ? `${l.bad}${l.say !== '?' ? ' This is the last value that worked.' : ''}`
         : undefined;
+  const about = /~/.test(l.src) ? 'Here ~ means within 1%. near(a, b, 0.5) sets your own.' : undefined;
   const state = [
     l.def?.slot ? 'No value yet' : l.live ? `Live${snaps.length ? `, ${snaps.map(([k]) => `[${k}]`).join(' and ')} kept from ${time(Math.min(...snaps.map(([, s]) => s.at)))}` : ''}` : refs.length ? `Kept from ${time(l.at)}` : 'Set here',
     ...(uses > (l.def ? 0 : 1) ? [`used ${times(uses)}`] : []),
   ].join(' · ');
-  return { name: l.def ? l.def.name : l.src.replace(/"/g, ''), value: plainOf(l), from, state, ...(wrong ? { wrong } : {}) };
+  return { name: l.def ? l.def.name : l.src.replace(/"/g, ''), value: plainOf(l), from, state, ...(wrong ? { wrong } : {}), ...(about ? { about } : {}) };
 }
 
 export interface CardAt {
@@ -174,6 +175,7 @@ export function PadCard({ winId, card, page, around, surface, onPage, onEdit, on
             {about.from.slice(0, 3).map((f) => (
               <p key={f.key}>{f.say}</p>
             ))}
+            {about.about && <p>{about.about}</p>}
             <p className="pad-card-state">{about.state}</p>
           </div>
           <div className="pad-peek-tools">

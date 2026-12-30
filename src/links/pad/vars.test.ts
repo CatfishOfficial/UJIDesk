@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { shiftTokens, type PadLink } from '../padTokens';
 import type { PadOffer } from './names';
 import { readDef } from './expr';
-import { asTyped, attach, carry, clipOf, defineAbove, redefine, changeSource, otherSources, forSharing, freeze, letGo, open, ownNames, peek, putIn, rejoins, settle, spanAt, spansIn, srcOf, howOf, thaw, type Page, type PeekOk, type Picked } from './page';
+import { asTyped, attach, carry, clipOf, defineAbove, redefine, GAP, slide, slideAt, changeSource, otherSources, forSharing, freeze, letGo, open, ownNames, peek, putIn, rejoins, settle, spanAt, spansIn, srcOf, howOf, thaw, type Page, type PeekOk, type Picked } from './page';
 
 const o = (symbol: string, value: number, unit?: string, more: Partial<PadOffer> = {}): PadOffer => ({ key: symbol, label: symbol, symbol, value, unit, from: 'w1', title: 'wave', ...more });
 const waves = (f: number, lam = 2, more: Partial<PadOffer> = {}): PadOffer[] => [
@@ -316,5 +316,25 @@ describe('changing where a value comes from', () => {
     const loop = type('<a=1> <b={a}> <a={b}>', [], blank, { name: 'a' });
     const [l] = otherSources(loop.tokens[1], { offers: [], own: ownNames(loop.tokens) });
     expect(changeSource(loop, loop.tokens[1], 'a', l.others[0], { offers: [], own: ownNames(loop.tokens) }, 7)).toMatch(/circles/);
+  });
+});
+
+describe('sliders', () => {
+  it('sit in the line, and move what uses them', () => {
+    let page = type('<a=5,0..10,0.5> twice is {a*2}', []);
+    expect(page.text).toBe(`a = ${GAP} 5 twice is 10`);
+    const d = page.tokens[0].link!.def!;
+    expect([0, 1, 20, 21].map((k) => slideAt(d.range!, k))).toEqual([0, 0.5, 10, 10]);
+    page = upkeep(slide(page, d.id, slideAt(d.range!, 15), 2), []);
+    expect(page.text).toBe(`a = ${GAP} 7.5 twice is 15`);
+    expect(page.tokens[0].link!.src).toBe('a=7.5,0..10,0.5');
+    expect(asTyped(page)).toMatch(/^<a=7.5,0..10,0.5>/);
+  });
+  it('keep their unit, without dust', () => {
+    let page = type('<d=20 cm,0..50,0.1> {d->m}', []);
+    const d = page.tokens[0].link!.def!;
+    page = upkeep(slide(page, d.id, slideAt(d.range!, 3), 2), []);
+    expect(page.tokens[0].link!.src).toBe('d=0.3 cm,0..50,0.1');
+    expect(page.text).toBe(`d = ${GAP} 0.3 cm 0.003 m`);
   });
 });

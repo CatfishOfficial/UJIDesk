@@ -8,6 +8,7 @@ import { ansText, isOnce, linkedNames, type NamedOffer } from '../../links/linke
 import { LinkedText } from '../../links/NameSuggest';
 import { usePadLinks } from '../../links/pad/usePadLinks';
 import { PadCard, useCard } from '../../links/pad/PadCard';
+import { PadSliders } from '../../links/pad/PadSliders';
 import { PAD_EDIT } from '../../links/BoxLinks';
 import { endDrag, moveDrag, startDrag, useValueDrag } from '../../links/send';
 import { refText } from '../../links/pad/PadPreview';
@@ -63,8 +64,8 @@ export function ScratchpadTool({ winId }: { winId: string }) {
   const page = useMemo<Page>(() => ({ text, tokens }), [text, tokens]);
   // Undo is the app's here: the browser's own loses its place whenever a result goes in or changes.
   // A burst of typing on one line is one step.
-  const setPage = (next: Page, how: 'type' | 'step' | 'quiet' = 'type') =>
-    update({ text: next.text, tokens: next.tokens }, how === 'quiet' ? { record: false } : { whole: true, merge: how === 'step' ? false : `pad-type:${next.text.split('\n').length}` });
+  const setPage = (next: Page, how: 'type' | 'step' | 'quiet' | `slide:${string}` = 'type') =>
+    update({ text: next.text, tokens: next.tokens }, how === 'quiet' ? { record: false } : how.startsWith('slide:') ? { whole: true, merge: how, mergeMs: 60000 } : { whole: true, merge: how === 'step' ? false : `pad-type:${next.text.split('\n').length}` });
   const padTitle = note?.name ?? 'Scratchpad';
   const pad = usePadLinks({
     winId,
@@ -520,6 +521,7 @@ export function ScratchpadTool({ winId }: { winId: string }) {
               {popup}
             </div>
           )}
+          <PadSliders tokens={tokens} text={text} surface={surface} still={mode !== 'type'} onSlide={pad.onSlide} />
           {showCard && (
             <PadCard
               winId={winId}

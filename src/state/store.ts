@@ -133,6 +133,8 @@ export interface DataOpts {
   merge?: string | false;
   /** The patch only makes sense all together (text and where things are in it), so undo puts all of it back. */
   whole?: boolean;
+  /** How long after the last change one with the same `merge` still joins it, if not the usual moment (a slow drag). */
+  mergeMs?: number;
 }
 
 /** Drops stickers whose window no longer exists anywhere. */
@@ -584,7 +586,7 @@ export const useWorkspace = create<WorkspaceState>()(
           undo: () => patchData(id, before),
           redo: () => patchData(id, after),
           ok: () => exists(id),
-        });
+        }, { mergeMs: opts.mergeMs });
       },
 
       switchMode: (id, type) => {

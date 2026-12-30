@@ -463,7 +463,7 @@ export function closes(src: string, i: number): number {
   return -1;
 }
 /** Splits at commas that aren't inside brackets or quotes. */
-function commas(src: string): string[] {
+export function commas(src: string): string[] {
   const out: string[] = [];
   let from = 0;
   let quoted = false;

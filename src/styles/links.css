@@ -1206,3 +1206,18 @@ html.is-linking * {
 :root[data-motion='reduced'] :is(.share-switch, .share-switch::after) {
   transition: none;
 }
+
+/* A slider in a scratchpad's line (pad/PadSliders.tsx). */
+.pad-slider {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  height: 22px;
+}
+.pad-slider .slider {
+  flex: 1;
+}
+.pad-slider input[type='range'] {
+  --thumb: 14px;
+  --track-h: 5px;
+}

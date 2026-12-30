@@ -16,7 +16,7 @@ import { replaceAt, shiftTokens, type PadPiece, type PadToken } from '../padToke
 import { listsFromNotes, quantitiesFromNotes } from '../quantities';
 import type { Quantity } from '../types';
 import { writeName, type Around, type PadOffer } from './names';
-import { attach, clipOf, comesFrom, defAs, defineAbove, flip, forSharing, fresh as isFresh, howOf, letGo, lineOf, open, ownNames, peek, putAll, putIn, putOffer, readyIn, redefine, rejoin, rejoins, settle, shut, spanAt, srcOf, upgrade, type Clip, type Page, type Peek, type Picked, type Span } from './page';
+import { attach, clipOf, comesFrom, defAs, defineAbove, flip, forSharing, fresh as isFresh, howOf, letGo, lineOf, open, ownNames, peek, putAll, putIn, putOffer, readyIn, slide, redefine, rejoin, rejoins, settle, shut, spanAt, srcOf, upgrade, type Clip, type Page, type Peek, type Picked, type Span } from './page';
 import { alsoOf, PadPreview, questionOf, refText } from './PadPreview';
 import { isNumber, written, type Ref } from './work';
 
@@ -54,7 +54,8 @@ export function usePadLinks({ winId, title, page, setPage, field, typing, fresh,
   title: string;
   page: Page;
   /** `quiet` is a live number moving: not something to undo. */
-  setPage: (next: Page, how?: 'step' | 'quiet') => void;
+  /** `quiet` is a live number moving: not something to undo. `slide:…` is one slider's drag: one step, however long it takes. */
+  setPage: (next: Page, how?: 'step' | 'quiet' | `slide:${string}`) => void;
   field: RefObject<HTMLTextAreaElement>;
   /** Type mode: the page takes the keyboard. */
   typing: boolean;
@@ -478,6 +479,12 @@ export function usePadLinks({ winId, title, page, setPage, field, typing, fresh,
     go(to ? rejoin(page, ask.gone, to) : letGo(page, ask.gone));
   };
 
+  /** A slider moved. What uses it moves in the same go. */
+  const onSlide = (id: string, v: number) => {
+    const next = slide(page, id, v, Date.now());
+    if (next !== page) setPage(settle(next, { offers }, new Set(partners)) ?? next, `slide:${id}`);
+  };
+
   const several = ready.length > 1 || (ready.length === 1 && !shown);
   const preview = several && caret !== null && !suggest.open ? (
     <div className="name-suggest pad-peek" role="status">
@@ -491,7 +498,7 @@ export function usePadLinks({ winId, title, page, setPage, field, typing, fresh,
   ) : null;
 
   return {
-    offers, around, suggest, caret, change, keyDown, click, edit, onBlur, clipboard, insert, preview, ask, answer, shares, sendable, lists, stuck,
+    offers, around, suggest, caret, change, keyDown, click, edit, onBlur, clipboard, insert, preview, ask, answer, shares, sendable, onSlide, lists, stuck,
     popup: suggest.list ?? preview,
     onDropOffer: (o: PadOffer | null) => (dropping.current = o),
     /** Which linked values the page uses, for the tray. */
