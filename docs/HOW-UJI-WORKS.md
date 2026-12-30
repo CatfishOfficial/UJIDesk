@@ -492,6 +492,18 @@ the shared `ProblemShell` (`components/tools/problem/ProblemShell.tsx`):
   (`fills` in the window's data). If that number changes, a small chip shows
   the new one. Nothing changes until it's clicked. Fields need `name` (their
   input key) for this.
+- **Linked boxes:** a result from the Scratchpad can be dragged onto a box, or
+  sent from its card. That copies it once. Shift, or the Link chip after,
+  makes it stay tied (`live` on its `fills` entry). Then the box and the answer
+  follow by themselves, with no history entry and no undo step. If the new
+  number can't be solved, the last answer stays and says so.
+  - `links/send.ts` knows every box on screen and what fits in it.
+    `links/BoxLinks.tsx` draws the chips under a box, and `links/ValueDrag.tsx`
+    the value under the pointer.
+  - `links/loops.ts` is asked before anything is tied, and refuses a circle
+    (Scratchpad → Kinematics → Scratchpad) with the path spelled out.
+- **Nicknames** (`links/nick.ts`): `nick` in any window's data, set in its link
+  menu. It shows by the title and works in `{wave.v}`.
 - **A whole triangle, vector, table or "mean, SD and n"** is one chip above the boxes ("Triangle from
   Right-triangle trig") that fills all of them at once. `links/sets.ts` has a
   table of which tools take one and which boxes it goes in; "Use this in…"
@@ -987,7 +999,8 @@ with its engine in `src/math/graph/`. It replaced the graphing calculator.
 
 - Lined paper to type on or sketch on, in pen mode with an eraser.
 - You can have as many as you like.
-- Its data is `{ text, tokens, strokes, mode, code?, noteId?, brackets }`.
+- Its data is `{ text, tokens, strokes, mode, code?, noteId?, brackets, hidden? }`.
+  `hidden` lists the names its link menu has switched off.
 - Clearing the page is separate from closing it, and has its own undo.
 - It opens big enough for Code mode's toolbar.
 - It shares values written on it (`v = 12 m/s`) and lists (`x = 3, 5, 8`) with
@@ -1014,6 +1027,15 @@ with its engine in `src/math/graph/`. It replaced the graphing calculator.
   date without making undo steps.
 - **Text and tokens always change together.** Save both in one `updateData`
   with `whole: true`, or undo can put back one without the other.
+- **`<a=5>` gives a value a name,** and the definition gets a permanent id
+  (`def: { id, name }` on its token). Whatever uses it stores the id, never the
+  spelling, so a second `a`, a rename or a moved paragraph can't switch it.
+  `names.ts` only decides what a *new* `{a}` means: the closest one above.
+  The rules are in `docs/CUSTOM-VARIABLES.md`, tested in `vars.test.ts`.
+- **The card** (`PadCard.tsx`) says what a result is and where it came from. It
+  opens on hover, a tap, or Alt+Enter.
+- **A slider** (`PadSliders.tsx`) sits over a fixed gap of blank characters in
+  the text. One drag is one undo.
 - A pad from before the brackets has no `brackets` flag. `upgrade` turns its
   lit-up letters into live results once, when it opens.
 

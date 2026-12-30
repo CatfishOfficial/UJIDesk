@@ -338,7 +338,7 @@ export function ScratchpadTool({ winId }: { winId: string }) {
           )}
         </span>
         {mode === 'type' && (
-          <button ref={helpButton} type="button" className="btn btn-quiet btn-sm btn-icon pad-help-open" onClick={() => setHelp(!help)} aria-expanded={help} aria-label="What brackets do" title="What [ ] and { } do">
+          <button ref={helpButton} type="button" className="btn btn-quiet btn-sm btn-icon pad-help-open" onClick={() => setHelp(!help)} aria-expanded={help} aria-label="What brackets do" title="What < >, [ ] and { } do">
             <Braces size={14} />
           </button>
         )}

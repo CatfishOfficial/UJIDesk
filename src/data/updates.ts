@@ -20,13 +20,26 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-30-e',
+    date: '2026-12-30',
+    title: 'Name anything in the Scratchpad',
+    items: [
+      'Type <a=5> to name a number, then use {a} below it. Change a and everything that uses it follows.',
+      'Drag a result from your notes onto a solver’s box to copy it. Hold Shift, or click Link after, and the box and its answer keep up.',
+      'Point at a result, or tap it, to see where it came from and send it somewhere.',
+      'Give a window a nickname from its link button. Then {rocket.v/car.v} compares two of them.',
+      'Type <a=5,0..10,0.5> for a slider right in your notes.',
+      'Make your own function with <double(x)=2*x>, or let {if(a>10,"High","Low")} pick the words.',
+    ],
+  },
+  {
     id: '2026-12-30-d',
     date: '2026-12-30',
     title: 'A Scratchpad that keeps up',
     items: [
       'Link a solver to the Scratchpad and type [v] to put in its v as it is now, or {v} for one that changes when the solver does.',
       'Both do math. {f*λ} multiplies, {v-[v]} shows how much v has changed, and {v>20 m/s} turns green, yellow or red.',
-      'Name a number to use it again: [start:=v], then {v-start}.',
+      'Name a number to use it again: <start=[v]>, then {v-start}.',
       'Pick how it looks: {v:2} for decimals, {v->mph} for another unit.',
       'Click a result to see its letters. Double-click to change it, freeze it or make it live.',
       'Letters in your notes don’t light up on their own now. Type one by itself and UJI offers to put it in. The { } button has the whole list.',

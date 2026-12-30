@@ -3,7 +3,8 @@
 
 > **Where it stands (2026-12-30):** each part below is marked **Built** or
 > **Later**. The code is in `src/links/pad/`, and "How it was built" at the end
-> covers what the draft left open.
+> covers what the draft left open. Naming values with `<name=value>`, sliders,
+> functions and sending results to other tools are in `CUSTOM-VARIABLES.md`.
 
 **Square brackets remember. Curly braces follow.** Type the same math inside either pair.
 
@@ -57,12 +58,14 @@ Everything below is proposed. Examples use live braces unless a snapshot is part
 | `{Waves.v}` · `{Motion.v}` | Choose between sources with the same symbol |
 | `{f*λ}` · `{frequency*wavelength}` | Use symbols or names resolved by autocomplete |
 | `{v-[v]}` | Live change since this expression was inserted |
-| `[start:=v]` | Capture and name a fixed starting value for later use |
+| `<start=[v]>` | Capture and name a fixed starting value for later use |
 | `{v-start}` | Change from that named starting value |
-| `{speedNow:=f*λ}` | Define a live name inside this note |
+| `<speedNow={f*λ}>` | Define a live name inside this note |
 | `{speedNow*3 s}` | Distance traveled in three seconds at that speed |
 | `{a-[b]}` | Compare live a with a frozen b |
 | `{(v-start)/start:percent}` | Percentage change from a nonzero baseline |
+
+The draft spelled these `[start:=v]` and `{speedNow:=f*λ}`. Both still work.
 
 Names belong to the current note. Reject circular definitions and ask before replacing an existing name. Capture inner snapshots once, preserve them on save and reopen, and offer an explicit **Recapture** action.
 
@@ -87,7 +90,7 @@ Apply calculation, conversion, then display formatting. Keep full precision unde
 
 ### Conditions and custom text
 
-**Later.**
+**Built.** `~` means within 1%, and the result's card says so.
 
 | Type | Result |
 |---|---|

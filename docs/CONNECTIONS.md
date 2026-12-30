@@ -83,10 +83,12 @@ Small, and worth doing before anything new:
 ## How it should feel
 
 - **Graph, Formula and Calculator update by themselves,** as they do now.
-- **Solvers never change on their own.** You get a chip. A whole set (a
+- **Solvers never change on their own** unless you link a box. You get a chip. A whole set (a
   triangle, or mean, SD and n) is one chip that fills every box it fits.
 - **If the first tool changes later,** a box filled from it shows "now 14" to
-  click. Nothing you typed gets replaced behind your back.
+  click. Nothing you typed gets replaced behind your back. The one exception is
+  a box you chose to **Link** to a Scratchpad result: it and its answer follow
+  on their own (see `CUSTOM-VARIABLES.md`).
 - **"Use this in…"** on an answer lists the two to four tools that go well
   with it. Picking one opens it, linked and filled in.
 - **Match by meaning, not by letter.** V is volume in Gas laws and volts in

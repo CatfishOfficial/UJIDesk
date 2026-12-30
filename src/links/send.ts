@@ -170,6 +170,12 @@ export function moveDrag(x: number, y: number, live: boolean) {
   const plain = hit ? null : plainBox(document.elementFromPoint(x, y) ?? undefined, from);
   useValueDrag.setState({ x, y, live, over: hit ? hit.box.id : plain ? 'plain' : null, gets: hit ? `${hit.gets.text}${hit.gets.unit ? ` ${hit.gets.unit}` : ''}` : '' });
 }
+/** What was dropped belongs to the window it landed on, so Ctrl+Z is about that window now, not the notes. */
+function arrive(win: string | undefined) {
+  if (!win) return;
+  (document.activeElement as HTMLElement | null)?.blur();
+  useWorkspace.getState().focusWindow(win);
+}
 export function endDrag(drop: boolean) {
   const { sent, from, x, y, live } = useValueDrag.getState();
   useValueDrag.setState({ sent: null, over: null });
@@ -178,7 +184,10 @@ export function endDrag(drop: boolean) {
   ringed.clear();
   if (!drop || !sent) return;
   const hit = under(x, y, sent, from);
-  if (hit) return void sendTo(hit.box, sent, live);
+  if (hit) {
+    if (sendTo(hit.box, sent, live)) arrive(hit.box.win);
+    return;
+  }
   const f = plainBox(document.elementFromPoint(x, y) ?? undefined, from);
   if (!f) return;
   // Writing gets it as written, a box for a number just the number.
@@ -187,5 +196,6 @@ export function endDrag(drop: boolean) {
   const proto = f instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(f, f.value.slice(0, a) + text + f.value.slice(b));
   f.dispatchEvent(new Event('input', { bubbles: true }));
+  arrive(f.closest<HTMLElement>('[data-window-id]')?.dataset.windowId);
   lightUp(f);
 }
