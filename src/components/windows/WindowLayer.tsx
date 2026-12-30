@@ -1,29 +1,19 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { installBagGhost, installWindowGhosts } from './ghosts';
 import { useWorkspace } from '../../state/store';
 import type { Win } from '../../state/types';
 import { FloatingWindow } from './FloatingWindow';
 import { BareObject } from './BareObject';
 import { TOOLS } from '../../data/tools';
-import { TripOnDaShip } from '../../game/TripOnDaShip';
-import { LuckyRiver } from '../../game/LuckyRiver';
 import { ClockItem } from '../../items/ClockItem';
-import { PeriodicTableTool } from '../../science/PeriodicTableTool';
-import { NuclearDecayTool } from '../../science/NuclearDecayTool';
-import { ElectronConfigTool } from '../../science/ElectronConfigTool';
-import { AtomModelTool } from '../../science/AtomModelTool';
-import { BondingTool } from '../../science/BondingTool';
 import { StandardToSlopeTool } from '../tools/StandardToSlopeTool';
 import { SlopeFromPointsTool } from '../tools/SlopeFromPointsTool';
 import { CalculatorTool } from '../tools/CalculatorTool';
-import { GraphTool } from '../tools/GraphTool';
 import { ScratchpadTool } from '../tools/ScratchpadTool';
 import { StickyNoteTool, stickyPaper } from '../tools/StickyNoteTool';
 import { ReferenceTool } from '../tools/ReferenceTool';
 import { TimerTool } from '../tools/TimerTool';
 import { RulerTool } from '../tools/RulerTool';
-import { FishbowlTool } from '../tools/FishbowlTool';
-import { ChallengeTool } from '../tools/ChallengeTool';
 import { PointSlopeTool } from '../tools/PointSlopeTool';
 import { SystemsTool } from '../tools/SystemsTool';
 import { QuadraticTool } from '../tools/QuadraticTool';
@@ -38,25 +28,33 @@ import { TriangleAnglesTool } from '../tools/TriangleAnglesTool';
 import { CentroidTool } from '../tools/CentroidTool';
 import { StatsTool } from '../tools/StatsTool';
 import { SequencesTool } from '../tools/SequencesTool';
-import { FormulaTool } from '../tools/FormulaTool';
-import { Sandbox } from '../tools/sandbox/Sandbox';
-import { KinematicsTool } from '../tools/KinematicsTool';
-import { PhysicsTopicTool } from '../tools/PhysicsTopicTool';
 import { FeedbackTool } from '../tools/FeedbackTool';
-import { TerminalTool } from '../tools/TerminalTool';
-import { CustomizeTool } from '../tools/CustomizeTool';
 import { isKitType } from '../../kits/meta';
+import { ToolBoundary } from '../ui/Boundary';
+import { later } from '../ui/later';
 
-/** Every subject in src/kits. Loaded the first time one opens. */
-const KitTool = lazy(() => import('../../kits/KitTool').then((m) => ({ default: m.KitTool })));
+// Loaded the first time one opens (later.tsx). The calculator, paper and the smaller solvers come with the desk.
+const KitTool = later(() => import('../../kits/KitTool').then((m) => m.KitTool));
+const TripOnDaShip = later(() => import('../../game/TripOnDaShip').then((m) => m.TripOnDaShip));
+const LuckyRiver = later(() => import('../../game/LuckyRiver').then((m) => m.LuckyRiver));
+const PeriodicTableTool = later(() => import('../../science/PeriodicTableTool').then((m) => m.PeriodicTableTool));
+const NuclearDecayTool = later(() => import('../../science/NuclearDecayTool').then((m) => m.NuclearDecayTool));
+const ElectronConfigTool = later(() => import('../../science/ElectronConfigTool').then((m) => m.ElectronConfigTool));
+const AtomModelTool = later(() => import('../../science/AtomModelTool').then((m) => m.AtomModelTool));
+const BondingTool = later(() => import('../../science/BondingTool').then((m) => m.BondingTool));
+const FishbowlTool = later(() => import('../tools/FishbowlTool').then((m) => m.FishbowlTool));
+const ChallengeTool = later(() => import('../tools/ChallengeTool').then((m) => m.ChallengeTool));
+const FormulaTool = later(() => import('../tools/FormulaTool').then((m) => m.FormulaTool));
+const Sandbox = later(() => import('../tools/sandbox/Sandbox').then((m) => m.Sandbox));
+const KinematicsTool = later(() => import('../tools/KinematicsTool').then((m) => m.KinematicsTool));
+const PhysicsTopicTool = later(() => import('../tools/PhysicsTopicTool').then((m) => m.PhysicsTopicTool));
+const TerminalTool = later(() => import('../tools/TerminalTool').then((m) => m.TerminalTool));
+const CustomizeTool = later(() => import('../tools/CustomizeTool').then((m) => m.CustomizeTool));
+const GraphTool = later(() => import('../tools/GraphTool').then((m) => m.GraphTool));
 
 function body(win: Win): ReactNode {
   if (isKitType(win.type))
-    return (
-      <Suspense fallback={null}>
-        <KitTool winId={win.id} type={win.type} />
-      </Suspense>
-    );
+    return <KitTool winId={win.id} type={win.type} />;
   switch (win.type) {
     case 'standardToSlope':
       return <StandardToSlopeTool winId={win.id} />;
@@ -163,7 +161,7 @@ export function WindowLayer({ compact }: { compact: boolean }) {
         TOOLS[w.type].chrome === 'bare' ? (
           // Frameless desk objects float even on small screens.
           <BareObject key={w.id} win={w} label={TOOLS[w.type].title}>
-            {body(w)}
+            <ToolBoundary win={w}>{body(w)}</ToolBoundary>
           </BareObject>
         ) : (
         <FloatingWindow
@@ -173,7 +171,7 @@ export function WindowLayer({ compact }: { compact: boolean }) {
           compactHidden={compact && w.id !== front}
           headerStyle={w.type === 'sticky' ? { background: stickyPaper(w.data.color) } : undefined}
         >
-          {body(w)}
+          <ToolBoundary win={w}>{body(w)}</ToolBoundary>
         </FloatingWindow>
         ),
       )}

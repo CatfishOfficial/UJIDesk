@@ -46,6 +46,7 @@ for unfinished work.
 31. [Known gaps and traps](#31-known-gaps-and-traps)
 32. [The formula engine and physics](#32-the-formula-engine-and-physics)
 33. [The Physics Sandbox](#33-the-physics-sandbox)
+34. [Subject tools (kits)](#34-subject-tools-kits)
 
 ---
 
@@ -1917,7 +1918,10 @@ and push only when the owner says so.
 
 ## 30. Doing common tasks
 
-**Add a math problem tool.**
+**Add a subject tool.** Most new tools are kits, which take far less code than
+the steps below: see §34.
+
+**Add a math problem tool with its own window code.**
 
 1. Write the solver in `math/<tool>.ts` (returning `Step[]`) and its lesson
    builder (`LessonDecision[]` with `teach` and `why` lines).
@@ -2209,3 +2213,71 @@ physics in `world.ts`, a drawing in `draw.tsx`, its numbers in `FIELDS`
 **Not back yet:** experiments, a solver's "Try it in the Physics Sandbox",
 and links to Formula and graph windows. Their code and tests are kept
 (`presets.ts`, `laws.ts`, `links/sandboxLaws.ts`).
+
+---
+
+## 34. Subject tools (kits)
+
+98 of the solvers (Logarithms, Circuits, Moles, Punnett squares,
+Weather…) are **kits**: one subject, described as data, in one file under
+`src/kits/math`, `science` or `calculus`. One component, `KitTool.tsx`, draws
+all of them on the usual `ProblemShell`, so lessons, Recent, photo import,
+copying, undo and links work the same everywhere.
+
+**One window per topic.** A kit has up to about five modes across its top
+(Circuits: Ohm's law, a network, two batteries, the bill). Don't add a new
+window for something that fits as a mode.
+
+**Two shapes** (`kit.ts`):
+
+- `KitDef { modes, khan }`. A mode has its boxes (`fields`), `solve`, worked
+  `examples`, `make` (another problem like this one) and sometimes `live`, a
+  picture above the boxes while typing.
+- `TopicKit { topic, examples, figure, series }`, for subjects that are
+  formulas to plug into. The formula engine (§32) does the working.
+
+**What `solve` gives back:** the answer as markup and as plain text to copy,
+`steps`, a `caption` saying what it means, `details`, a `figure`, the lesson
+(`asks` and `guide`) and `quantities` for links. When the student needs to
+fix something it calls `fail(message, box)`; it never shows a crash.
+
+**The files:**
+
+| File | What's in it |
+| --- | --- |
+| `meta.ts` | The list: title, tip, shelf, search words, terminal names. Small, because it's in the main bundle. |
+| `load.ts` | One lazy import per kit. A kit's code is fetched the first time its window opens. |
+| `detect.ts` | Recognising a typed or photographed problem. The first rule that fits wins, so **order matters**. Unsure means null. |
+| `kit.ts` | Reading numbers and grids, writing steps, `askNum` and `askPick` for lessons, `fail`. |
+| `figures.tsx` | `Plot`, `NumberLine`, `Bars`, `Scene` and friends. `Plot` moves its labels off the curves. |
+| `toys.tsx` | Things to play with: `Wave` (the slider made of bars), `Dial`, `Flip`, `Liquid`, `Chips`, `Scrub`, `Flaps`. Each has a still version for reduced motion. |
+| `math/geo.tsx`, `science/sci.tsx`, `science/chem.tsx`, `science/bits.ts` | Shared pieces for geometry, science drawings, units and formulas. |
+| `ui/pixel-icons/kitIcons.ts` | The icons. |
+
+**Engines worth knowing:** `math/expr.ts` (rational expressions),
+`math/trigPoly.ts` (trig identities), `math/dist.ts` (normal, t, χ² and
+binomial), `science/reaction.ts` (reading and balancing equations),
+`science/oxidation.ts` (half-reactions), `calculus/integrate.ts`
+(antiderivatives with steps) and `calculus/seriesTests.ts` (convergence).
+
+**Add a kit:**
+
+1. Its name in `KitType` and a `kit(…)` line in `meta.ts`.
+2. A line in `load.ts`.
+3. An icon in `kitIcons.ts`.
+4. The file itself. Copy a neighbour that's close to it.
+5. A rule in `detect.ts`, if its problems have words or shapes of their own.
+6. Tests: a few problems with **answers you worked out another way** in
+   `answers.test.ts`, and typed problems in `detect.test.ts`, including ones
+   it should leave alone.
+
+`kits.test.ts` then checks every kit by itself: each example solves, "another
+one like this" always gives a problem that works, lesson questions accept
+their own answers, terminal names don't clash, and nothing prints NaN.
+
+**Traps:**
+
+- A step's text is markup, so words go in double quotes: `= 3 "m"`.
+- Rounded numbers get ≈, never =. `rel()` and `eqn()` pick the right one.
+- A setting's key starts with `c_`, so it doesn't count as a typed problem.
+- Pictures that move have to stay readable with motion turned off.

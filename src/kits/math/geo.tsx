@@ -87,7 +87,7 @@ export function TriFig({ a, b, c, marks, names = ['A', 'B', 'C'], right, span, l
   const xs = raw.map((p) => p[0]);
   const ys = raw.map((p) => p[1]);
   const [w0, h0] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys)];
-  const [padX, padY] = [46, 30];
+  const [padX, padY] = [(names[0] && marks.A?.text) || (names[1] && marks.B?.text) ? 62 : 46, 30];
   const big = span ? span / Math.max(a, b, c) : 1;
   const k = Math.min((w - 2 * padX) / (w0 * big), (h - 2 * padY) / (h0 * big));
   const ox = (w - w0 * k) / 2 - Math.min(...xs) * k;
@@ -118,7 +118,7 @@ export function TriFig({ a, b, c, marks, names = ['A', 'B', 'C'], right, span, l
     const out = unit(mid, p);
     const isRight = right === (['A', 'B', 'C'] as const)[i];
     return (
-      <g key={name}>
+      <g key={i}>
         <path d={isRight ? `M${s} L${s[0] + v[0] * rad},${s[1] + v[1] * rad} L${e}` : `M${s} A${rad},${rad} 0 0 ${u[0] * v[1] - u[1] * v[0] > 0 ? 1 : 0} ${e}`} className={`fig-arc ${m?.found ? 'is-unknown' : ''}`} />
         <text x={p[0] + (i === 2 ? out[0] * 13 : i === 0 ? -8 : 8)} y={p[1] + out[1] * 13 + 4} textAnchor={i === 0 ? 'end' : i === 1 ? 'start' : out[0] > 0.45 ? 'start' : out[0] < -0.45 ? 'end' : 'middle'} className={`fig-label kit-point-label ${m?.found ? 'is-found' : ''}`}>
           {m?.text ? (name ? `${name} ${m.text}` : m.text) : name}

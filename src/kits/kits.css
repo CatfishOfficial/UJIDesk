@@ -1,17 +1,5 @@
 /* The subjects in src/kits: their pictures (figures.tsx), playful controls (toys.tsx) and matrix boxes. */
 
-.kit-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-height: 180px;
-  padding: 20px;
-  text-align: center;
-  color: var(--ink-2);
-}
-
 /* ─── Tones ─── */
 [data-tone='accent'] { --tone: var(--accent); }
 [data-tone='coral'] { --tone: var(--coral); }
@@ -192,7 +180,7 @@
 .kit-row > .kit-flip, .kit-row > .kit-dial, .kit-row > .kit-slosh, .kit-row > .sci-tube { flex: none; }
 .fig.sci-piston { max-width: 176px; }
 .kit-row > .sci-piston { flex: 1 1 130px; }
-.kit-stack { display: grid; gap: 12px; width: 100%; min-width: 0; justify-items: center; }
+.kit-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 100%; min-width: 0; justify-items: center; }
 .kit-live { display: flex; flex-direction: column; gap: 10px; }
 
 /* ─── Playful controls ─── */
@@ -297,7 +285,7 @@
   animation: kit-cell 0.3s var(--ease) backwards;
 }
 .kit-slots small { flex-basis: 100%; text-align: center; font-family: var(--font-ui); font-size: 12px; color: var(--ink-3); }
-.kit-pascal { display: grid; gap: 4px; justify-items: center; font-family: var(--font-math); font-size: 14px; }
+.kit-pascal { display: grid; gap: 4px; justify-items: safe center; max-width: 100%; overflow-x: auto; font-family: var(--font-math); font-size: 14px; }
 .kit-pascal > div { display: flex; gap: 4px; }
 .kit-pascal b { min-width: 34px; padding: 3px 5px; border-radius: 6px; background: var(--surface-3); color: var(--ink-3); font-weight: 400; text-align: center; }
 .kit-pascal .is-row { color: var(--ink); }
@@ -522,3 +510,9 @@
 .sky-star { fill: #f2b63c; }
 .sky-beam { fill: color-mix(in srgb, #f2b63c 18%, transparent); }
 .sky-cell { fill: #f2b63c; stroke: color-mix(in srgb, #f2b63c 60%, var(--ink)); stroke-width: 1; }
+
+/* Tables in the narrowest windows: tighter, so they fit without scrolling. */
+@container problem (max-width: 360px) {
+  .kit-grid { border-spacing: 2px; }
+  .kit-grid :is(th, td) { padding: 4px 5px; min-width: 0; font-size: 12.5px; }
+}

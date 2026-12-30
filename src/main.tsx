@@ -19,12 +19,13 @@ import './styles/appearance.css';
 import './styles/links.css';
 import './styles/screensaver.css';
 import App from './App';
+import { AppBoundary } from './components/ui/Boundary';
 import { IconSheet } from './dev/IconSheet';
 import { registerServiceWorker } from './pwa/register';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {import.meta.env.DEV && location.search.includes('icons') ? <IconSheet /> : <App />}
+    {import.meta.env.DEV && location.search.includes('icons') ? <IconSheet /> : <AppBoundary><App /></AppBoundary>}
   </StrictMode>,
 );
 registerServiceWorker();

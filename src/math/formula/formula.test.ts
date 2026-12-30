@@ -51,6 +51,9 @@ describe('units', () => {
     expect(parseUnit('kg·m/s²').dim).toEqual(parseUnit('N').dim);
     expect(parseUnit('kg m/s^2').dim).toEqual(parseUnit('N').dim);
     expect(parseUnit('kg/(m·s^2)').dim).toEqual(parseUnit('Pa').dim);
+    // The unit's own bracket stays when a power sits right before it.
+    expect(parseUnit('W/(m^2 K^4)').label).toBe('W/(m²·K⁴)');
+    expect(parseUnit('m^(-2)').label).toBe('m⁻²');
     expect(parseUnit('mA').factor).toBeCloseTo(1e-3, 15);
     expect(parseUnit('µs').factor).toBeCloseTo(1e-6, 15);
     expect(fromSI(toSI(30, parseUnit('°')), parseUnit('rad'))).toBeCloseTo(Math.PI / 6, 12);

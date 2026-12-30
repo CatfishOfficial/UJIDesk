@@ -117,7 +117,7 @@ function scaling(i: Inputs): KitOk {
 function Squares({ k, grows }: { k: number; grows: boolean }) {
   const S = 128;
   return (
-    <svg className="fig kit-tri" viewBox="0 0 220 150" role="img" aria-label="The two sizes as squares, one on the other">
+    <svg className="fig kit-tri" viewBox="0 0 236 150" role="img" aria-label="The two sizes as squares, one on the other">
       <rect x={46} y={12} width={S} height={S} rx={3} className="fig-shape" />
       <rect x={46} y={12 + S * (1 - k)} width={S * k} height={S * k} rx={2} className="kit-bar" data-tone="coral" />
       <text x={46 + S + 8} y={26} className="fig-label">{grows ? 'second' : 'first'}</text>

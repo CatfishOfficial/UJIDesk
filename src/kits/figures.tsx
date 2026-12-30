@@ -285,12 +285,12 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
         ))}
       {vlines.map((l, i) => l.label && (
         <text key={`vl${i}`} x={Math.min(Math.max(X(l.x) + 4, 12), w - 40)} y={18 + (i % 2) * 11} className="fig-tick-label kit-guide-label">
-          {l.label}
+          {typeof l.label === 'string' ? grouped(l.label) : l.label}
         </text>
       ))}
       {hlines.map((l, i) => l.label && (
         <text key={`hl${i}`} x={w - 12} y={Y(l.y) - 3} textAnchor="end" className="fig-tick-label kit-guide-label">
-          {l.label}
+          {typeof l.label === 'string' ? grouped(l.label) : l.label}
         </text>
       ))}
       {xName && (
@@ -308,7 +308,7 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
           <circle cx={X(p.x)} cy={Y(p.y)} r={4} className={`kit-dot ${p.open ? 'is-open' : ''}`} data-tone={p.tone ?? 'accent'} />
           {p.label && (
             <text x={tx} y={ty} textAnchor={anchor} className="fig-label kit-point-label">
-              {p.label}
+              {typeof p.label === 'string' ? grouped(p.label) : p.label}
             </text>
           )}
         </g>

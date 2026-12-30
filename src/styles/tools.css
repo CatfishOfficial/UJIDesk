@@ -26,6 +26,34 @@
   display: inline-flex;
   align-items: center;
 }
+/* Long working wraps before its = or +, instead of scrolling sideways (MathView's lines()). */
+.math-wrap > span,
+.m-run {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+.m-run,
+.m-piece {
+  display: inline-flex;
+  align-items: center;
+}
+.m-piece {
+  min-width: min-content;
+}
+.math-wrap .m-words {
+  white-space: pre-wrap;
+}
+.m-tall {
+  display: inline-block;
+  transform: scale(1.15, 2);
+  padding: 0 0.04em;
+}
+.m-supwrap.is-tall > .m-sup {
+  position: relative;
+  top: -1.3em;
+}
 .math-sm {
   font-size: 15px;
 }

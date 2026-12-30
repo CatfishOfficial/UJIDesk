@@ -114,16 +114,35 @@ and with reduced motion, and work in light and dark.
 
 How it works is in `HOW-UJI-WORKS.md`, section 33.
 
-## 8. Checks run
+## 8. The solver catalog, built (night of 2026-12-29)
 
-- 982 tests in 101 files pass. Both type checks (`tsc -b`, `tsc -p api`) are clean.
+| What | OK? |
+| --- | --- |
+| Everything in `SOLVER-CATALOG.md` is built: 98 new subject windows on top of the 10 mechanics ones. How they work is in `HOW-UJI-WORKS.md`, section 34. | |
+| Answers are tested against ones worked out by hand or read from tables (weather service charts, z/t/χ² tables, standard cell potentials, nuclear masses). | |
+| They count as one window per topic, with the kinds of problem across the top. | |
+| The backpack gained shelves for Calculus and for Biology & Earth. | |
+| Root signs now stretch over tall fractions, and numbers of five or more digits get commas. | |
+| **Khan Academy links:** their site turns away scripts, so links were checked by web search. The ones that couldn't be confirmed are listed below. | |
+| **Spelling:** the app mixes British ("centre", "metre") and American ("color", "center") words. Say which you want. | |
+
+Khan links to click once: `/math/precalculus`, `/math/algebra`,
+`/science/chemistry/oxidation-reduction`, `/science/physics/quantum-physics`,
+`/science/physics/thermodynamics`, `/science/physics/magnetic-forces-and-magnetic-fields`,
+`/science/physics/mechanical-waves-and-sound`, `/science/physics/geometric-optics`,
+`/science/physics/light-waves`, AP Chemistry kinetics, and the units for
+vectors, conics, rational functions and the unit circle.
+
+## 9. Checks run
+
+- KITTESTCOUNT Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.
 - Production build works. The main bundle grew from 1,682 kB to 1,803 kB
   (+44 kB gzipped). The ripple code loads separately.
 - Headless Chromium: Formula and Kinematics in light and dark, at default
   and minimum size, on Max and Lite. No console errors.
 
-## 9. What only you can do
+## 10. What only you can do
 
 1. Run `supabase/migrations/0005_formulas.sql` in the Supabase SQL editor.
 2. With an `OPENAI_API_KEY` (preview deploy or `.env.local` with `vercel dev`):

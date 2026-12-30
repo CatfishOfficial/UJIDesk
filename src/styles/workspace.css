@@ -2634,3 +2634,59 @@ button.arcade-card.is-ready:hover {
   display: flex;
   pointer-events: none;
 }
+
+/* ─── A tool on its way, or one that broke (later.tsx, Boundary.tsx) ─── */
+
+.tool-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  min-height: 160px;
+  padding: 20px;
+  text-align: center;
+  color: var(--ink-2);
+}
+.tool-wait p {
+  max-width: 320px;
+  margin: 0;
+}
+.tool-wait-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+/* Most arrive before anyone could read a loading sign, so it waits a moment. */
+.tool-wait .landing-pad-dots {
+  animation: wait-in 0.2s 0.25s both;
+}
+@keyframes wait-in {
+  from {
+    opacity: 0;
+  }
+}
+.tool-wait[data-bare] {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.app-snag {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: var(--board, #f6f5f1);
+  color: var(--ink, #222);
+}
+.app-snag h1,
+.app-snag p {
+  margin: 0;
+}

@@ -5,6 +5,7 @@ import { useApplyTheme } from './state/theme';
 import { useApplyUIScale } from './state/uiScale';
 import { useApplyUIFont } from './state/uiFont';
 import { AppearanceBackdrop, AppearanceFx, useApplyAppearance } from './appearance/apply';
+import { Boundary } from './components/ui/Boundary';
 import { MotionRoot } from './components/ui/motion';
 import { Tooltips } from './components/ui/Tooltips';
 import { WindowLayer } from './components/windows/WindowLayer';
@@ -74,6 +75,8 @@ export default function App() {
   const eggFound = useWorkspace((s) => s.progress.fishOwned.includes('squished'));
   const invert = useWorkspace((s) => s.settings.invert) && eggFound;
   const grayscale = useWorkspace((s) => s.settings.grayscale) && eggFound;
+  const background = useWorkspace((s) => s.settings.appearance);
+  const bagOpen = useUI((s) => s.backpackOpen);
   const drawMode = useUI((s) => s.drawMode);
   const arranging = useUI((s) => s.arranging);
   const downUnder = useUI((s) => s.downUnder);
@@ -158,7 +161,7 @@ export default function App() {
           and InventoryGrid's drag ghost target this element by class so they scale too. */}
       <div className="stage">
         <h1 className="sr-only">UJI workspace</h1>
-        <AppearanceBackdrop />
+        <Boundary on={background}><AppearanceBackdrop /></Boundary>
         <div
           className="board"
           onPointerDown={() => {
@@ -175,21 +178,21 @@ export default function App() {
         <InkLayer />
         <StickerLayer />
         <main className="desk" aria-label="Whiteboard">
-          <LinkLayer compact={compact} />
+          <Boundary><LinkLayer compact={compact} /></Boundary>
           <WindowLayer compact={compact} />
           <GuideLayer />
         </main>
         {boardMenu && <BoardMenu x={boardMenu.x} y={boardMenu.y} onClose={() => setBoardMenu(null)} />}
         <DrawingSurface />
         <BackpackButton />
-        <BackpackOverlay compact={compact} />
+        <Boundary on={bagOpen}><BackpackOverlay compact={compact} /></Boundary>
         <AuthDialog />
         <Toasts />
         <Tooltips />
-        <Screensaver />
+        <Boundary><Screensaver /></Boundary>
       </div>
       {/* Outside .stage: click sparks are drawn at the pointer, unscaled. */}
-      <AppearanceFx />
+      <Boundary on={background}><AppearanceFx /></Boundary>
     </div>
     </MotionRoot>
   );

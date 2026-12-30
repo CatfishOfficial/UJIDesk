@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ProblemShell } from '../components/tools/problem/ProblemShell';
 import type { SolvedView } from '../components/tools/problem/types';
 import { ExprField, NumField, Seg, UnitField } from '../components/tools/problem/fields';
+import { LoadFailed, Loading } from '../components/ui/later';
 import { Select } from '../components/ui/controls/Select';
 import { TopicTool, type TopicSource } from '../components/tools/PhysicsTopicTool';
 import { topicEmpty } from '../physics/topic';
@@ -25,16 +26,8 @@ export function KitTool({ winId, type }: { winId: string; type: KitType }) {
       live = false;
     };
   }, [type]);
-  if (failed)
-    return (
-      <div className="kit-loading" role="alert">
-        <p>This tool didn’t load. Check the internet connection, then try again.</p>
-        <button type="button" className="btn btn-primary btn-sm" onClick={() => { setFailed(false); loadKit(type).then(setKit, () => setFailed(true)); }}>
-          Try again
-        </button>
-      </div>
-    );
-  if (!kit) return <div className="kit-loading" aria-busy="true"><span className="landing-pad-dots"><i /><i /><i /></span></div>;
+  if (failed) return <LoadFailed onRetry={() => { setFailed(false); loadKit(type).then(setKit, () => setFailed(true)); }} />;
+  if (!kit) return <Loading />;
   return isTopicKit(kit) ? <TopicTool key={type} winId={winId} type={type} source={sourceOf(kit)} /> : <KitBody key={type} winId={winId} type={type} kit={kit} />;
 }
 

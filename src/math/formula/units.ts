@@ -218,7 +218,7 @@ export function parseUnit(src: string): Unit {
   const u = group();
   if (i < s.length) throw new UnitError(`I can't read the unit "${src}".`);
   // The label as it reads in answers: "m/s²", "kg·m".
-  const label = s.replace(/ /g, '·').replace(/\^\(?(-?\d+)\)?/g, (_, p: string) => [...p].map((c) => SUP_OUT[c]).join(''));
+  const label = s.replace(/ /g, '·').replace(/\^(?:\((-?\d+)\)|(-?\d+))/g, (_, a?: string, b?: string) => [...(a ?? b)!].map((c) => SUP_OUT[c]).join(''));
   return { ...u, label };
 }
 
@@ -260,6 +260,18 @@ const NAMED: { dim: Dim; label: string }[] = [
   { dim: dim(1, 1, -2, -1), label: 'T·m' },
   { dim: dim(1, 1, -2, -2), label: 'T·m/A' },
   { dim: dim(3, 1, -3, -2), label: 'Ω·m' },
+  { dim: dim(0, 1, -2), label: 'N/m' },
+  { dim: dim(4, 2, -6, -2), label: 'V²' },
+  { dim: dim(0, 0, 2, 2), label: 'C²' },
+  { dim: dim(-2, 0, 1, 1), label: 'C/m²' },
+  { dim: dim(0, -1, 1, 1), label: 'C/kg' },
+  { dim: dim(2, 1, -2, 0, -1), label: 'J/K' },
+  { dim: dim(2, 0, -2, 0, -1), label: 'J/(kg·K)' },
+  { dim: dim(2, 1, -2, 0, -1, -1), label: 'J/(mol·K)' },
+  { dim: dim(2, 1, -2, 0, 0, -1), label: 'J/mol' },
+  { dim: dim(1, 1, -3, 0, -1), label: 'W/(m·K)' },
+  { dim: dim(2, 1, -3, 0, -1), label: 'W/K' },
+  { dim: dim(3, -1, -2), label: 'N·m²/kg²' },
   { dim: dim(1, 0, -1), label: 'm/s' },
   { dim: dim(1, 0, -2), label: 'm/s²' },
   { dim: dim(1, 1, -1), label: 'kg·m/s' },

@@ -20,6 +20,19 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-30',
+    date: '2026-12-30',
+    title: 'A lot more solvers',
+    items: [
+      'Over 100 new solvers, for physics, chemistry, biology, earth science, calculus, statistics and the rest of high school math. All with steps and lessons.',
+      'Lots of their pictures move. Turn solids, drag corners, tip lenses, pour acid, or flip a thousand coins.',
+      'New: Physics Sandbox. Build something out of balls, ramps, springs, magnets and fans, and see what it does.',
+      'New: Formula. Type any formula with units and UJI works it out.',
+      'Type or snap a problem and UJI picks the right solver, for the new ones too.',
+      'Can’t find one? Search the backpack for what you’re studying.',
+    ],
+  },
+  {
     id: '2026-12-28-b',
     date: '2026-12-28',
     title: 'Under the stars',

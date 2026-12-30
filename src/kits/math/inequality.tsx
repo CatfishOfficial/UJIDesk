@@ -4,7 +4,7 @@ import { coef, degree, evalPoly, fmtPoly, parsePoly, subPoly, type Poly } from '
 import { fmtSurd, plainR, sqrtRational, surdValue } from '../../math/surd';
 import { toPlain } from '../../math/markup';
 import { askNum, askPick, fail, int, khan, nz, pick, stepList, text, type KitDef, type KitOk } from '../kit';
-import { NumberLine, Plot } from '../figures';
+import { NumberLine, Plot, Stack } from '../figures';
 import { ALL, NONE, asInequality, asIntervals, asNumberLine, both, contains, either, endR, flip, holds, ray, type End, type Op, type SolutionSet } from './intervals';
 
 /** Linear and compound inequalities, and quadratic ones by a sign chart. */
@@ -246,10 +246,10 @@ function quadratic(src: string): KitOk {
     {
       graph: { text: `y = ${fmtPoly(p, 'x').replace(/\{(\d+)\/(\d+)\}/g, '($1/$2)')}`, points: edges.map((e) => [e, 0] as [number, number]) },
       figure: (
-        <>
+        <Stack>
           <Plot label={`The parabola and where it is ${want ? 'above' : 'below'} zero`} x={[mid - span * 1.3, mid + span * 1.3]} curves={[{ f }]} shade={set.map((s) => ({ f, from: s.a?.v ?? -1e9, to: s.b?.v ?? 1e9, tone: want ? 'accent' : 'coral' }))} points={roots.map((r) => ({ x: r.v, y: 0, open: strict }))} h={150} />
           <NumberLine {...line} label="The answer on a number line" />
-        </>
+        </Stack>
       ),
     },
     {
