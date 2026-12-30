@@ -194,7 +194,7 @@ export function readExpr(src: string, known: Known, inside = false): PadExpr {
             places = Number(d[0]);
             i += d[0].length;
           }
-          if (!eat(')')) fail('A ( is never closed.');
+          if (!eat(')')) fail(at(',') || rest() ? 'round() takes a value and how many decimals, like round(v, 2).' : 'A ( is never closed.');
           return { t: 'round', a, places };
         }
         if (at(',')) fail(`${w}() takes one value.`);

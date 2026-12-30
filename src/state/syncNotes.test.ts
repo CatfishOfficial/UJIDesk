@@ -33,4 +33,13 @@ describe('notes going to and from the account', () => {
   it('fills in an empty body', () => {
     expect(toNote(row(null))).toMatchObject({ text: '', strokes: [], size: { w: 380, h: 300 } });
   });
+
+  it('round-trips what [v] and {v} stand for', () => {
+    const links = [{ at: 0, text: '980 m/s', name: 'v', mode: 'link', link: { src: 'v', live: true, say: '980 m/s', at: 1, refs: {} } }];
+    const body = { text: '980 m/s', strokes: [], size: { w: 400, h: 300 }, links };
+    const n = toNote(row(body));
+    expect(n.links).toEqual(links);
+    expect(n.extra).toBeUndefined();
+    expect(toNoteRow('u1', n).body).toEqual(body);
+  });
 });

@@ -20,7 +20,7 @@ const TUCK_MS = 200;
  * clicking away tucks it back in behind the window.
  * On a phone, where a window fills the screen, it sits inside the window instead.
  */
-export function LinkTray({ winId, offers, names, used, onPick }: { winId: string; offers: Offer[]; names: Map<string, NamedOffer>; used?: Set<NamedOffer>; onPick: (text: string, offer: Offer) => void }) {
+export function LinkTray({ winId, offers, names, used, onPick, show = shownValue, onDrag }: { winId: string; offers: Offer[]; names: Map<string, NamedOffer>; used?: Set<NamedOffer>; onPick: (text: string, offer: Offer) => void; show?: (o: Offer) => string; /** Values can be dragged out of it (onto a scratchpad). */ onDrag?: (o: Offer | null) => void }) {
   const focused = useUI((s) => s.focusedId === winId);
   const win = useWorkspace((s) => s.windows[winId]);
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -59,16 +59,23 @@ export function LinkTray({ winId, offers, names, used, onPick }: { winId: string
                 type="button"
                 className={`link-tray-item ${used?.has(o as NamedOffer) ? 'is-used' : ''}`}
                 style={{ '--i': g * 2 + i } as React.CSSProperties}
-                // Keep the keyboard where it was typing.
-                onMouseDown={(e) => e.preventDefault()}
+                // Keep the keyboard where it was typing. A drag needs the press to go through.
+                onMouseDown={(e) => !onDrag && e.preventDefault()}
+                draggable={!!onDrag}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData('text/plain', show(o));
+                  e.dataTransfer.effectAllowed = 'copy';
+                  onDrag?.(o);
+                }}
+                onDragEnd={() => onDrag?.(null)}
                 onClick={() => {
                   onPick(name ?? (isOnce(o) ? ansText(o.value) : fieldNumber(o.value)), o);
                   if (!isOnce(o)) linkFlow(o.from, winId);
                 }}
-                title={`${o.label}, from ${o.title}${name ? `. Puts in ${name}, which stays up to date.` : isOnce(o) ? '. Puts the number in once.' : ''}`}
+                title={onDrag ? `${o.label}, from ${o.title}. ${isOnce(o) ? 'Puts the number in once.' : 'Click to put it in live, or drag it for a copy that stays the same.'}` : `${o.label}, from ${o.title}${name ? `. Puts in ${name}, which stays up to date.` : isOnce(o) ? '. Puts the number in once.' : ''}`}
               >
                 <span className={name ? 'linked-name' : 'link-tray-label'}>{name ?? o.label}</span>
-                <span className="link-tray-value">{shownValue(o)}</span>
+                <span className="link-tray-value">{show(o)}</span>
               </button>
             );
           })}

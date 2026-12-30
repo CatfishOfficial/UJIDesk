@@ -8131,7 +8131,7 @@ line.fig-tick {
 .pad-suggest {
   position: absolute;
   z-index: 3;
-  width: 260px;
+  width: min(260px, calc(100% - 16px));
 }
 .pad-suggest .name-suggest {
   max-width: none;

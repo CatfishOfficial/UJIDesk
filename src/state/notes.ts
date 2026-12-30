@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { uid, useWorkspace } from './store';
+import { asTyped } from '../links/pad/page';
+import type { PadToken } from '../links/padTokens';
 import { useUI } from './ui';
 
 /** One stroke of scratchpad ink: flat [x, y, pressure, …] samples in pad pixels. */
@@ -22,6 +24,8 @@ export interface SavedNote {
   text: string;
   strokes: PadStroke[];
   size: { w: number; h: number };
+  /** What [v] and {v} on the page stand for (links/padTokens.ts). */
+  links?: PadToken[];
   /** A Python script written in the pad's Code mode. */
   code?: string;
   lang?: 'python';
@@ -35,6 +39,7 @@ export interface SavedNote {
 /** What a scratchpad hands over to be saved. */
 export interface PadPage {
   text: string;
+  tokens?: PadToken[];
   strokes: PadStroke[];
   size: { w: number; h: number };
   code?: string;
@@ -83,9 +88,9 @@ export function replaceNotes(notes: SavedNote[]) {
 
 export const pageIsEmpty = (p: { text: string; strokes: PadStroke[]; code?: string }) => !p.text.trim() && !p.strokes.length && !p.code?.trim();
 
-/** Whether a pad still matches the note it's linked to. Ink is only ever added, erased or cleared, so stroke ids tell. */
-export function samePage(note: Pick<SavedNote, 'text' | 'strokes' | 'code'>, pad: { text: string; strokes: PadStroke[]; code?: string }): boolean {
-  return note.text === pad.text && (note.code ?? '') === (pad.code ?? '') && note.strokes.length === pad.strokes.length && note.strokes.every((s, i) => s.id === pad.strokes[i].id);
+/** Whether a pad still matches the note it's linked to. A live number that moved is no change: what was typed is. Ink is only ever added, erased or cleared, so stroke ids tell. */
+export function samePage(note: Pick<SavedNote, 'text' | 'strokes' | 'code' | 'links'>, pad: { text: string; tokens?: PadToken[]; strokes: PadStroke[]; code?: string }): boolean {
+  return asTyped({ text: note.text, tokens: note.links ?? [] }) === asTyped({ text: pad.text, tokens: pad.tokens ?? [] }) && (note.code ?? '') === (pad.code ?? '') && note.strokes.length === pad.strokes.length && note.strokes.every((s, i) => s.id === pad.strokes[i].id);
 }
 
 const firstOf = (lines: string[]) => lines.map((l) => l.trim()).find(Boolean);
@@ -127,10 +132,11 @@ export function saveNote(page: PadPage): SavedNote {
   const now = Date.now();
   const existing = page.noteId ? notes.find((n) => n.id === page.noteId) : undefined;
   const code = page.code?.trim() ? { code: page.code, lang: 'python' as const } : {};
-  const base = existing ? (({ code: _c, lang: _l, ...rest }) => rest)(existing) : null;
+  const links = page.tokens?.length ? { links: page.tokens } : {};
+  const base = existing ? (({ code: _c, lang: _l, links: _k, ...rest }) => rest)(existing) : null;
   const note: SavedNote = base
-    ? { ...base, text: page.text, strokes: page.strokes, size: page.size, ...code, updatedAt: now }
-    : { id: uid('note'), name: nameFor(page.text, notes, page.code), createdAt: now, updatedAt: now, text: page.text, strokes: page.strokes, size: page.size, ...code };
+    ? { ...base, text: page.text, strokes: page.strokes, size: page.size, ...links, ...code, updatedAt: now }
+    : { id: uid('note'), name: nameFor(page.text, notes, page.code), createdAt: now, updatedAt: now, text: page.text, strokes: page.strokes, size: page.size, ...links, ...code };
   commit([note, ...notes.filter((n) => n.id !== note.id)]);
   return note;
 }
@@ -147,7 +153,7 @@ export function openNote(id: string): string | null {
   }
   // A script opens in Code mode; a page of only sketches opens ready to keep sketching.
   const mode = isScript(note) ? 'code' : !note.text.trim() && note.strokes.length ? 'pen' : 'type';
-  return ws.openWindow('scratchpad', { data: { text: note.text, strokes: note.strokes, noteId: note.id, mode, ...(note.code ? { code: note.code } : {}) } });
+  return ws.openWindow('scratchpad', { data: { text: note.text, strokes: note.strokes, noteId: note.id, mode, ...(note.links ? { tokens: note.links } : {}), ...(note.code ? { code: note.code } : {}) } });
 }
 
 export function renameNote(id: string, name: string) {

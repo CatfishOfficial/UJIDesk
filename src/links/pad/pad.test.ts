@@ -3,7 +3,7 @@ import type { PadToken } from '../padTokens';
 import { shiftTokens } from '../padTokens';
 import type { PadOffer } from './names';
 import { writeName } from './names';
-import { asTyped, flip, forSharing, freeze, letGo, open, ownNames, peek, putAll, putIn, putOffer, readyIn, recapture, rejoin, rejoins, settle, shut, spanAt, srcOf, thaw, upgrade, type Page } from './page';
+import { asTyped, flip, forSharing, freeze, letGo, open, ownNames, peek, putAll, putIn, putOffer, readyIn, recapture, rejoin, rejoins, settle, shut, spanAt, srcOf, thaw, upgrade, type Page, type Peek } from './page';
 
 const o = (symbol: string, value: number, unit?: string, more: Partial<PadOffer> = {}): PadOffer => ({ key: symbol, label: symbol, symbol, value, unit, from: 'w1', title: 'Waves', ...more });
 /** Waves as it shares itself: base units, with Hz on its own screen. */
@@ -112,7 +112,7 @@ describe('what goes in the brackets', () => {
     const twins = [o('v', 1), o('v', 2, undefined, { from: 'w2' })];
     const q = peek('Waves.v', true, blank, around(twins), 1);
     expect(q.is === 'which' && q.choices.length).toBe(2);
-    const second = peek('Waves.v', true, blank, around(twins), 1, undefined, { refs: { 'Waves.v': (q as { choices: never[] }).choices[1] } });
+    const second = peek('Waves.v', true, blank, around(twins), 1, undefined, { refs: { 'Waves.v': (q as Extract<Peek, { is: 'which' }>).choices[1] } });
     expect(second.is === 'ok' && second.text).toBe('2');
   });
   it('takes 2m as 2 · m when there’s an m, and 2 m as meters', () => {

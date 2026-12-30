@@ -31,8 +31,8 @@ export function useLinkOffers(winId: string): Offer[] {
   const partners = useLinksOf(winId);
   const feeds = useFeed((s) => s.feeds);
   return useMemo(
-    () => partners.flatMap((p) => (feeds[p] ? feeds[p].quantities.map((q) => ({ ...q, from: p, title: feeds[p].title })) : [])),
-    [partners, feeds],
+    () => partners.flatMap((p) => (feeds[p] ? feeds[p].quantities.filter((q) => !q.via?.includes(winId)).map((q) => ({ ...q, from: p, title: feeds[p].title })) : [])),
+    [partners, feeds, winId],
   );
 }
 

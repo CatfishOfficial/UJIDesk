@@ -131,6 +131,8 @@ export interface WorkspaceState {
 export interface DataOpts {
   record?: boolean;
   merge?: string | false;
+  /** The patch only makes sense all together (text and where things are in it), so undo puts all of it back. */
+  whole?: boolean;
 }
 
 /** Drops stickers whose window no longer exists anywhere. */
@@ -568,6 +570,11 @@ export const useWorkspace = create<WorkspaceState>()(
           before[k] = win.data[k];
           after[k] = p[k];
         }
+        if (opts.whole && Object.keys(after).length)
+          for (const k of Object.keys(p)) {
+            before[k] = win.data[k];
+            after[k] = p[k];
+          }
         const keys = Object.keys(after).sort();
         if (!keys.length) return;
         record({

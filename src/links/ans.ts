@@ -76,6 +76,8 @@ function take(el: Box, typing = ''): boolean {
   const caret = el.selectionStart;
   if (caret === null || caret !== el.selectionEnd) return false;
   const start = ansAt(el.value, caret);
+  // "{ans" on a scratchpad is still being typed: brackets do their own thing.
+  if (el.classList.contains('pad-text') && /(?<!\\)[[{][^\]}\n]*$/.test(el.value.slice(0, caret))) return false;
   const ans = start === null ? null : ansFor(el);
   if (start === null || ans === null) return false;
   putAns(el, start, caret, ans, typing);

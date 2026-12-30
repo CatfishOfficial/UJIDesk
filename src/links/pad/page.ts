@@ -88,7 +88,8 @@ export interface Picked {
 const definers = (tokens: PadToken[]) => {
   const out = new Map<string, PadToken>();
   for (const t of tokens) {
-    const name = t.link && t.mode === 'link' ? defines(t.link.src) : undefined;
+    // One being edited still counts, so what's made from it doesn't flicker.
+    const name = t.link ? defines(t.link.src) : undefined;
     if (name) out.set(name, t);
   }
   return out;

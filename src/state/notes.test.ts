@@ -47,4 +47,13 @@ describe('saved notes', () => {
     expect(samePage(s, { text: '', strokes: [], code: 'print(1)' })).toBe(false);
     expect(samePage(note({}), { text: '', strokes: [] })).toBe(true);
   });
+
+  it('don’t count a live number moving as a change, but do count what was typed', () => {
+    const link = (say: string, more = {}) => ({ at: 2, text: say, name: 'v', mode: 'link' as const, link: { src: 'v', live: true, say, at: 1, refs: {}, ...more } });
+    const saved = note({ text: 'v 980 m/s', links: [link('980 m/s')] });
+    expect(samePage(saved, { text: 'v 1200 m/s', tokens: [link('1200 m/s')], strokes: [] })).toBe(true);
+    expect(samePage(saved, { text: 'v v', tokens: [{ ...link('1200 m/s', { flip: true }), text: 'v' }], strokes: [] })).toBe(true);
+    expect(samePage(saved, { text: 'v 980 m/s', tokens: [link('980 m/s', { live: false })], strokes: [] })).toBe(false);
+    expect(samePage(saved, { text: 'v 980 m/s', tokens: [], strokes: [] })).toBe(false);
+  });
 });

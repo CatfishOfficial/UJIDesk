@@ -645,6 +645,110 @@ html.is-linking * {
   color: color-mix(in srgb, var(--accent) 45%, var(--ink-3));
   background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
+
+/*
+ * Scratchpad results (src/links/pad). {v} is live: accent, dotted underline.
+ * [v] is frozen: quiet. A comparison takes the color of how it came out, and
+ * the text has its sign too, so color is never the only clue.
+ */
+.linked-name.is-live {
+  text-decoration: underline dotted color-mix(in srgb, currentColor 60%, transparent);
+  text-underline-offset: 3px;
+}
+.linked-name.is-frozen {
+  color: inherit;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.linked-name.is-draft {
+  color: inherit;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.linked-name.is-yes {
+  color: var(--pad-yes);
+  background: color-mix(in srgb, var(--green) 20%, transparent);
+}
+.linked-name.is-edge {
+  color: var(--pad-edge);
+  background: color-mix(in srgb, var(--sun) 55%, transparent);
+}
+.linked-name.is-no {
+  color: var(--pad-no);
+  background: color-mix(in srgb, var(--coral) 18%, transparent);
+}
+.linked-name.is-bad {
+  color: var(--pad-no);
+  background: none;
+  text-decoration: underline wavy color-mix(in srgb, var(--coral) 70%, transparent);
+  text-underline-offset: 3px;
+}
+.linked-name.is-off {
+  color: color-mix(in srgb, var(--accent) 45%, var(--ink-3));
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  text-decoration: underline dashed color-mix(in srgb, var(--ink-3) 70%, transparent);
+  text-underline-offset: 3px;
+}
+.pad {
+  --pad-yes: color-mix(in srgb, var(--green) 70%, var(--ink));
+  --pad-edge: var(--sun-ink);
+  --pad-no: color-mix(in srgb, var(--coral) 75%, var(--ink));
+}
+
+/* What an expression comes to, under the caret (PadPreview.tsx). */
+.pad-peek {
+  gap: 2px;
+}
+.pad-peek p {
+  margin: 0;
+}
+.pad-peek .pad-peek-put {
+  gap: 10px;
+}
+.pad-peek-value {
+  color: var(--ink);
+  font-family: var(--font-math);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.pad-peek-value.is-yes {
+  color: var(--pad-yes);
+}
+.pad-peek-value.is-edge {
+  color: var(--pad-edge);
+}
+.pad-peek-value.is-no {
+  color: var(--pad-no);
+}
+.pad-peek .pad-peek-ask,
+.pad-peek .pad-peek-wrong {
+  padding: 5px 8px 3px;
+  color: var(--ink-2);
+  line-height: 1.35;
+}
+.pad-peek-tools {
+  display: flex;
+  gap: 2px;
+  padding-top: 3px;
+  border-top: 1px solid var(--line);
+}
+.pad-peek-tools button {
+  justify-content: center;
+  width: auto;
+  flex: 1 1 auto;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+@media (pointer: coarse) {
+  .pad-peek button {
+    min-height: 40px;
+  }
+}
+.pad-peek button:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.pad-peek button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .pad-text.is-over-linked {
   cursor: pointer;
 }

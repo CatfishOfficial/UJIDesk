@@ -140,10 +140,13 @@ export const toNote = (r: NoteRow): SavedNote => {
     delete rest.code;
     delete rest.lang;
   }
+  const links = Array.isArray(rest.links) ? rest.links : undefined;
+  if (links) delete rest.links;
   return {
     id: r.id,
     name: r.name,
     text: text ?? '',
+    ...(links ? { links } : {}),
     strokes: strokes ?? [],
     size: size ?? { w: 380, h: 300 },
     ...(script ? { code: r.body!.code as string, lang: 'python' as const } : {}),
@@ -156,7 +159,7 @@ export const toNoteRow = (userId: string, n: SavedNote) => ({
   user_id: userId,
   id: n.id,
   name: n.name,
-  body: { ...n.extra, text: n.text, strokes: n.strokes, size: n.size, ...(n.code ? { code: n.code, lang: n.lang ?? 'python' } : {}) },
+  body: { ...n.extra, text: n.text, strokes: n.strokes, size: n.size, ...(n.links ? { links: n.links } : {}), ...(n.code ? { code: n.code, lang: n.lang ?? 'python' } : {}) },
   created_at: new Date(n.createdAt).toISOString(),
   updated_at: new Date(n.updatedAt).toISOString(),
 });

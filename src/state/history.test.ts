@@ -353,3 +353,18 @@ describe('stickers, ink and clearing', () => {
     expect(peekUndo({})).toBeUndefined();
   });
 });
+
+describe('text and the marks in it', () => {
+  it('go back together, even when something moved them quietly in between', () => {
+    const id = ws().openWindow('scratchpad', {})!;
+    const marks = (at: number) => [{ at, text: 'x' }];
+    ws().updateData(id, { text: 'a x', tokens: marks(2) }, { whole: true, merge: false });
+    later();
+    ws().updateData(id, { text: 'a x!', tokens: marks(2) }, { whole: true, merge: false });
+    ws().updateData(id, { text: 'long x!', tokens: marks(5) }, { record: false });
+    undo({ win: id });
+    expect(win(id).data).toMatchObject({ text: 'a x', tokens: marks(2) });
+    redo({ win: id });
+    expect(win(id).data).toMatchObject({ text: 'a x!', tokens: marks(2) });
+  });
+});
