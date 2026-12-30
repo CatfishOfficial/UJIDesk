@@ -28,8 +28,8 @@ export const UPDATES: Update[] = [
       'New on every answer: Use this in…, which opens a tool that goes with it, linked and already filled in.',
       'Linked solvers share a lot more, with units. If a number you used changes, its box shows the new one to click.',
       'Link Distance, Transformations, Vectors, Circles or lots of others to a graph to see their points and shapes. Click a crossing there to use it in a solver.',
-      'Equations go from tool to tool: a derivative into Functions, a line off the graph into Quadratics, a rearranged formula into Formula.',
-      'Whole sets move in one click: a triangle into Triangle laws, forces into Vectors, a list’s mean, SD and n into Confidence, lab readings onto a graph.',
+      'Equations, triangles, vectors, lists and lab readings move in one click. So do balanced reactions and how many moles you have.',
+      'Type ans in any box linked to a Calculator, then Enter or Space. Its last answer drops in, glows, and is just a number from then on.',
     ],
   },
   {

@@ -10,6 +10,8 @@ import { fitTable, type TableLayout } from './ptLayout';
 import { atomCount, molarMass, parseFormula, subscript, type Formula } from './chem/formula';
 import { knownName, molecularName, suggest } from './chem/compounds';
 import { sendToBonding } from './BondingTool';
+import { ChemChips, useShareChem } from './ShareChem';
+import { substance } from '../links/sets';
 import { AtomLewis } from './bonding/LewisDiagram';
 import { valenceOf } from './bohr';
 import { Select } from '../components/ui/controls/Select';
@@ -235,6 +237,21 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
   const shown = pickedEls.length > 1 ? null : (selected ?? (hover ? ELEMENTS[hover - 1] : null));
   const valence = shown ? valenceOf(shown) : { count: 0 };
 
+  // What's picked (not just pointed at), for linked windows.
+  useShareChem(
+    winId,
+    'Periodic table',
+    compound ? [substance(compound.f.text, compound.mass)] : pickedEls.slice(0, 6).map((e) => substance(e.symbol, e.mass, { key: e.symbol })),
+    compound
+      ? [{ key: 'M', label: 'Molar mass', symbol: 'M', value: Number(compound.mass.toFixed(2)), unit: 'g/mol' }]
+      : selected
+        ? [
+            { key: 'M', label: 'Atomic mass', symbol: 'M', value: selected.mass, unit: 'g/mol' },
+            { key: 'Z', label: 'Atomic number', symbol: 'Z', value: selected.z },
+          ]
+        : [],
+  );
+
   const matches = useMemo(() => {
     if (!q || isList) return null;
     return new Set(
@@ -370,6 +387,7 @@ export function PeriodicTableTool({ winId }: { winId: string }) {
           />
         )}
       </div>
+      <ChemChips winId={winId} type="periodicTable" shows={{ q: d.q ?? '', selected: picked }} onPick={update} />
       {/* A narrow window has these as a menu in the top bar instead, so it stays one row. */}
       {(isTrend(overlay) || !narrow) && (
         <div className="pt-legend" role="group" aria-label={isTrend(overlay) ? `${TRENDS[overlay].label} scale` : 'Highlight; shift-click for several'}>

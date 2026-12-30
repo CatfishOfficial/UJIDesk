@@ -3,7 +3,7 @@ import { askNum, askPick, eqn, fail, has, khan, n, np, num, pick, stepList, type
 import { Row } from '../figures';
 import { Liquid } from '../toys';
 import { plain } from '../math/geo';
-import { formulaBox, fromLitres, gmol, LITRES, M, MOLAR, take, unitBox, unitIn } from './chem';
+import { formulaBox, fromLitres, gmol, LITRES, M, MOLAR, shareFormula, take, unitBox, unitIn } from './chem';
 import { pretty, readFormula } from './reaction';
 
 /** Solutions: molarity, dilution, and what a solute does to freezing and boiling. */
@@ -57,6 +57,7 @@ function molarity(i: Inputs): KitOk {
     details: [...(want === 'g' ? [{ label: 'Moles', value: `${n(value)} "mol"` }] : []), ...(find !== 'n' && m ? [{ label: 'Grams dissolved', value: `${n((N ?? c * v) * m)} "g"` }] : [])],
     figure: <Row><Beaker level={72} c={c} name={f ? pretty(f.text) : 'the solution'} value={`${np(Number(c.toPrecision(3)))} M`} /></Row>,
     quantities: [{ key: find, label: { C: 'Molarity', V: 'Volume', n: want === 'g' ? 'Mass' : 'Moles' }[find], symbol: want === 'g' ? 'm' : s, value: out, unit: find === 'C' ? 'M' : want }], asks,
+    ...(f ? { things: [shareFormula(f, N ?? value)] } : {}),
     guide: { goal: `Find the ${{ C: 'molarity', V: 'volume', n: 'amount' }[find]}.`, idea: 'Molarity is how **crowded** a solution is. A spoon of sugar in a cup is stronger than the same spoon in a bathtub.', plan: ['Grams → moles.', 'mL → L.', '$M = {n/V}$, turned around if you need n or V.'], watch: ['V is the volume of the whole solution, not just the water you poured.'], check: 'Everyday solutions run from about 0.001 M to 18 M.' },
   };
 }
@@ -124,7 +125,7 @@ function colligative(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `Freezing and boiling with ${np(g)} g ${name}`, caption: `${s.label} normally freezes at ${np(s.fp)} °C and boils at ${np(s.bp)} °C.`,
     details: [{ label: 'Molality', value: `${n(b)} "mol/kg"` }, { label: 'Freezing drops by', value: `${n(df)} "°C"` }, { label: 'Boiling rises by', value: `${n(db)} "°C"` }],
     figure: <Range s={s} fp={fp} bp={bp} />,
-    quantities: [{ key: 'fp', label: 'Freezing point', symbol: 'T_f', value: fp, unit: '°C' }, { key: 'bp', label: 'Boiling point', symbol: 'T_b', value: bp, unit: '°C' }],
+    quantities: [{ key: 'fp', label: 'Freezing point', symbol: 'T_f', value: fp, unit: '°C' }, { key: 'bp', label: 'Boiling point', symbol: 'T_b', value: bp, unit: '°C' }], things: [shareFormula(f, mol)],
     asks: [
       askNum({ id: 'b', teach: '**Molality** is moles for each kilogram of solvent. (Molarity uses liters of solution.)', prompt: 'What’s the molality?', context: `{${n(mol)}/${n(kg)}}`, answer: b, why: 'Moles ÷ kilograms.', after: `m ${eqn(b)} "mol/kg"` }),
       askNum({ id: 'i', teach: 'What matters is how many **pieces** are floating around, not what they are. Salts split into ions. Sugars don’t.', prompt: `How many pieces does one ${name} make?`, answer: ions, why: ions > 1 ? 'Count the ions.' : 'It stays whole.', after: `i = ${n(ions)}` }),

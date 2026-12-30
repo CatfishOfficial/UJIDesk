@@ -23,12 +23,20 @@ const BUILT_IN = ['sqrt', 'cbrt', 'floor', 'ipart', 'fpart', 'asin', 'acos', 'at
 
 export const isNameChar = (c: string | undefined) => !!c && NAME_CHAR.test(c);
 
-/** The names linked windows offer, first window first when two share a name. */
-export function linkedNames(offers: NamedOffer[]): Map<string, NamedOffer> {
+/** A calculator's answer: "ans" puts the number in once, and nothing stays tied to it (ans.ts). */
+export const isOnce = (q: Pick<Quantity, 'symbol'>) => q.symbol === 'ans';
+/** The answer as the calculator shows it, with a minus a box can read. */
+export const ansText = (value: number) => String(Number(value.toPrecision(10))).replace('e+', 'e');
+
+/**
+ * The names linked windows offer, first window first when two share a name.
+ * `once` lets "ans" in too, for suggesting it.
+ */
+export function linkedNames(offers: NamedOffer[], once = false): Map<string, NamedOffer> {
   const out = new Map<string, NamedOffer>();
   for (const o of offers) {
     const n = o.symbol?.trim();
-    if (!n || !Number.isFinite(o.value) || ![...n].every(isNameChar)) continue;
+    if (!n || !Number.isFinite(o.value) || ![...n].every(isNameChar) || (isOnce(o) && !once)) continue;
     if (BUILT_IN.includes(n) || (n.length > 1 && BUILT_IN.includes(n.toLowerCase()))) continue;
     if (!out.has(n)) out.set(n, o);
   }
@@ -172,7 +180,8 @@ export function suggestNames(word: string, names: Map<string, NamedOffer>, max =
   }
   scored.sort((a, b) => a.score - b.score || a.name.length - b.name.length || a.name.localeCompare(b.name));
   // Typed a whole name already: only longer names are worth offering (v → v₀), not the same letter in another case.
-  const exact = scored.some((x) => x.name === word);
+  // "ans" still has to be put in.
+  const exact = scored.some((x) => x.name === word && !isOnce(x.offer));
   const rest = exact ? scored.filter((x) => x.name !== word && x.name.replace(/^∠/, '').toLowerCase() !== w) : scored;
   if (exact && !rest.length) return [];
   return (exact ? scored.filter((x) => x.name === word || rest.includes(x)) : scored)

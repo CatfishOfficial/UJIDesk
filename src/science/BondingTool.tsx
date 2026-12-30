@@ -8,6 +8,8 @@ import { enOf } from './chem/atoms';
 import { CovalentLewis, IonicLewis } from './bonding/LewisDiagram';
 import { MoleculeCanvas } from './bonding/MoleculeCanvas';
 import type { Element } from './elements';
+import { ChemChips, useShareChem } from './ShareChem';
+import { substance } from '../links/sets';
 
 /**
  * Bonding: type a formula (H2O, NaCl) or some elements (Na, Cl) and see how
@@ -67,6 +69,9 @@ export function BondingTool({ winId }: { winId: string }) {
     update({ input, charge: undefined });
   };
 
+  const found = shown.kind === 'ionic' || shown.kind === 'covalent' || shown.kind === 'facts' ? shown : null;
+  useShareChem(winId, 'Bonding', found ? [substance(found.formula.text, found.mass)] : [], found ? [{ key: 'M', label: 'Molar mass', symbol: 'M', value: Number(found.mass.toFixed(2)), unit: 'g/mol' }] : []);
+
   const elements: Element[] = shown.kind === 'ionic' || shown.kind === 'covalent' || shown.kind === 'facts' ? shown.formula.parts.map((p) => p.el) : a.kind === 'elements' ? a.elements : [];
 
   return (
@@ -80,6 +85,7 @@ export function BondingTool({ winId }: { winId: string }) {
       >
         <input className="field field-math" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="H2O, NaCl, or elements: C, H, O" aria-label="A formula, or elements separated by commas" spellCheck={false} autoComplete="off" />
       </form>
+      <ChemChips winId={winId} type="bonding" shows={{ input: d.input ?? '' }} onPick={(data) => go(String(data.input))} />
 
       {!(d.input ?? '').trim() ? (
         <div className="bond-empty">

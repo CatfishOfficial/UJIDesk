@@ -6,7 +6,8 @@ import { fadeFrom, padPieces, replaceAt, shiftTokens, type PadPiece, type PadTok
 import { LinkTray } from '../../links/LinkTray';
 import { useFeed } from '../../links/feed';
 import { quantitiesFromNotes } from '../../links/quantities';
-import { isNameChar, linkedNames, type NamedOffer } from '../../links/linkedNames';
+import { ANS_EVENT } from '../../links/ans';
+import { isNameChar, isOnce, linkedNames, type NamedOffer } from '../../links/linkedNames';
 import { LinkedText, shownValue, useLiveFlow, useNameSuggest } from '../../links/NameSuggest';
 import { PadCode, PadCodeActions } from './code/PadCode';
 import { useWindowData, useWorkspace, uid } from '../../state/store';
@@ -48,14 +49,19 @@ export function ScratchpadTool({ winId }: { winId: string }) {
   // Names from linked windows: suggested as you type, and shown in the accent color (src/links/NameSuggest.tsx).
   const offers = useLinkOffers(winId);
   const names = useMemo(() => linkedNames(offers), [offers]);
-  const tokens = data.tokens ?? [];
-  const pieces = useMemo(() => padPieces(text, data.tokens ?? [], names), [text, data.tokens, names]);
+  const suggested = useMemo(() => linkedNames(offers, true), [offers]);
+  // "ans" used to stay tied to its calculator like other names; an old page's keep the number they had.
+  const tokens = useMemo(() => (data.tokens ?? []).filter((t) => t.name !== 'ans'), [data.tokens]);
+  // A calculator's answer that just went in: lit up, then it's only a number on the page.
+  const [glow, setGlow] = useState<{ at: number; text: string } | null>(null);
+  const pieces = useMemo(() => padPieces(text, tokens, names), [text, tokens, names]);
+  const shown = useMemo(() => (glow ? padPieces(text, [...tokens, { ...glow, name: 'ans', mode: 'once' }], names) : pieces), [glow, text, tokens, names, pieces]);
   const setText = (next: string) => update({ text: next, tokens: shiftTokens(text, next, tokens) });
   const setPage = (page: { text: string; tokens: PadToken[] }, record = true) => update(page, record ? { merge: false } : { record: false });
-  const suggest = useNameSuggest({ value: text, names, field: textRef, onChange: setText, enterPicks: false });
+  const suggest = useNameSuggest({ value: text, names: suggested, field: textRef, onChange: setText, enterPicks: false });
   const hasLinked = mode !== 'code' && pieces.some((p) => p.offer || p.kind);
   useLiveFlow(winId, pieces);
-  const mirrored = hasLinked || suggest.open;
+  const mirrored = hasLinked || suggest.open || (mode !== 'code' && shown !== pieces);
   // The suggestions sit just under the word being typed.
   const mark = useRef<HTMLSpanElement>(null);
   const [spot, setSpot] = useState<{ top: number; left: number } | null>(null);
@@ -66,18 +72,34 @@ export function ScratchpadTool({ winId }: { winId: string }) {
     setSpot({ top: m.offsetTop + 26, left: Math.max(8, Math.min(m.offsetLeft - 16, width - 268)) });
   }, [suggest.open, suggest.caret, text]);
   /** Puts a linked name in where the caret is (or at the end), with a space if it would run into a word. */
-  const insertName = (name: string) => {
+  const insertName = (name: string, offer?: Pick<NamedOffer, 'symbol'>) => {
     const el = textRef.current;
     const at = el ? el.selectionEnd : text.length;
     const from = el ? el.selectionStart : text.length;
     const gap = isNameChar(text[from - 1]) ? ' ' : '';
     setText(text.slice(0, from) + gap + name + text.slice(at));
     const end = from + gap.length + name.length;
+    if (offer && isOnce(offer)) setGlow({ at: from + gap.length, text: name });
     requestAnimationFrame(() => {
       el?.focus({ preventScroll: true });
       el?.setSelectionRange(end, end);
     });
   };
+
+  useEffect(() => {
+    if (!glow) return;
+    const t = window.setTimeout(() => setGlow(null), 1500);
+    return () => window.clearTimeout(t);
+  }, [glow]);
+  useEffect(() => {
+    const el = textRef.current;
+    const lit = (e: Event) => {
+      e.preventDefault(); // just the number, not the whole page
+      setGlow((e as CustomEvent<{ at: number; text: string }>).detail);
+    };
+    el?.addEventListener(ANS_EVENT, lit);
+    return () => el?.removeEventListener(ANS_EVENT, lit);
+  }, [mode]);
 
   // Click a linked name to show its number, and the number to show the name again.
   const pieceAt = (x: number, y: number): PadPiece | null => {
@@ -365,7 +387,7 @@ export function ScratchpadTool({ winId }: { winId: string }) {
             readOnly={mode !== 'type'}
             tabIndex={mode === 'type' ? 0 : -1}
           />
-          {mirrored && <LinkedText pieces={pieces} className="pad-mirror" caret={suggest.open ? suggest.caret : null} markRef={mark} />}
+          {mirrored && <LinkedText pieces={shown} className="pad-mirror" caret={suggest.open ? suggest.caret : null} markRef={mark} />}
           {suggest.list && spot && (
             <div className="pad-suggest" style={spot}>
               {suggest.list}

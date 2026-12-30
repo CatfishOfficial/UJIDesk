@@ -90,6 +90,8 @@ export interface Fill {
   /** What was put in the box. Once the box says something else, the student changed it and this is over. */
   text: string;
   unit?: string;
+  /** Just a number put in, not tied to where it came from. */
+  once?: boolean;
 }
 /** By input key (a point's x). */
 export type Fills = Record<string, Fill>;

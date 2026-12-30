@@ -3,6 +3,7 @@ import { ProblemShell } from '../components/tools/problem/ProblemShell';
 import type { Inputs, SolvedView } from '../components/tools/problem/types';
 import { MathView } from '../components/ui/MathView';
 import { toPlain } from '../math/markup';
+import { substance } from '../links/sets';
 import { DECAY, nuc, particleOf, parseDecayType, parseNuclide, solveDecay, type DecayType } from './decay';
 import { buildDecayLesson } from './decayLesson';
 import { findElement } from './elements';
@@ -41,6 +42,8 @@ function solve(inputs: Inputs): SolvedView {
     answerPlain: toPlain(r.equation),
     caption: `Product: ${r.daughter.el.name.toLowerCase()}-${r.daughter.a} (${toPlain(`[${r.daughter.a}|${r.daughter.z}|${r.daughter.el.symbol}]`)})`,
     steps: r.steps,
+    // What it turns into, for the periodic table.
+    things: [substance(r.daughter.el.symbol, r.daughter.el.mass)],
     workHeader: `${DECAY[type].name} of ${el.name.toLowerCase()}-${a}`,
     label,
     decisions: () => buildDecayLesson(r),

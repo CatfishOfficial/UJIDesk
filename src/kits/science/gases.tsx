@@ -2,7 +2,7 @@ import type { Markup } from '../../math/markup';
 import { askNum, askPick, eqn, fail, has, khan, n, np, num, pick, stepList, text, type Inputs, type KitDef, type KitOk } from '../kit';
 import { Bars, Row } from '../figures';
 import { plain } from '../math/geo';
-import { converting, formulaBox, fromAtm, fromKelvin, fromLitres, gmol, KELVIN, kelvin, LITRES, M, nameOf, PRESSURE, R_ATM, take, unitBox, unitIn } from './chem';
+import { converting, formulaBox, fromAtm, fromKelvin, fromLitres, gmol, KELVIN, kelvin, LITRES, M, nameOf, PRESSURE, R_ATM, shareFormula, take, unitBox, unitIn } from './chem';
 import { pretty, readFormula } from './reaction';
 import { clamp, Scene, T } from './sci';
 
@@ -75,6 +75,7 @@ function ideal(i: Inputs): KitOk {
     details: [...(gas && !(find === 'n' && want === 'g') ? [{ label: 'Mass of the gas', value: `${n(all.n * m!)} "g"` }] : []), ...(want === 'g' && find === 'n' ? [{ label: 'Moles', value: `${n(all.n)} "mol"` }] : []), ...(dens !== null ? [{ label: 'Density', value: `${n(dens)} "g/L"` }] : []), { label: 'The same amount at STP', value: `${n(all.n * 22.4)} "L"` }],
     figure: <Piston v={clamp(0.3 + 0.35 * Math.log10(all.V + 0.3), 0.2, 1)} dots={6 + 9 * Math.log10(1 + all.n * 6)} heat={heatOf(all.T)} name={gas ? pretty(gas.text) : 'the gas'} lines={[`${np(Number(all.P.toPrecision(3)))} atm`, `${np(Number(all.V.toPrecision(3)))} L`]} />,
     quantities: [{ key: find, label: { P: 'Pressure', V: 'Volume', n: 'Moles', T: 'Temperature' }[find], symbol: find, value: out, ...(find === 'n' && want === 'mol' ? { unit: 'mol' } : { unit: want }) }], asks,
+    ...(gas ? { things: [{ ...shareFormula(gas, all.n), gas: true }] } : {}),
     guide: { goal: `Find ${{ P: 'the pressure', V: 'the volume', n: 'how much gas there is', T: 'the temperature' }[find]}.`, idea: 'Gas particles fly around and bang on the walls: that’s **pressure**. More of them, hotter, or squeezed smaller, all mean more banging. One equation covers it: $PV = nRT$.', plan: ['Pressure in atm, volume in L, temperature in K.', 'Grams to moles, if you have grams.', 'Get the one you want alone, then put the numbers in.'], watch: ['Celsius gives nonsense here. Always kelvin.', 'R changes with the units: 0.08206 for atm, 8.314 for kPa.'], check: 'One mole at 0 °C and 1 atm takes up 22.4 L. Is yours in line with that?' },
   };
 }
@@ -227,7 +228,7 @@ const kit: KitDef = {
   modes: [
     {
       id: 'ideal', label: 'Ideal gas', title: 'PV = nRT: leave one empty', solve: ideal,
-      fields: [formulaBox('f', 'Which gas', 'only needed for grams', { optional: true }), unitBox('P', 'Pressure P', PRESSURE, 'leave one empty'), unitBox('V', 'Volume V', LITRES), { kind: 'unit', key: 'n', label: 'Amount n', units: NMOL }, unitBox('T', 'Temperature T', KELVIN)],
+      fields: [formulaBox('f', 'Which gas', 'only needed for grams', { optional: true, wants: 'gas' }), unitBox('P', 'Pressure P', PRESSURE, 'leave one empty'), unitBox('V', 'Volume V', LITRES), { kind: 'unit', key: 'n', label: 'Amount n', units: NMOL }, unitBox('T', 'Temperature T', KELVIN)],
       examples: [{ P: '1.5', n: '2', T: '27' }, { f: 'O2', V: '5', n: '16', nU: 'g', T: '25' }, { P: '101.3', PU: 'kPa', V: '500', VU: 'mL', T: '20' }],
       make: (r) => { const v = { P: (0.5 + r() * 4).toFixed(2), V: (1 + r() * 30).toFixed(1), n: (0.2 + r() * 3).toFixed(2), T: String(Math.round(r() * 90)) }; const drop = pick(r, ['P', 'V', 'n', 'T'] as const); return { ...v, [drop]: '' }; },
     },
@@ -243,7 +244,7 @@ const kit: KitDef = {
       examples: [{ x: 'N2 0.78, O2 0.21, Ar 0.01', c_is: 'P' }, { x: 'N2 3, O2 1', Pt: '2', c_is: 'mol' }, { x: 'He 8, O2 32', Pt: '1.5', c_is: 'g' }],
       make: (r, c) => { const a = pick(r, GAS_LIST); const b = pick(r, GAS_LIST.filter((x) => x !== a)); const v = () => (0.2 + r() * 4).toFixed(1); return { x: `${a} ${v()}, ${b} ${v()}`, ...(c.c_is === 'mol' || c.c_is === 'g' ? { Pt: (0.8 + r() * 3).toFixed(1) } : {}) }; },
     },
-    { id: 'graham', label: 'Spreading', title: 'Graham’s law: which gas is faster?', solve: graham, fields: [formulaBox('fa', 'First gas', 'He'), formulaBox('fb', 'Second gas', 'N2')], examples: [{ fa: 'H2', fb: 'O2' }, { fa: 'NH3', fb: 'HCl' }], make: (r) => { const fa = pick(r, GAS_LIST); return { fa, fb: pick(r, GAS_LIST.filter((x) => x !== fa)) }; } },
+    { id: 'graham', label: 'Spreading', title: 'Graham’s law: which gas is faster?', solve: graham, fields: [formulaBox('fa', 'First gas', 'He', { wants: 'gas' }), formulaBox('fb', 'Second gas', 'N2', { wants: 'gas' })], examples: [{ fa: 'H2', fb: 'O2' }, { fa: 'NH3', fb: 'HCl' }], make: (r) => { const fa = pick(r, GAS_LIST); return { fa, fb: pick(r, GAS_LIST.filter((x) => x !== fa)) }; } },
   ],
   khan: [khan('unit', 'High school chemistry', 'https://www.khanacademy.org/science/hs-chemistry')],
 };

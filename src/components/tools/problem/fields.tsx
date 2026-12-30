@@ -1,7 +1,9 @@
-import { useContext, useId, useState, type ClipboardEvent, type ReactNode, type RefObject } from 'react';
+import { useContext, useId, useRef, useState, type ClipboardEvent, type MutableRefObject, type ReactNode, type RefObject } from 'react';
 import { FillContext, NowChip, OfferChips, ThingChips, fillOf, fillOfThing, offersFor, useNow, useOffers, useThingOffers } from '../../../links/offers';
 import type { Kind } from '../../../links/things';
 import { linkUnit } from '../../../links/units';
+import { ansText, isOnce } from '../../../links/linkedNames';
+import { putAns } from '../../../links/ans';
 import type { Fill } from '../../../links/types';
 import { MathView, subs } from '../../ui/MathView';
 import type { FigEdit, PlotLine } from '../figures';
@@ -49,6 +51,9 @@ export function ExprField({
   const offers = useThingOffers(focus ? wants : undefined, name).filter((o) => o.text !== value);
   const { mark } = useContext(FillContext);
   const now = useNow(name, value, { wants });
+  const box = useRef<HTMLInputElement>(null);
+  // A calculator's answer can go anywhere a number can, wherever the caret is.
+  const ans = useOffers().filter(isOnce).slice(0, 1).map((o) => ({ offer: o, text: ansText(o.value) }));
   const put = (f: Fill) => {
     // A box for several takes one more.
     if (wants === 'vectors' && value.trim() && !now) return onChange(`${value.trim().replace(/,$/, '')}, ${f.text}`);
@@ -61,7 +66,10 @@ export function ExprField({
         {subs(label)}
       </label>
       <input
-        ref={inputRef}
+        ref={(el) => {
+          (box as MutableRefObject<HTMLInputElement | null>).current = el;
+          if (inputRef) (inputRef as MutableRefObject<HTMLInputElement | null>).current = el;
+        }}
         id={id}
         className={`field field-math ${size === 'lg' ? 'field-lg' : ''} ${invalid ? 'is-invalid' : ''}`}
         value={value}
@@ -87,6 +95,7 @@ export function ExprField({
       )}
       {now && <NowChip now={now} onPick={put} />}
       {focus && <ThingChips items={offers.filter((o) => o.text !== now?.text)} onPick={(i) => put(fillOfThing(i))} />}
+      {focus && <OfferChips items={ans.filter((o) => o.text !== value.trim())} onPick={(t) => box.current && putAns(box.current, box.current.selectionStart ?? value.length, box.current.selectionEnd ?? value.length, t)} />}
     </div>
   );
 }

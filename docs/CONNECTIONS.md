@@ -10,7 +10,9 @@ solvers and the Graph. Step 3 is done: "Use this in…" on answers, and "now 14"
 on boxes filled from a link. Step 4 is done: equations and functions travel
 between algebra, functions, calculus, the Graph and Formula. Step 5 is done:
 triangles and vectors travel whole. Step 6 is done: lists, tables, "mean, SD
-and n", counts out of n and ratios travel too. The "Shares today" column is from before step 1.
+and n", counts out of n and ratios travel too. Step 7 is done: substances with
+their amounts and balanced reactions travel between the chemistry tools, the
+periodic table, Atom model and Bonding. The "Shares today" column is from before step 1.
 
 "Shares today" isn't a guess: every worked example in every solver was run,
 and what it sent out was written down (2026-12-30).

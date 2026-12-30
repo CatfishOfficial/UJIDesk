@@ -223,7 +223,7 @@ export function CalculatorTool({ winId }: { winId: string }) {
   };
 
   // Linked windows can use the answer (src/links).
-  const answer = data.fresh ? tape[0]?.result : undefined;
+  const answer = tape[0]?.result;
   useEffect(() => {
     const n = answer === undefined ? NaN : Number(answer.replace('−', '-').replace(/×10\^\((-?\d+)\)/, 'e$1'));
     useFeed.getState().publish(winId, {

@@ -6,6 +6,8 @@ import { commonCharge, ionFacts, valenceOf } from './bohr';
 import { speciesLabel } from './electrons';
 import { ionName } from './chem/names';
 import { AtomCanvas } from './AtomCanvas';
+import { ChemChips, useShareChem } from './ShareChem';
+import { substance } from '../links/sets';
 
 /**
  * The atom viewer: one element (or one of its ions) as a Bohr model,
@@ -67,6 +69,17 @@ export function AtomModelTool({ winId }: { winId: string }) {
     if (el) go(el.z);
   };
   const { el } = facts;
+  useShareChem(
+    winId,
+    'Atom model',
+    [substance(el.symbol, el.mass, { charge: facts.charge || undefined })],
+    [
+      { key: 'Z', label: 'Protons', symbol: 'Z', value: facts.protons },
+      { key: 'e', label: 'Electrons', value: facts.electrons },
+      { key: 'N', label: 'Neutrons', symbol: 'N', value: facts.neutrons },
+      ...(facts.charge ? [{ key: 'charge', label: 'Charge', value: facts.charge }] : []),
+    ],
+  );
   return (
     <div className="atom">
       <div className="atom-top">
@@ -87,6 +100,7 @@ export function AtomModelTool({ winId }: { winId: string }) {
           <ChevronRight size={15} />
         </button>
       </div>
+      <ChemChips winId={winId} type="atomModel" shows={{ z, charge: facts.charge }} onPick={update} />
       {miss && (
         <p className="atom-miss" role="status">
           No element matches “{q}”.

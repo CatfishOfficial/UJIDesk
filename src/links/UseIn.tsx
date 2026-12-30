@@ -24,6 +24,9 @@ export async function plansFor(from: string, types: WindowType[]): Promise<Parti
   return Object.fromEntries(types.flatMap((t, i) => (plans[i] ? [[t, plans[i]]] : [])));
 }
 
+/** An element picked in the table, or an atom other than the one it starts with: not work, but not ours to change either. */
+const isLookingAt = (d: Record<string, unknown>) => !!d.q || (Array.isArray(d.selected) && d.selected.length > 0) || (typeof d.z === 'number' && (d.z !== 6 || !!d.charge));
+
 /**
  * Opens a tool linked to this window with what fits already filled in, for the
  * student to check and solve. An empty window of that tool is used if there is
@@ -31,9 +34,9 @@ export async function plansFor(from: string, types: WindowType[]): Promise<Parti
  */
 export function openIn(from: string, type: WindowType, plan?: FillPlan) {
   const ws = useWorkspace.getState();
-  const data = plan ? { inputs: { ...(TOOLS[type].initialData().inputs as object | undefined), ...plan.inputs }, fills: plan.fills } : {};
+  const data: Record<string, unknown> = plan?.data ? { ...TOOLS[type].initialData(), ...plan.data } : plan ? { inputs: { ...(TOOLS[type].initialData().inputs as object | undefined), ...plan.inputs }, fills: plan.fills } : {};
   const empty = Object.values(ws.windows)
-    .filter((w) => w.type === type && w.id !== from && !TOOLS[type].hasContent(w.data))
+    .filter((w) => w.type === type && w.id !== from && !TOOLS[type].hasContent(w.data) && !(plan?.data && isLookingAt(w.data)))
     .sort((a, b) => b.z - a.z)[0];
   let id: string;
   if (empty) {

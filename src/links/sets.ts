@@ -1,10 +1,10 @@
 import type { WindowType } from '../state/types';
 import type { Inputs } from '../components/tools/problem/types';
-import { listText, vectorsOf, vectorText, type ListThing, type Pt, type ShareThing, type StatsThing, type Thing, type TriangleThing, type TriPart, type VectorThing } from './things';
+import { chemText, listText, vectorsOf, vectorText, type ListThing, type Pt, type ReactionThing, type ShareThing, type StatsThing, type SubstanceThing, type Thing, type TriangleThing, type TriPart, type VectorThing } from './things';
 
 /**
- * Whole sets: a triangle, a vector, a table of data or a mean with its SD and
- * n fills several boxes at once, so it's one
+ * Whole sets: a triangle, a vector, a table of data, a mean with its SD and n,
+ * or so many moles of something fills several boxes at once, so it's one
  * chip above the boxes ("Triangle from SOH CAH TOA") instead of one per box.
  * `setsFor` says what a tool would fill from what's shared with it, and both
  * the chip and "Use this in…" use it.
@@ -164,6 +164,51 @@ function groups(type: WindowType, things: Thing[]): Inputs | null {
   return a.kind === 'stats' && b.kind === 'stats' ? { c_two: 'm', m1: say(a.mean), s1: say(a.sd), n1: String(a.n), m2: say(b.mean), s2: say(b.sd), n2: String(b.n) } : null;
 }
 
+/** An element, compound or ion to share. */
+export const substance = (formula: string, mass: number, more: Partial<Omit<SubstanceThing, 'kind' | 'formula' | 'mass'>> = {}): SubstanceThing => ({ kind: 'substance', key: 'what', label: chemText(formula, more.charge), formula, mass, ...more });
+
+const oneAtom = (s: SubstanceThing) => /^[A-Z][a-z]?$/.test(s.formula);
+const inMoles = (fill: (s: SubstanceThing & { mol: number }) => Inputs | null): Fill<SubstanceThing> => (s) => (s.mol && s.mol > 0 ? fill(s as SubstanceThing & { mol: number }) : null);
+const grams = (s: SubstanceThing & { mol: number }) => say(s.mol * s.mass);
+const charge = (c = 0) => (c ? `${Math.abs(c)}${c > 0 ? '+' : '-'}` : '');
+/** The formulas on each side of a reaction as it's typed. */
+const typedSides = (eq = ''): string[][] =>
+  eq.replace(/[₀-₉]/g, (c) => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(c))).split(/<?[-=–—]*>|→|⇌|=/).map((side) => side.split(/\s\+\s|\+(?=\s*\d*\s*[A-Z(])/).map((x) => x.trim().replace(/^[\d./]+\s*/, '').replace(/\s*\((s|l|g|aq)\)$/, '')));
+
+/** Tools that take a formula with an amount, or an element. `have` is what's in the boxes already. */
+const SUBSTANCES: Partial<Record<WindowType, Record<string, (s: SubstanceThing, have: Inputs) => Inputs | null>>> = {
+  moles: { map: inMoles((s) => ({ f: s.formula, amt: say(s.mol), c_from: 'mol', c_to: 'g' })) },
+  solutions: { molarity: inMoles((s) => ({ f: s.formula, n: say(s.mol), nU: 'mol' })), colligative: inMoles((s) => ({ f: s.formula, g: grams(s) })) },
+  gases: { ideal: inMoles((s) => (s.gas ? { f: s.formula, n: say(s.mol), nU: 'mol' } : null)) },
+  composition: { percent: inMoles((s) => ({ f: s.formula, g: grams(s) })) },
+  thermochem: { cup: inMoles((s) => ({ f: s.formula, g: grams(s) })) },
+  electrochem: { faraday: inMoles((s) => (oneAtom(s) ? { f: s.formula, m: grams(s) } : null)) },
+  // An amount means something here once the reaction has that formula in it.
+  stoich: {
+    amounts: (s, have) => {
+      const [left, right = []] = typedSides(have.eq);
+      if (!s.mol || ![...left, ...right].includes(s.formula)) return null;
+      // It asks for the first product until it's told otherwise, so knowing that one means looking for something else.
+      const same = (have.c_b && [...left, ...right].includes(have.c_b) ? have.c_b : right[0]) === s.formula;
+      return { c_a: s.formula, amt: say(s.mol), amtU: 'mol', ...(same ? { c_b: left[0] } : {}) };
+    },
+    limiting: (s, have): Inputs | null => {
+      const at = s.mol ? typedSides(have.eq)[0].indexOf(s.formula) : -1;
+      return at < 0 ? null : at ? { c_b2: s.formula, vb: say(s.mol!), vbU: 'mol' } : { c_a: s.formula, va: say(s.mol!), vaU: 'mol' };
+    },
+  },
+  electronConfig: { '': (s) => (oneAtom(s) ? { el: s.formula, charge: charge(s.charge) } : null) },
+  // These aren't solvers: their windows read this their own way (science/share.ts).
+  periodicTable: { '': (s) => ({ f: s.formula }) },
+  atomModel: { '': (s) => (oneAtom(s) ? { f: s.formula, charge: String(s.charge ?? 0) } : null) },
+  bonding: { '': (s) => (oneAtom(s) || s.charge ? null : { f: s.formula }) },
+};
+const REACTIONS: Partial<Record<WindowType, Record<string, Fill<ReactionThing>>>> = {
+  electrochem: { cell: (r) => (r.halves ? { c_a: r.halves[0], c_b: r.halves[1] } : null) },
+};
+/** Boxes that decide what else fits: a reaction decides whose moles make sense. */
+export const FIRST_BOX: Partial<Record<WindowType, string>> = { stoich: 'eq' };
+
 export interface SetFill {
   key: string;
   /** What it is: "Triangle", "Launch velocity", "All 4". */
@@ -183,8 +228,8 @@ export const setWorks = (solve: (i: Inputs) => { ok: boolean; field?: string }, 
   }
 };
 
-/** Every set these things could fill in this tool, on any of its tabs. */
-export function setsFor(type: WindowType, things: Thing[]): SetFill[] {
+/** Every set these things could fill in this tool, on any of its tabs, with what's in its boxes now. */
+export function setsFor(type: WindowType, things: Thing[], have: Inputs = {}): SetFill[] {
   const out: SetFill[] = [];
   const add = (mode: string, key: string, name: string, inputs: Inputs | null) => {
     if (inputs && !out.some((o) => o.mode === mode && JSON.stringify(o.inputs) === JSON.stringify(inputs))) out.push({ key: `${mode}:${key}`, say: name, mode, inputs });
@@ -207,6 +252,8 @@ export function setsFor(type: WindowType, things: Thing[]): SetFill[] {
         parts.forEach((l, i) => add(mode, `${g.key}${i || ''}`, l.as === 'ratio' ? `${l.cols[0].values.map((v) => round(v, 3)).join(' : ')} ratio` : l.as ? l.label : l.cols.map((c) => c.name).join(' and '), fill(l)));
       }
     if (g.kind === 'stats') for (const [mode, fill] of Object.entries(STATS[type] ?? {})) add(mode, g.key, mode === 'size' ? 'SD' : fill === inTest || !g.n ? g.label : 'Mean and SD', fill(g));
+    if (g.kind === 'substance') for (const [mode, fill] of Object.entries(SUBSTANCES[type] ?? {})) add(mode, g.key, g.mol ? `${round(g.mol, 4)} mol of ${chemText(g.formula)}` : chemText(g.formula, g.charge), fill(g, have));
+    if (g.kind === 'reaction') for (const [mode, fill] of Object.entries(REACTIONS[type] ?? {})) add(mode, g.key, 'Both halves', fill(g));
     if (g.kind === 'share') for (const [mode, fill] of Object.entries(SHARES[type] ?? {})) add(mode, g.key, g.label, fill(g));
   }
   if (!VECTORS[type] && !LISTS[type]) return out;

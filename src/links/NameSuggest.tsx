@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import { Link2 } from 'lucide-react';
-import { suggestNames, wordAt, type NamedOffer, type Piece, type Suggestion } from './linkedNames';
+import { isOnce, ansText, suggestNames, wordAt, type NamedOffer, type Piece, type Suggestion } from './linkedNames';
 import { fieldNumber } from './offers';
 import { linkFlow, linkFlowInto } from './fx';
+import { putAns } from './ans';
 
 /**
  * Typing a name a linked window shares ("b", "ang", "v") pops up the values
@@ -58,6 +59,7 @@ export function useNameSuggest({
 
   const pick = (s: Suggestion) => {
     if (!at || caret === null) return;
+    if (isOnce(s.offer)) return field.current ? putAns(field.current, at.start, caret, ansText(s.offer.value)) : undefined;
     const end = at.start + s.name.length;
     const next = value.slice(0, at.start) + s.name + value.slice(caret);
     if (onPick) onPick(next, s);
@@ -120,7 +122,7 @@ function SuggestList({ items, index, onPick, onHover }: { items: Suggestion[]; i
  * linked names can wear the accent color. A mark at the caret lets a
  * suggestion list sit right under the word being typed.
  */
-export function LinkedText({ pieces, className, style, caret, markRef, divRef }: { pieces: (Piece & { kind?: 'value' | 'faded'; at?: number })[]; className: string; style?: CSSProperties; caret?: number | null; markRef?: Ref<HTMLSpanElement>; divRef?: Ref<HTMLDivElement> }) {
+export function LinkedText({ pieces, className, style, caret, markRef, divRef }: { pieces: (Piece & { kind?: 'value' | 'faded' | 'once'; at?: number })[]; className: string; style?: CSSProperties; caret?: number | null; markRef?: Ref<HTMLSpanElement>; divRef?: Ref<HTMLDivElement> }) {
   const out: ReactNode[] = [];
   let pos = 0;
   pieces.forEach((p, i) => {

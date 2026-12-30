@@ -2,7 +2,7 @@ import { findElement, type Element } from '../../science/elements';
 import { composition, formulaOf } from '../../science/chem/formula';
 import { askNum, askPick, cap, eqn, fail, has, int, khan, n, np, num, pick, stepList, text, type Inputs, type KitDef, type KitOk } from '../kit';
 import { Bars } from '../figures';
-import { fm, formulaBox, gmol, M, nameOf } from './chem';
+import { fm, formulaBox, gmol, M, nameOf, shareFormula } from './chem';
 import { pretty, readFormula } from './reaction';
 
 /** What compounds are made of: percent by mass, formulas from percents, and hydrates. */
@@ -25,7 +25,7 @@ function percent(i: Inputs): KitOk {
     caption: `By mass, in ${nameOf(f) ?? pretty(f.text)}.`,
     details: [{ label: 'Molar mass', value: `${gmol(m)} "g/mol"` }, ...(g !== null ? rows.map((c) => ({ label: `${c.el.name} in ${np(g)} g`, value: `${n((g * c.percent) / 100)} "g"` })) : [])],
     figure: <Bars label="Each element's share of the mass" unit="%" items={rows.map((c, j) => ({ label: c.el.symbol, value: pc(c.percent), tone: (['accent', 'coral', 'green', 'ink'] as const)[j % 4] }))} />,
-    quantities: rows.map((c) => ({ key: c.el.symbol, label: `${c.el.name}, percent`, value: pc(c.percent), unit: '%' })),
+    quantities: rows.map((c) => ({ key: c.el.symbol, label: `${c.el.name}, percent`, value: pc(c.percent), unit: '%' })), things: [shareFormula(f, g === null ? undefined : g / m)],
     asks: [
       askNum({ id: 'M', teach: 'You need the whole before you can find a share of it.', prompt: `What’s the molar mass of ${pretty(f.text)}?`, context: fm(f.text), answer: m, places: 1, why: 'Every atom’s mass, added up.', after: `${gmol(m)} "g/mol"` }),
       askNum({ id: 'one', teach: 'Percent is **part ÷ whole × 100**. The part is all of that element’s atoms, not just one.', prompt: `What percent of the mass is ${a.el.name.toLowerCase()}?`, context: `{${n(a.grams, 5)}/${gmol(m)}} · 100`, answer: pc(a.percent), places: 1, calc: `${a.grams}/${m}*100`, slip: a.n > 1 ? [[(a.el.mass / m) * 100, `That’s just one ${a.el.symbol}. There are ${a.n}.`]] : [], why: `${n(a.grams, 5)} of every ${gmol(m)} grams.`, after: `${n(pc(a.percent))}% "${a.el.symbol}"` }),
@@ -95,7 +95,7 @@ function empirical(i: Inputs): KitOk {
   }
   const p = shares[0];
   return {
-    ok: true, answer, answerPlain: pretty(full.text), steps, label: `Formula from ${shares.map((x) => `${np(x.v)}${isPct ? '%' : ' g'} ${x.el.symbol}`).join(', ')}`,
+    ok: true, answer, answerPlain: pretty(full.text), steps, things: [shareFormula(full)], label: `Formula from ${shares.map((x) => `${np(x.v)}${isPct ? '%' : ' g'} ${x.el.symbol}`).join(', ')}`,
     caption: `${mm !== null ? `The simplest ratio is ${pretty(f.text)}. ` : ''}${nameOf(full) ? `${cap(nameOf(full)!)} has this formula.` : ''}${isPct || Math.abs(total - 100) > 12 ? '' : ` Those add up to ${np(Number(total.toFixed(1)))}, so UJI took them as grams.`}`.trim() || undefined,
     details: [...(mm !== null ? [{ label: 'Empirical formula', value: fm(f.text) }] : []), { label: 'Empirical mass', value: `${gmol(em)} "g/mol"` }],
     figure: <Bars label="Moles of each element, compared with the smallest" items={shares.map((x, j) => ({ label: x.el.symbol, value: Number((ratio[j] * by).toFixed(2)), note: `${np(Number(ratio[j].toFixed(2)))}${by > 1 ? ` → ${whole[j]}` : ''}`, tone: (['accent', 'coral', 'green', 'ink'] as const)[j % 4] }))} />,
@@ -128,7 +128,7 @@ function hydrate(i: Inputs): KitOk {
     ok: true, answer: `"${out}"`, answerPlain: out, steps, label: `Hydrate of ${pretty(f.text)}`, caption: `${k} water${k > 1 ? 's' : ''} for every ${pretty(f.text)}.${Math.abs(x - k) > 0.2 ? ` It came out as ${np(Number(x.toFixed(2)))}, so the measurements are a bit off.` : ''}`,
     details: [{ label: 'Percent water', value: `${n(pc((w / wet) * 100))}%` }, { label: 'Molar mass with the water', value: `${gmol(m + k * 18.015)} "g/mol"` }],
     figure: <Bars label="What the hydrate was made of" unit=" g" items={[{ label: pretty(f.text), value: dry, note: `${np(dry)} g` }, { label: 'water', value: w, note: `${np(Number(w.toPrecision(5)))} g`, tone: 'coral' }]} />,
-    quantities: [{ key: 'x', label: 'Waters', symbol: 'x', value: k }],
+    quantities: [{ key: 'x', label: 'Waters', symbol: 'x', value: k }], things: [shareFormula(readFormula(out), a)],
     asks: [
       askNum({ id: 'w', teach: 'Heating a hydrate boils the water out of the crystal. The mass that disappears **is** the water.', prompt: 'How many grams of water left?', answer: w, why: 'Before minus after.', after: `${n(w)} "g water"` }),
       askNum({ id: 'mol', teach: 'Moles again, since the formula counts pieces.', prompt: `How many moles of ${pretty(f.text)} are left?`, context: `{${n(dry)}/${gmol(m)}}`, answer: a, calc: `${dry}/${m}`, why: 'Grams ÷ molar mass.', after: `${n(a)} "mol"` }),

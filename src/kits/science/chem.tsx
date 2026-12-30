@@ -3,7 +3,9 @@ import type { Formula } from '../../science/chem/formula';
 import { molarMass } from '../../science/chem/formula';
 import { knownName, molecularName } from '../../science/chem/compounds';
 import { eqn, fail, has, n, num, type Inputs, type KitField } from '../kit';
-import { pretty, readFormula, show, type Equation } from './reaction';
+import { chargeText, chemText, type ReactionThing, type SubstanceThing } from '../../links/things';
+import { substance } from '../../links/sets';
+import { pretty, readFormula, show, type Equation, type Species } from './reaction';
 
 /** Shared by the chemistry subjects. */
 
@@ -18,7 +20,24 @@ export const nameOf = (f: Formula): string | null => knownName(f) ?? molecularNa
 export const readsFormula = (v: string): Markup | null => {
   try { const f = readFormula(v); const name = nameOf(f); return `${fm(f.text)}${name ? `"  (${name})"` : ''}`; } catch { return null; }
 };
-export const formulaBox = (key: string, label: string, placeholder: string, more: { optional?: boolean; hint?: string } = {}): KitField => ({ kind: 'expr', key, label, placeholder, reads: readsFormula, ...more });
+export const formulaBox = (key: string, label: string, placeholder: string, more: { optional?: boolean; hint?: string; wants?: 'formula' | 'gas' } = {}): KitField => ({ kind: 'expr', key, label, placeholder, reads: readsFormula, wants: 'formula', ...more });
+
+/** Gases at room temperature that a class would meet. Anything marked (g) is one too. */
+const GASES = new Set(['H2', 'N2', 'O2', 'O3', 'F2', 'Cl2', 'He', 'Ne', 'Ar', 'Kr', 'Xe', 'Rn', 'CO', 'CO2', 'CH4', 'C2H2', 'C2H4', 'C2H6', 'C3H6', 'C3H8', 'C4H10', 'NH3', 'NO', 'NO2', 'N2O', 'N2O4', 'SO2', 'H2S', 'HF', 'HCl', 'HBr', 'HI', 'PH3', 'SF6']);
+/** Something in the problem, for linked windows, with how many moles of it there are. */
+export function shareFormula(f: Formula & Partial<Pick<Species, 'state' | 'charge'>>, mol?: number, more: { key?: string; label?: string } = {}): SubstanceThing {
+  const charge = f.charge || undefined;
+  return substance(f.text, M(f), { charge, mol, ...((f.state ? f.state === 'g' : GASES.has(f.text)) ? { gas: true } : {}), ...more, ...(more.label ? { label: `${chemText(f.text, charge)} (${more.label})` } : {}) });
+}
+/** Water with no state of its own, in a problem that's set to steam. */
+export const steam = (e: Equation, gas: boolean): Equation => { const mark = (x: Species): Species => (gas && x.text === 'H2O' && !x.state ? { ...x, state: 'g' } : x); return { left: e.left.map(mark), right: e.right.map(mark) }; };
+/** A balanced reaction, for linked windows. */
+export function shareReaction(e: Equation, c: number[], halves?: [string, string]): ReactionThing {
+  const all = [...e.left, ...e.right];
+  const typed = all.map((x, j) => `${c[j] === 1 ? '' : c[j] === 0.5 ? '1/2 ' : c[j]}${x.text}${chargeText(x.charge)}${x.state ? `(${x.state})` : ''}`);
+  const at = e.left.length;
+  return { kind: 'reaction', key: 'rx', label: 'Balanced reaction', text: `${typed.slice(0, at).join(' + ')} -> ${typed.slice(at).join(' + ')}`, formulas: [...new Set(all.filter((x) => !x.charge && x.parts.length).map((x) => x.text))], ...(halves ? { halves } : {}) };
+}
 
 /** A reaction in big letters that wraps between its pieces instead of scrolling. */
 export function Reaction({ e, c }: { e: Equation; c: number[] }) {

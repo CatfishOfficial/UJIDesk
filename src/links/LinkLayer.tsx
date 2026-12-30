@@ -5,6 +5,7 @@ import { useUI } from '../state/ui';
 import { useFeed } from './feed';
 import { mountOf, useLinkPairs, unlinkWindows, type LinkPair } from './links';
 import { toDesk, useLinkDrag, windowRect, type Rect } from './drag';
+import { listenForAns } from './ans';
 import { useGraphSync } from './sync';
 import { useSmooth } from '../components/ui/Smooth';
 import { linkBurstAt, onLinkFlow, popChains } from './fx';
@@ -160,6 +161,7 @@ function measure(pairs: LinkPair[], born?: Map<string, number>, now = 0): Cord[]
 
 export function LinkLayer({ compact }: { compact: boolean }) {
   useGraphSync();
+  useEffect(listenForAns, []);
   const pairs = useLinkPairs();
   const [cords, setCords] = useState<Cord[]>([]);
   const [holes, setHoles] = useState<Hole[]>([]);

@@ -4,6 +4,7 @@ import type { Inputs, SolvedView } from '../components/tools/problem/types';
 import { MathView } from '../components/ui/MathView';
 import { ELEMENTS, blockOf, electronConfig, type Element } from './elements';
 import { cfgMarkup, formatSubs, orbitalBoxes, outsideCore, parseCharge, parseSpecies, readElectronProblem, solveElectrons, speciesLabel, sup, type ConfigForm, type ElectronResult, type Subshell } from './electrons';
+import { substance } from '../links/sets';
 import { buildElectronLesson, guideElectrons } from './electronLesson';
 import { SegThumb } from '../components/ui/controls/SegThumb';
 
@@ -52,6 +53,13 @@ function solve(inputs: Inputs): SolvedView {
     label: `${speciesLabel(el, charge, false)}, ${form}`,
     figure: <OrbitalDiagram r={r} />,
     details,
+    quantities: [
+      { key: 'e', label: 'Electrons', value: r.electrons },
+      { key: 'outer', label: 'Outer electrons', value: r.outer.e },
+      { key: 'un', label: 'Unpaired electrons', value: r.unpaired },
+      ...(charge ? [{ key: 'charge', label: 'Charge', value: charge }] : []),
+    ],
+    things: [substance(el.symbol, el.mass, { charge: charge || undefined })],
     decisions: () => buildElectronLesson(r),
     guide: guideElectrons(r),
   };

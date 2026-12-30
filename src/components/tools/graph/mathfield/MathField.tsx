@@ -1,6 +1,7 @@
 import { Fragment, forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Radical } from '../../../ui/MathView';
 import { BUILTINS } from '../../../../math/graph/parse';
+import { ansFor, lightUp } from '../../../../links/ans';
 import { Block, Editor, type Item } from './model';
 
 /**
@@ -65,6 +66,9 @@ function wordMask(items: Item[]): boolean[] {
   }
   return mask;
 }
+
+/** 1.2e-7 the way a graph writes it. */
+const graphNumber = (n: string) => n.replace(/e\+?(-?\d+)$/, '*10^($1)');
 
 export const MathField = forwardRef<FieldApi, Props>(function MathField({ value, onChange, onEnter, onNav, onEmptyBackspace, onFocus, onBlur, placeholder, label, className = '' }, ref) {
   const ed = useMemo(() => new Editor(value), []);
@@ -137,9 +141,22 @@ export const MathField = forwardRef<FieldApi, Props>(function MathField({ value,
   const apiRef = useRef(api);
   apiRef.current = api;
 
+  /** "ans" turns into a linked calculator's last answer once the word is done (links/ans.ts). */
+  const takeAns = (typing = '') => {
+    const ans = root.current && ansFor(root.current);
+    if (!ans || !ed.swapWord('ans', graphNumber(ans), typing)) return false;
+    changed();
+    lightUp(root.current);
+    return true;
+  };
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key;
+    if (!mod && !e.altKey && (k === 'Enter' || (k.length === 1 && !/[a-z_]/i.test(k))) && takeAns(k) && k === 'Enter') {
+      e.preventDefault();
+      return;
+    }
     let handled = true;
     if (mod && k.toLowerCase() === 'a') ed.selectAll();
     else if (mod || e.altKey) handled = false;
@@ -179,7 +196,10 @@ export const MathField = forwardRef<FieldApi, Props>(function MathField({ value,
     const t = e.currentTarget.value;
     e.currentTarget.value = '';
     if (!t) return;
-    for (const c of t) ed.type(c);
+    for (const c of t) {
+      if (!/[a-z_]/i.test(c)) takeAns(c);
+      ed.type(c);
+    }
     changed();
   };
 
@@ -381,6 +401,7 @@ export const MathField = forwardRef<FieldApi, Props>(function MathField({ value,
           onFocus?.();
         }}
         onBlur={() => {
+          takeAns();
           setFocused(false);
           onBlur?.();
         }}

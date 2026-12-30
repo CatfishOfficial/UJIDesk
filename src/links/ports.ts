@@ -11,15 +11,18 @@ import { GOES_WITH } from './partners';
  * - The formula engine gives its results and takes quantities as givens.
  * - The scratchpad takes quantities (linked names show up as you type notes)
  *   and gives the values written on it, like "r = 5 cm".
+ * - The Periodic table, Atom model and Bonding give the element or compound they
+ *   show, and take one to look up.
  * - The Physics Sandbox doesn't link for now: since its redesign it gives
  *   nothing out (links/sandboxLaws.ts is kept for when it does).
  */
 type Port = { gives: boolean; takes: boolean };
 
 const SOLVER = new Set<WindowType>(SOLVER_TYPES);
+const CHEM = new Set<WindowType>(['periodicTable', 'atomModel', 'bonding']);
 
 export function portOf(type: WindowType): Port | null {
-  if (SOLVER.has(type)) return { gives: true, takes: true };
+  if (SOLVER.has(type) || CHEM.has(type)) return { gives: true, takes: true };
   switch (type) {
     case 'graph':
     case 'scratchpad':
@@ -43,10 +46,15 @@ export function canLink(a: WindowType, b: WindowType): boolean {
   if (!pa || !pb) return false;
   // Graphs draw from solvers and share values with the windows that use them, not with each other.
   if (a === 'graph' && b === 'graph') return false;
+  // There's nothing to draw about an element.
+  if ((a === 'graph' && CHEM.has(b)) || (b === 'graph' && CHEM.has(a))) return false;
   // Two calculators have nothing to say to each other.
   if (a === 'calculator' && b === 'calculator') return false;
   return (pa.gives && pb.takes) || (pb.gives && pa.takes);
 }
+
+/** Windows with other tools to hand their answer to. */
+export const hasPartners = (type: WindowType) => SOLVER.has(type) || CHEM.has(type);
 
 /** The tools a window goes well with, up to four. A graph has its own button. */
 export const goesWith = (type: WindowType): WindowType[] => (GOES_WITH[type] ?? []).filter((t) => t !== 'graph' && canLink(type, t)).slice(0, 4);
@@ -54,6 +62,7 @@ export const goesWith = (type: WindowType): WindowType[] => (GOES_WITH[type] ?? 
 /** The helpers a window can open already linked, from its chain menu. */
 export function partnersToOpen(type: WindowType): WindowType[] {
   if (SOLVER.has(type)) return (['graph', 'calculator', 'formula', 'scratchpad'] as WindowType[]).filter((t) => !goesWith(type).includes(t));
+  if (CHEM.has(type)) return ['calculator', 'scratchpad'];
   if (type === 'formula') return ['calculator', 'scratchpad'];
   if (type === 'calculator') return ['formula', 'scratchpad'];
   if (type === 'scratchpad') return ['calculator'];

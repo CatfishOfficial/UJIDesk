@@ -6,7 +6,7 @@ import { useUI } from '../state/ui';
 import { fieldNumber, type Offer } from './offers';
 import { shownValue } from './NameSuggest';
 import { linkFlow } from './fx';
-import type { NamedOffer } from './linkedNames';
+import { ansText, isOnce, type NamedOffer } from './linkedNames';
 import { useSmooth } from '../components/ui/Smooth';
 
 /** How long the drawer takes to tuck back in (matches link-tray-in in links.css). */
@@ -62,10 +62,10 @@ export function LinkTray({ winId, offers, names, used, onPick }: { winId: string
                 // Keep the keyboard where it was typing.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
-                  onPick(name ?? fieldNumber(o.value), o);
-                  linkFlow(o.from, winId);
+                  onPick(name ?? (isOnce(o) ? ansText(o.value) : fieldNumber(o.value)), o);
+                  if (!isOnce(o)) linkFlow(o.from, winId);
                 }}
-                title={`${o.label}, from ${o.title}${name ? `. Puts in ${name}, which stays up to date.` : ''}`}
+                title={`${o.label}, from ${o.title}${name ? `. Puts in ${name}, which stays up to date.` : isOnce(o) ? '. Puts the number in once.' : ''}`}
               >
                 <span className={name ? 'linked-name' : 'link-tray-label'}>{name ?? o.label}</span>
                 <span className="link-tray-value">{shownValue(o)}</span>

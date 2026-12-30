@@ -3,7 +3,7 @@ import { composition } from '../../science/chem/formula';
 import { askNum, askPick, cap, eqn, fail, has, khan, measure, n, np, num, pick, stepList, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Arrow, MathGrid } from '../figures';
 import { plain } from '../math/geo';
-import { AVOGADRO, fm, formulaBox, gmol, M, nameOf } from './chem';
+import { AVOGADRO, fm, formulaBox, gmol, M, nameOf, shareFormula } from './chem';
 import { pretty, readFormula } from './reaction';
 import { Scene, T } from './sci';
 
@@ -94,6 +94,7 @@ function map(i: Inputs): KitOk {
     details: [...WAYS.filter((w) => w.id !== to && w.id !== from && (w.id !== 'L' || gasLike)).map((w) => ({ label: w.label, value: `${n(values[w.id])} "${w.unit}"` })), ...(to === 'part' && atoms > 1 ? [{ label: 'Atoms in all of them', value: `${n(out * atoms)}` }] : [])],
     figure: <MoleMap from={from} to={to} at={{ g: `${np(values.g)} g`, mol: `${np(values.mol)} mol`, part: np(values.part), L: gasLike ? `${np(values.L)} L` : 'at STP' }} />,
     quantities: [{ key: 'out', label: cap(unitOf(to)), symbol: to === 'g' ? 'm' : to === 'mol' ? 'n' : to === 'L' ? 'V' : 'N', value: out, ...(to === 'g' ? { unit: 'g' } : to === 'mol' ? { unit: 'mol' } : to === 'L' ? { unit: 'L' } : {}) }], asks,
+    things: [{ ...shareFormula(f, mol), ...(gasLike ? { gas: true } : {}) }],
     guide: { goal: `Turn ${np(v)} ${unitOf(from)} of ${name} into ${unitOf(to)}.`, idea: 'A **mole** is a number, like a dozen, but enormous: 6.022 × 10²³. It’s handy because one mole of anything weighs its atomic mass in **grams**. So moles are the middle of the map, and every road goes through them.', plan: ['Get to moles: **divide** by what one mole is.', 'Leave moles: **multiply** by what one mole is.', 'One mole is the molar mass in grams, 6.022 × 10²³ particles, or 22.4 L of gas at STP.'], watch: ['There’s no road straight from grams to particles.', '22.4 L is only for gases, and only at STP.'], check: 'Is it sensible? Everyday amounts are around 0.01 to 100 moles.' },
   };
 }
@@ -111,7 +112,7 @@ function mass(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: `${gmol(m)} g/mol`, steps, label: `Molar mass of ${pretty(f.text)}`, caption: `${cap(nameOf(f) ?? pretty(f.text))}: one mole weighs ${gmol(m)} grams.`,
     figure: <MathGrid label="Each element’s share of the mass" top={['"atoms"', '"each"', '"together"']} side={rows.map((c) => `"${c.el.symbol}"`)} cells={rows.map((c) => [String(c.n), String(c.el.mass), n(c.n * c.el.mass, 5)])} />,
-    quantities: [{ key: 'M', label: 'Molar mass', symbol: 'M', value: m, unit: 'g/mol' }],
+    quantities: [{ key: 'M', label: 'Molar mass', symbol: 'M', value: m, unit: 'g/mol' }], things: [shareFormula(f)],
     asks: [
       askNum({ id: 'count', teach: 'A small number counts the atom right before it. After a bracket, it counts everything inside.', prompt: `How many ${last.el.symbol} atoms are in ${pretty(f.text)}?`, context: fm(f.text), answer: last.n, why: `There are ${last.n}.`, after: `${last.n} "${last.el.symbol}"` }),
       askNum({ id: 'sum', teach: 'Multiply each count by its atomic mass, then add.', prompt: `What’s the molar mass of ${pretty(f.text)}, in g/mol?`, context: rows.map((c) => `${c.n} · ${c.el.mass}`).join(' + '), answer: m, places: 1, calc: rows.map((c) => `${c.n}*${c.el.mass}`).join('+'), why: 'Every atom counts.', after: answer }),

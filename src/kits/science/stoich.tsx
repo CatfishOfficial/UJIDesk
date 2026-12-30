@@ -3,7 +3,7 @@ import { askNum, askPick, eqn, fail, has, khan, n, np, num, pick, stepList, type
 import { Bars } from '../figures';
 import { MathView } from '../../components/ui/MathView';
 import { plain } from '../math/geo';
-import { AVOGADRO, gmol } from './chem';
+import { AVOGADRO, gmol, shareFormula, shareReaction } from './chem';
 import { balance, readEquation, show, write, type Equation, type Species } from './reaction';
 
 /** Stoichiometry: how much of one thing makes how much of another, what runs out first, and percent yield. */
@@ -69,6 +69,7 @@ function amounts(i: Inputs): KitOk {
     details: [{ label: 'Balanced', value: q(rx.line) }, { label: 'Mole ratio', value: `${rx.c[a]} ${q(show(A))} ":" ${rx.c[b]} ${q(show(B))}` }],
     figure: <div className="sci-chain" role="img" aria-label="The road from one to the other">{chain.map((x, j) => <span key={j}><MathView m={x} /></span>)}</div>,
     quantities: [{ key: 'out', label: `${show(B)}`, symbol: ub === 'g' ? 'm' : 'n', value: out, ...(ub === 'particles' ? {} : { unit: word(ub) }) }], asks,
+    things: [shareReaction(rx.e, rx.c), shareFormula(B, mb, { key: 'out', label: rx.e.right.includes(B) ? 'made' : 'needed' })],
     guide: { goal: `Find how much ${show(B)} goes with ${np(v)} ${word(ua)} of ${show(A)}.`, idea: 'A balanced equation is a **recipe counted in moles**. If one sandwich takes 2 slices of bread, 10 slices make 5 sandwiches. You just can’t weigh the bread and the ham and expect the grams to match.', plan: ['Balance it.', 'What you have → moles.', 'Moles × (want ÷ have), from the numbers in front.', 'Moles → what they asked for.'], watch: ['Never use the ratio on grams.', 'The molar mass doesn’t include the number in front.'], check: 'The mole step should match the recipe: more in front, more moles.' },
   };
 }
@@ -112,6 +113,7 @@ function limiting(i: Inputs): KitOk {
     details: [{ label: 'Limiting', value: q(tie ? 'neither' : show(L)) }, { label: 'Theoretical yield', value: main }, ...(tie ? [] : [{ label: `${show(X)} left over`, value: `${n(left)} ${q(word(u))}` }])],
     figure: <Bars label="How many times the reaction can run on each" items={[{ x: A, t: ta }, { x: B, t: tb }].map(({ x, t }) => ({ label: show(x), value: t, note: `${np(Number(t.toPrecision(3)))}×`, tone: x === L && !tie ? 'coral' : 'accent', lit: x === L && !tie }))} />,
     quantities: [{ key: 'best', label: 'Theoretical yield', symbol: 'm', value: best, unit: 'g' }, ...(pct !== null ? [{ key: 'pct', label: 'Percent yield', value: pct, unit: '%' }] : [])],
+    things: [shareReaction(rx.e, rx.c), shareFormula(P, got === null ? made : got / P.mass, { key: 'out', label: got === null ? 'the most it can make' : 'what you got' }), ...(tie ? [] : [shareFormula(X, mx - runs * cx, { key: 'left', label: 'left over' })])],
     asks: [
       ...(ua !== 'mol' ? [askNum({ id: 'mol', teach: 'Grams can’t tell you what runs out, because recipes count **moles**.', prompt: `How many moles of ${show(A)} do you have?`, context: `{${n(va)}/${perM(ua, A)}}`, answer: ma, calc: `${va}/${per(ua, A)}`, why: 'Divide by the molar mass.', after: `${n(ma)} "mol"` })] : []),
       askNum({ id: 'runs', teach: 'Divide the moles by the number in front. That’s how many times you could make the recipe with it.', prompt: `How many times could it run on the ${show(B)}?`, context: `{${n(mb)}/${rx.c[b]}}`, answer: tb, calc: `${mb}/${rx.c[b]}`, why: 'Like asking how many sandwiches your bread makes.', after: n(tb) }),
@@ -126,7 +128,7 @@ function limiting(i: Inputs): KitOk {
 const PROBLEMS: { eq: string; a: string; b: string; b2?: string }[] = [
   { eq: 'N2 + H2 -> NH3', a: 'N2', b: 'NH3', b2: 'H2' }, { eq: 'Fe + O2 -> Fe2O3', a: 'Fe', b: 'Fe2O3', b2: 'O2' }, { eq: 'C3H8 + O2 -> CO2 + H2O', a: 'C3H8', b: 'CO2', b2: 'O2' }, { eq: 'Al + Cl2 -> AlCl3', a: 'Al', b: 'AlCl3', b2: 'Cl2' }, { eq: 'Zn + HCl -> ZnCl2 + H2', a: 'Zn', b: 'H2', b2: 'HCl' }, { eq: 'H2 + O2 -> H2O', a: 'H2', b: 'H2O', b2: 'O2' }, { eq: 'Mg + O2 -> MgO', a: 'Mg', b: 'MgO', b2: 'O2' },
 ];
-const eqBox: KitField = { kind: 'expr', key: 'eq', label: 'The reaction', placeholder: 'N2 + H2 -> NH3', hint: 'It doesn’t have to be balanced.', reads: (v) => { try { const e = readEquation(v); let c: number[] | null = null; try { c = balance(e); } catch { /* shown when solving */ } return q(write(e, c)); } catch { return null; } } };
+const eqBox: KitField = { kind: 'expr', key: 'eq', label: 'The reaction', placeholder: 'N2 + H2 -> NH3', wants: 'reaction', hint: 'It doesn’t have to be balanced.', reads: (v) => { try { const e = readEquation(v); let c: number[] | null = null; try { c = balance(e); } catch { /* shown when solving */ } return q(write(e, c)); } catch { return null; } } };
 const kit: KitDef = {
   modes: [
     {

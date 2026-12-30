@@ -5,6 +5,7 @@ import { asText, type Kind, type Thing } from './things';
 import type { Fill, Fills } from './types';
 import { linkUnit, sameKind } from './units';
 import { setsFor, setWorks } from './sets';
+import { chemOffers, isChemWindow } from '../science/share';
 import { namePlain } from '../math/formula/format';
 import { isKitType } from '../kits/meta';
 
@@ -45,10 +46,12 @@ export interface FillPlan {
   fills: Fills;
   /** What it brings, for a menu: "A, B" or "V, R". */
   says: string;
+  /** For a window that isn't a solver: what to set in it. */
+  data?: Record<string, unknown>;
 }
 
 const LETTER = /(?:^|\s)([A-Za-zα-ωΔΩ∠][A-Za-z]?[₀-₉ₐ-ₜ′]*)$/;
-const letterOf = (label: string) => LETTER.exec(label.trim())?.[1];
+const letterOf = (label: string) => LETTER.exec(label.trim().replace(/°$/, ''))?.[1];
 const pointBox = (x: string, y: string, label: string): Box => ({ key: x, also: y, label, kind: 'point' });
 
 /** Tools older than kits, whose boxes aren't data. */
@@ -170,7 +173,7 @@ function fillForm(form: Form, offers: Offer[], things: Thing[], from: string, tr
     // In order: a second one says nothing about the first being missing.
     if (line && box !== lines[pair ? got.filter((g) => isLine(g.box)).length : 0]) continue;
     const so = Object.assign({}, form.base, ...got.map((g) => g.patch)) as Inputs;
-    const t = (line && pair ? typed : things).flatMap((thing) => asText(thing, box.kind!, (text) => !used.has(text) && tryIn(box.key, text, so))).find((x) => line ? !used.has(x.text) : !used.has(x.text) && (x.name && x.name.length > 2 ? box.label.toLowerCase().includes(x.name.toLowerCase()) : !x.extra && !ROLE.test(box.label)));
+    const t = (line && pair ? typed : things).flatMap((thing) => asText(thing, box.kind!, (text) => !used.has(text) && tryIn(box.key, text, so))).find((x) => line ? !used.has(x.text) && !x.extra : !used.has(x.text) && (x.name && x.name.length > 2 ? box.label.toLowerCase().includes(x.name.toLowerCase()) : !x.extra && !ROLE.test(box.label)));
     if (!t) continue;
     // A, B and points with no name go anywhere; Center only in a box for one, and a midpoint isn't a corner.
     used.add(t.text);
@@ -202,7 +205,7 @@ function fillForm(form: Form, offers: Offer[], things: Thing[], from: string, tr
     got.push({ box, fill: { from, key: o.key, label: o.label, text: x.text, unit }, patch: { [box.key]: x.text, ...(box.units && box.units.length > 1 ? { [`${box.key}U`]: unit! } : {}) }, weight: 1, name: o.symbol ?? o.label.toLowerCase() });
   };
   const left = () => offers.filter((o) => !used.has(o.key));
-  for (const same of [(o: Offer, b: Box) => !!b.symbol && o.symbol === b.symbol && (!vague(b) || share(o.label, b.label)), (o: Offer, b: Box) => bare(o.label).length > 2 && bare(o.label) === bare(b.label)])
+  for (const same of [(o: Offer, b: Box) => !!b.symbol && o.symbol === b.symbol && (!vague(b) || share(o.label, b.label) || o.label === 'Equilibrium constant'), (o: Offer, b: Box) => bare(o.label).length > 2 && bare(o.label) === bare(b.label)])
     for (const b of numbers.filter(free)) {
       const o = left().find((q) => sameKind(q.unit, b.units?.[0]) && same(q, b));
       if (o) take(b, o);
@@ -220,10 +223,16 @@ const PREFER: Record<string, { mode?: string; first?: string }> = {
   'riemann>motionCalc': { mode: 'vel' },
   'motionCalc>integrals': { first: 'v' },
   'optimization>derivatives': { mode: 'rules' },
+  'moles>solutions': { mode: 'molarity' },
+  'moles>gases': { mode: 'ideal' },
 };
 
 /** How a tool would be filled from these numbers and things. Null when nothing clearly fits. */
 export async function planFill(type: WindowType, from: string, offers: Offer[], given: Thing[], fromType?: WindowType): Promise<FillPlan | null> {
+  if (isChemWindow(type)) {
+    const [best] = chemOffers(type, given);
+    return best ? { inputs: {}, fills: {}, says: best.say, data: best.data } : null;
+  }
   const { forms, empty, solve } = await formsOf(type);
   const prefer = PREFER[`${fromType}>${type}`];
   // A whole triangle or vector comes first: it's what the two tools have in common.

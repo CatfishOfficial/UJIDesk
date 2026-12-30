@@ -106,9 +106,36 @@ export interface ShareThing {
   of: number;
 }
 
-export type Thing = PointsThing | ShapeThing | EquationThing | TriangleThing | VectorThing | ListThing | StatsThing | ShareThing;
-/** What a box takes. A function is a rule in x, an equation has one letter to solve for, a curve has x and y. */
-export type Kind = 'point' | 'points' | 'function' | 'equation' | 'curve' | 'vector' | 'vectors' | 'list';
+/** Something in a chemistry problem: an element, a compound or an ion, with how much of it there is when that's known. */
+export interface SubstanceThing {
+  kind: 'substance';
+  key: string;
+  label: string;
+  /** Plain characters, without its charge: "Ca(OH)2", "SO4". */
+  formula: string;
+  charge?: number;
+  /** Grams in a mole. */
+  mass: number;
+  mol?: number;
+  /** A gas, so the gas laws work on it. */
+  gas?: boolean;
+}
+
+/** A balanced equation, the way a box reads it: "N2(g) + 3H2(g) -> 2NH3(g)". */
+export interface ReactionThing {
+  kind: 'reaction';
+  key: string;
+  label: string;
+  text: string;
+  /** The formulas in it, without ions and electrons. */
+  formulas: string[];
+  /** The two halves of a battery it would make, as Batteries names them. */
+  halves?: [string, string];
+}
+
+export type Thing = PointsThing | ShapeThing | EquationThing | TriangleThing | VectorThing | ListThing | StatsThing | ShareThing | SubstanceThing | ReactionThing;
+/** What a box takes. A function is a rule in x, an equation has one letter to solve for, a curve has x and y. A formula is a chemical one, and an ion is one with its charge. */
+export type Kind = 'point' | 'points' | 'function' | 'equation' | 'curve' | 'vector' | 'vectors' | 'list' | 'formula' | 'gas' | 'ion' | 'reaction';
 
 /** 0.30000000000000004 is 0.3, and a drawing doesn't need ten digits. */
 const tidy = (v: number, digits = 6) => Number(v.toPrecision(digits)) + 0;
@@ -153,6 +180,19 @@ export function drawnRow(t: Thing): DrawnRow | null {
   return { key: t.key, text: `${DRAW[t.shape]}(${t.at.map((p) => coords(p)).join(', ')})`, points: marked.map((p) => p.at), pointNames: marked.map((p) => p.name ?? ''), dashed: t.before };
 }
 
+const SUPERS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+/** "Ca(OH)₂", "SO₄²⁻". */
+export function chemText(formula: string, charge = 0): string {
+  const small = formula.replace(/(?<=[A-Za-z)\]])\d+/g, (d) => [...d].map((c) => '₀₁₂₃₄₅₆₇₈₉'[Number(c)]).join(''));
+  const size = Math.abs(charge) > 1 ? [...String(Math.abs(charge))].map((d) => SUPERS[Number(d)]).join('') : '';
+  return `${small}${charge ? `${size}${charge > 0 ? '⁺' : '⁻'}` : ''}`;
+}
+/** A charge the way it's typed after a formula: "^2-". */
+export const chargeText = (c: number) => (c ? `^${Math.abs(c) > 1 ? Math.abs(c) : ''}${c > 0 ? '+' : '-'}` : '');
+/** "3H2(g)" → "3 H₂(g)" and an arrow, to show. */
+const chemLine = (text: string) => text.replace(/ -> /, ' → ').replace(/\^(\d*)([+-])/g, (_, d: string, s: string) => `${[...d].map((c) => SUPERS[Number(c)]).join('')}${s === '+' ? '⁺' : '⁻'}`).replace(/(^|[+→] )(\d+)(?=[A-Z(])/g, '$1$2 ').replace(/(?<=[A-Za-z)])\d+/g, (d) => [...d].map((c) => '₀₁₂₃₄₅₆₇₈₉'[Number(c)]).join(''));
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
 export interface ThingText {
   key: string;
   /** What the chip says: "A (1, 2)". */
@@ -162,7 +202,7 @@ export interface ThingText {
   text: string;
   /** What a point is called on its own. */
   name?: string;
-  /** A point marked on a shape that isn't one of its corners. */
+  /** Not what the thing is about: a midpoint marked on a shape, one formula out of a reaction. Offered, never filled in by itself. */
   extra?: boolean;
 }
 
@@ -173,6 +213,19 @@ export interface ThingText {
  */
 export function asText(t: Thing, wants: Kind, reads: (text: string) => boolean = () => true): ThingText[] {
   if (wants === 'vector' || wants === 'vectors') return vectorsOf(t).map((v, i) => ({ key: `${t.key}:v${i}`, say: `${v.name ? `${v.name}: ` : ''}${vectorText(v)}`, label: v.label, text: vectorText(v), name: v.name }));
+  if (t.kind === 'reaction') {
+    if (wants === 'formula' || wants === 'gas' || wants === 'ion') return t.formulas.filter(reads).map((f) => ({ key: `${t.key}:${f}`, say: chemText(f), label: `${chemText(f)} (${t.label.charAt(0).toLowerCase()}${t.label.slice(1)})`, text: f, extra: true }));
+    // Some boxes don't read (g) and (aq).
+    const text = wants === 'reaction' ? [t.text, t.text.replace(/\((s|l|g|aq)\)/g, '')].find(reads) : undefined;
+    return text ? [{ key: t.key, say: clip(chemLine(text.replace(/\((s|l|g|aq)\)/g, '')), 32), label: t.label, text }] : [];
+  }
+  if (t.kind === 'substance') {
+    // Steam counts. A solid doesn't.
+    const charge = wants === 'ion' ? t.charge : 0;
+    const text = wants === 'ion' || wants === 'formula' || (wants === 'gas' && (t.gas || t.formula === 'H2O')) ? `${t.formula}${chargeText(charge ?? 0)}` : null;
+    return text && reads(text) ? [{ key: t.key, say: chemText(t.formula, charge), label: t.label, text }] : [];
+  }
+  if (wants === 'formula' || wants === 'gas' || wants === 'ion' || wants === 'reaction') return [];
   if (t.kind === 'list') {
     if (wants !== 'list' || t.as || t.cols[0].values.length < 2) return [];
     // What was measured comes before when it was measured.

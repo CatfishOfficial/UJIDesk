@@ -239,6 +239,35 @@ html.is-linking * {
     transform: translateY(-3px);
   }
 }
+/* "ans" went in: the accent comes up on the box and fades, because nothing stays linked. */
+@keyframes ans-in {
+  0%,
+  25% {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+    background-color: color-mix(in srgb, var(--accent) 22%, var(--surface));
+    color: var(--accent);
+  }
+}
+.is-ans,
+.is-ans:focus {
+  animation: ans-in 1400ms ease-out;
+}
+.mf.is-ans {
+  border-radius: 6px;
+}
+@keyframes ans-word {
+  0%,
+  25% {
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
+    color: var(--accent);
+  }
+}
+.linked-name.is-once {
+  color: inherit;
+  background: none;
+  animation: ans-word 1400ms ease-out;
+}
 /* A whole triangle or vector, above the boxes it fills. */
 .link-chips.is-sets {
   margin: 0;

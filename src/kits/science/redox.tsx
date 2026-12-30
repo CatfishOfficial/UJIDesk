@@ -1,7 +1,8 @@
 import type { Markup } from '../../math/markup';
 import { askNum, askPick, choiceOf, fail, khan, n, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Row, Stack } from '../figures';
-import { readsFormula } from './chem';
+import { readsFormula, shareFormula, shareReaction } from './chem';
+import { halvesOf } from './halves';
 import { changes, electronsMoved, halves, oxidation, oxText, type Change, type Ox } from './oxidation';
 import { balance, pretty, readEquation, readSpecies, show, write, type Species } from './reaction';
 import { Scene, T } from './sci';
@@ -37,7 +38,7 @@ function numbers(i: Inputs): KitOk {
   const answer = ox.map((o) => q(`${label(o)}: ${oxText(o.ox)}`)).join(',  ');
   return {
     ok: true, answer, answerPlain: ox.map((o) => `${label(o)}: ${oxText(o.ox)}`).join(', '), answerSize: 'lg', steps, label: `Oxidation numbers in ${show(x)}`, caption: 'What each atom’s charge would be, if every bond were completely one-sided.',
-    figure: <Tiles x={x} ox={ox} />, quantities: ox.filter((o, j) => ox.findIndex((y) => y.el === o.el) === j).map((o) => ({ key: o.el.symbol, label: `Oxidation number of ${o.el.name.toLowerCase()}`, value: o.ox })),
+    figure: <Tiles x={x} ox={ox} />, quantities: ox.filter((o, j) => ox.findIndex((y) => y.el === o.el) === j).map((o) => ({ key: o.el.symbol, label: `Oxidation number of ${o.el.name.toLowerCase()}`, value: o.ox })), things: [shareFormula(x)],
     asks: [
       ...(known[0] ? [askPick({ id: 'rule', teach: 'A few elements almost never change: **F** is −1, group 1 is +1, group 2 is +2, **H** is +1 and **O** is −2. Fill those in first.', prompt: `What’s ${label(known[known.length - 1])} in ${show(x)}?`, options: [...new Set([oxText(known[known.length - 1].ox), oxText(-known[known.length - 1].ox || 1), '0', '+3'])].slice(0, 3), why: known[known.length - 1].why, after: known.map((o) => q(`${label(o)}: ${oxText(o.ox)}`)).join(',  ') })] : []),
       askNum({ id: 'x', teach: ox.length > 1 ? `Everything adds up to **the charge**, which is ${total ? oxText(total) : '0'} here. That leaves just one to find.` : 'With one element there’s nothing to share with.', prompt: `What’s ${label(last)}?`, ...(ox.length > 1 && !ox.some((o) => o.ion) ? { context: `${ox.map(m).join(' + ')} = ${n(total)}` } : {}), answer: last.ox, slip: last.n > 1 ? [[last.ox * last.n, `That’s all ${last.n} of them together. Share it out.`]] : [], why: last.why, after: answer }),
@@ -72,7 +73,7 @@ function who(i: Inputs): KitOk {
     const { steps, add } = stepList();
     for (const el of new Set([...e.left, ...e.right].flatMap((x) => x.parts.map((p) => p.el)))) { const v = oxidation([...e.left].find((x) => x.parts.some((p) => p.el === el))!).find((o) => o.el === el)!; add(el.symbol, q(`${oxText(v.ox)} on both sides`), undefined, 'red'); }
     return {
-      ok: true, answer: '"Not a redox reaction"', answerPlain: 'Not a redox reaction', answerSize: 'lg', steps, label: line, caption: 'Every atom keeps its oxidation number, so no electrons change hands.', details: [{ label: 'Balanced', value: q(line) }], quantities: [],
+      ok: true, answer: '"Not a redox reaction"', answerPlain: 'Not a redox reaction', answerSize: 'lg', steps, label: line, caption: 'Every atom keeps its oxidation number, so no electrons change hands.', details: [{ label: 'Balanced', value: q(line) }], quantities: [], things: [shareReaction(e, c)],
       asks: [askPick({ id: 'red', teach: 'Work out every oxidation number on the left, then on the right. If even one changes, it’s redox.', prompt: `In ${line}, does anything change?`, options: ['No, so it isn’t redox', 'Yes, so it’s redox'], why: 'They’re the same on both sides.', after: '"Not a redox reaction"' })],
       guide: guideWho,
     };
@@ -99,7 +100,7 @@ function who(i: Inputs): KitOk {
     ok: true, answer, answerPlain: `${el(up)} is oxidized, ${el(down)} is reduced`, answerSize: 'lg', steps, label: line, caption: `${e1(E)} change hands.`.replace(/^1 electron change/, '1 electron changes'),
     details: [{ label: 'Reducing agent', value: q(ra) }, { label: 'Oxidizing agent', value: q(oa) }, { label: 'Balanced', value: q(line) }],
     figure: <Handover from={u.el.symbol} to={d.el.symbol} count={E} a={`${oxText(u.from)} → ${oxText(u.to)}`} b={`${oxText(d.from)} → ${oxText(d.to)}`} />,
-    quantities: [{ key: 'n', label: 'Electrons moved', symbol: 'n', value: E }],
+    quantities: [{ key: 'n', label: 'Electrons moved', symbol: 'n', value: E }], things: [shareReaction(e, c, up.length === 1 && down.length === 1 ? halvesOf(up[0], down[0]) : undefined)],
     asks: [
       askPick({ id: 'red', teach: 'Find the oxidation numbers on both sides and look for the ones that **change**.', prompt: `What does ${u.el.symbol} do here?`, options: [`${oxText(u.from)} → ${oxText(u.to)}`, `${oxText(u.to)} → ${oxText(u.from)}`, 'It stays the same'], why: `It’s ${oxText(u.from)} in ${show(u.left)} and ${oxText(u.to)} in ${show(u.right)}.`, after: list(up) }),
       askPick({ id: 'ox', teach: 'Electrons are negative. **Losing** them makes the number go **up**. OIL RIG: Oxidation Is Loss, Reduction Is Gain.', prompt: `So ${u.el.symbol} ${word(u)} electrons. It’s…`, options: ['oxidized', 'reduced'], why: 'Oxidation is loss.', after: answer }),
@@ -117,6 +118,7 @@ function byHalves(i: Inputs): KitOk {
   const e = readEquation(i.eq ?? '', 'eq');
   const r = halves(e, basic);
   const [ox, red] = r.halves;
+  const whole = readEquation(r.final);
   const { steps, add } = stepList();
   add('Who changes?', q([ox, red].map((h) => `${h.change.el.symbol}: ${oxText(h.change.from)} → ${oxText(h.change.to)}`).join(',  ')), undefined, 'split');
   add('Split it in two', `${q(ox.stages.atoms)};  ${q(red.stages.atoms)}`, 'The first is oxidized, the second is reduced. The changing atom is balanced already.', 'split');
@@ -138,7 +140,7 @@ function byHalves(i: Inputs): KitOk {
     ok: true, answer: q(r.final), answerPlain: r.final, answerView: <Wrapping text={r.final} />, answerSize: 'lg', steps, label: `${write(e, null)} in ${basic ? 'base' : 'acid'}`, caption: r.watching.length ? `${[...new Set(r.watching.map((x) => show(x)))].join(' and ')} only ${r.watching.length > 1 ? 'watch' : 'watches'}, so UJI left ${r.watching.length > 1 ? 'them' : 'it'} out.` : `${r.e} electron${r.e > 1 ? 's' : ''} go from ${ox.change.el.symbol} to ${red.change.el.symbol}.`.replace('1 electron go', '1 electron goes'),
     details: [{ label: 'Oxidation', value: q(ox.stages.electrons) }, { label: 'Reduction', value: q(red.stages.electrons) }],
     figure: <Stack><Handover from={ox.change.el.symbol} to={red.change.el.symbol} count={r.e} a={`${oxText(ox.change.from)} → ${oxText(ox.change.to)}`} b={`${oxText(red.change.from)} → ${oxText(red.change.to)}`} /><Row>{[ox, red].map((h, j) => <Tiles key={j} x={h.change.left} ox={oxidation(h.change.left)} hot={h.change.el.symbol} />)}</Row></Stack>,
-    quantities: [{ key: 'n', label: 'Electrons moved', symbol: 'n', value: r.e }], asks: ask,
+    quantities: [{ key: 'n', label: 'Electrons moved', symbol: 'n', value: r.e }], things: [shareReaction(whole, [...whole.left, ...whole.right].map((x) => x.coef ?? 1), halvesOf(ox.change, red.change))], asks: ask,
     guide: { goal: 'Balance the atoms and the charge.', idea: 'Do it in two halves: one that **loses** electrons and one that **gains** them. Water and H⁺ are free to use, because it all happens in water.', plan: ['Split into two halves.', 'Balance the main atom, then O with H₂O, then H with H⁺.', 'Balance the charge with electrons.', 'Match the electrons and add.', ...(basic ? ['Add OH⁻ to both sides to get rid of H⁺.'] : [])], watch: ['Balance the main atom **before** the oxygen.', 'Electrons must cancel completely.'], check: 'Count the atoms and the total charge on both sides.' },
   };
 }
@@ -154,9 +156,9 @@ const BASE = ['MnO4- + I- -> MnO2 + I2', 'MnO4- + CN- -> MnO2 + CNO-', 'Cl2 -> C
 const other = (r: () => number, xs: string[], now?: string) => pick(r, xs.filter((x) => x !== now));
 const kit: KitDef = {
   modes: [
-    { id: 'ox', label: 'Oxidation numbers', title: 'The number for each atom', solve: numbers, fields: [{ kind: 'expr', key: 'f', label: 'Formula or ion', placeholder: 'KMnO4 or SO4^2-', reads: readsSpecies }], examples: [{ f: 'KMnO4' }, { f: 'Cr2O7^2-' }, { f: 'NH4NO3' }, { f: 'H2O2' }], make: (r, c) => ({ f: other(r, ['K2Cr2O7', 'H2SO4', 'SO3^2-', 'HNO3', 'Fe2O3', 'NO2-', 'ClO4-', 'Na2S2O3', 'PO4^3-', 'CO2', 'MnO2', 'CaH2', 'Cu(NO3)2', 'KClO3', 'NaHCO3', 'NH4+'], c.f) }) },
-    { id: 'who', label: 'Who’s oxidized?', title: 'Find the agents and the electrons', solve: who, fields: [{ kind: 'expr', key: 'rx', label: 'Reaction', placeholder: 'Zn + CuSO4 -> ZnSO4 + Cu', reads: readsRx }], examples: [{ rx: RX[0] }, { rx: RX[1] }, { rx: RX[5] }, { rx: 'NaOH + HCl -> NaCl + H2O' }], make: (r, c) => ({ rx: other(r, RX, c.rx) }) },
-    { id: 'half', label: 'Half-reactions', title: 'Balance it in acid or base', solve: byHalves, fields: [IN, { kind: 'expr', key: 'eq', label: 'Reaction, with ions', placeholder: 'MnO4- + Fe2+ -> Mn2+ + Fe3+', reads: readsRx }], examples: [{ eq: HALF[0] }, { c_in: 'base', eq: BASE[0] }, { eq: HALF[2] }, { eq: HALF[3] }], make: (r, c) => ({ eq: other(r, choiceOf(IN, c) === 'base' ? BASE : HALF, c.eq) }) },
+    { id: 'ox', label: 'Oxidation numbers', title: 'The number for each atom', solve: numbers, fields: [{ kind: 'expr', key: 'f', label: 'Formula or ion', placeholder: 'KMnO4 or SO4^2-', reads: readsSpecies, wants: 'ion' }], examples: [{ f: 'KMnO4' }, { f: 'Cr2O7^2-' }, { f: 'NH4NO3' }, { f: 'H2O2' }], make: (r, c) => ({ f: other(r, ['K2Cr2O7', 'H2SO4', 'SO3^2-', 'HNO3', 'Fe2O3', 'NO2-', 'ClO4-', 'Na2S2O3', 'PO4^3-', 'CO2', 'MnO2', 'CaH2', 'Cu(NO3)2', 'KClO3', 'NaHCO3', 'NH4+'], c.f) }) },
+    { id: 'who', label: 'Who’s oxidized?', title: 'Find the agents and the electrons', solve: who, fields: [{ kind: 'expr', key: 'rx', label: 'Reaction', placeholder: 'Zn + CuSO4 -> ZnSO4 + Cu', reads: readsRx, wants: 'reaction' }], examples: [{ rx: RX[0] }, { rx: RX[1] }, { rx: RX[5] }, { rx: 'NaOH + HCl -> NaCl + H2O' }], make: (r, c) => ({ rx: other(r, RX, c.rx) }) },
+    { id: 'half', label: 'Half-reactions', title: 'Balance it in acid or base', solve: byHalves, fields: [IN, { kind: 'expr', key: 'eq', label: 'Reaction, with ions', placeholder: 'MnO4- + Fe2+ -> Mn2+ + Fe3+', reads: readsRx, wants: 'reaction' }], examples: [{ eq: HALF[0] }, { c_in: 'base', eq: BASE[0] }, { eq: HALF[2] }, { eq: HALF[3] }], make: (r, c) => ({ eq: other(r, choiceOf(IN, c) === 'base' ? BASE : HALF, c.eq) }) },
   ],
   khan: [khan('unit', 'Chemistry: Redox and electrochemistry', 'https://www.khanacademy.org/science/chemistry/oxidation-reduction')],
 };

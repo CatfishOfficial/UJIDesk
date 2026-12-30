@@ -484,6 +484,21 @@ export class Editor {
     if (/[a-z]/i.test(c)) this.command();
   }
 
+  /** Swaps the whole word just before the cursor for some text. False when that isn't the word there. */
+  swapWord(word: string, text: string, typing = ''): boolean {
+    const { block, i } = this.cur;
+    const letter = (it?: Item) => it?.k === 'ch' && /[a-z]/i.test(it.c);
+    const start = i - word.length;
+    if (start < 0 || this.selection() || letter(block.items[start - 1]) || letter(block.items[i])) return false;
+    if (block.items.slice(start, i).map((it) => (it.k === 'ch' ? it.c : ' ')).join('').toLowerCase() !== word) return false;
+    block.items.splice(start, word.length);
+    this.cur.i = start;
+    const before = block.items[start - 1];
+    const wrap = (before?.k === 'ch' && /[\d.)]/.test(before.c)) || (/^-|\*/.test(text) && (start > 0 || typing === '^'));
+    this.insertItems(fromText(wrap ? `(${text})` : text).items);
+    return true;
+  }
+
   /** After a letter: did that finish a command word like sqrt or pi? */
   private command() {
     const items = this.cur.block.items;

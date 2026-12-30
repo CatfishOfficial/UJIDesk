@@ -2,9 +2,10 @@ import type { Markup } from '../../math/markup';
 import { askNum, askPick, choiceOf, eqn, fail, has, int, khan, n, np, num, pick, pn, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Plot } from '../figures';
 import { plain } from '../math/geo';
-import { formulaBox, gmol, KELVIN, kelvin, M, unitBox } from './chem';
+import { formulaBox, gmol, KELVIN, kelvin, M, shareFormula, shareReaction, unitBox } from './chem';
+import { HALVES } from './halves';
 import { combine, oxidation, sideText, type Change } from './oxidation';
-import { readFormula, readSpecies, show } from './reaction';
+import { readEquation, readFormula, readSpecies, show } from './reaction';
 import { Scene, T } from './sci';
 
 /** Batteries and plating: cell potential, the Nernst equation, and Faraday's law. */
@@ -14,11 +15,6 @@ const q = (s: string): Markup => `"${s}"`;
 const F = 96485;
 const v2 = (v: number) => Number(v.toFixed(3));
 
-/** Standard reduction potentials at 25 °C, in volts: what goes in, what comes out, electrons, E°. */
-export const HALVES: [id: string, left: string, right: string, e: number, E: number][] = [
-  ['f2', 'F2', 'F-', 2, 2.87], ['mno4', 'MnO4-', 'Mn2+', 5, 1.51], ['au', 'Au3+', 'Au', 3, 1.5], ['cl2', 'Cl2', 'Cl-', 2, 1.36], ['cr2o7', 'Cr2O7^2-', 'Cr3+', 6, 1.33], ['o2', 'O2', 'H2O', 4, 1.23], ['br2', 'Br2', 'Br-', 2, 1.07],
-  ['ag', 'Ag+', 'Ag', 1, 0.8], ['fe3', 'Fe3+', 'Fe2+', 1, 0.77], ['i2', 'I2', 'I-', 2, 0.54], ['cu1', 'Cu+', 'Cu', 1, 0.52], ['cu', 'Cu2+', 'Cu', 2, 0.34], ['h', 'H+', 'H2', 2, 0], ['pb', 'Pb2+', 'Pb', 2, -0.13], ['sn', 'Sn2+', 'Sn', 2, -0.14], ['ni', 'Ni2+', 'Ni', 2, -0.25], ['co', 'Co2+', 'Co', 2, -0.28], ['cd', 'Cd2+', 'Cd', 2, -0.4], ['fe', 'Fe2+', 'Fe', 2, -0.44], ['cr', 'Cr3+', 'Cr', 3, -0.74], ['zn', 'Zn2+', 'Zn', 2, -0.76], ['mn', 'Mn2+', 'Mn', 2, -1.18], ['al', 'Al3+', 'Al', 3, -1.66], ['mg', 'Mg2+', 'Mg', 2, -2.37], ['na', 'Na+', 'Na', 1, -2.71], ['ca', 'Ca2+', 'Ca', 2, -2.87], ['k', 'K+', 'K', 1, -2.93], ['li', 'Li+', 'Li', 1, -3.05],
-];
 const S = (t: string) => show(readSpecies(t));
 const couple = (h: (typeof HALVES)[number]) => `${S(h[1])} / ${S(h[2])}`;
 const list = (first: string) => { const at = HALVES.find((h) => h[0] === first)!; return [at, ...HALVES.filter((h) => h !== at)].map((h) => ({ id: h[0], label: `${couple(h)}  ${np(h[4])} V` })); };
@@ -35,6 +31,8 @@ function pair(an: (typeof HALVES)[number], cat: (typeof HALVES)[number]) {
   const r = combine(change(an[2], an[1]), change(cat[1], cat[2]));
   return { line: r.final, e: r.e, ox: r.halves[0], red: r.halves[1] };
 }
+/** The whole reaction as linked windows read it. */
+const shareLine = (line: string, halves: [string, string]) => { const r = readEquation(line); return shareReaction(r, [...r.left, ...r.right].map((x) => x.coef ?? 1), halves); };
 const isMetalBar = (s: string) => /^[A-Z][a-z]?$/.test(s);
 
 /** Two beakers, a wire with electrons in it, and a salt bridge. */
@@ -84,7 +82,7 @@ function cell(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: `E° = ${np(E)} V`, answerSize: 'xl', steps, label: `Cell: ${couple(an)} and ${couple(cat)}`, caption: `${S(an[2])} is used up at the anode, and electrons flow to the ${S(cat[1])} side.`,
     details: [{ label: 'Reaction', value: q(line) }, { label: 'Short form', value: q(`${isMetalBar(an[2]) ? '' : 'Pt | '}${S(an[2])} | ${S(an[1])} || ${S(cat[1])} | ${S(cat[2])}${isMetalBar(cat[2]) ? '' : ' | Pt'}`) }, { label: 'ΔG°', value: `${n(Number(dG.toPrecision(4)))} "kJ"` }, { label: 'K at 25 °C', value: logK > 300 ? `10^{${Math.round(logK)}}` : n(Number((10 ** logK).toPrecision(2))) }],
-    figure: <Cell an={an} cat={cat} E={E} />, quantities: [{ key: 'E', label: 'Cell potential', symbol: 'E', value: E, unit: 'V' }, { key: 'n', label: 'Electrons', symbol: 'n', value: e }],
+    figure: <Cell an={an} cat={cat} E={E} />, quantities: [{ key: 'E', label: 'Cell potential', symbol: 'E', value: E, unit: 'V' }, { key: 'n', label: 'Electrons', symbol: 'n', value: e }, { key: 'dG', label: 'Free energy', symbol: 'ΔG', value: dG, unit: 'kJ/mol' }], things: [shareLine(line, [an[0], cat[0]])],
     asks: [
       askPick({ id: 'cat', teach: 'Both numbers say how badly something **wants electrons**. The higher one wins them, so it’s the **cathode**.', prompt: 'Which half is the cathode?', context: `${q(`${couple(a)}:`)} ${n(a[4])},   ${q(`${couple(b)}:`)} ${n(b[4])}`, options: [couple(cat), couple(an)], why: `${np(cat[4])} is higher than ${np(an[4])}.`, after: `${q(`cathode: ${couple(cat)}`)}` }),
       askNum({ id: 'E', teach: 'The voltage is the **gap** between them: cathode − anode.', prompt: 'What’s the cell’s voltage?', context: `${n(cat[4])} - ${pn(an[4])}`, answer: E, slip: [[cat[4] + an[4], 'Subtract the anode, don’t add it.']], why: 'Minus a negative is a plus.', after: answer }),
@@ -164,7 +162,7 @@ function faraday(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, label: `Plating ${name}`, caption: w === 'm' ? `${name} made in ${np(t / SECS[u])} ${u} at ${np(I)} A.` : `To make ${np(m)} g of ${name}.`, details: [{ label: 'Charge', value: `${n(Number((I * t).toPrecision(4)))} "C"` }, { label: 'Electrons', value: `${n(Number(((I * t) / F).toPrecision(4)))} "mol"` }],
     figure: <Plot label={`${name} building up over time`} x={[-(t / SECS[u]) * 0.05, (t / SECS[u]) * 1.3]} curves={[{ f: (x) => rate * x * SECS[u], from: 0 }]} points={[{ x: t / SECS[u], y: m, tone: 'coral', label: `${np(Number(m.toPrecision(3)))} g` }]} xName={u} yName="grams" />,
-    quantities: [{ key: 'm', label: 'Mass', symbol: 'm', value: m, unit: 'g' }, { key: 'Q', label: 'Charge', symbol: 'Q', value: I * t, unit: 'C' }, { key: 't', label: 'Time', symbol: 't', value: t, unit: 's' }], asks,
+    quantities: [{ key: 'm', label: 'Mass', symbol: 'm', value: m, unit: 'g' }, { key: 'Q', label: 'Charge', symbol: 'Q', value: I * t, unit: 'C' }, { key: 't', label: 'Time', symbol: 't', value: t, unit: 's' }], things: [shareFormula(f, m / mm)], asks,
     guide: { goal: 'Link electricity to grams.', idea: 'Every atom needs a set number of **electrons** to turn into metal. So count the electrons that go through the wire, and you’ve counted the atoms.', plan: ['Amps × seconds = coulombs.', '÷ 96,485 = moles of electrons.', '÷ electrons for each atom = moles of metal.', '× molar mass = grams.'], watch: ['Time has to be in **seconds**.', 'Cu²⁺ takes 2 electrons, Ag⁺ takes 1.'], check: 'A few amps for a few minutes makes a gram or so.' },
   };
 }
@@ -175,7 +173,7 @@ const kit: KitDef = {
   modes: [
     { id: 'cell', label: 'Cell voltage', title: 'Build a battery from two halves', solve: cell, fields: [ONE, TWO], examples: [{ c_a: 'zn', c_b: 'cu' }, { c_a: 'ag', c_b: 'cu' }, { c_a: 'mg', c_b: 'cl2' }, { c_a: 'al', c_b: 'mno4' }], make: (r) => { const a = pick(r, HALVES); return { c_a: a[0], c_b: pick(r, HALVES.filter((h) => h[4] !== a[4]))[0] }; } },
     { id: 'nernst', label: 'Not at 1 M', title: 'The Nernst equation', solve: nernst, fields: [B('E0', 'E°', false, 'V'), B('ne', 'Electrons moved'), B('Q', 'Q (products ÷ reactants)', true), B('E', 'E', true, 'V'), unitBox('T', 'Temperature', KELVIN, '25')], examples: [{ E0: '1.10', ne: '2', Q: '100' }, { E0: '0.46', ne: '2', Q: '0.001' }, { E0: '1.10', ne: '2', E: '1.14' }], make: (r) => ({ E0: String(pick(r, [0.46, 0.78, 1.1, 1.56, 2])), ne: String(int(r, 1, 3)), Q: String(pick(r, [0.001, 0.01, 0.1, 10, 100, 1000])) }) },
-    { id: 'faraday', label: 'Plating', title: 'Current, time and grams of metal', solve: faraday, fields: [formulaBox('f', 'Metal', 'Cu'), B('z', 'Electrons for each atom'), B('I', 'Current', true, 'A'), { kind: 'unit', key: 't', label: 'Time', units: Object.keys(SECS) }, B('m', 'Mass', true, 'g')], examples: [{ f: 'Cu', z: '2', I: '2.5', t: '30' }, { f: 'Ag', z: '1', I: '1.5', m: '10' }, { f: 'Al', z: '3', t: '2', tU: 'h', m: '50' }], make: (r) => { const [f, z] = pick(r, METALS); return { f, z: String(z), I: String(pick(r, [0.5, 1.5, 2, 3, 5, 10])), t: String(5 * int(r, 2, 18)), tU: 'min' }; } },
+    { id: 'faraday', label: 'Plating', title: 'Current, time and grams of metal', solve: faraday, fields: [formulaBox('f', 'Metal', 'Cu', { wants: undefined }), B('z', 'Electrons for each atom'), B('I', 'Current', true, 'A'), { kind: 'unit', key: 't', label: 'Time', units: Object.keys(SECS) }, B('m', 'Mass', true, 'g')], examples: [{ f: 'Cu', z: '2', I: '2.5', t: '30' }, { f: 'Ag', z: '1', I: '1.5', m: '10' }, { f: 'Al', z: '3', t: '2', tU: 'h', m: '50' }], make: (r) => { const [f, z] = pick(r, METALS); return { f, z: String(z), I: String(pick(r, [0.5, 1.5, 2, 3, 5, 10])), t: String(5 * int(r, 2, 18)), tU: 'min' }; } },
   ],
   khan: [khan('unit', 'Chemistry: Redox and electrochemistry', 'https://www.khanacademy.org/science/chemistry/oxidation-reduction')],
 };

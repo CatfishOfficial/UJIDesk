@@ -7,7 +7,7 @@ import { TOOLS } from '../data/tools';
 import { TOOL_ICONS } from '../components/ui/icons';
 import { ContextMenu, MenuItem, MenuLabel, MenuSeparator } from '../components/ui/ContextMenu';
 import { windowLabel } from '../components/windows/windowLabel';
-import { canLink, goesWith, isSolver, partnersToOpen } from './ports';
+import { canLink, goesWith, hasPartners, partnersToOpen } from './ports';
 import { PartnerItems, plansFor, openIn } from './UseIn';
 import type { FillPlan } from './fill';
 import { linkWindows, unlinkWindows, useLinksOf } from './links';
@@ -31,7 +31,7 @@ export function LinkButton({ win, name }: { win: Win; name: string }) {
   const drag = useLinkDrag((s) => s.set);
 
   // What its answer would fill in the tools it goes well with, worked out when the menu opens.
-  const pairs = isSolver(win.type) ? goesWith(win.type) : [];
+  const pairs = hasPartners(win.type) ? goesWith(win.type) : [];
   const [plans, setPlans] = useState<Partial<Record<WindowType, FillPlan>>>({});
   useEffect(() => {
     if (!menu || !pairs.length) return;

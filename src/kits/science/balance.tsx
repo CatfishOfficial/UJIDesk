@@ -3,7 +3,7 @@ import type { Markup } from '../../math/markup';
 import type { Element } from '../../science/elements';
 import { askNum, askPick, cap, khan, pick, stepList, type Inputs, type KitDef, type KitOk } from '../kit';
 import { MathGrid } from '../figures';
-import { nameOf, Reaction } from './chem';
+import { nameOf, Reaction, shareReaction } from './chem';
 import { balance, countOf, elementsIn, inspect, KIND, kindOf, readEquation, show, totalOf, write, type Equation, type Species } from './reaction';
 
 /** Balancing equations, and what kind of reaction each one is. */
@@ -59,7 +59,7 @@ function solve(i: Inputs): KitOk {
     caption: wasDone && typed.join() !== c.join() ? 'What you typed does balance. These are the smallest numbers.' : wasDone ? 'It was already balanced.' : `${KIND[kind].name}. ${KIND[kind].why}`,
     details: [{ label: 'Type', value: q(KIND[kind].name) }, ...all.map((x) => ({ x, name: x.charge || !x.parts.length ? null : nameOf({ text: x.text, parts: x.parts }) })).filter((y) => y.name).slice(0, 4).map((y) => ({ label: cap(y.name!), value: q(show(y.x)) }))],
     figure: <MathGrid label="Atoms on each side" top={top} side={rows.map((el) => q(el === 'charge' ? 'charge' : el.symbol))} cells={rows.map((el) => sides(e, c, el).map((v) => signed(el, v)))} tones={rows.map(() => ['green', 'green'])} />,
-    quantities: [], asks,
+    quantities: [], things: [shareReaction(e, c)], asks,
     guide: { goal: 'Make both sides have the same atoms.', idea: 'Atoms aren’t made or destroyed in a reaction. They just **swap partners**. So everything that goes in has to come out.', plan: ['Count every element on both sides.', 'Give the most complicated formula a 1.', 'Match one element at a time, leaving lone elements for last.', 'Clear any fractions.', 'Count again.'], watch: ['Never touch the small numbers.', 'A number in front multiplies the **whole** formula.', 'If a group like SO₄ stays together, count it as one thing.'], check: `Count again with the numbers in: ${rows.slice(0, 3).map((el) => { const [a] = sides(e, c, el); return `${signed(el, a)} ${el === 'charge' ? 'charge' : el.symbol}`; }).join(', ')} on each side.` },
   };
 }
@@ -104,7 +104,7 @@ const kit: KitDef = {
   modes: [
     {
       id: 'balance', label: 'Balance', title: 'Balance a chemical equation', solve,
-      fields: [{ kind: 'expr', key: 'eq', label: 'The reaction', placeholder: 'Fe + O2 -> Fe2O3', reads: (v) => { try { return q(write(readEquation(v), null, true)); } catch { return null; } } }],
+      fields: [{ kind: 'expr', key: 'eq', label: 'The reaction', placeholder: 'Fe + O2 -> Fe2O3', wants: 'reaction', reads: (v) => { try { return q(write(readEquation(v), null, true)); } catch { return null; } } }],
       examples: [{ eq: 'Fe + O2 -> Fe2O3' }, { eq: 'C3H8 + O2 -> CO2 + H2O' }, { eq: 'Pb(NO3)2 + KI -> PbI2 + KNO3' }, { eq: 'MnO4^- + Fe^2+ + H^+ -> Mn^2+ + Fe^3+ + H2O' }],
       make: (r) => ({ eq: pick(r, EQS) }), live: (i) => <TryIt eq={i.eq ?? ''} />,
     },

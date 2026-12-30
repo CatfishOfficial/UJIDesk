@@ -15,7 +15,8 @@ export interface PadToken {
   /** The text the token covers, like "504 cm²"; a token whose text no longer matches is dropped. */
   text: string;
   name: string;
-  mode: 'value' | 'faded';
+  /** 'once' is a calculator's answer that just went in, lit up for a moment. The page never keeps one of these. */
+  mode: 'value' | 'faded' | 'once';
   /** Faded only: the student chose to keep this number when the name was linked again. */
   kept?: boolean;
 }
@@ -61,7 +62,7 @@ export function replaceAt(text: string, tokens: PadToken[], at: number, len: num
 
 export interface PadPiece extends Piece {
   /** A number standing for a name: live ('value'), or left from a window that was unlinked ('faded'). */
-  kind?: 'value' | 'faded';
+  kind?: 'value' | 'faded' | 'once';
   name?: string;
   /** Where the piece starts in the text. */
   at: number;
@@ -96,7 +97,7 @@ export function fadeFrom(text: string, tokens: PadToken[], pieces: PadPiece[], g
   let changed = false;
   // From the end, so earlier positions stay right.
   for (const p of [...pieces].sort((a, b) => b.at - a.at)) {
-    if (!p.offer || !gone(p.offer) || p.kind === 'faded') continue;
+    if (!p.offer || !gone(p.offer) || p.kind === 'faded' || p.kind === 'once') continue;
     const name = p.kind === 'value' ? p.name! : p.offer.symbol ?? p.text;
     cur = replaceAt(cur.text, cur.tokens, p.at, p.text.length, shown(p.offer), { name, mode: 'faded' });
     changed = true;

@@ -20,7 +20,7 @@ import { useFeed } from '../../links/feed';
 import { linesOf } from '../../links/equations';
 import { engineUnit } from '../../links/units';
 import { LinkOffers, OfferChips, fieldNumber, useLinkOffers, useOffers } from '../../links/offers';
-import { linkedNames } from '../../links/linkedNames';
+import { ansText, isOnce, linkedNames } from '../../links/linkedNames';
 import { useNameSuggest } from '../../links/NameSuggest';
 import { canonicalName } from '../../math/formula/parse';
 import { useFollowSheet, type Follow } from '../../links/follow';
@@ -95,10 +95,11 @@ export function FormulaTool({ winId }: { winId: string }) {
   const linesRef = useRef<HTMLTextAreaElement>(null);
   const offers = useLinkOffers(winId);
   const names = useMemo(() => linkedNames(offers), [offers]);
+  const suggested = useMemo(() => linkedNames(offers, true), [offers]);
   const linkedLetters = useMemo(() => new Set([...names.keys()].map((n) => canonicalName(n)).filter(Boolean) as string[]), [names]);
   const suggest = useNameSuggest({
     value: sheet.lines,
-    names,
+    names: suggested,
     field: linesRef,
     enterPicks: false,
     onChange: (next) => update({ lines: next }),
@@ -520,7 +521,7 @@ function FormulaOffers({ name, onPick }: { name: string; onPick: (value: string,
   const items = [...offers]
     .sort((a, b) => Number(b.key === name || b.symbol === sym) - Number(a.key === name || a.symbol === sym))
     .slice(0, 6)
-    .map((o) => ({ offer: o, text: fieldNumber(o.value), unit: o.unit }));
+    .map((o) => ({ offer: o, text: isOnce(o) ? ansText(o.value) : fieldNumber(o.value), unit: o.unit }));
   if (!items.length) return null;
   return (
     <OfferChips items={items} onPick={(t, it) => onPick(t, it.unit)} />

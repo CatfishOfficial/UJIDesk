@@ -7,7 +7,9 @@ import { useLinksOf } from './links';
 import type { Feed, Fill, Fills, Quantity } from './types';
 import { asText, type Kind, type Thing, type ThingText } from './things';
 import { linkFlowInto } from './fx';
-import { setsFor, setWorks } from './sets';
+import { lightUp } from './ans';
+import { ansText, isOnce } from './linkedNames';
+import { FIRST_BOX, setsFor, setWorks } from './sets';
 import type { WindowType } from '../state/types';
 
 /**
@@ -77,7 +79,7 @@ export function useNow(name: string | undefined, current: string, box: { unit?: 
   if (!f || f.text !== current.trim() || (f.unit ?? null) !== (box.unit || null)) return null;
   const now = box.wants
     ? things.filter((t) => t.from === f.from).flatMap((t) => asText(t.thing, box.wants!, (text) => reads(name!, text))).find((t) => t.key === f.key && t.label === f.label)?.text
-    : offersFor(offers.filter((o) => o.from === f.from && o.key === f.key && o.label === f.label), box.unit ?? null, '', 1)[0]?.text;
+    : offersFor(offers.filter((o) => !isOnce(o) && o.from === f.from && o.key === f.key && o.label === f.label), box.unit ?? null, '', 1)[0]?.text;
   return now !== undefined && now !== f.text ? { ...f, text: now } : null;
 }
 
@@ -191,7 +193,7 @@ export function offersFor(offers: Offer[], unit: string | null, label: string, m
     if (value === null || !Number.isFinite(value)) continue;
     // A zero (nothing typed yet, often) goes last.
     const rank = (fu && o.unit ? 0 : 2) + (o.symbol && label.includes(o.symbol) ? 0 : 1) + (value === 0 ? 4 : 0);
-    out.push({ offer: o, text: fieldNumber(value, canBeTiny(o.unit)), unit: o.unit && unit ? unit : undefined, rank });
+    out.push({ offer: o, text: isOnce(o) ? ansText(value) : fieldNumber(value, canBeTiny(o.unit)), unit: o.unit && unit ? unit : undefined, rank });
   }
   return out.sort((a, b) => a.rank - b.rank).slice(0, max);
 }
@@ -214,7 +216,7 @@ export function figureOffers(offers: Offer[], angle: boolean, label: string, max
 }
 
 /** What to remember about a chip that was put in a box. */
-export const fillOf = (i: FieldOffer, unit?: string | null): Fill => ({ from: i.offer.from, key: i.offer.key, label: i.offer.label, text: i.text, ...(unit ? { unit } : {}) });
+export const fillOf = (i: FieldOffer, unit?: string | null): Fill => ({ from: i.offer.from, key: i.offer.key, label: i.offer.label, text: i.text, ...(unit ? { unit } : {}), ...(isOnce(i.offer) ? { once: true } : {}) });
 export const fillOfThing = (i: ThingOffer): Fill => ({ from: i.from, key: i.key, label: i.label, text: i.text });
 
 export function OfferChips({ items, onPick }: { items: FieldOffer[]; onPick: (text: string, item: FieldOffer) => void }) {
@@ -230,9 +232,11 @@ export function OfferChips({ items, onPick }: { items: FieldOffer[]; onPick: (te
           onMouseDown={(e) => e.preventDefault()}
           onClick={(e) => {
             onPick(i.text, i);
-            linkFlowInto(e.currentTarget, i.offer.from);
+            // The keyboard is still in the box it went into.
+            if (isOnce(i.offer)) lightUp(document.activeElement);
+            else linkFlowInto(e.currentTarget, i.offer.from);
           }}
-          title={`${i.offer.label}, from ${i.offer.title}`}
+          title={isOnce(i.offer) ? 'The last answer in the linked Calculator. Typing ans puts it in too.' : `${i.offer.label}, from ${i.offer.title}`}
         >
           <Link2 size={11} aria-hidden="true" />
           <span className="link-chip-name">{i.offer.symbol ?? i.offer.label}</span>
@@ -265,18 +269,19 @@ export function SetChips({ winId, type, inputs, empty, solved, solve, onFill }: 
   const things = useContext(ThingsContext);
   // A window that was just opened hasn't picked a tab yet: it shows the first one.
   const tab = inputs.mode || empty.mode || '';
+  const first = inputs[FIRST_BOX[type] ?? ''] ?? '';
   const items = useMemo(() => {
     const from = [...new Set(things.map((t) => t.from))];
     return from.flatMap((id) => {
       const own = things.filter((t) => t.from === id);
-      return setsFor(type, own.map((t) => t.thing))
+      return setsFor(type, own.map((t) => t.thing), inputs)
         .filter((s) => (!s.mode || s.mode === tab) && setWorks(solve, { ...empty, ...inputs, ...(tab ? { mode: tab } : {}) }, s))
         .map((s) => ({ ...s, from: id, title: own[0].title }));
     });
-  }, [things, type, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [things, type, tab, first]); // eslint-disable-line react-hooks/exhaustive-deps
   // What it already shows isn't news either: the triangle it sent out, coming back from the next window.
   const feed = useFeed((s) => s.feeds[winId]);
-  const own = useMemo(() => (feed && solved ? setsFor(type, thingsIn(feed)) : []).map((s) => JSON.stringify([s.mode, s.inputs])), [feed, solved, type]);
+  const own = useMemo(() => (feed && solved ? setsFor(type, thingsIn(feed), solved) : []).map((s) => JSON.stringify([s.mode, s.inputs])), [feed, solved, type]);
   const asSolved = !!solved && Object.keys(inputs).every((k) => (inputs[k] ?? '') === (solved[k] ?? ''));
   const news = items.filter((s) => !(asSolved && own.includes(JSON.stringify([s.mode, s.inputs]))) && Object.entries(s.inputs).some(([k, v]) => (inputs[k] ?? '').trim() !== v)).slice(0, 3);
   if (!news.length) return null;

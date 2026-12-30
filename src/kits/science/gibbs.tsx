@@ -2,7 +2,7 @@ import type { Markup } from '../../math/markup';
 import { askNum, askPick, choiceOf, eqn, fail, has, int, khan, n, np, num, pick, pn, stepList, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Plot, Stack } from '../figures';
 import { plain } from '../math/geo';
-import { KELVIN, kelvin, unitBox } from './chem';
+import { KELVIN, kelvin, shareReaction, steam, unitBox } from './chem';
 import { readFormula, show, write, type Species } from './reaction';
 import { formation, keyOf, reaction } from './thermochem';
 import { readEquation } from './reaction';
@@ -104,7 +104,7 @@ function fromTable(i: Inputs): KitOk {
   const flip = (1000 * dH) / dS;
   return {
     ok: true, answer, answerPlain: `ΔG ≈ ${np(dG)} kJ`, answerSize: 'xl', steps, label: `ΔG of ${rx.line}`, caption: verdict(dG), details: [{ label: 'ΔH', value: `${n(dH)} "kJ"` }, { label: 'ΔS', value: `${n(dS)} "J/K"` }, ...(flip > 0 ? [{ label: 'It flips at', value: `"about" ${n(Number(flip.toPrecision(3)))} "K"` }] : []), { label: 'Balanced', value: q(rx.line) }],
-    figure: <Stack><Signs dH={dH} dS={dS} /><Line dH={dH} dS={dS} T={T} /></Stack>, quantities: [{ key: 'dG', label: 'Free energy', symbol: 'ΔG', value: dG, unit: 'kJ' }, { key: 'dS', label: 'Entropy change', symbol: 'ΔS', value: dS, unit: 'J/K' }],
+    figure: <Stack><Signs dH={dH} dS={dS} /><Line dH={dH} dS={dS} T={T} /></Stack>, quantities: [{ key: 'dG', label: 'Free energy', symbol: 'ΔG', value: dG, unit: 'kJ' }, { key: 'dS', label: 'Entropy change', symbol: 'ΔS', value: dS, unit: 'J/K' }], things: [shareReaction(steam(rx.e, gas), rx.c)],
     asks: [askNum({ id: 'S', teach: 'Entropy works like enthalpy: **products minus reactants**, each times its number in front.', prompt: 'What’s ΔS, in J/K?', context: `${n(Number(Sp.toFixed(1)))} - ${n(Number(Sr.toFixed(1)))}`, answer: dS, places: 1, why: 'Products minus reactants.', after: `"ΔS" = ${n(dS)} "J/K",  "ΔH" = ${n(dH)} "kJ"` }), askNum({ id: 'x', teach: 'Now **ΔG = ΔH − TΔS**, with ΔS in kJ/K.', prompt: 'What’s ΔG, in kJ?', answer: dG, places: 0, slip: [[dH - T * dS, 'Divide ΔS by 1000 first.']], why: `${np(dH)} − ${np(K2(T))} × ${np(dS / 1000)}.`, after: answer })],
     guide: { goal: 'Get ΔG from tables.', idea: 'Work out the heat (ΔH) and the messiness (ΔS) from tables, then weigh them up.', plan: ['Balance the reaction.', 'ΔH and ΔS: products − reactants.', 'ΔG = ΔH − TΔS.'], watch: ['An element’s ΔH°f is 0, but its **S° isn’t**.', 'Count moles of gas to guess the sign of ΔS.'], check: 'More gas on the right should make ΔS positive.' },
   };
@@ -151,7 +151,7 @@ const RX = ['CaCO3 -> CaO + CO2', 'N2 + H2 -> NH3', 'CH4 + O2 -> CO2 + H2O', 'H2
 const kit: KitDef = {
   modes: [
     { id: 'gibbs', label: 'ΔG = ΔH − TΔS', title: 'Will it happen by itself?', solve: main, fields: [N('dH', 'ΔH', 'kJ'), N('dS', 'ΔS', 'J/K'), TU, N('dG', 'ΔG', 'kJ')], examples: [{ dH: '−92.2', dS: '−198.7', T: '25', TU: '°C' }, { dH: '178.3', dS: '160.5', dG: '0' }, { dH: '−890', dS: '−243', T: '298', TU: 'K' }], make: (r): Inputs => { const [dH, dS] = [int(r, 20, 300) * pick(r, [-1, 1]), int(r, 30, 300) * pick(r, [-1, 1])]; return dH / dS > 0 && r() < 0.35 ? { dH: String(dH), dS: String(dS), dG: '0' } : { dH: String(dH), dS: String(dS), T: String(pick(r, [298, 350, 400, 500])), TU: 'K' }; } },
-    { id: 'table', label: 'From tables', title: 'ΔG of a reaction', solve: fromTable, fields: [{ kind: 'expr', key: 'eq', label: 'Reaction', placeholder: 'CaCO3 -> CaO + CO2', reads }, WATER, TU], examples: [{ eq: 'CaCO3 -> CaO + CO2' }, { eq: 'N2 + H2 -> NH3' }, { eq: 'CH4 + O2 -> CO2 + H2O' }], make: (r, c) => ({ eq: pick(r, RX.filter((x) => x !== c.eq)) }) },
+    { id: 'table', label: 'From tables', title: 'ΔG of a reaction', solve: fromTable, fields: [{ kind: 'expr', key: 'eq', label: 'Reaction', placeholder: 'CaCO3 -> CaO + CO2', reads, wants: 'reaction' }, WATER, TU], examples: [{ eq: 'CaCO3 -> CaO + CO2' }, { eq: 'N2 + H2 -> NH3' }, { eq: 'CH4 + O2 -> CO2 + H2O' }], make: (r, c) => ({ eq: pick(r, RX.filter((x) => x !== c.eq)) }) },
     { id: 'K', label: 'ΔG° and K', title: 'Free energy and the balance point', solve: withK, fields: [N('G', 'ΔG°', 'kJ/mol'), N('K', 'K'), TU, N('Q', 'Q right now')], examples: [{ G: '−32.9' }, { K: '1.8e-5' }, { G: '−32.9', Q: '1e8' }], make: (r): Inputs => (r() < 0.5 ? { G: String(pick(r, [-1, 1]) * int(r, 5, 60)) } : { K: pick(r, ['1.8e-5', '2.5e3', '0.04', '150', '6.3e-8', '4.2e10']) }) },
   ],
   khan: [khan('unit', 'AP Chemistry: Thermodynamics', 'https://www.khanacademy.org/science/ap-chemistry-beta/x2eef969c74e0d802:thermodynamics')],

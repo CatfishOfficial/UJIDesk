@@ -497,6 +497,13 @@ the shared `ProblemShell` (`components/tools/problem/ProblemShell.tsx`):
   uses the same table. The chip hides once the boxes match. A table of
   readings is drawn on a linked Graph as a table, so a line can be fitted.
   A standard error (`ofSamples`) only goes to Distributions.
+- **`ans` goes in once** (`links/ans.ts`). In any box of a window linked to a
+  Calculator, typing `ans` and then Enter or Space puts in its last answer as
+  a plain number. So does going on with the math, Tab, or leaving the box. The
+  box (or, in notes, just the number) lights up in the accent and fades, and
+  nothing stays tied: no "now" chip, no live name. That Enter doesn't solve;
+  the next one does. One listener on the page covers every text box, so a new
+  tool gets it for free. The Graph's math field does the same through `takeAns`.
 - **Next problem** clears the inputs but keeps the last answer visible, and
   keeps the tool's settings (shape, answer form, units, modes). An "edited
   since solved" notice appears when the inputs change after solving.
@@ -955,9 +962,16 @@ with its engine in `src/math/graph/`. It replaced the graphing calculator.
   what was typed, and the curve. A solver can list its own instead
   (Derivatives lists f and f′; an empty list means none). A box says what it
   takes with `wants`: a `function` (a rule in x), an `equation` (one letter to
-  solve for) or a `curve` (x and y). Before UJI offers a line it tries it in
+  solve for), a `curve` (x and y), or for chemistry a `reaction`, a `formula`,
+  an `ion` or a `gas`. Before UJI offers a line it tries it in
   that solver (`canUse` in `links/offers.tsx`), so every chip works. The Graph
   and the Formula window share the lines typed into them.
+- **Chemistry** travels as a `substance` (formula, charge, molar mass, and
+  moles when they're known) or a `reaction` (balanced, with its half-reactions
+  when it has them). Solvers make them with `shareFormula` and `shareReaction`
+  (`kits/science/chem.tsx`). The periodic table, Atom model and Bonding aren't
+  solvers, so they share and take them through `science/share.ts` and
+  `science/ShareChem.tsx`.
 - **A linked graph with nothing drawn says why** in one line (`links/LinkNote.tsx`).
 - **The backpack and the Terminal send to it** through
   `sendToGraph(fromWindowId, text, points?)` in `tools/bridge.ts`. Solvers link
