@@ -148,6 +148,7 @@ export function PointSlopeTool({ winId }: { winId: string }) {
                 invalidY={invalidField === 'y1'}
                 inputRef={firstRef}
                 onPaste={paste}
+                onPoint={(x, y) => setInputs({ ...inputs, x1: x, y1: y })}
               />
               {mode === 'points' ? (
                 <PointField
@@ -159,6 +160,7 @@ export function PointSlopeTool({ winId }: { winId: string }) {
                   onY={(v) => setInput('y2', v)}
                   invalidX={invalidField === 'x2'}
                   invalidY={invalidField === 'y2'}
+                  onPoint={(x, y) => setInputs({ ...inputs, x2: x, y2: y })}
                 />
               ) : (
                 <ExprField label="Slope m" size="md" value={inputs.m ?? ''} onChange={(v) => setInput('m', v)} placeholder="4, −2/3, or undefined" invalid={invalidField === 'm'} />

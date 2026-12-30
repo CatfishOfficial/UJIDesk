@@ -843,6 +843,8 @@ with its engine in `src/math/graph/`. It replaced the graphing calculator.
   - any implicit curve (circles, conics, `sin(xy) = 0.5`);
   - inequalities with shading (dashed edges when strict);
   - polar, parametric, points and lists;
+  - shapes: `segment(A, B)` (more points make a path), `polygon(A, B, C)`
+    and `vector(from, to)`, on a line of their own;
   - piecewise `{x<0: −x, x}` and restrictions `{−2<x<3}`.
 - **Functions and calculus:**
   - user functions `f(x) = …`;
@@ -867,7 +869,9 @@ with its engine in `src/math/graph/`. It replaced the graphing calculator.
     `e_1`, `e_2`…, and **Plot residuals**.
 - **Reading the graph:**
   - points of interest: roots, peaks, intercepts, where curves meet;
-  - trace along a curve.
+  - trace along a curve;
+  - click a crossing to label it. Linked solvers offer labeled points, and
+    rows like `A = (1, 2)`, under their point boxes.
 - **Styling and organising:** per-line colour, dash, thickness, opacity and
   labels; notes and folders.
 - **Settings and view:**
@@ -920,6 +924,15 @@ with its engine in `src/math/graph/`. It replaced the graphing calculator.
 
   `GraphCanvas.tsx` turns pointer input into pan, zoom, pick, trace and drag.
   The view while panning isn't recorded as undo steps.
+- **Points and shapes from solvers:** a solver's view can send `things`
+  (`links/things.ts`): named points, segments, polygons and arrows, beside its
+  numbers. `drawnRow` turns each into a graph line, `drawCurve` in
+  `links/sync.ts` keeps those lines up to date in the "From ‹tool›" folder,
+  and `boxFor` (`math/graph/lookAt.ts`) frames them, with the same scale both
+  ways for shapes. `asText` writes a thing the way a box reads it. A kit box
+  whose placeholder is a point, or a list of points, takes them without being
+  told to (`wantsOf` in `kits/kit.ts`). `links/scan.test.ts` checks that
+  everything solvers send can be drawn, in view.
 - **A linked graph with nothing drawn says why** in one line (`links/LinkNote.tsx`).
 - **The backpack and the Terminal send to it** through
   `sendToGraph(fromWindowId, text, points?)` in `tools/bridge.ts`. Solvers link

@@ -7,6 +7,7 @@ import type { Step } from '../math/steps';
 import type { KhanLink } from '../data/khan';
 import { solveTopic, topicEmpty, type TopicDef, type TopicOk } from '../physics/topic';
 import type { Quantity, Series } from '../links/types';
+import type { Kind } from '../links/things';
 import { Rational } from '../math/rational';
 import { checkNumber, readNumber } from '../math/surd';
 import { rng } from '../math/challenge';
@@ -28,7 +29,7 @@ export type Inputs = Record<string, string>;
 export type Rng = () => number;
 
 export type KitField =
-  | { kind: 'expr'; key: string; label: string; placeholder: string; optional?: boolean; hint?: string; /** How it was understood, shown under the box; null while it doesn't read. */ reads?: (v: string) => Markup | null }
+  | { kind: 'expr'; key: string; label: string; placeholder: string; optional?: boolean; hint?: string; /** What linked windows can put in it. Boxes for a point or a list of points work it out from their placeholder. */ wants?: Kind; /** How it was understood, shown under the box; null while it doesn't read. */ reads?: (v: string) => Markup | null }
   | { kind: 'num'; key: string; label: string; placeholder?: string; optional?: boolean; suffix?: string; /** Typed on the mode's `picture` instead of in the row of boxes. */ inPicture?: boolean }
   | { kind: 'unit'; key: string; label: string; units: string[]; placeholder?: string }
   /** A setting. Its key starts with "c_" so it never counts as a problem being typed. */
@@ -100,6 +101,11 @@ export class KitError extends Error {
 export const fail = (message: string, field?: string): never => {
   throw new KitError(message, field);
 };
+
+const POINT = String.raw`\([−-]?[\d.]+, [−-]?[\d.]+\)`;
+const [ONE, MANY] = [new RegExp(`^${POINT}$`), new RegExp(`^${POINT}(, ${POINT})+$`)];
+/** What a box takes from linked windows, besides numbers. */
+export const wantsOf = (f: Extract<KitField, { kind: 'expr' }>): Kind | undefined => f.wants ?? (ONE.test(f.placeholder) ? 'point' : MANY.test(f.placeholder) ? 'points' : undefined);
 
 export const kitMode = (k: KitDef, i: Inputs) => k.modes.find((m) => m.id === i.mode) ?? k.modes[0];
 export const fieldsOf = (m: KitMode, i: Inputs) => (typeof m.fields === 'function' ? m.fields(i) : m.fields);

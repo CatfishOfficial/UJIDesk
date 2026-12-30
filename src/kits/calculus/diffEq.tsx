@@ -364,6 +364,10 @@ function euler(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plainOf(answer), answerSize: 'xl', steps, label: `Euler’s method for dy/dx = ${plainOf(show(f))}`, caption: Number.isFinite(real) ? `The real value is about ${short(real)}. Smaller steps get closer.` : undefined,
     details: Number.isFinite(real) ? [{ label: 'Real value', value: n(real) }, { label: 'Off by', value: n(Math.abs(real - got), 3) }] : [],
+    things: [
+      { kind: 'shape', shape: 'segment', key: 'steps', label: 'Euler’s steps', stretch: true, at: rows.map((r) => [r.x, r.y]), names: rows.map((_, j) => (j === 0 ? 'Start' : j === N ? 'End' : '')) },
+      ...(Number.isFinite(real) ? [{ kind: 'shape' as const, shape: 'segment' as const, key: 'real', label: 'The real curve', stretch: true, before: true, at: true0.filter((_, j) => j % 50 === 0) }] : []),
+    ],
     figure: <Stack><Walk key={show(f) + x0 + y0 + h + end} f={f} x0={x0} y0={y0} end={end} n0={N} real={Number.isFinite(real) ? true0.filter((_, j) => j % 10 === 0) : []} x={[lo - pad, hi + pad]} y={[Math.min(...ys) - yp, Math.max(...ys) + yp]} /><MathGrid label="Every step" top={['x', 'y', '{dy/dx}']} cells={(N <= 10 ? rows : [...rows.slice(0, 5), ...rows.slice(-3)]).map((r) => [n(r.x), n(r.y), n(r.m)])} /></Stack>,
     asks: [
       askPick({ id: 'rule', teach: 'You know where you are, and which way is downhill or uphill from there. So take a small straight step that way, then **look again**.', prompt: 'If you step h to the right, how much does y change?', options: ['h × the slope', 'the slope', 'h ÷ the slope'], why: 'Slope is rise over run, so rise = slope × run.', after: 'y_{new} = y + h · {dy/dx}' }),

@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { sharedQuantities } from './quantities';
 import { catchShell, everyExample } from './testing';
+import { boxFor } from '../math/graph/lookAt';
+import { runProgram } from '../math/graph/program';
+import { canDraw, lookFor } from './sync';
+import { asText } from './things';
 import { linkUnit } from './units';
 import type { Quantity } from './types';
 
@@ -30,6 +34,39 @@ const si = (v: number, unit?: string) => {
 };
 const find = (type: string, mode: string, i = 0) => all.filter((s) => s.type === type && s.mode === mode)[i];
 const named = (type: string, mode: string, i = 0) => Object.fromEntries(shared(find(type, mode, i)).map((q) => [q.symbol ?? q.label, Number(q.value.toPrecision(4))]));
+
+const box0 = { xmin: -10, xmax: 10, ymin: -7, ymax: 7 };
+describe('what solvers draw on a graph', () => {
+  const drawing = all.filter((s) => canDraw(s.view));
+  it('reads every line without a mistake, and draws something', () => {
+    const wrong: string[] = [];
+    for (const s of drawing) {
+      const { look } = lookFor(s.view);
+      runProgram(look.map((text, i) => ({ id: String(i), text, domain: i === 0 ? s.view.graph?.domain : undefined }))).forEach((r, i) => {
+        if (r.status !== 'ok' || !r.plots.length) wrong.push(`${s.type}.${s.mode}: ${look[i].slice(0, 120)} — ${r.error ?? 'draws nothing'}`);
+      });
+    }
+    expect(wrong).toEqual([]);
+  });
+  it('is all in view', () => {
+    const out: string[] = [];
+    for (const s of drawing) {
+      const to = lookFor(s.view);
+      const b = boxFor(to, box0) ?? box0;
+      const [w, h] = [(b.xmax - b.xmin) * 0.02, (b.ymax - b.ymin) * 0.02];
+      const lost = [...(to.points ?? []), ...(to.around ?? [])].filter(([x, y]) => x < b.xmin - w || x > b.xmax + w || y < b.ymin - h || y > b.ymax + h);
+      if (lost.length) out.push(`${s.type}.${s.mode}: ${JSON.stringify(lost[0])} is outside ${JSON.stringify(b)}`);
+      if (!Object.values(b).every(Number.isFinite) || b.xmax <= b.xmin || b.ymax <= b.ymin) out.push(`${s.type}.${s.mode}: bad frame ${JSON.stringify(b)}`);
+    }
+    expect(out).toEqual([]);
+  });
+  it('gives points a box can read', () => {
+    for (const s of all) for (const t of s.view.things ?? []) for (const kind of ['point', 'points'] as const) for (const o of asText(t, kind)) {
+      const n = [...o.text.matchAll(/\(([−\d.e]+), ([−\d.e]+)\)/g)];
+      expect(n.length, `${s.type}.${s.mode}: ${o.text}`).toBe(kind === 'point' ? 1 : t.at.length);
+    }
+  });
+});
 
 describe('what solvers share', () => {
   it('uses units UJI knows', () => {

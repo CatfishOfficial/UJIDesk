@@ -1,3 +1,4 @@
+import type { Thing } from '../../links/things';
 import { useState } from 'react';
 import type { Markup } from '../../math/markup';
 import { fmtR } from '../../math/markup';
@@ -66,6 +67,11 @@ function Slices({ f, a, b, n0, way, real }: { f: (x: number) => number; a: numbe
 }
 
 const T = (r: Rational | null, v: number): Markup => (r && r.d <= 1000n ? fmtR(r) : n(v));
+/** The slices as one outline: up, across, down, along the axis to the next. Each is [left, right, height at left, height at right]. */
+function slicesThing(list: number[][]): Thing[] {
+  return [{ kind: 'shape', shape: 'polygon', key: 'slices', label: 'The slices', stretch: true, at: list.flatMap(([l, r, a, b]): [number, number][] => [[l, 0], [l, a], [r, b], [r, 0]]) }];
+}
+
 function fromFn(i: Inputs): KitOk {
   const f = read(text(i, 'f', 'Type the function first.'), 'f');
   const [a, b] = [point(i, 'a', 'where it starts'), point(i, 'b', 'where it ends')];
@@ -109,7 +115,7 @@ function fromFn(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `${NAME[way]} of ${str(f)}, ${k} slices`, caption: why,
     details: [{ label: 'The real area', value: n(real, 6) }, { label: 'Off by', value: n(Math.abs(err), 3) }],
-    figure: <Slices key={`${show(f)}${A}${B}${k}${way}`} f={F} a={A} b={B} n0={Math.min(k, 60)} way={way} real={real} />, graph: { text: `y = ${graphText(f)}` }, quantities: [{ key: 'S', label: NAME[way], symbol: LETTER[way], value: total }],
+    figure: <Slices key={`${show(f)}${A}${B}${k}${way}`} f={F} a={A} b={B} n0={Math.min(k, 60)} way={way} real={real} />, graph: { text: `y = ${graphText(f)}` }, things: k <= 24 && way !== 'simp' ? slicesThing(Array.from({ length: k }, (_, j) => { const [l, r] = [A + j * w, A + (j + 1) * w]; const h = F(way === 'left' ? l : way === 'right' ? r : (l + r) / 2); return way === 'trap' ? [l, r, F(l), F(r)] : [l, r, h, h]; })) : undefined, quantities: [{ key: 'S', label: NAME[way], symbol: LETTER[way], value: total }],
     asks: asksFor(way, k, W, w, pts, total, `${show(b)} - ${A < 0 ? `(${show(a)})` : show(a)}`),
     guide: guide(way),
   };
@@ -152,6 +158,7 @@ function fromTable(i: Inputs): KitOk {
   const pad = (b - a) * 0.1;
   return {
     ok: true, answer: total.isInteger() ? fmtR(total) : val, answerPlain: plain(total.isInteger() ? fmtR(total) : val), steps, label: `${NAME[way]} from a table`, caption: `${NAME[way]} with ${parts.length} slice${parts.length > 1 ? 's' : ''}. If the heights are a speed, this is about how far it went.`, details: [{ label: 'Average height', value: n(total.toNumber() / (b - a)) }],
+    things: parts.length <= 24 ? [...slicesThing(parts.map((p) => { const [l, r, h] = [p.x0.toNumber(), p.x1.toNumber(), p.h.toNumber()]; return way === 'trap' ? [l, r, p.y0.toNumber(), p.y1.toNumber()] : [l, r, h, h]; })), { kind: 'points', key: 'table', label: 'The table', at: xs.map((x, j) => [x.toNumber(), ys[j].toNumber()]) }] : undefined,
     figure: <Plot label="The slices from the table" x={[a - pad, b + pad]} bars={way === 'trap' ? [] : parts.map((p) => ({ x0: p.x0.toNumber(), x1: p.x1.toNumber(), y: p.h.toNumber() }))} paths={way === 'trap' ? parts.map((p) => ({ pts: [[p.x0.toNumber(), 0], [p.x0.toNumber(), p.y0.toNumber()], [p.x1.toNumber(), p.y1.toNumber()], [p.x1.toNumber(), 0]] as [number, number][], close: true, fill: true })) : []} points={xs.map((x, j) => ({ x: x.toNumber(), y: ys[j].toNumber(), tone: 'coral' as const }))} />,
     asks: [
       askNum({ id: 'w', teach: 'Check the gaps between the x’s first. In a table they’re often **not** all the same.', prompt: 'How wide is the last slice?', answer: parts[parts.length - 1].w.toNumber(), why: 'The last x minus the one before.', after: parts.map((p) => fmtR(p.w)).join(',  ') }),

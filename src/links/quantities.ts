@@ -2,6 +2,7 @@ import type { Quantity } from './types';
 import { toPlain } from '../math/markup';
 import { readNumber } from '../math/surd';
 import { linkUnit } from './units';
+import type { Pt, Thing } from './things';
 
 const NUM = String.raw`[-−]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?(?:\s*/\s*\d+(?:\.\d*)?)?`;
 const NAME = /^\s*(?:m(?=∠))?(∠[A-Z]{1,3}|[A-Za-zθα-ω][A-Za-z0-9_₀-₉']{0,5})\s*$/;
@@ -181,4 +182,17 @@ export function graphQuantities(results: { status: string; slider?: { name: stri
     }
   }
   return out;
+}
+
+/** The points a graph shares: ones clicked on, then rows that are one point (A = (1, 2)). Rows a linked window drew stay out. */
+export function graphPoints(rows: { link?: unknown; label?: string }[], results: { defines?: string; plots: { type: string; x?: unknown; y?: unknown }[] }[], pinned: Pt[]): Thing[] {
+  const at: Pt[] = [...pinned];
+  const names = pinned.map(() => '');
+  results.forEach((r, i) => {
+    const [p] = r.plots;
+    if (rows[i]?.link || r.plots.length !== 1 || p.type !== 'point' || typeof p.x !== 'number' || typeof p.y !== 'number') return;
+    at.push([p.x, p.y]);
+    names.push(r.defines ?? rows[i]?.label ?? '');
+  });
+  return at.length ? [{ kind: 'points', key: 'points', label: 'A point on the graph', at, names }] : [];
 }

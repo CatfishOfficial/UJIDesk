@@ -30,6 +30,7 @@ function solve(inputs: Inputs): SolvedView {
     caption: arith ? 'Arithmetic: the same amount is added each time.' : 'Geometric: each term is multiplied by the same amount.',
     details,
     figure: <TermStrip terms={r.terms.map((t) => toPlain(fmtR(t)).replace(/-/g, '−'))} op={arith ? `${r.step.isNegative() ? '−' : '+'}${plainR(r.step.abs())}` : `×${plainR(r.step)}`} next={plainR(r.next)} />,
+    things: [{ kind: 'points', key: 'terms', label: 'The terms', at: [...r.terms, r.next].map((t, j) => [j + 1, t.toNumber()]) }],
     steps: r.steps,
     workHeader: `The sequence ${label}`,
     label,

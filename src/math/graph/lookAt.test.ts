@@ -22,4 +22,9 @@ describe('framing new curves', () => {
     expect(b.ymax).toBeGreaterThanOrEqual(128);
     expect(b.ymax).toBeLessThan(260);
   });
+  it('zooms in on a shape too small to read, and leaves one that fills the paper', () => {
+    const unit = { look: ['x^2 + y^2 = 1'], around: [[-1, -1], [1, 1]] as [number, number][], points: [[0, 1]] as [number, number][], square: true };
+    expect(boxFor(unit, START)!.xmax).toBeLessThan(2);
+    expect(boxFor({ ...unit, around: [[-5, -5], [5, 5]] }, START)).toBeNull();
+  });
 });

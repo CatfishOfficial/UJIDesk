@@ -28,7 +28,7 @@ import { GRAPH_COLORS, type GraphEquation } from "./bridge";
 import { useFeed } from "../../links/feed";
 import type { FitBox } from "../../links/sync";
 import { boxFor, type LookAt } from "../../math/graph/lookAt";
-import { graphQuantities } from "../../links/quantities";
+import { graphPoints, graphQuantities } from "../../links/quantities";
 import { useLinkOffers } from "../../links/offers";
 import { graphNames, linkedValue } from "../../links/linkedNames";
 import { LinkNote } from "../../links/LinkNote";
@@ -146,9 +146,12 @@ export function GraphTool({ winId }: { winId: string }) {
   );
   // Share the sliders, fitted values and named numbers with linked windows (src/links).
   const shared = useMemo(() => graphQuantities(results), [results]);
+  // And its points: the ones clicked on, then the student's own rows that are points.
+  const [pinned, setPinned] = useState<[number, number][]>([]);
+  const points = useMemo(() => graphPoints(eqs, results, pinned), [eqs, results, pinned]);
   useEffect(() => {
-    useFeed.getState().publish(winId, { title: "Graph", quantities: shared, series: [] });
-  }, [shared, winId]);
+    useFeed.getState().publish(winId, { title: "Graph", quantities: shared, things: points, series: [] });
+  }, [shared, points, winId]);
   useEffect(() => () => useFeed.getState().clear(winId), [winId]);
   const folders = useMemo(
     () => new Map(eqs.filter((e) => e.kind === "folder").map((f) => [f.id, f])),
@@ -162,9 +165,10 @@ export function GraphTool({ winId }: { winId: string }) {
       eqs.flatMap((e, i) => {
         if (!plottable(e) || !e.visible || hiddenByFolder(e)) return [];
         const plots: Plot[] = [
-          ...(results[i]?.plots ?? []),
+          // Points sent with their names stand in for the same dots drawn by the row itself.
+          ...(results[i]?.plots ?? []).filter((p) => !e.pointNames || p.type !== "point"),
           ...(e.points ?? []).map(
-            ([x, y]) => ({ type: "point", x, y }) as Plot,
+            ([x, y], k) => ({ type: "point", x, y, name: e.pointNames?.[k] || undefined }) as Plot,
           ),
         ];
         if (!plots.length) return [];
@@ -494,6 +498,9 @@ export function GraphTool({ winId }: { winId: string }) {
         if (p.type === "point") {
           xs.push(p.x);
           ys.push(p.y);
+        } else if (p.type === "path") {
+          xs.push(...p.pts.map((q) => q[0]));
+          ys.push(...p.pts.map((q) => q[1]));
         } else if (p.type === "fx") {
           for (let k = 0; k <= 200; k++) {
             const x = b.xmin + ((b.xmax - b.xmin) * k) / 200;
@@ -542,7 +549,14 @@ export function GraphTool({ winId }: { winId: string }) {
   const goTo = (f: FitBox | LookAt) => {
     // New curves only move the paper when they can't be seen on it.
     const b = "look" in f ? boxFor(f, bounds({ ...size(), view })) : f;
-    if (b) setRanges(b.xmin, b.xmax, b.ymin, b.ymax, 0.08);
+    if (!b) return;
+    if ("look" in f && f.square) {
+      // A shape has to look like itself: the same scale both ways, with room to spare.
+      const { w, h } = size();
+      const per = Math.max((b.xmax - b.xmin) / w, (b.ymax - b.ymin) / h);
+      const [cx, cy] = [(b.xmin + b.xmax) / 2, (b.ymin + b.ymax) / 2];
+      setRanges(cx - (per * w) / 2, cx + (per * w) / 2, cy - (per * h) / 2, cy + (per * h) / 2, 0.12);
+    } else setRanges(b.xmin, b.xmax, b.ymin, b.ymax, 0.08);
   };
   const fitRef = useRef(goTo);
   fitRef.current = goTo;
@@ -993,6 +1007,7 @@ export function GraphTool({ winId }: { winId: string }) {
             setSelected(id);
           }}
           onDragPoint={dragPoint}
+          onPinned={setPinned}
           label={label}
         >
           {data.axisTitles?.x && (

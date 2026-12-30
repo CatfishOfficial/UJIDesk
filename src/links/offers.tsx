@@ -4,7 +4,8 @@ import { fromSI, toSI, dimEq } from '../math/formula/units';
 import { linkUnit } from './units';
 import { useFeed } from './feed';
 import { useLinksOf } from './links';
-import type { Quantity } from './types';
+import type { Feed, Quantity } from './types';
+import { asText, type Kind, type Thing, type ThingText } from './things';
 import { linkFlowInto } from './fx';
 
 /**
@@ -29,9 +30,70 @@ export function useLinkOffers(winId: string): Offer[] {
   );
 }
 
+/** Everything in a feed that isn't one number. Points marked on its curve count too. */
+export function thingsIn(feed: Pick<Feed, 'things' | 'graph'>): Thing[] {
+  const marked = feed.graph?.points?.filter((p) => p.every(Number.isFinite)) ?? [];
+  return [...(feed.things ?? []), ...(marked.length ? [{ kind: 'points' as const, key: 'marked', label: 'Marked on its graph', at: marked }] : [])];
+}
+
+interface ThingFrom {
+  thing: Thing;
+  from: string;
+  title: string;
+}
+const ThingsContext = createContext<ThingFrom[]>([]);
+
 export function LinkOffers({ winId, children }: { winId: string; children: ReactNode }) {
   const offers = useLinkOffers(winId);
-  return <OffersContext.Provider value={offers}>{children}</OffersContext.Provider>;
+  const partners = useLinksOf(winId);
+  const feeds = useFeed((s) => s.feeds);
+  const things = useMemo(() => partners.flatMap((p) => (feeds[p] ? thingsIn(feeds[p]).map((thing) => ({ thing, from: p, title: feeds[p].title })) : [])), [partners, feeds]);
+  return (
+    <OffersContext.Provider value={offers}>
+      <ThingsContext.Provider value={things}>{children}</ThingsContext.Provider>
+    </OffersContext.Provider>
+  );
+}
+
+export interface ThingOffer extends ThingText {
+  from: string;
+  title: string;
+}
+
+/** The points (or whatever a box wants) that linked windows can put in it. The same point twice is offered once. */
+export function useThingOffers(wants: Kind | undefined, max = 4): ThingOffer[] {
+  const things = useContext(ThingsContext);
+  return useMemo(() => {
+    if (!wants) return [];
+    const out: ThingOffer[] = [];
+    for (const { thing, from, title } of things) for (const t of asText(thing, wants)) if (!out.some((o) => o.text === t.text)) out.push({ ...t, from, title });
+    return out.slice(0, max);
+  }, [things, wants, max]);
+}
+
+/** The same chips as OfferChips, for things: "A (1, 2)". */
+export function ThingChips({ items, onPick }: { items: ThingOffer[]; onPick: (text: string) => void }) {
+  if (!items.length) return null;
+  return (
+    <div className="link-chips" role="group" aria-label="From linked windows">
+      {items.map((i) => (
+        <button
+          key={`${i.from}:${i.key}`}
+          type="button"
+          className="link-chip"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            onPick(i.text);
+            linkFlowInto(e.currentTarget, i.from);
+          }}
+          title={`${i.label}, from ${i.title}`}
+        >
+          <Link2 size={11} aria-hidden="true" />
+          <span>{i.say}</span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export const useOffers = () => useContext(OffersContext);

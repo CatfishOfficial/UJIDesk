@@ -52,7 +52,11 @@ export const BUILTINS = new Set([
   'floor', 'ceil', 'round', 'sign', 'mod', 'min', 'max', 'gcd', 'lcm',
   'ncr', 'npr', 'mean', 'median', 'total', 'length', 'stdev',
   'distance', 'midpoint',
+  'segment', 'polygon', 'vector',
 ]);
+
+/** The ones that draw a figure from points, instead of working out a number. */
+export const FIGURES = new Set(['segment', 'polygon', 'vector']);
 
 /** Other spellings students and other tools use. */
 const ALIASES: Record<string, string> = {

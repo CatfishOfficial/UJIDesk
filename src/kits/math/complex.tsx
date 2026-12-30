@@ -1,6 +1,7 @@
 import { Rational } from '../../math/rational';
 import { fmtR, toPlain, type Markup } from '../../math/markup';
 import { fmtSurd, sqrtRational } from '../../math/surd';
+import { circleText } from './geo';
 import { askNum, askPick, choiceOf, eqn, fail, int, khan, n, num, nz, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, frac } from '../kit';
 import { Plot } from '../figures';
 
@@ -95,6 +96,7 @@ function arithmetic(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), steps, label, asks,
     figure: <Plane label="The two numbers and the answer on the complex plane" zs={[{ z: xy(z), name: 'z', tone: 'accent' }, { z: xy(w), name: 'w', tone: 'coral' }, { z: xy(out), name: 'answer', tone: 'green' }]} />,
+    things: [{ kind: 'shape', shape: 'arrow', key: 'z', label: 'z', at: [[0, 0], xy(z)], names: ['', 'z'] }, { kind: 'shape', shape: 'arrow', key: 'w', label: 'w', at: [[0, 0], xy(w)], names: ['', 'w'] }, { kind: 'shape', shape: 'arrow', key: 'out', label: 'The answer', at: [[0, 0], xy(out)], names: ['', 'answer'] }],
     caption: op === '*' ? 'On the plane, multiplying adds the two angles and multiplies the lengths.' : op === '+' ? 'On the plane, adding puts one arrow on the end of the other.' : undefined,
     quantities: [{ key: 're', label: 'Real part', symbol: 'a', value: out.a.toNumber() }, { key: 'im', label: 'Imaginary part', symbol: 'b', value: out.b.toNumber() }],
     guide: { goal: `Work out ${label} in the form a + bi.`, idea: '**i** is the number whose square is −1. Otherwise it behaves like any letter: collect like terms, multiply out brackets, and swap i² for −1 whenever it shows up.', plan: ['Add or subtract: real with real, i with i.', 'Multiply: every part by every part, then i² = −1.', 'Divide: multiply top and bottom by the conjugate.'], watch: ['i² is −1, not 1.', 'The conjugate flips only the i part’s sign.'], check: op === '/' ? `Multiply your answer by ${plain(cm(w))}: you should get ${plain(cm(z))} back.` : op === '-' ? `Add ${plain(cm(w))} to your answer: you should get ${plain(cm(z))}.` : 'Look at the picture: the green arrow is the answer.' },
@@ -157,6 +159,7 @@ function polar(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label,
     details: [{ label: 'Size (modulus)', value: `|z| = ${mod}${sqrtRational(s2).r === 1n ? '' : ` ≈ ${n(r)}`}` }, { label: 'Angle', value: `θ ${eqn(pos)}° = ${n((pos * Math.PI) / 180)} "rad"` }, { label: 'Conjugate', value: cm({ a: z.a, b: z.b.neg() }) }],
     figure: <Plane label="The number on the complex plane" zs={[{ z: [a, b], name: plain(cm(z)), tone: 'accent' }]} circle={r} />,
+    things: [{ kind: 'shape', shape: 'arrow', key: 'z', label: 'z', at: [[0, 0], [a, b]], names: ['', 'z'] }],
     quantities: [{ key: 'r', label: 'Size', symbol: '|z|', value: r }, { key: 'theta', label: 'Angle', symbol: 'θ', value: pos, unit: '°', dim: 'angle' }],
     asks: [askNum({ id: 'mod', teach: 'A complex number is a point: across by the real part, up by the i part. Its **size** is how far it is from 0, by Pythagoras.', prompt: `What’s $|${cm(z)}|$?`, answer: r, why: `√(${plain(fmtR(z.a))}² + ${plain(fmtR(z.b))}²) = ${plain(mod)}.`, slip: [[s2.toNumber(), 'Take the square root too.']], after: `|z| = ${mod}` }), askNum({ id: 'ang', teach: `The angle is measured from the positive real side, turning up. ${quad > 1 ? 'Check which quadrant the point is in: the calculator’s tan⁻¹ can be off by 180°.' : ''}`, prompt: 'What’s the angle in degrees, from 0 to 360?', answer: pos, places: 1, why: `About ${n(pos)}°.`, after: answer })],
     guide: { goal: `Write ${plain(cm(z))} as a size and an angle.`, idea: 'Think of a complex number as an **arrow** from 0. Its length is the size (modulus), and its direction is the angle (argument). Multiplying two numbers multiplies the lengths and adds the angles.', plan: ['Size: √(a² + b²).', 'Angle: tan⁻¹(b / a), fixed for the quadrant.', 'Write r(cos θ + i sin θ).'], watch: ['The calculator gives the wrong angle in quadrants 2 and 3: add 180°.'], check: `Multiply back: size × cos θ should be ${plain(fmtR(z.a))}, and size × sin θ should be ${plain(fmtR(z.b))}.` },
@@ -191,6 +194,7 @@ function rootsOf(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label,
     quantities: [{ key: 'size', label: 'Size of every root', symbol: 'r', value: s }, { key: 'deg', label: 'Angle of the first root', symbol: 'θ', value: all[0], unit: '°', dim: 'angle' }],
+    graph: { text: circleText(0, 0, s * s), points: all.map((d): [number, number] => [s * Math.cos((d * Math.PI) / 180), s * Math.sin((d * Math.PI) / 180)]), around: [[-s, -s], [s, s]] },
     figure: <Plane label={`The ${k} roots, evenly spread round a circle`} circle={s} zs={all.map((d, j) => ({ z: [s * Math.cos((d * Math.PI) / 180), s * Math.sin((d * Math.PI) / 180)], name: j < 6 ? `${j + 1}` : '', tone: j ? 'accent' : 'coral' }))} />,
     asks: [askNum({ id: 'size', teach: 'Roots are easiest in polar form. The size of every root is the ordinary root of the size.', prompt: `The size of ${plain(cm(z))} is ${n(r)}. What’s its ${nth} root?`, answer: s, why: `${plain(n(s))} to the power ${k} is ${plain(n(r))}.`, after: `"size" ${eqn(s)}` }), askNum({ id: 'spread', teach: `There are always ${k} answers, spread evenly around a circle.`, prompt: 'How many degrees apart are they?', answer: 360 / k, why: `360° ÷ ${k}.`, after: all.map((d) => `${n(d)}°`).join(',  ') })],
     guide: { goal: `Find all ${k} ${nth} roots.`, idea: `Raising to a power multiplies the angle by ${k}, so taking a root **divides** it by ${k}. Going around an extra full turn first gives a different root each time, which is why there are ${k}.`, plan: ['Polar form: size and angle.', 'Root of the size, angle ÷ n.', 'Add 360° ÷ n for each of the others.'], check: `Raise any of them to the power ${k}: you should get ${plain(cm(z))} back.` },

@@ -4,6 +4,10 @@ import { runProgram } from './program';
 export interface LookAt {
   look: string[];
   points?: [number, number][];
+  /** Shapes: one unit across is as long as one unit up. */
+  square?: boolean;
+  /** Points that should be in view without being marked. */
+  around?: [number, number][];
 }
 export interface Box {
   xmin: number;
@@ -19,9 +23,11 @@ const STEPS = 80;
  * A bell curve around 100 is a flat line at 0 on the paper you start with, and
  * y = x(12 − 2x)² goes off the top of it.
  */
-export function boxFor({ look, points = [] }: LookAt, now: Box): Box | null {
-  const fs = runProgram(look.map((text, i) => ({ id: String(i), text })))
-    .flatMap((r) => r.plots)
+export function boxFor({ look, points: marked = [], square, around = [] }: LookAt, now: Box): Box | null {
+  const plots = runProgram(look.map((text, i) => ({ id: String(i), text }))).flatMap((r) => r.plots);
+  // The corners of a figure count like marked points.
+  const points = [...marked, ...around, ...plots.flatMap((p) => (p.type === 'path' ? p.pts : p.type === 'point' ? [[p.x, p.y] as [number, number]] : []))];
+  const fs = plots
     .flatMap((p) => (p.type === 'fx' ? [p.f] : []))
     // A level line is only there to be crossed.
     .filter((f) => !flat(f, points));
@@ -32,10 +38,21 @@ export function boxFor({ look, points = [] }: LookAt, now: Box): Box | null {
     return ys.length >= STEPS * 0.12 && Math.max(...ys) - Math.min(...ys) > (now.ymax - now.ymin) * 0.06;
   };
   const pts = points.filter((p) => p.every(Number.isFinite));
-  // Points all huddled in one spot are as good as off the paper.
-  const wide = (k: 0 | 1, size: number) => Math.max(...pts.map((p) => p[k])) - Math.min(...pts.map((p) => p[k])) > size * 0.08;
-  const huddled = pts.length > 2 && !wide(0, now.xmax - now.xmin) && !wide(1, now.ymax - now.ymin);
+  // Points all huddled in one spot are as good as off the paper. A shape should fill a fair part of it.
+  const wide = (k: 0 | 1, size: number) => Math.max(...pts.map((p) => p[k])) - Math.min(...pts.map((p) => p[k])) > size * (square && !fs.length ? 0.3 : 0.08);
+  const huddled = pts.length > (square ? 1 : 2) && !wide(0, now.xmax - now.xmin) && !wide(1, now.ymax - now.ymin);
   if (pts.every(inside) && !huddled && fs.every(seen)) return null;
+
+  if (square && pts.length && !fs.length) {
+    // Shapes: just around them, wherever they are, and the origin when it's close.
+    const [xs, ys] = [pts.map((p) => p[0]), pts.map((p) => p[1])];
+    const size = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 4;
+    const near = (lo: number, hi: number): [number, number] => [lo > 0 && lo < size ? 0 : lo, hi < 0 && -hi < size ? 0 : hi];
+    const [x0, x1] = near(Math.min(...xs), Math.max(...xs));
+    const [y0, y1] = near(Math.min(...ys), Math.max(...ys));
+    const pad = size * 0.12;
+    return { xmin: x0 - pad, xmax: x1 + pad, ymin: y0 - pad, ymax: y1 + pad };
+  }
 
   let [xmin, xmax] = [-10, 10];
   if (pts.length) {

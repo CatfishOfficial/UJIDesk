@@ -1,6 +1,7 @@
 import { Rational } from '../../math/rational';
 import { fmtR, toPlain, type Markup } from '../../math/markup';
 import { askNum, askPick, choiceOf, fail, has, int, khan, np, nz, pick, rat, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
+import type { Thing } from '../../links/things';
 import { Plot } from '../figures';
 import { Chips, Wave } from '../toys';
 
@@ -148,6 +149,16 @@ function shape(src: string): Pt[] {
 }
 const ptM = ([a, b]: Pt): Markup => `(${fmtR(a)}, ${fmtR(b)})`;
 
+/** The shape before (dashed) and after. One or two points aren't a polygon. */
+function movedShapes(from: [number, number][], to: [number, number][], name: (k: number) => string): Thing[] {
+  if (from.length === 1) return [{ kind: 'points', key: 'from', label: 'Before', at: from, names: ['A'] }, { kind: 'points', key: 'to', label: 'After', at: to, names: ['A′'] }];
+  const shape = from.length === 2 ? 'segment' : 'polygon';
+  return [
+    { kind: 'shape', shape, key: 'from', label: 'Before', at: from, names: from.map((_, k) => name(k)), before: true },
+    { kind: 'shape', shape, key: 'to', label: 'The moved shape', at: to, names: to.map((_, k) => `${name(k)}′`) },
+  ];
+}
+
 function moves(i: Inputs): KitOk {
   const pts = shape(text(i, 'pts', 'Type the corners, like (1, 2), (4, 2), (4, 6).'));
   const kind = choiceOf(GRID_MOVES, i);
@@ -201,6 +212,7 @@ function moves(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer).replace(/\s+/g, ' '), answerSize: 'lg', steps, label, caption: rigid,
     details: [{ label: 'Rule', value: `(x, y) → ${ruleM}` }],
+    things: movedShapes(nums(pts), nums(out), name),
     figure: (
       <Plot label="Before (gray) and after" x={span(xs)} y={span(ys)} square h={260}
         paths={[...(kind === 'reflect' && (line === 'd' || line === 'n') ? [{ pts: [[-reach, line === 'd' ? -reach : reach], [reach, line === 'd' ? reach : -reach]] as [number, number][], dash: true, tone: 'green' as const }] : []), { pts: nums(pts), close: pts.length > 2, fill: pts.length > 2, tone: 'ink' }, { pts: nums(out), close: pts.length > 2, fill: pts.length > 2 }]}

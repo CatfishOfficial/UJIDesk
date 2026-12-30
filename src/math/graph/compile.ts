@@ -1,4 +1,4 @@
-import { BUILTINS, type Cmp, type Node } from './parse';
+import { BUILTINS, FIGURES, type Cmp, type Node } from './parse';
 
 /**
  * Turns a syntax tree into a closure tree: parse once, evaluate thousands of
@@ -752,6 +752,7 @@ function compileCall(n: Extract<Node, { t: 'call' }>, ctx: Ctx): Fn {
     return (s) => Math.hypot(ax(s) - bx(s), ay(s) - by(s));
   }
   if (name === 'midpoint') throw new GraphError('midpoint makes a point. Use midpoint(A, B).x for one coordinate.');
+  if (FIGURES.has(name)) throw new GraphError(`${name} draws a picture, so it goes on a line of its own.`);
 
   const fs = args.map((a) => compile(a, ctx));
   switch (name) {

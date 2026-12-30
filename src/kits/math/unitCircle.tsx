@@ -170,6 +170,8 @@ function values(i: Inputs): KitOk {
       { label: 'sec,  csc', value: `${v.sec.m},   ${v.csc.m}` },
       ...(quad > 1 ? [{ label: 'Reference angle', value: `${n(ref)}°` }] : []),
     ],
+    graph: { text: 'x^2 + y^2 = 1', around: [[-1, -1], [1, 1]] },
+    things: [{ kind: 'shape', shape: 'segment', key: 'r', label: 'The radius', at: [[0, 0], [v.cos.v, v.sin.v]], names: ['', 'P'] }],
     quantities: [{ key: 'sin', label: 'Sine', symbol: 'sin', value: v.sin.v }, { key: 'cos', label: 'Cosine', symbol: 'cos', value: v.cos.v }, { key: 'deg', label: 'Angle', symbol: 'θ', value: deg, unit: '°', dim: 'angle' }],
     asks,
     guide: { goal: `Find the exact trig values at ${plain(shown)}.`, idea: 'Walk around a circle of radius 1, starting on the right and going counterclockwise. Where you stop is the point **(cos θ, sin θ)**. Learn the first quarter; the rest are the same numbers with different signs.', plan: ['Get the angle between 0° and 360°.', 'Find its quadrant and reference angle.', 'Use the values for 30°, 45° or 60°, with the right signs.'], vocab: [{ term: 'reference angle', meaning: 'how far the angle is from the x-axis' }], watch: ['Cosine comes first in the point: across, then up.'], check: 'cos² + sin² should come to 1.' },

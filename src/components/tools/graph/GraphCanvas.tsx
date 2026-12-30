@@ -18,6 +18,8 @@ interface Props {
   paper: PaperOptions;
   selected: string | null;
   onSelect: (id: string | null) => void;
+  /** The points labelled by clicking on them. */
+  onPinned?: (points: [number, number][]) => void;
   onDragPoint: (layerId: string, drag: { x?: string; y?: string }, wx: number, wy: number, done: boolean) => void;
   label: string;
   children?: ReactNode;
@@ -65,7 +67,7 @@ function readTheme(el: Element): Theme {
   };
 }
 
-export const GraphCanvas = forwardRef<CanvasApi, Props>(function GraphCanvas({ view, onView, layers, paper, selected, onSelect, onDragPoint, label, children }, ref) {
+export const GraphCanvas = forwardRef<CanvasApi, Props>(function GraphCanvas({ view, onView, layers, paper, selected, onSelect, onDragPoint, onPinned, label, children }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -100,9 +102,10 @@ export const GraphCanvas = forwardRef<CanvasApi, Props>(function GraphCanvas({ v
     return () => mo.disconnect();
   }, []);
 
-  // A new selection starts with no labels pinned.
-  useEffect(() => setLabelled(new Set()), [selected]);
-
+  // Labels a student clicked on are points linked windows can use.
+  const pinned = useRef(onPinned);
+  pinned.current = onPinned;
+  useEffect(() => pinned.current?.([...labelled].map((k) => k.split(',').map(Number) as [number, number])), [labelled]);
   // A selected rational function's asymptotes and holes (worked out once per change, not per view).
   const rational = useMemo(() => {
     if (!selected) return null;
@@ -163,6 +166,14 @@ export const GraphCanvas = forwardRef<CanvasApi, Props>(function GraphCanvas({ v
   }, [selected, layers, rational, v.cx, v.cy, v.scale, v.sy, size.w, size.h, live]);
 
   const poiKey = (p: Poi) => `${p.x},${p.y}`;
+  // A new selection starts with no labels, except the crossing that was clicked to make it.
+  const pressed = useRef<{ x: number; y: number; r: number } | null>(null);
+  useEffect(() => {
+    const at = pressed.current;
+    pressed.current = null;
+    const near = at && pois.find((p) => Math.hypot(toPx(frame, p.x, p.y)[0] - at.x, toPx(frame, p.x, p.y)[1] - at.y) < at.r);
+    setLabelled(new Set(near ? [poiKey(near)] : []));
+  }, [selected]);
   const labelledIdx = useMemo(() => new Set(pois.map((p, i) => (labelled.has(poiKey(p)) ? i : -1)).filter((i) => i >= 0)), [pois, labelled]);
 
   // Draw. Sampling the curves is the slow part, so they're drawn once into a
@@ -238,7 +249,7 @@ export const GraphCanvas = forwardRef<CanvasApi, Props>(function GraphCanvas({ v
   };
 
   /** What's under the pointer: a draggable point, a point of interest, or a curve. */
-  const hit = (p: { x: number; y: number }) => {
+  const hit = (p: { x: number; y: number }, r = 9) => {
     for (let li = layers.length - 1; li >= 0; li--) {
       const l = layers[li];
       for (const plot of l.plots) {
@@ -249,7 +260,7 @@ export const GraphCanvas = forwardRef<CanvasApi, Props>(function GraphCanvas({ v
     }
     for (let i = 0; i < pois.length; i++) {
       const [px, py] = toPx(frame, pois[i].x, pois[i].y);
-      if (Math.hypot(px - p.x, py - p.y) < 9) return { kind: 'poi' as const, i };
+      if (Math.hypot(px - p.x, py - p.y) < r) return { kind: 'poi' as const, i };
     }
     let best: { layer: string; plot: Plot; lines: Polyline[]; d: number } | null = null;
     for (const l of layers) {
@@ -261,7 +272,7 @@ export const GraphCanvas = forwardRef<CanvasApi, Props>(function GraphCanvas({ v
       }
       for (const c of curves.current.get(l.id) ?? []) {
         const d = distanceTo(c.lines, p.x, p.y).d;
-        if (d < 9 && (!best || d < best.d)) best = { layer: l.id, plot: c.plot, lines: c.lines, d };
+        if (d < r && (!best || d < best.d)) best = { layer: l.id, plot: c.plot, lines: c.lines, d };
       }
     }
     return best ? { kind: 'curve' as const, ...best } : null;
@@ -300,7 +311,9 @@ export const GraphCanvas = forwardRef<CanvasApi, Props>(function GraphCanvas({ v
       gesture.current = { kind: 'pan', start: v, cur: v, moved: true, dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
       return;
     }
-    const h = hit(p);
+    // A finger covers more than a mouse pointer does.
+    const reach = e.pointerType === 'touch' ? 18 : 9;
+    const h = hit(p, reach);
     if (h?.kind === 'point') {
       gesture.current = { kind: 'point', layer: h.layer, drag: h.drag };
       onSelect(h.layer);
@@ -318,6 +331,7 @@ export const GraphCanvas = forwardRef<CanvasApi, Props>(function GraphCanvas({ v
       return;
     }
     if (h?.kind === 'curve') {
+      if (h.layer !== selected) pressed.current = { ...p, r: reach };
       onSelect(h.layer);
       const g: Gesture = { kind: 'trace', layer: h.layer, plot: h.plot, lines: h.lines };
       gesture.current = g;

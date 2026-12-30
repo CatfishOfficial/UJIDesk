@@ -7,10 +7,12 @@ import { useFeed } from './feed';
 import { useWorkspace } from '../state/store';
 import type { GraphEquation } from '../components/tools/bridge';
 import { makeSeries, num, poly } from './series';
-import { graphQuantities, quantitiesFromAnswer, quantitiesFromNotes, quantitiesFromView } from './quantities';
+import { graphPoints, graphQuantities, quantitiesFromAnswer, quantitiesFromNotes, quantitiesFromView } from './quantities';
 import { offersFor, type Offer } from './offers';
 import { kinematicsPath, kinematicsQuantities, kinematicsSeries, suvatAll } from '../physics/kinematicsFeed';
 import type { Feed } from './types';
+import { asText, type Thing } from './things';
+import { runProgram } from '../math/graph/program';
 
 describe('ports', () => {
   it('links solvers with helpers, but not helpers that have nothing to share', () => {
@@ -167,6 +169,31 @@ describe('offers with units', () => {
     expect(offersFor(one({ value: 0.5, unit: 'M' }), 'mM', 'c')[0].text).toBe('500');
     const both = [...one({ key: 'V', symbol: 'V', value: 3 }), ...one({ key: 'E', symbol: 'E', value: 9, unit: 'V' }), ...one({ key: 'Vol', symbol: 'V', value: 2, unit: 'L' })];
     expect(offersFor(both, 'V', 'Voltage V').map((o) => o.offer.key)).toEqual(['E', 'V']);
+  });
+});
+
+describe('points and shapes', () => {
+  const seg = { kind: 'shape', shape: 'segment', key: 'ab', label: 'The segment', at: [[1, 2], [5, 5]], names: ['A', 'B'], also: [{ at: [3, 3.5], name: 'M' }] } satisfies Thing;
+  const feed = (things: Thing[], at = 1): Feed => ({ title: 'Distance', quantities: [], series: [], things, at });
+  it('draws a segment with its ends and middle marked, and moves it on the next solve', () => {
+    const rows = applyFeed([], 'd1', feed([seg]));
+    expect(rows[1]).toMatchObject({ text: 'segment((1, 2), (5, 5))', points: [[1, 2], [5, 5], [3, 3.5]], pointNames: ['A', 'B', 'M'] });
+    const next = applyFeed(rows, 'd1', feed([{ ...seg, at: [[0, 0], [-2, 1]] }], 2));
+    expect(next).toHaveLength(2);
+    expect(next[1]).toMatchObject({ id: rows[1].id, text: 'segment((0, 0), (-2, 1))' });
+  });
+  it('offers each named point, and a whole shape as its corners', () => {
+    expect(asText(seg, 'point').map((o) => [o.say, o.text])).toEqual([['A (1, 2)', '(1, 2)'], ['B (5, 5)', '(5, 5)'], ['M (3, 3.5)', '(3, 3.5)']]);
+    expect(asText(seg, 'points')).toEqual([]);
+    const tri: Thing = { kind: 'shape', shape: 'polygon', key: 't', label: 'Triangle', at: [[0, 0], [4, -1], [0, 3]], names: ['A', 'B', 'C'] };
+    expect(asText(tri, 'points')).toMatchObject([{ say: 'ABC', text: '(0, 0), (4, −1), (0, 3)' }]);
+    // A shape from before a move is only there to look at.
+    expect(asText({ ...tri, before: true }, 'points')).toEqual([]);
+  });
+  it('shares the points clicked on a graph and its own point rows, not ones a tool drew', () => {
+    const rows = [{ id: 'a', text: 'A = (1, 2)' }, { id: 'b', text: '(3, 4)', link: { from: 'x', key: 'thing:p' } }, { id: 'c', text: 'y = x' }];
+    const [t] = graphPoints(rows, runProgram(rows), [[2, 0]]);
+    expect(t).toMatchObject({ at: [[2, 0], [1, 2]], names: ['', 'A'] });
   });
 });
 

@@ -203,7 +203,7 @@ describe('math field limits', () => {
 });
 
 describe('typed text keeps its meaning in the math field', () => {
-  it.each(['3/x^2', '1/(x+1)^2', '1/tan(x)', '1/(x+1)', 'x^2/3^x', '2/sin(x)^2', '1/ln(x)', '1/sqrt(x)^2', 'x/2x', 'pi/6*(x-2)', 'e^x/e^(-x)', '1/|x|', '1/|x|^2', '1/e^x', 'x/log_2(x)', 'sin(x)/x', '(x+1)(x-2)/(x+3)', '36/x^2 + 1', '1/x^2/x', '2^(1/x)', 'e^sin(x)', '1/sin^2(x)', '3-1/x^3*x', '-1/-x^2', '1/x²', '1/floor(x)^2', '6/max(x, 2)'])('%s', (s) => {
+  it.each(['3/x^2', '1/(x+1)^2', '1/tan(x)', '1/(x+1)', 'x^2/3^x', '2/sin(x)^2', '1/ln(x)', '1/sqrt(x)^2', 'x/2x', 'pi/6*(x-2)', 'e^x/e^(-x)', '1/|x|', '1/|x|^2', '1/e^x', 'x/log_2(x)', 'sin(x)/x', '(x+1)(x-2)/(x+3)', '36/x^2 + 1', '1/x^2/x', '2^(1/x)', 'e^sin(x)', '1/sin^2(x)', '3-1/x^3*x', '-1/-x^2', '1/x²', '1/floor(x)^2', '6/max(x, 2)', '(x-2)^2/8 + 1', '(x+1)^2/9', 'x^2/16', 'sin(x)^2/4', '3(x-1)^2/(x+5)'])('%s', (s) => {
     const read = (text: string) => runProgram([{ id: 'a', text: `y = ${text}` }])[0];
     const [a, b] = [read(s), read(toText(fromText(s)))];
     expect(a.status, s).toBe('ok');

@@ -219,6 +219,21 @@ export function explainPlot(plot: Plot): Explanation | null {
         solvers: [],
       };
     }
+    case 'path': {
+      const { pts, closed, arrow } = plot;
+      const len = (a: [number, number], b: [number, number]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (closed) {
+        const sides = pts.map((p, i) => len(p, pts[(i + 1) % pts.length]));
+        // The shoelace formula.
+        const area = Math.abs(pts.reduce((s, p, i) => s + p[0] * pts[(i + 1) % pts.length][1] - pts[(i + 1) % pts.length][0] * p[1], 0)) / 2;
+        return { title: pts.length === 3 ? 'Triangle' : pts.length === 4 ? 'Quadrilateral' : `Polygon with ${pts.length} sides`, lines: [`Its sides are ${listOf(sides.map((s) => `$${niceM(s)}$`))}, so its perimeter is $${niceM(sides.reduce((a, b) => a + b, 0))}$.`, `Its area is $${niceM(area)}$.`], solvers: [] };
+      }
+      if (pts.length > 2) return { title: 'Path', lines: [`${pts.length - 1} segments joined end to end, $${niceM(pts.slice(1).reduce((s, p, i) => s + len(pts[i], p), 0))}$ long in all.`], solvers: [] };
+      const [a, b] = pts;
+      const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+      const line = `From ${pt(...a)} to ${pt(...b)}: $${niceM(Math.abs(dx))}$ ${dx < 0 ? 'left' : 'right'} and $${niceM(Math.abs(dy))}$ ${dy < 0 ? 'down' : 'up'}.`;
+      return { title: arrow ? 'Vector' : 'Segment', lines: [line, `By the Pythagorean theorem its length is $${niceM(len(a, b))}$.`], solvers: [] };
+    }
     case 'point': {
       const { x, y } = plot;
       const where = x === 0 && y === 0 ? 'the origin' : x === 0 ? 'the y-axis' : y === 0 ? 'the x-axis' : `quadrant ${x > 0 ? (y > 0 ? 'I' : 'IV') : y > 0 ? 'II' : 'III'}`;

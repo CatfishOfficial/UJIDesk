@@ -3,7 +3,7 @@ import type { Rational } from '../../math/rational';
 import { fmtSurd, sqrtRational, surdValue } from '../../math/surd';
 import { askNum, askPick, choiceOf, eqn, fail, has, int, khan, n, np, num, pick, rat, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Plot } from '../figures';
-import { DEG, R, neatR, nums, piM, plain, ptM, readPt, type Pt } from './geo';
+import { DEG, R, circleText, neatR, nums, piM, plain, ptM, readPt, type Pt } from './geo';
 import { polyOfTwo } from './twoVar';
 
 /** Circles: arcs and sectors, angles, chords, and the equation of a circle. */
@@ -407,14 +407,14 @@ function equation(i: Inputs): KitOk {
     caption: r.r !== 1n ? `The radius is about ${np(rv)}.` : undefined,
     details: [...(from === 'eq' ? [{ label: 'Standard form', value: std }] : [{ label: 'Center', value: ptM(c) }, { label: 'Radius', value: fmtSurd(r) }, { label: 'Multiplied out', value: general }]), { label: 'Area', value: piM(r2) }],
     figure: <Plot label="The circle on a grid" square w={300} h={240} x={[h - rv * 1.35, h + rv * 1.35]} y={[k - rv * 1.35, k + rv * 1.35]} paths={[{ pts: Array.from({ length: 91 }, (_, j): [number, number] => { const [a, b] = on(j * 4, rv); return [h + a, k + b]; }) }, { pts: [[h, k], [h + rv, k]], dash: true, tone: 'ink' }]} points={[{ x: h, y: k, label: plain(ptM(c)) }, ...pts.map((q) => ({ x: nums(q.p)[0], y: nums(q.p)[1], label: q.name || undefined, tone: 'coral' as const }))]} />,
-    graph: { text: graphable(h, k, r2.toNumber()) },
+    graph: { text: circleText(h, k, r2.toNumber()), around: [[h - rv, k - rv], [h + rv, k + rv]] },
+    things: [{ kind: 'points', key: 'c', label: 'The center', at: [[h, k]], names: ['Center'] }],
     quantities: [{ key: 'h', label: 'Center x', symbol: 'h', value: h }, { key: 'k', label: 'Center y', symbol: 'k', value: k }, { key: 'r', label: 'Radius', symbol: 'r', value: rv }],
     asks,
     guide: { goal: from === 'eq' ? 'Find the center and radius.' : 'Write the circle’s equation.', idea: 'A circle is every point at the same distance r from the center (h, k). By Pythagoras: $(x - h)^2 + (y - k)^2 = r^2$.', plan: from === 'eq' ? ['Group the x’s and the y’s.', 'Complete the square for each.', 'Read off the center and √ of the right side.'] : ['Find the center.', 'Find r².', 'Put them in, flipping the signs.'], watch: ['The signs inside the brackets flip.', 'The right side is r², not r.'], check: 'Put a point you know is on the circle into the equation: both sides should match.' },
   };
 }
 const term = (v: Rational, letter = ''): string => (v.isZero() ? '' : `${v.isNegative() ? '-' : '+'} ${letter && v.abs().isOne() ? '' : fmtR(v.abs())}${letter}`);
-const graphable = (h: number, k: number, r2: number) => `(x - ${h})^2 + (y - ${k})^2 = ${r2}`.replace(/- -/g, '+ ').replace(/\(([xy]) - 0\)/g, '$1');
 
 const kit: KitDef = {
   modes: [

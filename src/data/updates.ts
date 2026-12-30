@@ -27,6 +27,9 @@ export const UPDATES: Update[] = [
       'Graph it now asks where: a new graph, or one that’s already open. Each open graph shows its number so you can tell which is which.',
       'Whatever you graph stays linked, so it redraws when you solve something else.',
       'Linked solvers share a lot more of their answers, with units, and convert them to fit the box you’re filling in.',
+      'Link Distance, Transformations, Vectors, Circles or lots of others to a graph, and their points and shapes get drawn on it.',
+      'It goes the other way too: click a crossing on the graph, and a linked solver’s point box offers it.',
+      'You can type shapes on the graph yourself, like polygon((0, 0), (4, 0), (0, 3)). Try segment and vector too.',
     ],
   },
   {

@@ -7,7 +7,7 @@ import { Select } from '../components/ui/controls/Select';
 import { TopicTool, type TopicSource } from '../components/tools/PhysicsTopicTool';
 import { topicEmpty } from '../physics/topic';
 import { detectProblem } from '../math/detect';
-import { choiceOf, fieldsOf, isTopicKit, kitEmpty, kitMode, kitSettings, runKit, type Inputs, type KitDef, type KitField, type KitModule, type TopicKit } from './kit';
+import { choiceOf, wantsOf, fieldsOf, isTopicKit, kitEmpty, kitMode, kitSettings, runKit, type Inputs, type KitDef, type KitField, type KitModule, type TopicKit } from './kit';
 import { kitNow, loadKit } from './load';
 import type { KitType } from './meta';
 import './kits.css';
@@ -122,6 +122,7 @@ function KitBody({ winId, type, kit }: { winId: string; type: KitType; kit: KitD
                     inputRef={ref()}
                     preview={f.reads && (inputs[f.key] ?? '').trim() ? safely(() => f.reads!(inputs[f.key])) : f.hint ? null : undefined}
                     hint={f.hint}
+                    wants={wantsOf(f)}
                   />
                 );
               if (f.kind === 'grid') return <GridField key={`${mode.id}-${f.key}`} field={f} value={inputs[f.key] ?? ''} onChange={(v) => setInput(f.key, v)} invalid={invalidField === f.key} inputRef={ref()} />;

@@ -1,4 +1,5 @@
 import type { Markup } from '../../math/markup';
+import type { Thing } from '../../links/things';
 import { askNum, askPick, choiceOf, eqn, fail, has, int, khan, n, np, num, pick, pn, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Plot, type Tone } from '../figures';
 import { Dial } from '../toys';
@@ -79,6 +80,7 @@ function parts(i: Inputs): KitOk {
     caption: polar ? `${np(Math.abs(v[0]))} ${v[0] < 0 ? 'left' : 'right'} and ${np(Math.abs(v[1]))} ${v[1] < 0 ? 'down' : 'up'}.` : `That’s ${compass(deg)}.`,
     details: [{ label: 'With i and j', value: `${n(v[0])}"i" ${v[1] < 0 ? '-' : '+'} ${n(Math.abs(v[1]))}"j"` }, { label: 'On a map', value: `"${compass(deg)}"` }, { label: 'Unit vector', value: vm(v.map((c) => c / m)) }],
     figure: <Arrows label="The vector and its two parts" list={[{ v, name: np(m) }]} parts />,
+    things: [{ kind: 'shape', shape: 'arrow', key: 'v', label: 'The vector', at: [[0, 0], [v[0], v[1]]], names: ['', 'v'] }],
     quantities: [{ key: 'x', label: 'x part', symbol: 'x', value: v[0] }, { key: 'y', label: 'y part', symbol: 'y', value: v[1] }, { key: 'm', label: 'Size', symbol: 'v', value: m }],
     asks: polar ? [
       askNum({ id: 'x', teach: 'A slanted arrow is one step **across** and one step **up**. The arrow is the hypotenuse, so across is its size times the **cosine** of the angle.', prompt: 'How far across?', answer: v[0], slip: v[0] !== v[1] ? [[v[1], 'That’s up: it uses sine.']] : undefined, calc: `${np(m)} × cos(${np(t)}°)`, why: `${np(m)} × cos ${np(t)}°.`, after: `x ${eqn(v[0])}` }),
@@ -93,6 +95,17 @@ function parts(i: Inputs): KitOk {
 
 const splitList = (s: string) => s.split(/\s*(?:;|\n|\band\b|\+(?=\s*[(<])|,(?![^()<>]*[)>])(?!\s*-?\d+(?:\.\d+)?\s*(?:°|deg)))\s*/i).filter(Boolean);
 const OP: Choice = { kind: 'choice', key: 'c_op', label: '', options: [{ id: '+', label: 'Add' }, { id: '-', label: 'Subtract', title: 'First − second' }] };
+/** Each arrow starting where the last one ended, and the total from the start to the end. */
+function tipToTail(list: V[], sum: V, name: (j: number) => string): Thing[] {
+  let at: V = [0, 0];
+  const out = list.map((v, j): Thing => {
+    const from = at;
+    at = [clean(from[0] + v[0]), clean(from[1] + v[1])];
+    return { kind: 'shape', shape: 'arrow', key: `v${j}`, label: `Vector ${name(j)}`, at: [from, at], names: ['', name(j)] };
+  });
+  return [...out, { kind: 'shape', shape: 'arrow', key: 'sum', label: 'The total', at: [[0, 0], [sum[0], sum[1]]], names: ['', 'R'] }];
+}
+
 function total(i: Inputs): KitOk {
   const minus = choiceOf(OP, i) === '-';
   const raw = splitList(text(i, 'vs', 'Type the vectors, like 5 at 30°, 8 at 120°.'));
@@ -117,6 +130,7 @@ function total(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), steps, label: `${raw.map((r) => r.trim()).join(minus ? ' minus ' : ' + ')}`, caption: zero ? 'They cancel out completely.' : `That’s ${compass(t)}.`,
     details: [{ label: 'As parts', value: vm(sum) }],
     figure: <Arrows label="The vectors tip to tail, and their total" list={used.map((v, j) => ({ v, name: minus && j ? '−B' : 'ABCDEF'[j] }))} chain />,
+    things: tipToTail(used, sum, (j) => (minus && j ? '−B' : 'ABCDEF'[j])),
     quantities: [{ key: 'x', label: 'x part', symbol: 'x', value: sum[0] }, { key: 'y', label: 'y part', symbol: 'y', value: sum[1] }, { key: 'm', label: 'Size', symbol: 'R', value: m }],
     asks: [
       ...(first ? [askNum({ id: 'split', teach: 'You can’t just add the sizes, because the arrows point different ways. First split each one: across is size × cos, up is size × sin.', prompt: `What’s the across part of ${raw[0].trim()}?`, answer: vs[0][0], why: `It’s ${plain(vm(vs[0]))}.`, after: `"A" = ${vm(vs[0])}` })] : []),
@@ -148,6 +162,7 @@ function products(i: Inputs): KitOk {
     caption: Math.abs(dot) < 1e-9 ? 'They’re at right angles.' : ang < 1e-6 ? 'They point exactly the same way.' : ang > 180 - 1e-6 ? 'They point exactly opposite ways.' : dot > 0 ? 'Positive: they point roughly the same way.' : 'Negative: they point roughly opposite ways.',
     details: [{ label: three ? 'Cross product' : 'Size of the cross product', value: three ? vm(cross) : n(Math.abs(cross[2])) }, { label: 'Area of their parallelogram', value: n(len(cross)) }, { label: 'Shadow of a on b', value: n(dot / B) }],
     figure: three ? undefined : <Arrows label="The two vectors from the same point" list={[{ v: a as V, name: 'a' }, { v: b as V, name: 'b' }]} />,
+    things: three ? undefined : [{ kind: 'shape', shape: 'arrow', key: 'a', label: 'a', at: [[0, 0], [a[0], a[1]]], names: ['', 'a'] }, { kind: 'shape', shape: 'arrow', key: 'b', label: 'b', at: [[0, 0], [b[0], b[1]]], names: ['', 'b'] }],
     quantities: [{ key: 'dot', label: 'Dot product', symbol: 'a·b', value: dot }, { key: 'ang', label: 'Angle between', symbol: 'θ', value: ang, unit: '°' }],
     asks: [
       askNum({ id: 'dot', teach: 'The **dot product** multiplies matching parts and adds them up. The answer is a plain number, not an arrow.', prompt: 'What’s a · b?', context: `a = ${vm(a)},  b = ${vm(b)}`, answer: dot, why: `${a.map((c, j) => `${np(c)} × ${np(b[j])}`).join(' + ')}.`, after: `a · b ${eqn(dot)}` }),

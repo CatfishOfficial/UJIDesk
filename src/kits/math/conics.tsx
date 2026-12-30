@@ -1,3 +1,4 @@
+import type { Thing } from '../../links/things';
 import { Rational } from '../../math/rational';
 import { fmtR, type Markup } from '../../math/markup';
 import { askNum, askPick, choiceOf, fail, int, khan, np, pick, rat, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, type Rng } from '../kit';
@@ -127,12 +128,31 @@ const graphText = (q: Conic) => {
 function done(q: Conic, extra: Pick<KitOk, 'steps' | 'asks' | 'label' | 'guide'>, answer: Markup, caption: string, std: boolean): KitOk {
   const r = parts(q);
   return {
-    ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', caption, details: std ? [{ label: 'Standard form', value: standard(q) }, ...r.details] : r.details, figure: <Picture q={q} />, graph: { text: graphText(q) },
+    ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', caption, details: std ? [{ label: 'Standard form', value: standard(q) }, ...r.details] : r.details, figure: <Picture q={q} />, graph: { text: graphText(q), around: reachOf(q) }, things: [marksOf(q)],
     quantities: [{ key: 'h', label: 'Center x', symbol: 'h', value: r.h }, { key: 'k', label: 'Center y', symbol: 'k', value: r.k },
       ...(q.shape === 'parabola' ? [{ key: 'p', label: 'Vertex to focus', symbol: 'p', value: q.p4.toNumber() / 4 }]
         : q.shape === 'circle' ? [{ key: 'r', label: 'Radius', symbol: 'r', value: surdValue(r.major) }]
         : [{ key: 'a', label: 'Center to vertex', symbol: 'a', value: surdValue(r.major) }, { key: 'b', label: 'Center to co-vertex', symbol: 'b', value: surdValue(r.minor) }, { key: 'c', label: 'Center to focus', symbol: 'c', value: surdValue(r.cS) }])], ...extra,
   };
+}
+/** The center (or vertex) and the foci. */
+function marksOf(q: Conic): Thing {
+  const r = parts(q);
+  const foci = q.shape === 'circle' ? [] : r.foci;
+  return { kind: 'points', key: 'marks', label: foci.length ? 'Center and foci' : 'The center', at: [[r.h, r.k], ...foci], names: [q.shape === 'parabola' ? 'Vertex' : 'Center', ...foci.map(() => 'Focus')] };
+}
+/** Enough of the curve to see its shape. */
+function reachOf(q: Conic): [number, number][] {
+  const r = parts(q);
+  if (q.shape === 'parabola') {
+    const p = Math.abs(q.p4.toNumber() / 4);
+    const [far, wide] = [4 * p, 4 * p];
+    const s = Math.sign(q.p4.toNumber());
+    return q.up ? [[r.h - wide, r.k - s * p], [r.h + wide, r.k + s * far]] : [[r.h - s * p, r.k - wide], [r.h + s * far, r.k + wide]];
+  }
+  const [a, b] = [Math.sqrt(Math.abs(q.a2.toNumber())), Math.sqrt(Math.abs(q.b2.toNumber()))];
+  const more = q.shape === 'hyperbola' ? 1.8 : 1;
+  return [[r.h - a * more, r.k - b * more], [r.h + a * more, r.k + b * more]];
 }
 const WHY: Record<Shape, string> = {
   circle: 'x² and y² have the same number in front.',

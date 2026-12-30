@@ -5,7 +5,7 @@ import { askNum, askPick, choiceOf, fail, has, int, khan, n, np, num, pick, step
 import { Plot, Stack } from '../figures';
 import { Wave } from '../toys';
 import { fnBox, num1, str, zeros } from '../calculus/calc';
-import { at, exact, polyOf, put, read, show, simplify, uses, type Node } from './expr';
+import { at, exact, graphText, polyOf, put, read, show, simplify, uses, type Node } from './expr';
 import { plain } from './geo';
 
 /** Polar points and curves, and curves drawn by a moving point (parametric). */
@@ -101,6 +101,7 @@ function points(i: Inputs): KitOk {
       <circle cx={px} cy={py} r={5} className="kit-dot" data-tone="coral" />
       <text x={(ox + px) / 2 - Math.sin(ang) * 13} y={(oy + py) / 2 - Math.cos(ang) * 13 + 4} textAnchor="middle" className="fig-label kit-point-label">{np(Number(Math.hypot(x, y).toPrecision(4)))}</text>
     </g>; }}</Grid>,
+    things: [{ kind: 'shape', shape: 'segment', key: 'r', label: 'The point', at: [[0, 0], [x, y]], names: ['', 'P'] }],
     quantities: toPolar ? [{ key: 'r', label: 'r', symbol: 'r', value: r }, { key: 't', label: 'θ', symbol: 'θ', value: t }] : [{ key: 'x', label: 'x', symbol: 'x', value: x }, { key: 'y', label: 'y', symbol: 'y', value: y }],
     asks,
     guide: { goal: toPolar ? 'Write the point as a distance and a direction.' : 'Write the point as across and up.', idea: 'Same point, two ways to say it. **(x, y)** walks across then up. **(r, θ)** turns, then walks straight there.', plan: toPolar ? ['r = √(x² + y²).', 'tan θ = y ÷ x.', 'Put θ in the right quadrant.'] : ['x = r cos θ.', 'y = r sin θ.'], watch: toPolar ? ['tan⁻¹ only gives angles on the right-hand side.'] : ['Check whether the calculator is in degrees or radians.'], check: toPolar ? 'r cos θ should give back x.' : 'x² + y² should give back r².' },
@@ -198,6 +199,7 @@ function curve(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: shape?.name ?? plain(answer), answerSize: 'xl', steps, label: `r = ${str(E).replace(/(?<![a-z])x(?![a-z])/g, 'θ')}`, caption: shape?.why,
     details: [...(xy ? [{ label: 'In x and y', value: xy }] : []), ...(area && !loop ? [{ label: 'Area inside', value: m1(Number(area.toPrecision(10))) }] : []), { label: 'Drawn once by', value: spiral ? '"never repeats"' : `θ = 0 "to" ${m1(end)}` }],
+    graph: Number.isFinite(big) ? { text: `r = ${graphText(E).replace(/(?<![a-z])x(?![a-z])/g, 'θ')}`, domain: { min: '0', max: String(Number(end.toPrecision(10))) }, around: [[-Math.min(big, 20), -Math.min(big, 20)], [Math.min(big, 20), Math.min(big, 20)]] } : undefined,
     figure: <PolarCurve key={i.f} e={E} end={end} />,
     asks: [
       askNum({ id: 'pts', teach: 'To sketch a polar curve, find **r** for a few easy angles, then join them up.', prompt: 'What’s r when θ = 0?', context: `r = ${T(show(E))}`, answer: Number.isFinite(marks[0].v) ? marks[0].v : 0, why: 'Put 0 in. cos 0 = 1 and sin 0 = 0.', after: marks.map(({ d, v }) => `${d}°: ${Number.isFinite(v) ? m1(v) : '"none"'}`).join(',  ') }),
@@ -289,9 +291,16 @@ function param(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `x = ${plain(T(show(X)))}, y = ${plain(T(show(Y)))}`, caption: caption || 'The same curve, without t.',
     details: [{ label: `Starts at t = ${plain(m1(a))}`, value: pt(s) }, { label: `Ends at t = ${plain(m1(b))}`, value: pt(e) }],
+    graph: { text: `(${[X, Y].map((e) => graphText(e).replace(/(?<![a-z])x(?![a-z])/g, 't')).join(', ')})`, domain: { min: String(Number(a.toPrecision(10))), max: String(Number(b.toPrecision(10))) }, around: cornersOf(Array.from({ length: 81 }, (_, j) => [fx(a + ((b - a) * j) / 80), fy(a + ((b - a) * j) / 80)])) },
     figure: <Trace key={JSON.stringify(i)} X={fx} Y={fy} a={a} b={b} />, asks,
     guide: { goal: 'Get rid of t, and see the path.', idea: 't is like a clock: at each moment it says where the dot is. Getting rid of t leaves just the **track**, without the timing.', plan: ['If one equation is easy, solve it for t and swap.', 'If there’s a sin and a cos, use sin² + cos² = 1.'], watch: ['The track may only be **part** of the x-y curve: check where t starts and stops.', 'Which way it moves gets lost, so mark an arrow.'], check: 'Pick a t, find (x, y), and put it into your answer.' },
   };
+}
+/** Two corners of the box these points fit in. */
+function cornersOf(pts: [number, number][]): [number, number][] {
+  const ok = pts.filter((p) => p.every(Number.isFinite));
+  const [xs, ys] = [ok.map((p) => p[0]), ok.map((p) => p[1])];
+  return ok.length ? [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]] : [];
 }
 const numNode = (v: number, raw: string): Node => { const m = /^(-?)(?:\{(\d+)\/(\d+)\}|([\d.]+))$/.exec(raw); if (!m) return { t: 'num', v, raw: String(v) }; const base: Node = m[4] ? { t: 'num', v: Math.abs(v), raw: m[4] } : { t: 'bin', op: '/', a: { t: 'num', v: Number(m[2]), raw: m[2] }, b: { t: 'num', v: Number(m[3]), raw: m[3] } }; return m[1] ? { t: 'neg', a: base } : base; };
 const readEnd = (i: Inputs, key: string) => { const e = read(i[key], key); return uses(e) || !Number.isFinite(at(e, 0)) ? fail('This should be a number, like 0 or 2π.', key) : e; };

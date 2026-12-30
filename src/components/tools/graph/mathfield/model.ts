@@ -109,7 +109,7 @@ function readOperand(s: string, i: number): { text: string; end: number; grouped
   const num = /^[0-9]*\.?[0-9]+/.exec(s.slice(i));
   if (num) return { text: num[0], end: i + num[0].length, grouped: false };
   // A function takes its brackets with it: 1/tan(x), e^sin(x), x/log_2(x).
-  const word = /^((?:sqrt|cbrt|abs|(?:arc|a)?(?:sin|cos|tan|sec|csc|cot)h?|ln|exp|floor|ceil|round|sign|mod|min|max|gcd|lcm|ncr|npr|nthroot|mean|median|total|length|stdev|[fgh]|log(?:_\{?[0-9A-Za-z.]+\}?)?)(?:\^(?:-?\d+|\(-?\d+\)))?)\(/.exec(s.slice(i));
+  const word = /^((?:sqrt|cbrt|abs|(?:arc|a)?(?:sin|cos|tan|sec|csc|cot)h?|ln|exp|floor|ceil|round|sign|mod|min|max|gcd|lcm|ncr|npr|nthroot|mean|median|total|length|stdev|segment|polygon|vector|[fgh]|log(?:_\{?[0-9A-Za-z.]+\}?)?)(?:\^(?:-?\d+|\(-?\d+\)))?)\(/.exec(s.slice(i));
   if (word) {
     const j = matchClose(s, i + word[1].length);
     if (j > 0) return { text: s.slice(i, j + 1), end: j + 1, grouped: false };
@@ -141,6 +141,8 @@ export function operandStart(items: Item[], end: number): number {
   }
   while (i > 0) {
     const it = items[i - 1];
+    // (x − 2)²/8: the brackets under that exponent come along.
+    if (it.k === 'ch' && it.c === ')' && items[i]?.k === 'sup' && i < end) return operandStart(items, i);
     if (it.k === 'ch' && (OPERATOR_STOP.has(it.c) || it.c === ' ' || it.c === ')')) break;
     // lim_(x→0) 1/x is the limit of 1/x: a big operator stays out of the fraction.
     if (it.k === 'big') break;

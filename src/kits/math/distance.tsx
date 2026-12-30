@@ -39,6 +39,7 @@ function both(i: Inputs): KitOk {
     caption: d.r === 1n ? undefined : `The distance is about ${np(surdValue(d))}.`,
     details: [{ label: 'Slope', value: dx.isZero() ? '"none: it goes straight up"' : fmtR(dy.div(dx)) }],
     figure: <Fig a={p} b={q} m={m} name="midpoint" legs />,
+    things: [{ kind: 'shape', shape: 'segment', key: 'ab', label: 'The segment', at: [nums(p), nums(q)], names: ['A', 'B'], also: [{ at: nums(m), name: 'M' }] }],
     quantities: [{ key: 'd', label: 'Distance', symbol: 'd', value: surdValue(d) }, { key: 'mx', label: 'Midpoint x', symbol: 'x', value: m[0].toNumber() }, { key: 'my', label: 'Midpoint y', symbol: 'y', value: m[1].toNumber() }],
     asks: [
       askNum({ id: 'dx', teach: 'Going from one point to the other is a walk across, then a walk up: two legs of a right triangle.', prompt: 'How far across is it? (Second x minus first x.)', answer: dx.toNumber(), why: `${plain(minus(q[0], p[0]))}. Up is ${np(dy.toNumber())}.`, after: `"across": ${fmtR(dx)},  "up": ${fmtR(dy)}` }),
@@ -60,6 +61,7 @@ function end(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), steps, label: `Other end from ${plain(ptM(p))} with midpoint ${plain(ptM(m))}`,
     figure: <Fig a={p} b={q} m={m} />,
+    things: [{ kind: 'shape', shape: 'segment', key: 'ab', label: 'The segment', at: [nums(p), nums(q)], names: ['A', 'B'], also: [{ at: nums(m), name: 'M' }] }],
     quantities: [{ key: 'x', label: 'x', symbol: 'x', value: q[0].toNumber() }, { key: 'y', label: 'y', symbol: 'y', value: q[1].toNumber() }],
     asks: [
       askNum({ id: 'dbl', teach: 'The midpoint is halfway: going from the end to the middle, then the same again, reaches the other end. In numbers: double the midpoint.', prompt: 'What’s the midpoint’s x, doubled?', answer: m[0].toNumber() * 2, why: 'That’s what the two x’s add up to.', after: `x + ${br(p[0])} = ${fmtR(m[0].mul(R(2)))}` }),
@@ -86,6 +88,7 @@ function split(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), steps, label: `Split ${plain(ptM(p))} to ${plain(ptM(q))} in the ratio ${np(a.toNumber())} : ${np(b.toNumber())}`,
     figure: <Fig a={p} b={q} m={m} />,
+    things: [{ kind: 'shape', shape: 'segment', key: 'ab', label: 'The segment', at: [nums(p), nums(q)], names: ['A', 'B'], also: [{ at: nums(m), name: 'P' }] }],
     quantities: [{ key: 'x', label: 'x', symbol: 'x', value: m[0].toNumber() }, { key: 'y', label: 'y', symbol: 'y', value: m[1].toNumber() }],
     asks: [
       a.equals(b) ? askPick({ id: 'f', teach: 'Equal parts on both sides.', prompt: 'What part of the way along is the point?', options: ['Half', 'A third', 'A quarter'], why: 'It’s just the midpoint.', after: '{1/2}' }) : askNum({ id: 'f', teach: `A ratio of ${np(a.toNumber())} : ${np(b.toNumber())} cuts the segment into ${np(a.add(b).toNumber())} equal parts.`, prompt: 'What part of the way along is the point? (A fraction is fine.)', answer: f.toNumber(), slip: [[a.div(b).toNumber(), 'Compare with the whole segment, not the other part.'], [wrong.toNumber(), 'That’s measured from the other end.']], why: `${np(a.toNumber())} parts out of ${np(a.add(b).toNumber())}.`, after: `f = ${fmtR(f)}` }),

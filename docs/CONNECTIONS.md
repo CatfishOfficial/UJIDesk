@@ -5,7 +5,8 @@ should share and take in later. It's being built, in the order below.
 
 **Progress (2026-12-30):** step 1 is done. `src/links/scan.test.ts` now solves
 every example and fails if a number in an answer isn't shared, or has a unit
-UJI doesn't know. The "Shares today" column is from before step 1.
+UJI doesn't know. Step 2 is done: points and shapes travel both ways between
+solvers and the Graph. The "Shares today" column is from before step 1.
 
 "Shares today" isn't a guess: every worked example in every solver was run,
 and what it sent out was written down (2026-12-30).
@@ -23,7 +24,7 @@ Link two windows and four kinds of things can move between them:
 
 ## What's missing
 
-- **Points and shapes don't travel.** This is why Distance linked to an empty
+- **Points and shapes don't travel** (done in step 2). This is why Distance linked to an empty
   Graph draws nothing. Distance only sends numbers, and the Graph only draws
   curves.
 - **A quarter of all solver tabs (97 of 396) can't take anything in.** Their

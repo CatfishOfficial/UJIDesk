@@ -61,6 +61,8 @@ export function readPt(raw: string, key: string): Pt {
   if (parts.length !== 2 || !a || !b) return fail('Type a point like (2, −3).', key);
   return [a, b];
 }
+/** A circle the way a graph reads it. */
+export const circleText = (h: number, k: number, r2: number) => `(x - ${h})^2 + (y - ${k})^2 = ${r2}`.replace(/- -/g, '+ ').replace(/\(([xy]) - 0\)/g, '$1');
 export const ptM = ([a, b]: Pt): Markup => `(${fmtR(a)}, ${fmtR(b)})`;
 export const nums = ([a, b]: Pt): [number, number] => [a.toNumber(), b.toNumber()];
 

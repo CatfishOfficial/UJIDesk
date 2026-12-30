@@ -11,6 +11,7 @@ import { RecognitionDialog, type RecognitionKind, type RecognitionResult } from 
 import { PhotoChip, PhotoView } from './PhotoChip';
 import { copyText, openHelper } from '../bridge';
 import { useGraphChoice } from '../../../links/GraphChoice';
+import { drawnRow } from '../../../links/things';
 import { graphIt } from '../../../links/sync';
 import { freshLesson, type Inputs, type LessonState, type ProblemData, type SolvedView } from './types';
 import type { WindowType } from '../../../state/types';
@@ -89,6 +90,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
     useFeed.getState().publish(winId, {
       title,
       quantities: sharedQuantities(solvedView, data.solved ?? {}),
+      things: solvedView.things,
       series: solvedView.series ?? [],
       graph: solvedView.graph,
       ...sheetFields(solvedView.sheet ?? mathSheet(type, data.solved)),
@@ -484,7 +486,7 @@ function ResultTools({ winId, view }: { winId: string; view: Extract<SolvedView,
         <span className="rt-label">Work</span>
       </button>
       {!!view.series?.length && <OverTime winId={winId} series={view.series} />}
-      {view.graph && (
+      {(view.graph || view.things?.some(drawnRow)) && (
         <button
           type="button"
           className={`btn btn-quiet btn-sm ${graphs.open ? 'is-on' : ''}`}

@@ -111,6 +111,7 @@ function quad(i: Inputs): KitOk {
     ok: true, answer, answerPlain: shape.name, answerSize: 'xl', steps, label: p.map((v) => plain(ptM(v))).join(' '), caption: shape.why,
     details: [{ label: 'Area', value: fmtR(A) }, { label: 'Perimeter', value: `${eqn(per).startsWith('≈') ? '≈ ' : ''}${n(per)}` }, { label: 'Diagonals', value: `"AC" = ${lM(d1)},  "BD" = ${lM(d2)}${perp(slope(p[0], p[2]), slope(p[1], p[3])) ? ',  "perpendicular"' : ''}` }],
     figure: <Fig p={p} diagonals />,
+    things: [{ kind: 'shape', shape: 'polygon', key: 'shape', label: shape.name, at: p.map(nums), names: ['A', 'B', 'C', 'D'] }],
     quantities: [{ key: 'area', label: 'Area', symbol: 'A', value: A.toNumber() }, { key: 'per', label: 'Perimeter', symbol: 'P', value: per }],
     asks: [
       ...(m[0] ? [askNum({ id: 'm0', teach: 'Slopes show which sides are **parallel** and which corners are **square**. Slope is rise over run.', prompt: 'What’s the slope of AB?', context: slopeEq(p[0], p[1]), answer: m[0].toNumber(), slip: m[0].isZero() ? [] : [[R(1).div(m[0]).toNumber(), 'That’s run over rise. Put the y’s on top.']], why: 'Change in y over change in x.', after: p.map((_, k) => `${side(k)}: ${sM(m[k])}`).join(',  ') })] : []),
@@ -146,6 +147,7 @@ function tri(i: Inputs): KitOk {
     ok: true, answer, answerPlain: shape.name, answerSize: 'xl', steps, label: p.map((v) => plain(ptM(v))).join(' '), caption: shape.why,
     details: [{ label: 'Area', value: fmtR(A) }, { label: 'Perimeter', value: n(per) }, { label: 'Centroid', value: ptM(cg) }],
     figure: <Fig p={p} />,
+    things: [{ kind: 'shape', shape: 'polygon', key: 'shape', label: shape.name, at: p.map(nums), names: ['A', 'B', 'C'], also: [{ at: nums(cg), name: 'G' }] }],
     quantities: [{ key: 'area', label: 'Area', symbol: 'A', value: A.toNumber() }, { key: 'per', label: 'Perimeter', symbol: 'P', value: per }],
     asks: [
       askNum({ id: 'l0', teach: 'Find each side with the **distance formula**: across squared plus up squared, then the root.', prompt: 'How long is AB?', answer: surdValue(sqrtRational(sides[0].l2)), places: 1, slip: [[sides[0].l2.toNumber(), 'That’s the length squared. Take the root.']], why: `The square root of ${np(sides[0].l2.toNumber())}.`, after: sides.map((s) => `${s.name} = ${lM(s.l2)}`).join(',  ') }),
@@ -172,6 +174,7 @@ function fourth(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, label: `Fourth corner after ${p.map((v) => plain(ptM(v))).join(' ')}`, caption: `This makes ABCD a ${nameQuad([...p, D]).name.toLowerCase()}, going around in that order.`,
     details: [{ label: 'If the order isn’t fixed', value: `${ptM(E)}  "or"  ${ptM(F)}  "also work"` }, { label: 'Area', value: fmtR(cross(p[0], p[1], p[2]).abs()) }],
     figure: <Fig p={[...p, D]} extra={[D]} diagonals />,
+    things: [{ kind: 'shape', shape: 'polygon', key: 'shape', label: 'Parallelogram', at: [...p, D].map(nums), names: ['A', 'B', 'C', 'D'] }],
     quantities: [{ key: 'x', label: 'D across', symbol: 'x', value: D[0].toNumber() }, { key: 'y', label: 'D up', symbol: 'y', value: D[1].toNumber() }],
     asks: [
       askNum({ id: 'dx', teach: 'Opposite sides of a parallelogram are the **same step**. So see how you get from B to A.', prompt: 'How far across is it from B to A?', answer: dx.toNumber(), why: `${np(p[0][0].toNumber())} − ${np(p[1][0].toNumber())}. And it’s ${np(dy.toNumber())} up.`, after: `"across": ${fmtR(dx)},  "up": ${fmtR(dy)}` }),

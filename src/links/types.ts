@@ -6,6 +6,7 @@
  * chips beside its fields, the calculator offers them as values to insert.
  */
 import type { LawGroup } from '../physics/sandbox/laws';
+import type { Thing } from './things';
 
 /** One named value, like v₀ = 12 m/s. */
 export interface Quantity {
@@ -83,9 +84,11 @@ export interface Feed {
   /** The window's short name, for labels like "From Kinematics". */
   title: string;
   quantities: Quantity[];
+  /** Points, shapes and the rest that isn't one number (things.ts). */
+  things?: Thing[];
   series: Series[];
   /** The main curve the tool would send to a graph. */
-  graph?: { text: string; points?: [number, number][]; more?: string[]; domain?: { min?: string; max?: string } };
+  graph?: { text: string; points?: [number, number][]; more?: string[]; domain?: { min?: string; max?: string }; /** Corners of what should be in view, for a curve that isn't y = … (a circle). */ around?: [number, number][] };
   /** The formulas behind the answer, for a linked Formula window to show and work through. */
   sheet?: FeedSheet;
   /** A Physics Sandbox's formulas. */

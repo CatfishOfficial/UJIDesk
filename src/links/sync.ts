@@ -9,6 +9,7 @@ import { linkFlow } from './fx';
 import { linkWindows, linksOf } from './links';
 import type { Feed, Series } from './types';
 import { num } from './series';
+import { drawnRow } from './things';
 
 /**
  * Keeps linked graphs in step with the windows they're linked to: each giver
@@ -65,7 +66,7 @@ export function applyFeed(eqs: GraphEquation[], from: string, feed: Feed): Graph
   // The solver moved on to a new problem: clear what it drew, but remember
   // which values were picked, so the next problem draws the same ones.
   if (feed.empty) {
-    const picks = out.filter((e) => e.link?.from === from && (e.link.key === 'graph' || e.link.key.startsWith('series:'))).map((e) => e.link!.key.replace('series:', ''));
+    const picks = out.filter((e) => e.link?.from === from && (DRAWN.test(e.link.key) || e.link.key.startsWith('series:'))).map((e) => (DRAWN.test(e.link!.key) ? 'graph' : e.link!.key.slice(7)));
     if (picks.length) lastPicks.set(from, picks);
     return out.some((e) => e.link?.from === from) ? out.filter((e) => e.link?.from !== from) : out;
   }
@@ -79,11 +80,11 @@ export function applyFeed(eqs: GraphEquation[], from: string, feed: Feed): Graph
     const remembered = feed.series.filter((s) => lastPicks.get(from)?.includes(s.key));
     const main = feed.series.filter((s) => s.first);
     // Its path was sent with "Graph it": that again, not values over time.
-    const path = !!feed.graph && !!lastPicks.get(from)?.includes('graph');
+    const path = canDraw(feed) && !!lastPicks.get(from)?.includes('graph');
     if (path) out = drawCurve(out, from, feed);
     for (const s of path ? remembered : remembered.length ? remembered : main.length ? main : [feed.series[0]]) out = upsert(out, from, feed.title, `series:${s.key}`, seriesPatch(s, out, from));
   }
-  else if (feed.graph && (!feed.series.length || out.some(isRow(from, 'graph')))) out = drawCurve(out, from, feed);
+  else if (canDraw(feed) ? !feed.series.length || out.some((e) => e.link?.from === from && DRAWN.test(e.link.key)) : out.some((e) => e.link?.from === from && DRAWN.test(e.link.key))) out = drawCurve(out, from, feed);
   // Only the series already picked are redrawn; picking happens in "Graph over time".
   for (const s of feed.series) {
     if (out.some(isRow(from, `series:${s.key}`))) out = upsert(out, from, feed.title, `series:${s.key}`, seriesPatch(s, out, from));
@@ -91,16 +92,45 @@ export function applyFeed(eqs: GraphEquation[], from: string, feed: Feed): Graph
   return out;
 }
 
-/** The tool's main curve, with its other curves and marked points. */
+/** Whether a tool's answer has something for a graph besides values over time. */
+export const canDraw = (feed: Pick<Feed, 'graph' | 'things'>) => !!feed.graph || !!feed.things?.some(drawnRow);
+
+/** The keys of the rows drawCurve makes. */
+const DRAWN = /^(graph$|more:|thing:)/;
+
+/** The tool's main curve, its other curves, its shapes and its points. */
 function drawCurve(eqs: GraphEquation[], from: string, feed: Feed, patch: Partial<GraphEquation> = {}): GraphEquation[] {
-  const g = feed.graph!;
-  const more = g.more ?? [];
-  let out = upsert(eqs, from, feed.title, 'graph', { text: g.text, points: g.points, domain: g.domain, ...patch });
-  more.forEach((t, i) => (out = upsert(out, from, feed.title, `more:${i}`, { text: t, ...patch })));
-  // Curves the last answer had and this one doesn't.
-  const old = (e: GraphEquation) => e.link?.from === from && e.link.key.startsWith('more:') && Number(e.link.key.slice(5)) >= more.length;
+  const g = feed.graph;
+  let out = eqs;
+  const now = new Set<string>();
+  const row = (key: string, p: Partial<GraphEquation>) => {
+    now.add(key);
+    // A shape's look is only set when it's first drawn, so a student's own colors stay.
+    const { style, ...rest } = p;
+    out = upsert(out, from, feed.title, key, { ...rest, ...patch, ...(style && !out.some(isRow(from, key)) ? { style } : {}) });
+  };
+  if (g) row('graph', { text: g.text, points: g.points, domain: g.domain });
+  (g?.more ?? []).forEach((t, i) => row(`more:${i}`, { text: t }));
+  for (const t of feed.things ?? []) {
+    const d = drawnRow(t);
+    if (d) row(`thing:${d.key}`, { text: d.text, points: d.points, pointNames: d.pointNames, ...(d.dashed ? { style: { dash: 'dashed', fill: 0.06 } } : {}) });
+  }
+  // What the last answer had and this one doesn't.
+  const old = (e: GraphEquation) => e.link?.from === from && DRAWN.test(e.link.key) && !now.has(e.link.key);
   return out.some(old) ? out.filter((e) => !old(e)) : out;
 }
+
+/** Where a graph should look to see what drawCurve made. */
+export const lookFor = (feed: Pick<Feed, 'graph' | 'things'>): LookAt => {
+  const rows = (feed.things ?? []).flatMap((t) => drawnRow(t) ?? []);
+  return {
+    look: [...(feed.graph ? [feed.graph.text, ...(feed.graph.more ?? [])] : []), ...rows.map((r) => r.text)],
+    points: [...(feed.graph?.points ?? []), ...rows.flatMap((r) => r.points ?? [])],
+    // Circles and shapes shouldn't come out squashed. Loose points (a sequence) may.
+    square: !!feed.graph?.around || !!feed.things?.some((t) => t.kind === 'shape' && !t.stretch),
+    around: feed.graph?.around,
+  };
+};
 
 /**
  * "Graph it": links the graph (a new one when none is given) and draws the
@@ -108,12 +138,11 @@ function drawCurve(eqs: GraphEquation[], from: string, feed: Feed, patch: Partia
  */
 export function graphIt(from: string, graph: string | null) {
   const feed = useFeed.getState().feeds[from];
-  if (!feed?.graph) return;
+  if (!feed || !canDraw(feed)) return;
   const ws = useWorkspace.getState();
   const g = linkGraph(from, graph);
-  const { text, more = [], points } = feed.graph;
   const eqs = ((ws.windows[g] ?? useWorkspace.getState().windows[g]).data as GraphData).equations ?? [];
-  ws.updateData(g, { equations: drawCurve(eqs, from, feed, { visible: true }), fitTo: { look: [text, ...more], points } });
+  ws.updateData(g, { equations: drawCurve(eqs, from, feed, { visible: true }), fitTo: lookFor(feed) });
   showGraph(from, g);
   linkFlow(from, g);
 }
@@ -175,9 +204,9 @@ function refit(eqs: GraphEquation[], before: GraphEquation[]): Partial<GraphData
   const changed = eqs.filter((e) => e.link?.key.startsWith('series:') && !before.some((b) => same(b, e)));
   if (!changed.length) {
     // A new curve (a bell curve around 100, say) shouldn't draw itself off the paper.
-    const curve = eqs.filter((e) => e.link && /^(graph|more:)/.test(e.link.key));
-    if (!curve.some((e) => e.link!.key === 'graph' && !before.some((b) => same(b, e)))) return {};
-    return { fitTo: { look: curve.map((e) => e.text), points: curve.flatMap((e) => e.points ?? []) } };
+    const drawn = eqs.find((e) => e.link && DRAWN.test(e.link.key) && !before.some((b) => same(b, e)));
+    const feed = drawn && useFeed.getState().feeds[drawn.link!.from];
+    return feed ? { fitTo: lookFor(feed) } : {};
   }
   const feeds = useFeed.getState().feeds;
   const shown = eqs.flatMap((e) => {

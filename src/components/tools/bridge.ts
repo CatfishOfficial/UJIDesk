@@ -17,6 +17,8 @@ export interface GraphEquation {
   visible: boolean;
   /** Marked points sent along by a tool, shown with their coordinates. */
   points?: [number, number][];
+  /** Their names (A, B, M), in the same order. */
+  pointNames?: string[];
   kind?: 'expr' | 'note' | 'table' | 'folder';
   style?: LineStyle;
   slider?: { min?: string; max?: string; step?: string };

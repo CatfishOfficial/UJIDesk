@@ -1,5 +1,6 @@
 import { useId, useState, type ClipboardEvent, type ReactNode, type RefObject } from 'react';
-import { OfferChips, offersFor, useOffers } from '../../../links/offers';
+import { OfferChips, ThingChips, offersFor, useOffers, useThingOffers } from '../../../links/offers';
+import type { Kind } from '../../../links/things';
 import { linkUnit } from '../../../links/units';
 import { MathView, subs } from '../../ui/MathView';
 import type { FigEdit, PlotLine } from '../figures';
@@ -23,6 +24,7 @@ export function ExprField({
   hint,
   onPaste,
   size = 'lg',
+  wants,
 }: {
   label: string;
   value: string;
@@ -35,10 +37,14 @@ export function ExprField({
   hint?: ReactNode;
   onPaste?: (e: ClipboardEvent<HTMLInputElement>) => void;
   size?: 'lg' | 'md';
+  /** What linked windows can put in it, as chips. */
+  wants?: Kind;
 }) {
   const id = useId();
+  const [focus, setFocus] = useState(false);
+  const offers = useThingOffers(wants).filter((o) => o.text !== value);
   return (
-    <div className="eq-field">
+    <div className="eq-field" onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
       <label className="field-label" htmlFor={id}>
         {subs(label)}
       </label>
@@ -67,6 +73,7 @@ export function ExprField({
           )}
         </div>
       )}
+      {focus && <ThingChips items={offers} onPick={onChange} />}
     </div>
   );
 }
@@ -130,6 +137,7 @@ export function PointField({
   inputRef,
   sub,
   onPaste,
+  onPoint,
 }: {
   legend: string;
   x: string;
@@ -141,9 +149,13 @@ export function PointField({
   inputRef?: RefObject<HTMLInputElement>;
   sub: string;
   onPaste?: (e: ClipboardEvent<HTMLInputElement>) => void;
+  /** Both coordinates at once, from a linked window's point. */
+  onPoint?: (x: string, y: string) => void;
 }) {
+  const [focus, setFocus] = useState(false);
+  const offers = useThingOffers(onPoint && 'point').filter((o) => o.text !== `(${x}, ${y})`);
   return (
-    <fieldset className="point-field">
+    <fieldset className="point-field" onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
       <legend className="field-label">{legend}</legend>
       <div className="point-row">
         <span className="paren" aria-hidden="true">
@@ -186,6 +198,15 @@ export function PointField({
           )
         </span>
       </div>
+      {focus && onPoint && (
+        <ThingChips
+          items={offers}
+          onPick={(t) => {
+            const [px, py] = t.slice(1, -1).split(', ');
+            onPoint(px, py);
+          }}
+        />
+      )}
     </fieldset>
   );
 }

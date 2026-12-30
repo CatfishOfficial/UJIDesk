@@ -148,3 +148,21 @@ describe('easter egg', () => {
     expect(run('y = desmos')[0].error).not.toBe('nuh uh');
   });
 });
+
+describe('segment, polygon and vector', () => {
+  const draw = (...texts: string[]) => runProgram(texts.map((text, i) => ({ id: String(i), text }))).at(-1)!;
+  it('draws them from points, named points or a list', () => {
+    expect(draw('segment((1, 2), (5, 5))').plots).toEqual([{ type: 'path', pts: [[1, 2], [5, 5]], closed: undefined, arrow: undefined }]);
+    expect(draw('A = (1, 1)', 'B = (3, 1)', 'polygon(A, B, (2, 4))').plots).toMatchObject([{ pts: [[1, 1], [3, 1], [2, 4]], closed: true }]);
+    expect(draw('polygon([(0, 0), (4, 0), (0, 3)])').plots).toMatchObject([{ pts: [[0, 0], [4, 0], [0, 3]] }]);
+    expect(draw('vector((0, 0), (3, 4))').plots).toMatchObject([{ arrow: true }]);
+    expect(draw('a = 2', 'segment((0, 0), (a, a^2))').plots).toMatchObject([{ pts: [[0, 0], [2, 4]] }]);
+  });
+  it('says what it needs', () => {
+    expect(draw('segment((1, 2))').error).toMatch(/two points/);
+    expect(draw('polygon((1, 2), (3, 4))').error).toMatch(/three points/);
+    expect(draw('vector(3, 4)').error).toMatch(/start and an end/);
+    expect(draw('segment((0, 0), (c, 1))').missing).toEqual(['c']);
+    expect(draw('y = 2 + segment((0, 0), (1, 1))').error).toMatch(/line of its own/);
+  });
+});

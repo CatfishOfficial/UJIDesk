@@ -641,6 +641,27 @@ export function drawLayers(ctx: CanvasRenderingContext2D, fr: Frame, layers: Lay
             }
             break;
           }
+          case 'path': {
+            const px = (plot.closed ? [...plot.pts, plot.pts[0]] : plot.pts).map(([x, y]) => toPx(fr, x, y));
+            lines = [px.flat()];
+            if (plot.closed) {
+              fill = new Path2D();
+              px.forEach(([x, y], k) => (k ? fill!.lineTo(x, y) : fill!.moveTo(x, y)));
+              fill.closePath();
+            }
+            if (plot.arrow) {
+              // The head: two strokes back from the tip, no longer than the arrow itself.
+              const [[ax, ay], [bx, by]] = px;
+              const len = Math.hypot(bx - ax, by - ay);
+              if (len > 1) {
+                const at = Math.atan2(by - ay, bx - ax);
+                const r = Math.min(12, len * 0.6);
+                const side = (d: number) => [bx - r * Math.cos(at + d), by - r * Math.sin(at + d)];
+                lines.push([...side(0.45), bx, by, ...side(-0.45)]);
+              }
+            }
+            break;
+          }
           case 'point':
             pointsLater.push({ layer, plot });
             continue;
@@ -680,7 +701,7 @@ export function drawLayers(ctx: CanvasRenderingContext2D, fr: Frame, layers: Lay
     const [px, py] = toPx(fr, plot.x, plot.y);
     if (px < -20 || py < -20 || px > fr.w + 20 || py > fr.h + 20) continue;
     drawPoint(ctx, px, py, layer.style, !!layer.selected, !!plot.drag, t);
-    shown.push({ layer, px, py, text: layer.style.label ?? (layer.style.coords ? `(${formatNumber(+plot.x.toFixed(4))}, ${formatNumber(+plot.y.toFixed(4))})` : null) });
+    shown.push({ layer, px, py, text: layer.style.label ?? (layer.style.coords ? `${plot.name ? `${plot.name} ` : ''}(${formatNumber(+plot.x.toFixed(4))}, ${formatNumber(+plot.y.toFixed(4))})` : null) });
   }
   // Labels go beside their point wherever they won't cover another label or point; one with no room is left off.
   ctx.font = `600 12px ${t.font}`;
@@ -701,7 +722,9 @@ export function drawLayers(ctx: CanvasRenderingContext2D, fr: Frame, layers: Lay
       { x: px - w / 2, y: py - 10 - h },
       { x: px - w / 2, y: py + 10 },
     ].map((s) => ({ ...s, w, h }));
-    const at = spots.find((r) => !hits(r));
+    // Best: whole, on the paper. A point at the very edge may still have its label cut.
+    const whole = (r: { x: number; y: number }) => r.x >= 2 && r.y >= 2 && r.x + w <= fr.w - 2 && r.y + h <= fr.h - 2;
+    const at = spots.find((r) => !hits(r) && whole(r)) ?? spots.find((r) => !hits(r));
     if (!at) continue;
     taken.push(at);
     ctx.strokeStyle = t.bg;

@@ -1,5 +1,5 @@
 import { formatNumber } from '../expression';
-import { calledFunctions, findFunctionNames, freeVars, GraphSyntaxError, parseExpr, parseStatement, stripRestrictions, type Node, type Rel, type Statement } from './parse';
+import { FIGURES, calledFunctions, findFunctionNames, freeVars, GraphSyntaxError, parseExpr, parseStatement, stripRestrictions, type Node, type Rel, type Statement } from './parse';
 import { CONSTANTS, compile, compileList, GraphError, inverseValue, limitValue, listLen, newScope, pointParts, rootCtx, type Env, type Fn, type Scope } from './compile';
 import { fitLeastSquares, rSquared } from './regression';
 import { matchModel, type RegModelId } from './regModels';
@@ -38,7 +38,9 @@ export type Plot =
   | { type: 'polar'; r: (θ: number) => number; range: [number, number] }
   | { type: 'param'; x: (t: number) => number; y: (t: number) => number; range: [number, number] }
   /** A point; `drag` names the sliders its coordinates come from. */
-  | { type: 'point'; x: number; y: number; drag?: { x?: string; y?: string } }
+  | { type: 'point'; x: number; y: number; drag?: { x?: string; y?: string }; name?: string }
+  /** Straight lines from point to point: a segment, a polygon (closed), or an arrow. */
+  | { type: 'path'; pts: [number, number][]; closed?: boolean; arrow?: boolean }
   /** A definite integral's region: between f and the x-axis, from `from` to `to`. */
   | { type: 'area'; f: (x: number) => number; from: number; to: number; value: number; v: string };
 
@@ -545,6 +547,23 @@ export function runProgram(lines: LineSpec[], opts: { deg?: boolean; linked?: Re
     }).filter((p) => p.type === 'point' && Number.isFinite(p.x) && Number.isFinite(p.y));
   };
 
+  /** segment(A, B), polygon(A, B, C) or vector(A, B): each argument is a point, or a list of them. */
+  const figure = (e: Extract<Node, { t: 'call' }>): Plot[] => {
+    const say = { segment: 'segment takes two points or more, like segment((0, 0), (3, 4)).', polygon: 'polygon takes three points or more, like polygon((0, 0), (4, 0), (0, 3)).', vector: 'vector takes a start and an end, like vector((0, 0), (3, 4)).' }[e.name]!;
+    need(e.args);
+    const pts = e.args.flatMap((a): [number, number][] => {
+      const pp = pointParts(a, ctx0);
+      if (!pp) throw new GraphError(say);
+      return Array.from({ length: copies(pp) }, (_, idx) => {
+        const ctx = rootCtx(env, idx);
+        return [compile(pp[0], ctx)(scope), compile(pp[1], ctx)(scope)];
+      });
+    });
+    if (e.name === 'polygon' ? pts.length < 3 : e.name === 'vector' ? pts.length !== 2 : pts.length < 2) throw new GraphError(say);
+    if (!pts.flat().every(Number.isFinite)) return [];
+    return [{ type: 'path', pts, closed: e.name === 'polygon' || undefined, arrow: e.name === 'vector' || undefined }];
+  };
+
   /** Region or curve from L rel R, solved for y (or x) when it's linear in it. */
   const implicit = (parts: Node[], rels: Rel[]): Plot[] => {
     const n = copies(parts);
@@ -591,6 +610,7 @@ export function runProgram(lines: LineSpec[], opts: { deg?: boolean; linked?: Re
 
     if (!rels.length) {
       const e = parts[0];
+      if (e.t === 'call' && FIGURES.has(e.name)) return figure(e);
       const pp = pointParts(e, ctx0);
       if (pp) {
         const sv = new Set([...S(pp[0]), ...S(pp[1])]);
