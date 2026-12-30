@@ -33,7 +33,7 @@ export const formulaNamed = (raw: string): string | null => NAMES[raw.trim().toL
 const SUBS = '₀₁₂₃₄₅₆₇₈₉';
 const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 /** "Fe₂O₃ (s)" → plain characters, one kind of minus. */
-const tidy = (s: string) => s.replace(/[₀-₉]/g, (c) => String(SUBS.indexOf(c))).replace(/[⁰¹²³⁴-⁹⁺⁻]+/g, (m) => `^${[...m].map((c) => (c === '⁺' ? '+' : c === '⁻' ? '-' : SUPS.indexOf(c))).join('')}`).replace(/[−–]/g, '-');
+const tidy = (s: string) => s.replace(/½/g, '1/2').replace(/[₀-₉]/g, (c) => String(SUBS.indexOf(c))).replace(/[⁰¹²³⁴-⁹⁺⁻]+/g, (m) => `^${[...m].map((c) => (c === '⁺' ? '+' : c === '⁻' ? '-' : SUPS.indexOf(c))).join('')}`).replace(/[−–]/g, '-');
 
 /** A formula or a name (water, propane), as atoms. Words and small letters are fine: "h2o" is water too. */
 export function readFormula(raw: string, field?: string): Formula {
@@ -54,8 +54,9 @@ export function readSpecies(raw: string, field?: string): Species {
   let state: Species['state'] = '';
   s = s.replace(/\s*\((s|l|g|aq)\)\s*$/i, (_, x: string) => { state = x.toLowerCase() as Species['state']; return ''; });
   if (/^e\s*\^?-$|^electrons?$/.test(s.replace(/^\d+\s*/, ''))) return { text: 'e', parts: [], charge: -1, mass: 0, state: '', coef: Number(/^\d+/.exec(s)?.[0] ?? 0) || null };
-  const c = /^(\d+)\s*(?=[A-Za-z([])/.exec(s);
-  const coef = c ? Number(c[1]) : null;
+  // 2 H2O, and 1/2 O2 for adding reactions up.
+  const c = /^(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+))?\s*(?=[A-Za-z([])/.exec(s);
+  const coef = c ? Number(c[1]) / Number(c[2] ?? 1) : null;
   if (c) s = s.slice(c[0].length);
   let charge = 0;
   // SO4^2-, Fe3+, NO3-, SO42-.
@@ -86,7 +87,7 @@ export function readEquation(raw: string, field = 'eq'): Equation {
   if (sides.length > 2) fail('There’s more than one arrow. Do one reaction at a time.', field);
   const side = (t: string, where: string) => {
     // A + joins two things only when another one starts after it: "Na+ + Cl-" is two.
-    const bits = t.split(/\+(?=\s*(?:\d+\s*)?[A-Za-z([])|\s+and\s+/).map((x) => x.trim()).filter(Boolean);
+    const bits = t.split(/\+(?=\s*(?:[\d./]+\s*)?[A-Za-z([])|\s+and\s+/).map((x) => x.trim()).filter(Boolean);
     if (!bits.length) fail(`There’s nothing ${where} the arrow.`, field);
     return bits.map((b) => readSpecies(b, field));
   };
@@ -135,7 +136,7 @@ export function balance(e: Equation, field = 'eq'): number[] {
 
 /** A whole equation as text, with its numbers: "4 Fe + 3 O₂ → 2 Fe₂O₃". */
 export function write(e: Equation, coefs: number[] | null, states = false): string {
-  const side = (xs: Species[], at: number) => xs.map((x, j) => `${coefs && coefs[at + j] !== 1 ? `${coefs[at + j]} ` : ''}${show(x, states)}`).join(' + ');
+  const side = (xs: Species[], at: number) => xs.map((x, j) => `${coefs && coefs[at + j] !== 1 ? `${coefs[at + j] === 0.5 ? '½' : coefs[at + j]} ` : ''}${show(x, states)}`).join(' + ');
   return `${side(e.left, 0)} → ${side(e.right, e.left.length)}`;
 }
 

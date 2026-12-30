@@ -188,6 +188,8 @@
 }
 .kit-row > * { flex: 1 1 210px; min-width: 0; margin: 0; }
 .kit-row > .kit-flip, .kit-row > .kit-dial, .kit-row > .kit-slosh, .kit-row > .sci-tube { flex: none; }
+.fig.sci-piston { max-width: 176px; }
+.kit-row > .sci-piston { flex: 1 1 130px; }
 .kit-stack { display: grid; gap: 12px; width: 100%; min-width: 0; justify-items: center; }
 .kit-live { display: flex; flex-direction: column; gap: 10px; }
 
@@ -232,9 +234,10 @@
 .kit-flaps-plain { font-family: var(--font-mono); letter-spacing: 0.08em; }
 
 /* Motion turned down (Customize or the system), or Lite: everything just appears. */
-:root[data-motion='reduced'] :is(.kit-pop, .kit-curve, .kit-area, .kit-bar, .kit-bars-track i, .kit-grid td) { animation: none; }
+:root[data-motion='reduced'] :is(.kit-pop, .kit-curve, .kit-area, .kit-bar, .kit-bars-track i, .kit-grid td, .sci-flow, .sci-gas, .sci-grow) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .kit-pop, .kit-curve, .kit-area, .kit-bar, .kit-bars-track i, .kit-grid td { animation: none; }
+  .kit-pop, .kit-curve, .kit-area, .kit-bar, .kit-bars-track i, .kit-grid td, .sci-flow, .sci-gas, .sci-grow { animation: none; }
+
 }
 
 /* ─── Mapping diagram (Functions → Is it one?) ─── */
@@ -372,3 +375,16 @@
 .sci-rx { display: flex; flex-wrap: wrap; gap: 2px 9px; font: 24px/1.35 var(--font-math); color: var(--ink); }
 .sci-rx > span { white-space: nowrap; }
 .sci-rx b { color: var(--accent-ink); font-weight: 600; }
+.sci-gas { animation: sci-gas 1100ms ease-in-out infinite alternate; }
+@keyframes sci-gas { to { transform: translate(var(--dx), var(--dy)); } }
+.sci-grow { transform-box: fill-box; transform-origin: left; animation: sci-grow 1200ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes sci-grow { from { transform: scaleX(0.08); } }
+.sci-pour { display: flex; justify-content: center; align-items: center; gap: 16px; }
+.sci-pour p { display: grid; gap: 2px; margin: 0; font-size: 13px; color: var(--ink-3); }
+.sci-pour b { font: 600 22px var(--font-math); color: var(--ink); }
+:root[data-quality='lite'] :is(.sci-gas, .sci-flow) { animation: none; }
+.sci-tilt { display: grid; justify-items: center; padding: 14px 0 4px; }
+.sci-tilt-beam { display: flex; justify-content: space-between; gap: 24px; min-width: 240px; max-width: 100%; border-bottom: 3px solid var(--ink-3); padding-bottom: 8px; transition: transform 700ms cubic-bezier(0.3, 1.5, 0.5, 1); font: 17px var(--font-math); color: var(--ink); }
+.sci-tilt-beam > span { padding: 4px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+.sci-tilt-beam > span.is-more { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.sci-tilt > i { width: 0; border: 14px solid transparent; border-bottom: 22px solid var(--ink-3); border-top: 0; }

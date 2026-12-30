@@ -51,7 +51,12 @@ export type KitType =
   | 'moles'
   | 'composition'
   | 'balance'
-  | 'stoich';
+  | 'stoich'
+  | 'gases'
+  | 'solutions'
+  | 'thermochem'
+  | 'acids'
+  | 'equilibrium';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -135,6 +140,11 @@ export const KITS: KitMeta[] = [
   kit('composition', 'Chemistry', 'Amounts & reactions', 'Formulas & composition', 'Percent composition, empirical and molecular formulas, and hydrates.', 'You are 65% oxygen, by the way.', 'composition empirical hydrate', 'percent composition, empirical formula, molecular formula, hydrate, percent by mass, simplest formula, combustion analysis'),
   kit('balance', 'Chemistry', 'Amounts & reactions', 'Balancing equations', 'Balances any reaction, shows how by hand, and says what type it is.', 'Nothing gets left behind.', 'balance reaction', 'balance, balancing, chemical equation, coefficients, reaction type, synthesis, decomposition, combustion, single replacement, double replacement, conservation of mass, ionic equation'),
   kit('stoich', 'Chemistry', 'Amounts & reactions', 'Stoichiometry', 'How much one thing makes of another, what runs out first, and percent yield.', 'A recipe with worse units.', 'stoichiometry stoich limiting yield', 'stoichiometry, mole ratio, mass to mass, limiting reactant, limiting reagent, excess, theoretical yield, actual yield, percent yield, reactant, product'),
+  kit('gases', 'Chemistry', 'States & solutions', 'Gas laws', 'Ideal gas, Boyle, Charles and friends, mixtures, and which gas spreads faster.', 'Under pressure.', 'gases gaslaw boyle', 'gas laws, ideal gas, pv=nrt, boyle’s law, charles’s law, gay-lussac, combined gas law, dalton, partial pressure, graham, effusion, stp, pressure, volume'),
+  kit('solutions', 'Chemistry', 'States & solutions', 'Solutions', 'Molarity, dilution, and how salt changes freezing and boiling.', 'Part of the solution. Literally.', 'solutions molarity dilution', 'molarity, concentration, dilution, m1v1, molality, solute, solvent, freezing point depression, boiling point elevation, colligative properties, van’t hoff'),
+  kit('thermochem', 'Chemistry', 'Energy & balance', 'Heat of reactions', 'ΔH from formation enthalpies, bond energies, Hess’s law or a cup of water.', 'Some reactions just need to vent.', 'enthalpy hess thermochemistry', 'enthalpy, δh, heat of reaction, heat of formation, hess’s law, bond energy, bond enthalpy, calorimetry, exothermic, endothermic, thermochemistry'),
+  kit('acids', 'Chemistry', 'Energy & balance', 'Acids & bases', 'pH and pOH, weak acids and bases, buffers, and titration curves.', 'All your base are belong to us.', 'ph acids buffer titration', 'ph, poh, acid, base, ka, kb, pka, weak acid, strong acid, buffer, henderson hasselbalch, titration, equivalence point, neutralization, hydronium, hydroxide'),
+  kit('equilibrium', 'Chemistry', 'Energy & balance', 'Equilibrium', 'K and Q, ICE tables, and which way a push shifts it.', 'Busy going nowhere.', 'equilibrium ice lechatelier', 'equilibrium, equilibrium constant, kc, kp, keq, reaction quotient, ice table, le chatelier, shift, reversible reaction'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

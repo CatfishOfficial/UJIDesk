@@ -55,9 +55,9 @@ export function lightColor(nm: number): string {
 }
 export const colorName = (nm: number) => (nm < 380 ? 'ultraviolet' : nm < 450 ? 'violet' : nm < 495 ? 'blue' : nm < 570 ? 'green' : nm < 590 ? 'yellow' : nm < 620 ? 'orange' : nm <= 750 ? 'red' : 'infrared');
 
-export function Scene({ label, w = 300, h = 170, children, svg }: { label: string; w?: number; h?: number; children: ReactNode; svg?: RefObject<SVGSVGElement> }) {
+export function Scene({ label, w = 300, h = 170, children, svg, cls = '' }: { label: string; w?: number; h?: number; children: ReactNode; svg?: RefObject<SVGSVGElement>; cls?: string }) {
   return (
-    <svg ref={svg} className="fig sci" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
+    <svg ref={svg} className={`fig sci ${cls}`} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
       {children}
     </svg>
   );

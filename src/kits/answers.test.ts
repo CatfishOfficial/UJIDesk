@@ -418,6 +418,79 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   // 5.4 ÷ 26.98 × 133.33 = 26.69; 21.5 of that
   ['stoich', { mode: 'limiting', eq: 'Al + Cl2 -> AlCl3', c_a: 'Al', va: '5.4', c_b2: 'Cl2', vb: '30', vaU: 'g', vbU: 'g', act: '21.5' }, '80.6% yield'],
   ['stoich', { mode: 'limiting', eq: 'H2 + O2 -> H2O', c_a: 'H2', va: '4', c_b2: 'O2', vb: '2', vaU: 'mol', vbU: 'mol' }, '72.08 g H₂O'],
+  // 2 × 0.08206 × 300.15 ÷ 1.5
+  ['gases', { mode: 'ideal', P: '1.5', n: '2', T: '27' }, 'V ≈ 32.84 L'],
+  // 16 ÷ 32.00 = 0.5; 0.5 × 0.08206 × 298.15 ÷ 5
+  ['gases', { mode: 'ideal', f: 'O2', V: '5', n: '16', nU: 'g', T: '25' }, 'P ≈ 2.447 atm'],
+  ['gases', { mode: 'ideal', P: '1', V: '22.4', T: '0' }, 'n ≈ 0.9993 mol'],
+  ['gases', { mode: 'ideal', P: '1', V: '1', T: '-300' }, /absolute zero/],
+  ['gases', { mode: 'change', P1: '1', V1: '6', P2: '3' }, 'V₂ = 2 L'],
+  // 2.5 × 373.15 ÷ 293.15
+  ['gases', { mode: 'change', V1: '2.5', T1: '20', T2: '100' }, 'V₂ ≈ 3.182 L'],
+  // 2 × 573.15 ÷ 298.15
+  ['gases', { mode: 'change', P1: '2', T1: '25', T2: '300' }, 'P₂ ≈ 3.845 atm'],
+  ['gases', { mode: 'change', P1: '1', V1: '4', T1: '27', P2: '2', T2: '127' }, /V₂ ≈ 2\.66[56] L/],
+  ['gases', { mode: 'change', P1: '1', V1: '6', P2: '3', T2: '20' }, /Too many are empty/],
+  ['gases', { mode: 'mix', x: 'N2 0.78, O2 0.21, Ar 0.01', c_is: 'P' }, 'P = 1 atm'],
+  ['gases', { mode: 'mix', x: 'N2 3, O2 1', Pt: '2', c_is: 'mol' }, 'N₂: 1.5, O₂: 0.5 atm'],
+  ['gases', { mode: 'graham', fa: 'H2', fb: 'O2' }, /H₂ ÷ O₂ = 3\.98/],
+  // 29.2 ÷ 58.44 ÷ 0.5
+  ['solutions', { mode: 'molarity', f: 'NaCl', n: '29.2', nU: 'g', V: '500', VU: 'mL' }, 'M ≈ 0.9993 M'],
+  ['solutions', { mode: 'molarity', f: 'NaOH', V: '2', C: '0.25', nU: 'g' }, '20 g NaOH'],
+  ['solutions', { mode: 'dilute', C1: '12', C2: '0.5', V2: '250', V2U: 'mL' }, 'V₁ ≈ 10.42 mL'],
+  ['solutions', { mode: 'dilute', C1: '1', C2: '5', V2: '250' }, /weaker/],
+  // m = 0.9993, i = 2: 3.717 °C down, 1.023 °C up
+  ['solutions', { mode: 'colligative', f: 'NaCl', g: '58.4', w: '1000', c_in: 'water' }, 'freezes at −3.72 °C, boils at 101.02 °C'],
+  ['solutions', { mode: 'colligative', f: 'Al2(SO4)3', g: '34.2', w: '1000', c_in: 'water' }, /freezes at −0\.93/],
+  // −393.5 + 2(−285.8) + 74.8
+  ['thermochem', { mode: 'formation', eq: 'CH4 + O2 -> CO2 + H2O', c_w: 'l' }, 'ΔH = −890.3 kJ'],
+  ['thermochem', { mode: 'formation', eq: 'CH4 + O2 -> CO2 + H2O', c_w: 'g' }, 'ΔH = −802.3 kJ'],
+  ['thermochem', { mode: 'formation', eq: 'CaCO3 -> CaO + CO2' }, 'ΔH = 178.3 kJ'],
+  ['thermochem', { mode: 'formation', eq: 'XeF4 -> Xe + F2' }, /doesn’t have ΔH/],
+  // 4·413 + 2·495 − (2·799 + 4·463)
+  ['thermochem', { mode: 'bonds', eq: 'CH4 + O2 -> CO2 + H2O' }, 'ΔH ≈ −808 kJ'],
+  // 941 + 3·436 − 6·391
+  ['thermochem', { mode: 'bonds', eq: 'N2 + H2 -> NH3' }, 'ΔH ≈ −97 kJ'],
+  ['thermochem', { mode: 'bonds', eq: 'H2 + Cl2 -> HCl' }, 'ΔH ≈ −184 kJ'],
+  ['thermochem', { mode: 'hess', t: '2C(s) + O2(g) -> 2CO(g)', r1: 'C(s) + O2(g) -> CO2(g)', h1: '-393.5', r2: '2CO(g) + O2(g) -> 2CO2(g)', h2: '-566.0' }, 'ΔH = −221 kJ'],
+  ['thermochem', { mode: 'hess', t: 'C(s) + 1/2 O2(g) -> CO(g)', r1: 'C(s) + O2(g) -> CO2(g)', h1: '-393.5', r2: 'CO(g) + 1/2 O2(g) -> CO2(g)', h2: '-283.0' }, 'ΔH = −110.5 kJ'],
+  ['thermochem', { mode: 'hess', t: 'C(s) + 2H2(g) -> CH4(g)', r1: 'C(s) + O2(g) -> CO2(g)', h1: '-393.5', r2: '2H2(g) + O2(g) -> 2H2O(l)', h2: '-571.6', r3: 'CH4(g) + 2O2(g) -> CO2(g) + 2H2O(l)', h3: '-890.3' }, 'ΔH = −74.8 kJ'],
+  ['thermochem', { mode: 'hess', t: 'C(s) + O2(g) -> CO2(g)', r1: 'N2(g) + O2(g) -> 2NO(g)', h1: '180.6', r2: '2NO(g) + O2(g) -> 2NO2(g)', h2: '-114.2' }, /can’t be combined/],
+  // 100 × 4.184 × −5.9 = −2.4686 kJ over 8.0 ÷ 80.04
+  ['thermochem', { mode: 'cup', f: 'NH4NO3', g: '8.0', m: '100', a: '22.0', b: '16.1' }, /ΔH ≈ 24\.(69|7) kJ\/mol/],
+  ['thermochem', { mode: 'cup', m: '250', a: '20', b: '45' }, /−26\.15 kJ/],
+  ['acids', { mode: 'ph', c_have: 'H', x: '2.5e-4' }, 'pH ≈ 3.6'],
+  ['acids', { mode: 'ph', c_have: 'acid', x: '0.01' }, 'pH = 2'],
+  ['acids', { mode: 'ph', c_have: 'base', x: '0.02', k: '2' }, 'pH ≈ 12.6'],
+  ['acids', { mode: 'ph', c_have: 'pH', x: '7' }, /\[H⁺\] = 1 × 10⁻⁷ M/],
+  // √(1.8e-5 × 0.10) = 1.342e-3
+  ['acids', { mode: 'weak', c_weak: 'acetic', C: '0.10' }, 'pH ≈ 2.87'],
+  ['acids', { mode: 'weak', c_weak: 'nh3', C: '0.10' }, 'pH ≈ 11.13'],
+  // Over 5%: x² + 6.8e-4 x − 6.8e-6 = 0 gives 2.29e-3
+  ['acids', { mode: 'weak', c_weak: 'hf', C: '0.010' }, 'pH ≈ 2.64'],
+  ['acids', { mode: 'weak', c_weak: 'oacid', C: '0.10', pH: '2.87' }, /Ka ≈ 1\.8\d* × 10⁻⁵/],
+  // 4.74 + log 1.5
+  ['acids', { mode: 'buffer', c_buf: 'acetic', HA: '0.20', A: '0.30' }, 'pH ≈ 4.92'],
+  ['acids', { mode: 'buffer', c_buf: 'other', pKa: '7.2', HA: '0.1', A: '0.1' }, 'pH ≈ 7.2'],
+  ['acids', { mode: 'titration', c_acid: 'strong', Va: '25', Cb: '0.150', Ve: '18.4' }, 'Ma = 0.1104 M'],
+  // 5 mmol − 2 mmol in 60 mL = 0.05 M
+  ['acids', { mode: 'titration', c_acid: 'strong', Ca: '0.10', Va: '50', Cb: '0.20', Ve: '10' }, 'pH ≈ 1.3'],
+  ['acids', { mode: 'titration', c_acid: 'weak', Ca: '0.10', Va: '25', Cb: '0.10', Ka: '1.8e-5', Ve: '12.5' }, /pH ≈ 4\.7[45]/],
+  // 0.05 M acetate: √(5.56e-10 × 0.05) → pOH 5.28
+  ['acids', { mode: 'titration', c_acid: 'weak', Ca: '0.10', Va: '25', Cb: '0.10', Ka: '1.8e-5', Ve: '25' }, 'pH ≈ 8.72'],
+  // 0.12² ÷ (0.40 × 0.30³)
+  ['equilibrium', { mode: 'k', eq: 'N2(g) + 3H2(g) -> 2NH3(g)', x: 'N2 0.40, H2 0.30, NH3 0.12' }, 'K ≈ 1.333'],
+  ['equilibrium', { mode: 'k', eq: 'H2 + I2 -> 2HI', x: 'H2 0.2, I2 0.2, HI 0.4', K: '50' }, /forward/],
+  ['equilibrium', { mode: 'k', eq: 'CaCO3(s) -> CaO(s) + CO2(g)', x: 'CO2 0.0108' }, 'K ≈ 0.0108'],
+  // x = √50.5 ÷ (2 + √50.5) = 0.7804
+  ['equilibrium', { mode: 'ice', eq: 'H2 + I2 -> 2HI', x0: 'H2 1.0, I2 1.0', K: '50.5' }, '[H₂] = 0.2196, [I₂] = 0.2196, [HI] = 1.561 M'],
+  // 4x² + 0.0059x − 0.00295 = 0: x = 0.02643
+  ['equilibrium', { mode: 'ice', eq: 'N2O4(g) -> 2NO2(g)', x0: 'N2O4 0.50', K: '0.0059' }, '[N₂O₄] = 0.4736, [NO₂] = 0.05286 M'],
+  ['equilibrium', { mode: 'ice', eq: 'H2 + I2 -> 2HI', x0: 'H2 1.0', K: '50.5' }, /nothing can happen/],
+  ['equilibrium', { mode: 'shift', eq: 'N2(g) + 3H2(g) -> 2NH3(g)', c_push: 'squeeze' }, 'It shifts right, toward products.'],
+  ['equilibrium', { mode: 'shift', eq: 'H2(g) + I2(g) -> 2HI(g)', c_push: 'squeeze' }, 'It doesn’t shift.'],
+  ['equilibrium', { mode: 'shift', eq: 'CaCO3(s) -> CaO(s) + CO2(g)', c_push: 'add', c_one: 'CaCO3' }, 'It doesn’t shift.'],
+  ['equilibrium', { mode: 'shift', eq: 'N2(g) + 3H2(g) -> 2NH3(g)', c_push: 'hot', c_dH: 'exo' }, 'It shifts left, toward reactants.'],
 ];
 
 describe('worked by hand', () => {

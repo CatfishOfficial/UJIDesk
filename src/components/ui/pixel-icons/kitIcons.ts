@@ -470,4 +470,58 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.ball(13, 6, RED);
     c.ball(13, 9, BLUE);
   },
+  gases: (c) => {
+    // A balloon with dots of gas in it.
+    c.stamp(['..rrrrr..', '.rrrrrrr.', 'rrWrrrrrr', 'rWrrrrrrr', 'rrrrrrrrr', 'rrrrrrrrR', 'rrrrrrrrR', '.rrrrrrR.', '..rrrrR..', '...rrR...', '....R....', '...RRR...'], 3, 0);
+    for (const [x, y] of [[7, 4], [9, 6], [6, 7], [10, 3], [8, 8]] as const) c.px(x, y, 'y');
+    c.line(7, 12, 8, 15, 'd');
+  },
+  solutions: (c) => {
+    // A beaker, half full.
+    c.vline(3, 1, 13, 'd');
+    c.vline(12, 1, 13, 'd');
+    c.hline(4, 11, 14, 'd');
+    c.px(2, 1, 'd');
+    c.px(13, 1, 'd');
+    c.rect(4, 7, 11, 13, 'b');
+    c.hline(4, 11, 6, 'l');
+    c.px(6, 9, 'W');
+    c.px(9, 11, 'W');
+    c.px(8, 8, 'W');
+    c.hline(10, 11, 4, 's');
+    c.hline(10, 11, 9, 'l');
+  },
+  thermochem: (c) => {
+    // Up over a hill, down to lower ground, with a spark at the top.
+    c.hline(0, 3, 9, 'b');
+    c.line(4, 8, 6, 4, 'b');
+    c.hline(7, 8, 3, 'b');
+    c.line(9, 4, 11, 12, 'b');
+    c.hline(12, 15, 13, 'b');
+    c.stamp(['..y..', '.yOy.', 'yOrOy'], 5, 0);
+    c.vline(14, 5, 11, 'r');
+    c.px(13, 10, 'r');
+    c.px(15, 10, 'r');
+  },
+  acids: (c) => {
+    // A strip of indicator paper dipped in colour.
+    c.rect(2, 1, 5, 14, 'W');
+    c.rect(2, 1, 5, 3, 'r');
+    c.rect(2, 4, 5, 6, 'O');
+    c.rect(2, 7, 5, 9, 'y');
+    c.rect(2, 10, 5, 12, 'g');
+    c.rect(2, 13, 5, 14, 'b');
+    c.stamp(['...l...', '..lbl..', '..bbb..', '.bbbbb.', '.bWbbb.', 'bWbbbbb', 'bbbbbbb', 'bbbbbbB', '.bbbbB.', '..BBB..'], 8, 3);
+  },
+  equilibrium: (c) => {
+    // Two arrows, one each way.
+    c.hline(1, 13, 5, 'b');
+    c.hline(1, 13, 6, 'b');
+    c.line(10, 2, 13, 5, 'b');
+    c.line(9, 2, 12, 5, 'b');
+    c.hline(2, 14, 9, 'r');
+    c.hline(2, 14, 10, 'r');
+    c.line(2, 10, 5, 13, 'r');
+    c.line(3, 10, 6, 13, 'r');
+  },
 };

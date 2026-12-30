@@ -211,11 +211,11 @@ export function readGrid(i: Inputs, key: string, rows: number, cols: number, wha
 // ─── Writing numbers ───────────────────────────────────────────────────
 
 /** Four significant figures (or the exact number when it's short), as markup: 3, 0.25, 12.57, 6.02 × 10^{23}. */
-export function n(v: number, sig = 4): Markup {
+export function n(v: number, sig = 4, noise = 1e-12): Markup {
   if (!Number.isFinite(v)) return v > 0 ? '∞' : v < 0 ? '-∞' : '"undefined"';
-  if (Math.abs(v) < 1e-12) return '0';
+  if (Math.abs(v) < noise) return '0';
   const near = Math.round(v);
-  if (Math.abs(v - near) < 1e-9 * Math.max(1, Math.abs(v)) && Math.abs(near) < 1e9) return String(near);
+  if ((near !== 0 || v === 0) && Math.abs(v - near) < 1e-9 * Math.max(1, Math.abs(v)) && Math.abs(near) < 1e9) return String(near);
   const a = Math.abs(v);
   if (a >= 1e7 || a < 1e-4) {
     const [m, e] = v.toExponential(sig - 1).split('e');
@@ -228,12 +228,14 @@ export function n(v: number, sig = 4): Markup {
 }
 const trim0 = (s: string) => (s.includes('.') ? s.replace(/\.?0+$/, '') : s);
 /** Whether `n` shows it exactly. */
-export const exactly = (v: number) => {
-  const s = n(v);
-  return !/[×∞"]/.test(s) && Math.abs(Number(s) - v) < 1e-9 * Math.max(1, Math.abs(v));
+export const exactly = (v: number, noise?: number) => {
+  const s = n(v, 4, noise);
+  if (/[∞"]/.test(s)) return false;
+  const big = /×/.test(s);
+  return Math.abs(Number(s.replace(' × 10^{', 'e').replace('}', '')) - v) < 1e-9 * (big ? Math.abs(v) : Math.max(1, Math.abs(v)));
 };
 /** "= 5" or "≈ 3.142". */
-export const eqn = (v: number) => `${exactly(v) ? '=' : '≈'} ${n(v)}`;
+export const eqn = (v: number, noise?: number) => `${exactly(v, noise) ? '=' : '≈'} ${n(v, 4, noise)}`;
 /** The same number as plain text, with a real minus sign and superscripts. */
 export const np = (v: number) => n(v).replace(/ × 10\^\{(-?\d+)\}/, (_, e: string) => ` × 10${[...e].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)] ?? '⁻').join('')}`).replace(/^-/, '−').replace(/"/g, '');
 /** A negative number in brackets, for putting into a formula. */
@@ -275,7 +277,7 @@ export function askNum(a: AskBase & { answer: number; label?: string; places?: n
     calc: a.calc,
     hints: [a.hint ?? 'Work it out one piece at a time; the calculator is right there.', `It comes out to ${exactly(a.answer) ? '' : 'about '}${shown}.`],
     after: a.after,
-    answer: exactly(a.answer) ? n(a.answer) : String(Number(a.answer.toPrecision(4))).replace('e+', 'e'),
+    answer: exactly(a.answer) && !n(a.answer).includes('×') ? n(a.answer) : String(Number(a.answer.toPrecision(4))).replace('e+', 'e'),
     check: (raw) => {
       const v = checkNumber(raw, a.answer, { places });
       if (v === 'invalid') return { ok: false, feedback: 'Type a number, like 4, -3.5 or 2/3.' };

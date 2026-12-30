@@ -68,7 +68,7 @@ export function detectKit(t: string): DetectedProblem | null {
 }
 
 /** Every "number unit" in some text, in order: 3 µC, 20 cm, 2.5 × 10^-6 C. Units keep their capitals (mm isn't Mm). */
-const AMOUNT = /(-?\d[\d,]*(?:\.\d+)?|-?\.\d+)(?:\s*(?:[x×*·]\s*10\s*\^?\s*\(?(-?\d+)\)?|e(-?\d+)))?\s*-?\s*([a-zA-Zµ°ΩκÅ%][a-zA-Zµ°ΩÅ%]*(?:[·* ]?(?:\^|\*\*)?-?[²³\d](?![\d.]))?(?:\s*\/\s*\(?[a-zA-Zµ°Ω]+(?:\s?[·*]\s?[a-zA-Z°]+)?\)?(?:\^?-?[²³\d](?![\d.]))?)*)?/g;
+const AMOUNT = /(?<![A-Za-z\d.])(-?\d[\d,]*(?:\.\d+)?|-?\.\d+)(?:\s*(?:[x×*·]\s*10\s*\^?\s*\(?(-?\d+)\)?|e(-?\d+)))?\s*-?\s*([a-zA-Zµ°ΩκÅ%][a-zA-Zµ°ΩÅ%]*(?:[·* ]?(?:\^|\*\*)?-?[²³\d](?![\d.]))?(?:\s*\/\s*\(?[a-zA-Zµ°Ω]+(?:\s?[·*]\s?[a-zA-Z°]+)?\)?(?:\^?-?[²³\d](?![\d.]))?)*)?/g;
 const WORD_UNITS: Record<string, string> = { microcoulomb: 'µC', nanocoulomb: 'nC', coulomb: 'C', microfarad: 'µF', nanofarad: 'nF', picofarad: 'pF', farad: 'F', volt: 'V', ohm: 'Ω', kiloohm: 'kΩ', kilohm: 'kΩ', amp: 'A', ampere: 'A', milliamp: 'mA', watt: 'W', kilowatt: 'kW', tesla: 'T', hertz: 'Hz', kilohertz: 'kHz', newton: 'N', joule: 'J', kilojoule: 'kJ', meter: 'm', metre: 'm', centimeter: 'cm', centimetre: 'cm', millimeter: 'mm', millimetre: 'mm', kilometer: 'km', kilometre: 'km', nanometer: 'nm', nanometre: 'nm', gram: 'g', kilogram: 'kg', milligram: 'mg', second: 's', sec: 's', minute: 'min', mins: 'min', hour: 'h', hr: 'h', hrs: 'h', liter: 'L', litre: 'L', milliliter: 'mL', millilitre: 'mL', mole: 'mol', kelvin: 'K', celsius: '°C', fahrenheit: '°F', degree: '°', deg: '°', atmosphere: 'atm', pascal: 'Pa', kilopascal: 'kPa', molar: 'M', turn: 'turns', loop: 'turns', year: 'yr', day: 'day', electronvolt: 'eV', percent: '%' };
 const unitName = (u: string) => {
   const v = u.replace(/[μ]/g, 'µ').replace(/^u(?=[CFAHTmsLV])/, 'µ').replace(/ohms?$/i, 'Ω').replace(/\s|\*\*|[()]/g, '').replace(/²/g, '^2').replace(/³/g, '^3').replace(/^([a-zA-Z]+)(\d)$/, '$1^$2').replace(/([a-zA-Z])(\d)$/, '$1^$2').replace(/\*/g, '·');
@@ -637,7 +637,7 @@ const RULES: Rule[] = [
       if (wet && !f.got.Q && ((lo < 0 && hi > 0) || (lo < 100 && hi > 100) || (/ice/.test(s) && hi > 0) || (/steam/.test(s) && lo < 100))) return hit('heat', { mode: 'curve', m: f.got.m, mU: f.got.mU, T1: f.got.T1, T1U: f.got.T1U, T2: f.got.T2, T2U: f.got.T2U });
       return hit('heat', { mode: 'warm', find: f.got.Q ? 'c' : 'Q', c_of: f.got.Q ? 'other' : (stuff[0] ?? 'other'), ...f.got });
     }
-    if (/melt|boil|evaporat|vapori[sz]|freez/.test(s)) {
+    if (/melt|boil|evaporat|vapori[sz]|freez/.test(s) && !/dissol|solution|(?:freezing|boiling) point/.test(s)) {
       const f = fill(raw, { m: M, Q });
       return hit('heat', { mode: 'phase', find: 'Q', c_ch: /alcohol|ethanol/.test(s) ? 'alcohol' : /lead/.test(s) ? 'lead' : /ice|melt|freez/.test(s) ? 'melt' : 'boil', m: f.got.m, mU: f.got.mU });
     }
@@ -666,6 +666,94 @@ const RULES: Rule[] = [
     return null;
   },
 
+  // Reactions with a question about heat or balance points, before plain balancing.
+  (s, _b, _v, raw) => {
+    const eq = reactionIn(raw.replace(/⇌|⇄|↔/g, '->'));
+    if (!eq) return null;
+    if (/bond (?:energ|enthalp)/.test(s)) return hit('thermochem', { mode: 'bonds', eq });
+    if (/enthalp|δh|delta h|heat of (?:reaction|combustion|formation)|exothermic|endothermic/.test(s) && !/chatelier|shift|equilibrium/.test(s)) return hit('thermochem', { mode: 'formation', eq });
+    if (!/equilibrium|\bk_?c\b|\bk_?p\b|\bk\s*=|\bk_?eq|\bq\b|chatelier|shift|\bice\b/.test(s)) return null;
+    const K = /\bk(?:_?(?:c|p|eq))?\s*(?:=|is|of)\s*([\d.]+(?:\s*[x×*]\s*10\s*\^?\s*[-−]?\d+|e-?\d+)?)/.exec(s)?.[1].replace(/\s*[x×*]\s*10\s*\^?\s*/, 'e').replace('−', '-').replace(/\.$/, '') ?? '';
+    if (/chatelier|shift|which (?:way|direction)/.test(s) && !/\d\s*m\b/.test(s)) {
+      const push = /catalyst/.test(s) ? 'cat' : /heat(?:ed|ing)? (?:it|is add)|temperature (?:is )?(?:rais|increas|goes up)|(?:rais|increas)\w* the temp|warm|heated/.test(s) ? 'hot' : /cool|temperature (?:is )?(?:lower|decreas)|(?:lower|decreas)\w* the temp/.test(s) ? 'cold' : /(?:increas|rais)\w* (?:the )?pressure|pressure (?:is )?(?:increas|rais)|compress|squeez|(?:decreas|smaller)\w* (?:the )?volume|volume (?:is )?(?:decreas|halv)/.test(s) ? 'squeeze' : /(?:decreas|lower)\w* (?:the )?pressure|pressure (?:is )?(?:decreas|lower)|expand|(?:increas|bigger)\w* (?:the )?volume|volume (?:is )?(?:increas|doubl)/.test(s) ? 'expand' : /remov|tak(?:e|ing|en)/.test(s) ? 'take' : 'add';
+      const rest = raw.replace(eq, ' ');
+      const one = formulasIn(rest)[0] ?? '';
+      return hit('equilibrium', { mode: 'shift', eq, c_push: push, c_one: one, c_dH: /endothermic|absorbs|takes in/.test(s) ? 'endo' : 'exo' });
+    }
+    const conc = [...raw.replace(eq, ' ').matchAll(/\[?(\(?[A-Z][A-Za-z0-9()]*)\]?\s*(?:=|:|is)?\s*(\d*\.\d+|\d+)\s*(?:M|atm)\b|(\d*\.\d+|\d+)\s*(?:M|atm|mol\/L)\s+(?:of\s+)?(\(?[A-Z][A-Za-z0-9()]*)/g)].map((m) => `${m[1] ?? m[4]} ${m[2] ?? m[3]}`).join(', ');
+    if (K && conc && /start|initial|begin|\bice\b|at equilibrium|equilibrium concentration/.test(s)) return hit('equilibrium', { mode: 'ice', eq, x0: conc, K });
+    return hit('equilibrium', { mode: 'k', eq, x: conc, K });
+  },
+  // Acids and bases.
+  (s, _b, _v, raw) => {
+    if (!/\bp(?:h|oh|ka|kb)\b|\bk[ab]\b|titrat|buffer.*\d|\[h\+?\]|\[oh-?\]|\[h⁺\]|hydronium|hydroxide ion/.test(s)) return null;
+    const M = [...raw.matchAll(/(\d*\.?\d+(?:\s*[x×*]\s*10\s*\^?\s*[-−]?\d+|e-?\d+)?)\s*(?:M|mol\/L|molar)\b/g)].map((m) => m[1].replace(/\s*[x×*]\s*10\s*\^?\s*/, 'e').replace('−', '-'));
+    const mL = [...raw.matchAll(/(\d*\.?\d+)\s*(?:mL|milliliters?|ml)\b/g)].map((m) => m[1]);
+    const k = /\bk[ab]\s*(?:=|is|of)?\s*(\d*\.?\d+(?:\s*[x×*]\s*10\s*\^?\s*[-−]?\d+|e-?\d+)?)/.exec(s)?.[1].replace(/\s*[x×*]\s*10\s*\^?\s*/, 'e').replace('−', '-');
+    const names: [RegExp, string][] = [[/acetic|ch3cooh|hc2h3o2|vinegar/, 'acetic'], [/\bhf\b|hydrofluoric/, 'hf'], [/formic|hcooh/, 'formic'], [/benzoic/, 'benzoic'], [/nitrous|hno2/, 'hno2'], [/hypochlorous|hclo\b|hocl/, 'hclo'], [/\bhcn\b|hydrocyanic/, 'hcn'], [/carbonic|h2co3/, 'carbonic'], [/ammonia|\bnh3\b/, 'nh3'], [/methylamine|ch3nh2/, 'methyl'], [/pyridine/, 'pyridine'], [/ammonium|nh4\+/, 'nh4']];
+    const weak = names.find(([re]) => re.test(s))?.[1];
+    if (/titrat|equivalence/.test(s) && M.length && mL.length) {
+      if (M.length > 1) return hit('acids', { mode: 'titration', c_acid: weak || k ? 'weak' : 'strong', Ca: M[0], Va: mL[0], Cb: M[1], Ve: mL[1] ?? '', Ka: k ?? (weak === 'acetic' ? '1.8e-5' : '') });
+      // "25 mL of HCl takes 18.4 mL of 0.150 M NaOH": the strong one goes with the volume next to it.
+      return mL.length > 1 ? hit('acids', { mode: 'titration', c_acid: 'strong', Ca: '', Va: mL[0], Cb: M[0], Ve: mL[1] }) : null;
+    }
+    if (/buffer|henderson/.test(s)) {
+      const pKa = /pka\s*(?:=|is|of)?\s*(\d*\.?\d+)/.exec(s)?.[1];
+      return hit('acids', { mode: 'buffer', c_buf: pKa || !weak ? 'other' : weak, pKa: pKa ?? '', HA: M[0] ?? '', A: M[1] ?? '', pHw: M.length < 2 ? (/ph\s*(?:=|is|of)?\s*(\d*\.?\d+)/.exec(s)?.[1] ?? '') : '' });
+    }
+    if (M.length && (weak || k) && !/strong/.test(s)) return hit('acids', { mode: 'weak', c_weak: k ? (/\bkb\b/.test(s) ? 'obase' : 'oacid') : weak!, C: M[0], K: k ?? '' });
+    const P = /\bp(o?h)\s*(?:=|is|of)\s*(-?\d*\.?\d+)/.exec(s);
+    if (P && !M.length) return hit('acids', { mode: 'ph', c_have: P[1] === 'oh' ? 'pOH' : 'pH', x: P[2] });
+    if (!M.length) return null;
+    const base = /\b(naoh|koh|lioh|ca\(oh\)2|ba\(oh\)2|sr\(oh\)2|strong base)/.exec(s)?.[1];
+    if (base) return hit('acids', { mode: 'ph', c_have: 'base', x: M[0], k: /\)2/.test(base) ? '2' : '' });
+    if (/\bhcl\b|hno3|hbr\b|\bhi\b|hclo4|h2so4|strong acid/.test(s)) return hit('acids', { mode: 'ph', c_have: 'acid', x: M[0], k: '' });
+    return hit('acids', { mode: 'ph', c_have: /\[oh|hydroxide/.test(s) ? 'OH' : 'H', x: M[0] });
+  },
+  // Gases, then solutions.
+  (s, _b, _v, raw0) => {
+    const raw = raw0.replace(/(\d)\s*(?:°|º|degrees?|deg)?\s*(C|F|celsius|fahrenheit)\b/g, (_m, d: string, u: string) => `${d} °${u[0].toUpperCase()}`).replace(/\bliters?\b|\blitres?\b/gi, 'L').replace(/\batmospheres?\b/gi, 'atm');
+    const P = ['atm', 'kPa', 'mmHg', 'torr', 'psi'];
+    const V = ['L', 'mL', 'cm^3', 'm^3'];
+    const T = ['°C', 'K', '°F'];
+    const all = amounts(raw);
+    const [ps, vs, ts] = [P, V, T].map((us) => all.filter((a) => us.includes(a.u)));
+    if (/effus|diffus|graham/.test(s)) { const f = formulasIn(raw0); return f.length > 1 ? hit('gases', { mode: 'graham', fa: f[0], fb: f[1] }) : null; }
+    if (/partial pressure|dalton/.test(s)) {
+      const parts = [...raw0.matchAll(/(\d*\.?\d+)\s*(mol|moles?|atm|kPa|mmHg|torr|g|grams?)\s+(?:of\s+)?([A-Za-z][a-z]*\d*)/g)].map((m) => [m[3], m[1], m[2]]);
+      const ok = parts.filter(([f]) => { try { readFormula(f); return true; } catch { return false; } });
+      if (ok.length > 1) { const mol = /^mol/.test(ok[0][2]); const g = /^g/.test(ok[0][2]); return hit('gases', { mode: 'mix', c_is: mol ? 'mol' : g ? 'g' : 'P', x: ok.map(([f, v]) => `${f} ${v}`).join(', '), ...((mol || g) && ps[0] ? { Pt: ps[0].v, PtU: ps[0].u } : {}) }); }
+    }
+    const water = /molar|solution|dissol|dilut|water|acid/.test(s);
+    if ((ps.length || ts.length) && !water && !/density|depth|fluid|piston area|force/.test(s) && (ps.length + vs.length + ts.length > 1)) {
+      const f = fill(raw, { n: ['mol'] });
+      const g = all.filter((a) => a.u === 'g');
+      const gas = formulasIn(raw0)[0];
+      if ((f.got.n || (g.length && gas) || /how many moles|number of moles/.test(s)) && ps.length < 2 && vs.length < 2 && ts.length < 2) {
+        const got = { ...(ps[0] ? { P: ps[0].v, PU: ps[0].u } : {}), ...(vs[0] ? { V: vs[0].v, VU: vs[0].u } : {}), ...(ts[0] ? { T: ts[0].v, TU: ts[0].u } : {}), ...(f.got.n ? { n: f.got.n, nU: 'mol' } : g.length ? { n: g[0].v, nU: 'g' } : {}) };
+        return hit('gases', { mode: 'ideal', f: gas ?? '', ...(got as Inputs) });
+      }
+      if (ps.length + vs.length + ts.length >= 3 && Math.max(ps.length, vs.length, ts.length) === 2 && !g.length) {
+        const two = (list: Amount[], k: string): Inputs => ({ ...(list[0] ? { [`${k}1`]: list[0].v, [`${k}1U`]: list[0].u } : {}), ...(list[1] ? { [`${k}2`]: list[1].v, [`${k}2U`]: list[1].u } : {}) });
+        return hit('gases', { mode: 'change', ...two(ps, 'P'), ...two(vs, 'V'), ...two(ts, 'T') });
+      }
+    }
+    if (/dilut/.test(s)) {
+      const m = all.filter((a) => a.u === 'M');
+      if (m.length && vs.length && m.length + vs.length === 3) return hit('solutions', { mode: 'dilute', C1: m[0].v, ...(m[1] ? { C2: m[1].v } : {}), ...(vs.length === 2 ? { V1: vs[0].v, V1U: vs[0].u, V2: vs[1].v, V2U: vs[1].u } : /to (?:make|prepare|get)/.test(s) ? { V2: vs[0].v, V2U: vs[0].u, V1U: vs[0].u } : { V1: vs[0].v, V1U: vs[0].u }) });
+    }
+    if (/molarity|\d\s*M\b/.test(raw0) && !/titrat|react|ph\b/.test(s)) {
+      const f = formulasIn(raw0)[0];
+      const x = fill(raw, { C: ['M'], V, n: ['g', 'mol'] });
+      if (x.missing.length === 1 && (f || x.got.nU !== 'g')) return hit('solutions', { mode: 'molarity', f: f ?? '', ...x.got });
+    }
+    if (/freezing point|boiling point/.test(s) && /dissol|solution|added|salt/.test(s)) {
+      const f = formulasIn(raw0).find((x) => x !== 'H2O');
+      const x = fill(raw, { g: ['g'], w: ['g', 'kg'] });
+      if (f && x.got.g && x.got.w) return hit('solutions', { mode: 'colligative', c_in: 'water', f, ...x.got });
+    }
+    return null;
+  },
   // Chemistry: reactions, amounts, and what things are made of.
   (s, _b, _v, raw) => {
     const eq = reactionIn(raw);

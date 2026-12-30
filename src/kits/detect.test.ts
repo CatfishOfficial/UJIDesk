@@ -165,6 +165,24 @@ const TYPED: [string, KitType, string?][] = [
   ['percent composition of glucose', 'composition', 'percent'],
   ['empirical formula: 40.0% C, 6.7% H, 53.3% O, molar mass 180 g/mol', 'composition', 'empirical'],
   ['5.00 g of hydrated CuSO4 weighs 3.20 g once anhydrous', 'composition', 'hydrate'],
+  ['what volume does 2 moles of gas take up at 1.5 atm and 27 °C?', 'gases', 'ideal'],
+  ['pressure of 16 g of O2 in a 5 L tank at 25 °C', 'gases', 'ideal'],
+  ['a gas at 1 atm fills 6 L. what volume does it fill at 3 atm?', 'gases', 'change'],
+  ['a 2.5 L balloon is warmed from 20 °C to 100 °C', 'gases', 'change'],
+  ['how much faster does H2 effuse than O2?', 'gases', 'graham'],
+  ['partial pressure: 3 mol N2 and 1 mol O2 at 2 atm', 'gases', 'mix'],
+  ['molarity of 29.2 g of NaCl in 500 mL of solution', 'solutions', 'molarity'],
+  ['how much 12 M acid do you need to dilute to make 250 mL of 0.5 M?', 'solutions', 'dilute'],
+  ['freezing point when 58.4 g of NaCl is dissolved in 1 kg of water', 'solutions', 'colligative'],
+  ['enthalpy of CH4 + 2O2 -> CO2 + 2H2O', 'thermochem', 'formation'],
+  ['use bond energies: H2 + Cl2 -> 2HCl', 'thermochem', 'bonds'],
+  ['pH of 0.01 M HCl', 'acids', 'ph'],
+  ['if the pH is 3.6, what is [H+]?', 'acids', 'ph'],
+  ['pH of 0.10 M acetic acid', 'acids', 'weak'],
+  ['pH of a buffer with 0.20 M acetic acid and 0.30 M sodium acetate', 'acids', 'buffer'],
+  ['titration: 25 mL of HCl takes 18.4 mL of 0.150 M NaOH', 'acids', 'titration'],
+  ['equilibrium constant for N2 + 3H2 ⇌ 2NH3 with N2 0.40 M, H2 0.30 M, NH3 0.12 M', 'equilibrium', 'k'],
+  ['N2(g) + 3H2(g) -> 2NH3(g): which way does it shift if you increase the pressure?', 'equilibrium', 'shift'],
   ['A car worth $24000 depreciates 15% per year. What is it worth after 5 years?', 'expModels', 'growth'],
 ];
 
@@ -178,7 +196,7 @@ describe('typed problems', () => {
     expect(r.ok, `${JSON.stringify(d!.inputs)}: ${r.ok ? '' : r.error}`).toBe(true);
   });
   it('leaves everything else alone', () => {
-    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'Hi there, As I said', 'F = ma', 'a mole ate my lawn', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
+    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'that was a gas', 'buffering... please wait', 'the solution is x = 2', 'drive 5 L of paint to work', 'Hi there, As I said', 'F = ma', 'a mole ate my lawn', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
       expect(isKitType(detectProblem(t)?.type ?? ''), t).toBe(false);
   });
 });
