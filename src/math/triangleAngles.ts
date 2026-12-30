@@ -252,7 +252,7 @@ export function solveTriangleAngles(inputs: Inputs): TriAngleResult {
 
   // ── With x: each angle, then the check ──
   if (variable && x) {
-    const shown = [0, 1, 2].filter((i) => E[i]).map((i) => `m${name(i)} = ${E[i]!.length > 1 && !coef(E[i]!, 1).isZero() ? `${typedM(typed[i]).replace(new RegExp(variable, 'g'), `(${fmtR(x!)})`)} = ` : ''}${deg(angles[i]!)}`);
+    const shown = [0, 1, 2].filter((i) => E[i]).map((i) => `m${name(i)} = ${E[i]!.length > 1 && !coef(E[i]!, 1).isZero() && typed[i].trim() !== variable ? `${typedM(typed[i]).replace(new RegExp(variable, 'g'), `(${fmtR(x!)})`)} = ` : ''}${deg(angles[i]!)}`);
     if (X) shown.push(`"exterior" = ${coef(X, 1).isZero() ? '' : `${typedM(okExt.text).replace(new RegExp(variable, 'g'), `(${fmtR(x)})`)} = `}${deg(ext!)}`);
     steps.push({ id: 'each', title: `Put ${variable} = ${fmtR(x)} back into each angle`, eq: shown.join(',  '), lesson: 'angle' });
     const check =

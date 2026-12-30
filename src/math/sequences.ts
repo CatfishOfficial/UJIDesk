@@ -1,5 +1,5 @@
 import { Rational } from './rational';
-import { fmtR, fmtTerms, type Markup } from './markup';
+import { fmtR, fmtRParen, fmtTerms, type Markup } from './markup';
 import { checkNumber, parseNumberList, plainR } from './surd';
 import type { Step } from './steps';
 import type { LessonDecision } from './lessons';
@@ -89,7 +89,7 @@ export function solveSequence(rawTerms: string, rawN: string): SeqResult {
     steps.push({ id: 'next', title: 'Next term: add d once more', eq: `${fmtR(terms[terms.length - 1])} + ${d.isNegative() ? `(${fmtR(d)})` : fmtR(d)} = ${fmtR(next)}`, lesson: 'next' });
     steps.push({ id: 'formula', title: 'Explicit formula: start at a₁, add d for each step after the first', eq: `${formula} = ${simplified}`, lesson: 'formula' });
     if (nText) steps.push({ id: 'nth', title: `Term ${n}`, eq: `${aSub(n)} = ${fmtR(a1)} + ${d.isNegative() ? `(${fmtR(d)})` : fmtR(d)}(${n - 1}) = ${bigR(an)}`, lesson: 'nth' });
-    steps.push({ id: 'sum', title: `Sum of the first ${n} terms: n times the average of the first and last`, eq: `${aSub(n, 'S')} = {${n}(${fmtR(a1)} + ${fmtR(an)})/2} = ${bigR(sum)}`, lesson: 'sum' });
+    steps.push({ id: 'sum', title: `Sum of the first ${n} terms: n times the average of the first and last`, eq: `${aSub(n, 'S')} = {${n}(${fmtR(a1)} + ${fmtRParen(an)})/2} = ${bigR(sum)}`, lesson: 'sum' });
     return {
       kind: 'arithmetic',
       terms,
