@@ -289,7 +289,7 @@ export function guideSequence(r: Extract<SeqResult, { kind: 'arithmetic' | 'geom
       ? 'An **arithmetic** sequence grows by adding the same amount each time, the **common difference** d. Its graph is a straight line, and term n is the first term plus (n − 1) steps of d.'
       : 'A **geometric** sequence grows by multiplying by the same amount each time, the **common ratio** r. That makes it grow (or shrink) faster and faster; term n is the first term times r, (n − 1) times.',
     plan: [
-      'Check the gaps: subtract neighbours (arithmetic?) or divide them (geometric?).',
+      'Check the gaps: subtract neighbors (arithmetic?) or divide them (geometric?).',
       `Find the common ${arith ? 'difference d' : 'ratio r'}.`,
       `Next term: ${arith ? 'add d' : 'multiply by r'} once more.`,
       arith ? 'Term n: aₙ = a₁ + (n − 1)d.' : 'Term n: aₙ = a₁ · rⁿ⁻¹.',
@@ -333,7 +333,7 @@ export function guideMidsegment(r: Extract<MidResult, { kind: 'angle' | 'length'
         ...(r.filled !== null ? ['Fill in the missing corner: a triangle’s angles add up to 180°.'] : []),
         'Find the midsegment that makes the angle, and the side it’s parallel to (the side it doesn’t touch).',
         'Match the angle to the corner of the big triangle in the same position: corresponding angles are equal.',
-        'If the angle is the inner one or its neighbour, use the straight side: angles along it add up to 180°.',
+        'If the angle is the inner one or its neighbor, use the straight side: angles along it add up to 180°.',
       ],
       vocab: [...vocab, { term: 'corresponding angles', meaning: 'angles in the same position where one line crosses two parallel lines; equal' }],
       watch: ['A midsegment is parallel to the side it doesn’t touch.', 'Corresponding angles are equal; angles side by side on a straight line add to 180°.', 'Figures are often not to scale: trust the midpoints, not how the picture looks.'],

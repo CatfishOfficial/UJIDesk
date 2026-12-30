@@ -19,7 +19,7 @@ export const TIPS: string[] = [
   'Save your board as a desk in the backpack, one for each class, and switch between them anytime.',
   'Drop a sticker onto a window and it sticks there, moving and minimizing along with it.',
   'Customize → Size & effects → Text size makes everything bigger, windows included, so nothing gets cut off.',
-  'Pick By the clock under Customize → Colour, and UJI goes dark at 7pm and light again at 6am.',
+  'Pick By the clock under Customize → Color, and UJI goes dark at 7pm and light again at 6am.',
   'Sign in from Settings → Account to keep your tokens, fish and desks on every device.',
 ];
 

@@ -35,7 +35,7 @@ const modes: PMode[] = [
     verdict: (s) => (s.W > 0 ? 'It pushes out, so it does work.' : s.W < 0 ? 'It’s being squashed, so work is done on it.' : 'The volume doesn’t change, so no work is done.'),
     assumptions: (c) => [steady(c) ? 'The pressure stays the same the whole way.' : 'An ideal gas, changing slowly enough to stay at one temperature.'],
     teach: { W: { teach: 'Work is the **area under the curve** on a pressure–volume graph.', why: 'Flat pressure gives a rectangle, $P ΔV$. A steady temperature gives $n R T ln(V_2/V_1)$.' } },
-    guide: () => ({ goal: 'Find the work a gas does.', idea: 'A gas pushing a piston is a force moving something: that’s work. On a **PV graph** it’s the area underneath.', plan: ['Litres to m³, kPa to Pa.', 'Same pressure: $P ΔV$.', 'Same temperature: $n R T ln(V_2/V_1)$.'], watch: ['kPa × L is already joules.', 'Temperature in kelvin.'], check: 'Bigger volume at the end means positive work.' }),
+    guide: () => ({ goal: 'Find the work a gas does.', idea: 'A gas pushing a piston is a force moving something: that’s work. On a **PV graph** it’s the area underneath.', plan: ['Liters to m³, kPa to Pa.', 'Same pressure: $P ΔV$.', 'Same temperature: $n R T ln(V_2/V_1)$.'], watch: ['kPa × L is already joules.', 'Temperature in kelvin.'], check: 'Bigger volume at the end means positive work.' }),
   },
   {
     id: 'engine', label: 'Engines', title: 'How much heat turns into work',

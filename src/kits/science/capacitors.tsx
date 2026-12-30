@@ -65,7 +65,7 @@ const modes: PMode[] = [
     equations: (c) => { const n = have(c).map((h) => h.name); return [series(c) ? `C = 1/(${n.map((x) => `1/${x}`).join(' + ')})` : `C = ${n.join(' + ')}`, ...(c.si('V') !== null ? ['Q = C*V', 'U = 1/2*C*V^2'] : [])]; },
     check: notZero(...KEYS.map((k) => [k, 'A capacitor'] as [string, string])),
     verdict: (s, c) => (series(c) ? `In series they all hold the same charge${s.Q ? `: ${eng(s.Q, 'C')} each` : ''}. The total is smaller than the smallest one.` : 'In parallel they all get the full voltage, and the biggest one holds the most charge.'),
-    assumptions: (c) => [series(c) ? 'Capacitors in series work like resistors in parallel, and the other way round.' : 'Side by side is like one capacitor with bigger plates.'],
+    assumptions: (c) => [series(c) ? 'Capacitors in series work like resistors in parallel, and the other way around.' : 'Side by side is like one capacitor with bigger plates.'],
     teach: { C: { teach: 'In **parallel**, just add. In **series**, add the 1-overs, then flip. (The opposite of resistors!)', why: 'Side by side adds plate area. End to end adds gaps.' } },
     guide: (r) => ({ goal: 'Replace them all with one capacitor that acts the same.', idea: 'Side by side, the plates join into **bigger plates**, so they add. End to end, the gaps add up, so the total gets **smaller**.', plan: r.inputs.c_join === 'parallel' ? ['Add them all up.', 'Q = CV for the total charge.'] : ['Find 1 over each.', 'Add those.', 'Flip the answer: 1 over the total.'], watch: ['It’s backwards from resistors.', 'Don’t forget to flip at the end.'], check: 'Series: less than the smallest. Parallel: more than the biggest.' }),
   },

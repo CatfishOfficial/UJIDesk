@@ -70,7 +70,7 @@ export const UJI_PREVIEW: Record<'light' | 'dark', Record<string, string>> = {
 };
 
 export const PALETTES: Palette[] = [
-  { id: 'uji', label: 'UJI', hint: 'UJI’s own colours', light: {}, dark: {} },
+  { id: 'uji', label: 'UJI', hint: 'UJI’s own colors', light: {}, dark: {} },
   {
     id: 'sorbet',
     label: 'Sorbet',
@@ -187,7 +187,7 @@ export const ACCENTS = ['#6d74cf', '#ff5a8a', '#7a3cf0', '#1592b5', '#1e9c6e', '
 export const BACKGROUNDS: Opt<BackgroundId>[] = [
   { id: 'board', label: 'Whiteboard', hint: 'The classic board' },
   { id: 'stars', label: 'Stars', hint: 'The Milky Way in pixels: it drifts, twinkles and sparkles under the cursor' },
-  { id: 'echo', label: 'Echo', hint: 'Soft colour arcs' },
+  { id: 'echo', label: 'Echo', hint: 'Soft color arcs' },
   { id: 'pixels', label: 'Pixel waves', hint: 'Dithered waves that ripple under the cursor' },
   { id: 'contours', label: 'Contours', hint: 'A drifting map' },
   { id: 'gradient', label: 'Grain', hint: 'A slow grainy gradient' },
@@ -195,7 +195,7 @@ export const BACKGROUNDS: Opt<BackgroundId>[] = [
 
 export const FINISHES: Opt<FinishId>[] = [
   { id: 'clean', label: 'Clean', hint: 'Crisp white cards' },
-  { id: 'sticker', label: 'Sticker', hint: 'Ink outlines, hard shadows, coloured title strips' },
+  { id: 'sticker', label: 'Sticker', hint: 'Ink outlines, hard shadows, colored title strips' },
   { id: 'arcade', label: 'Cabinet', hint: 'Neon edges and scanline title bars' },
   { id: 'paper', label: 'Paper', hint: 'Frosted window in use, a soap-film rim' },
   { id: 'glass', label: 'Glass', hint: 'Milky windows; the one in use is clear glass' },
@@ -209,7 +209,7 @@ export const BUTTONS: Opt<ButtonsId>[] = [
   { id: 'stamp', label: 'Stamp', hint: 'Lands a little crooked' },
   { id: 'soap', label: 'Soap', hint: 'Round and bouncy' },
   { id: 'pebble', label: 'Pebble', hint: 'Smooth and wet' },
-  { id: 'star', label: 'Starlit', hint: 'A star runs round the edge of the main buttons' },
+  { id: 'star', label: 'Starlit', hint: 'A star runs around the edge of the main buttons' },
 ];
 
 export const TITLE_FONTS: (Opt<TitleFontId> & { family: string })[] = [

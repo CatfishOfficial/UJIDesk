@@ -52,7 +52,7 @@ function finish(o: Common, add: ReturnType<typeof stepList>['add'], steps: KitOk
   const s = t ? 't' : 'z';
   add('Is the sample good enough?', o.checks.join(',   '), o.checkNote);
   add('Standard error', `SE = ${o.seF} ≈ ${P4(o.se)}`, 'How much the result bounces around from sample to sample.', 'se');
-  add('Critical value', `${s}* ≈ ${S3(o.crit)}${t ? `   "with" ${n(Number(o.df!.toFixed(2)))} "degrees of freedom"` : ''}`, `The middle ${pc(o.c, 1)} of the ${t ? 't' : 'normal'} curve is within ${np(Number(o.crit.toFixed(3)))} of the centre.`, 'crit');
+  add('Critical value', `${s}* ≈ ${S3(o.crit)}${t ? `   "with" ${n(Number(o.df!.toFixed(2)))} "degrees of freedom"` : ''}`, `The middle ${pc(o.c, 1)} of the ${t ? 't' : 'normal'} curve is within ${np(Number(o.crit.toFixed(3)))} of the center.`, 'crit');
   add('Margin of error', `ME = ${S3(o.crit)} · ${P4(o.se)} ≈ ${P4(me)}`, undefined, 'me');
   add('Go that far both ways', `${o.estM} ± ${P4(me)}  →  ${P4(lo)} "to" ${P4(hi)}`, undefined, 'ans');
   const answer = `${P4(lo)} "to" ${P4(hi)}`;

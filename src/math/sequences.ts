@@ -84,7 +84,7 @@ export function solveSequence(rawTerms: string, rawN: string): SeqResult {
     const sum = Rational.of(n).mul(a1.add(an)).div(Rational.of(2));
     const simplified = fmtTerms([{ coef: d, v: 'n' }, { coef: a1.sub(d) }]);
     const formula = `a_n = ${fmtR(a1)} + ${d.isNegative() ? `(${fmtR(d)})` : fmtR(d)}(n - 1)`;
-    steps.push({ id: 'type', title: 'Subtract neighbours: the difference never changes, so it’s arithmetic', eq: diffs.slice(0, 4).map(fmtR).join(', ') + (diffs.length > 4 ? ', …' : ''), lesson: 'type' });
+    steps.push({ id: 'type', title: 'Subtract neighbors: the difference never changes, so it’s arithmetic', eq: diffs.slice(0, 4).map(fmtR).join(', ') + (diffs.length > 4 ? ', …' : ''), lesson: 'type' });
     steps.push({ id: 'step', title: 'Common difference', eq: `d = ${fmtR(d)}`, lesson: 'step' });
     steps.push({ id: 'next', title: 'Next term: add d once more', eq: `${fmtR(terms[terms.length - 1])} + ${d.isNegative() ? `(${fmtR(d)})` : fmtR(d)} = ${fmtR(next)}`, lesson: 'next' });
     steps.push({ id: 'formula', title: 'Explicit formula: start at a₁, add d for each step after the first', eq: `${formula} = ${simplified}`, lesson: 'formula' });
@@ -117,7 +117,7 @@ export function solveSequence(rawTerms: string, rawN: string): SeqResult {
     const base = r.isNegative() || !r.isInteger() ? `(${fmtR(r)})` : fmtR(r);
     const lead = a1.isOne() ? '' : a1.equals(Rational.of(-1)) ? '-' : `${fmtR(a1)} · `;
     const formula = `a_n = ${lead}${base}^{n-1}`;
-    steps.push({ id: 'type', title: 'Divide neighbours: the ratio never changes, so it’s geometric', eq: ratios!.slice(0, 4).map(fmtR).join(', ') + (ratios!.length > 4 ? ', …' : ''), lesson: 'type' });
+    steps.push({ id: 'type', title: 'Divide neighbors: the ratio never changes, so it’s geometric', eq: ratios!.slice(0, 4).map(fmtR).join(', ') + (ratios!.length > 4 ? ', …' : ''), lesson: 'type' });
     steps.push({ id: 'step', title: 'Common ratio', eq: `r = ${fmtR(r)}`, lesson: 'step' });
     steps.push({ id: 'next', title: 'Next term: multiply by r once more', eq: `${fmtR(terms[terms.length - 1])} × ${base} = ${fmtR(next)}`, lesson: 'next' });
     steps.push({ id: 'formula', title: 'Explicit formula: start at a₁, multiply by r for each step after the first', eq: formula, lesson: 'formula' });
@@ -168,7 +168,7 @@ export function buildSeqLesson(r: Extract<SeqResult, { kind: 'arithmetic' | 'geo
   const out: LessonDecision[] = [
     {
       id: 'type',
-      teach: 'Look at how you get from one term to the next. **Arithmetic**: add the same number each time. **Geometric**: multiply by the same number each time. Test it by subtracting neighbours, then by dividing them.',
+      teach: 'Look at how you get from one term to the next. **Arithmetic**: add the same number each time. **Geometric**: multiply by the same number each time. Test it by subtracting neighbors, then by dividing them.',
       why: arith ? `${plainR(r.terms[1])} − ${plainR(r.terms[0])} = ${plainR(r.step)} and ${plainR(r.terms[2])} − ${plainR(r.terms[1])} = ${plainR(r.step)}: the same every time.` : `${plainR(r.terms[1])} ÷ ${plainR(r.terms[0])} = ${plainR(r.step)} and ${plainR(r.terms[2])} ÷ ${plainR(r.terms[1])} = ${plainR(r.step)}: the same every time.`,
       answer: r.kind,
       prompt: 'Look at how you get from one term to the next. What kind of sequence is it?',
@@ -180,9 +180,9 @@ export function buildSeqLesson(r: Extract<SeqResult, { kind: 'arithmetic' | 'geo
           { id: 'geometric', label: 'Geometric: multiply by the same amount each time' },
         ],
       },
-      hints: ['Try subtracting neighbours. If that isn’t constant, try dividing.'],
+      hints: ['Try subtracting neighbors. If that isn’t constant, try dividing.'],
       after: arith ? 'arithmetic' : 'geometric',
-      check: (id) => (id === r.kind ? { ok: true } : { ok: false, feedback: arith ? 'Subtract neighbours: the gap is the same every time.' : 'The gaps grow, but dividing neighbours gives the same number.' }),
+      check: (id) => (id === r.kind ? { ok: true } : { ok: false, feedback: arith ? 'Subtract neighbors: the gap is the same every time.' : 'The gaps grow, but dividing neighbors gives the same number.' }),
     },
     {
       id: 'step',

@@ -181,7 +181,7 @@ function polygon(i: Inputs): KitOk {
     const ex = know === 'in' ? 180 - g : g;
     N = whole(360 / ex, know === 'in' ? 'a' : 'e', 'that angle');
     if (know === 'in') add('Outside angle: the rest of a straight line', `180° - ${n(g)}° = ${n(ex)}°`, undefined, 'n');
-    add('Outside angles make one full turn', `n = {360°/${n(ex)}°} = ${N}`, 'Walk all the way round and you turn through 360°.', 'n');
+    add('Outside angles make one full turn', `n = {360°/${n(ex)}°} = ${N}`, 'Walk all the way around and you turn through 360°.', 'n');
     asks.push(askNum({ id: 'n', teach: `Walk round the edge: at every corner you turn by the **outside** angle, and by the end you’ve turned 360°.${know === 'in' ? ' The outside angle is 180° minus the inside one.' : ''}`, prompt: 'How many sides does it have?', answer: N, why: `360 ÷ ${np(ex)} = ${N}.`, after: `n = ${N}` }));
   }
   const sum = (N - 2) * 180;

@@ -36,7 +36,7 @@ const modes: PMode[] = [
     verdict: (s) => `That’s ${kind(s.λ)}.`,
     assumptions: () => ['In empty space, where light goes 3.00 × 10⁸ m/s.'],
     teach: { f: { teach: 'Speed = frequency × wavelength, and light’s speed never changes: $f = c / λ$.', why: 'Short waves come more often.' }, E: { teach: 'Light comes in packets called **photons**. Each carries $E = h f$.', why: 'h is Planck’s constant, a tiny 6.63 × 10⁻³⁴.' }, p: { teach: 'Photons have no mass, but they still push.', why: '$p = h / λ$.' } },
-    guide: () => ({ goal: 'Find how much energy one photon carries.', idea: 'Light isn’t a smooth flow. It comes in packets, and the **colour** sets how big each one is. Blue packets carry more than red.', plan: ['Frequency from the wavelength: $f = c / λ$.', '$E = h f$.', 'Divide by 1.602 × 10⁻¹⁹ for eV.'], watch: ['A brighter light has **more** photons, not bigger ones.'], check: 'Shortcut: 1240 ÷ (wavelength in nm) gives eV.' }),
+    guide: () => ({ goal: 'Find how much energy one photon carries.', idea: 'Light isn’t a smooth flow. It comes in packets, and the **color** sets how big each one is. Blue packets carry more than red.', plan: ['Frequency from the wavelength: $f = c / λ$.', '$E = h f$.', 'Divide by 1.602 × 10⁻¹⁹ for eV.'], watch: ['A brighter light has **more** photons, not bigger ones.'], check: 'Shortcut: 1240 ÷ (wavelength in nm) gives eV.' }),
   },
   {
     id: 'photo', label: 'Photoelectric', title: 'Light knocking electrons out of metal',
@@ -87,7 +87,7 @@ const modes: PMode[] = [
     verdict: (s) => `It ${s.n_i > s.n_f ? 'drops down and gives out' : 'jumps up and takes in'} a photon of ${kind(s.λ)}${SERIES[Math.min(s.n_i, s.n_f)] ? `, in the ${SERIES[Math.min(s.n_i, s.n_f)]} series` : ''}.`,
     assumptions: () => ['A hydrogen atom, with its one electron.', 'Level 1 is the lowest. Energies are negative because the electron is stuck to the atom.'],
     teach: { E_i: { teach: 'Only certain energies are allowed: $E_n = -13.6 / n^2$ electron-volts.', why: 'Like rungs on a ladder that get closer together near the top.' }, E_f: { teach: 'The same for the other level.', why: '$-13.6 / n^2$.' }, E: { teach: 'The photon carries exactly the **difference**.', why: 'Energy lost by the atom = energy of the light.' }, λ: { teach: 'Turn the energy into a wavelength: $λ = h c / E$.', why: 'Or 1240 ÷ eV, in nm.' } },
-    guide: () => ({ goal: 'Find the light from an electron changing levels.', idea: 'The electron lives on a **ladder** and can’t stand between rungs. When it drops, the energy leaves as one photon. That’s why hydrogen only glows in certain colours.', plan: ['Energy of each level: $-13.6 / n^2$.', 'Subtract.', '$λ = h c / E$.'], watch: ['Bigger n means **higher** energy (less negative).'], check: '3 → 2 gives the famous red line, 656 nm.' }),
+    guide: () => ({ goal: 'Find the light from an electron changing levels.', idea: 'The electron lives on a **ladder** and can’t stand between rungs. When it drops, the energy leaves as one photon. That’s why hydrogen only glows in certain colors.', plan: ['Energy of each level: $-13.6 / n^2$.', 'Subtract.', '$λ = h c / E$.'], watch: ['Bigger n means **higher** energy (less negative).'], check: '3 → 2 gives the famous red line, 656 nm.' }),
   },
 ];
 

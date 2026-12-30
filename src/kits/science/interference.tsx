@@ -29,7 +29,7 @@ const modes: PMode[] = [
     verdict: (s) => [light(s), s.y / s.L > 0.2 ? 'That’s far off to the side, so this formula is only rough here.' : null].filter(Boolean).join(' ') || null,
     assumptions: (c) => ['The screen is much farther away than the slits are apart.', ...(half(c) ? ['Order 0 is the first dark line.'] : [])],
     teach: { y: { teach: 'One path is a bit longer than the other. If the extra is a **whole number of waves**, they arrive in step: bright. Half a wave off: dark.', why: '$y = m λ L / d$.' }, Δy: { teach: 'The lines are evenly spaced: $λ L / d$ apart.', why: 'One more order, one more wavelength.' } },
-    guide: () => ({ goal: 'Find where the bright and dark lines land.', idea: 'Light from two slits overlaps like ripples from two stones. Where they arrive in step it’s **bright**. Where they arrive opposite, they cancel.', plan: ['Everything in metres.', '$λ L / d$ is the spacing.', 'Times the order.'], watch: ['nm is 10⁻⁹ m, mm is 10⁻³ m.', 'Slits closer together spread the pattern **out**.'], check: 'Red spreads wider than blue.' }),
+    guide: () => ({ goal: 'Find where the bright and dark lines land.', idea: 'Light from two slits overlaps like ripples from two stones. Where they arrive in step it’s **bright**. Where they arrive opposite, they cancel.', plan: ['Everything in meters.', '$λ L / d$ is the spacing.', 'Times the order.'], watch: ['nm is 10⁻⁹ m, mm is 10⁻³ m.', 'Slits closer together spread the pattern **out**.'], check: 'Red spreads wider than blue.' }),
   },
   {
     id: 'grating', label: 'Grating', title: 'Thousands of slits: sharp lines at an angle',
@@ -40,8 +40,8 @@ const modes: PMode[] = [
     check: (c) => order(c) ?? notZero(['lam', 'The wavelength'], ['N', 'The number of lines'], ['m', 'The order'], ['th', 'The angle'])(c) ?? over(c, c.si('m') ?? 1, c.si('N') ? 1 / c.si('N')! : null) ?? ((c.si('th') ?? 0) >= Math.PI / 2 ? { error: 'The angle has to be under 90°.', field: 'th' } : null),
     verdict: (s) => [light(s), `The highest order you could see is ${Math.floor(s.d / s.λ + 1e-9)}.`].filter(Boolean).join(' '),
     assumptions: () => ['Light hits the grating straight on.'],
-    teach: { d: { teach: 'Lines per mm tells you the gap: 1 mm ÷ the number of lines.', why: '$d = 1 / N$.' }, θ: { teach: 'Neighbouring slits must be a whole number of waves apart: $d sin θ = m λ$.', why: 'Divide by d, then sin⁻¹.' } },
-    guide: () => ({ goal: 'Find where a grating sends each colour.', idea: 'More slits make sharper lines, because every slit has to agree. Each colour goes its own way, so a grating splits light into a **spectrum**.', plan: ['Gap d = 1 ÷ lines per metre.', '$sin θ = m λ / d$.', 'sin⁻¹.'], watch: ['500 lines per mm is 500,000 per metre.'], check: 'Violet bends least, red most. (Opposite to a prism!)' }),
+    teach: { d: { teach: 'Lines per mm tells you the gap: 1 mm ÷ the number of lines.', why: '$d = 1 / N$.' }, θ: { teach: 'Neighboring slits must be a whole number of waves apart: $d sin θ = m λ$.', why: 'Divide by d, then sin⁻¹.' } },
+    guide: () => ({ goal: 'Find where a grating sends each color.', idea: 'More slits make sharper lines, because every slit has to agree. Each color goes its own way, so a grating splits light into a **spectrum**.', plan: ['Gap d = 1 ÷ lines per meter.', '$sin θ = m λ / d$.', 'sin⁻¹.'], watch: ['500 lines per mm is 500,000 per meter.'], check: 'Violet bends least, red most. (Opposite to a prism!)' }),
   },
   {
     id: 'single', label: 'One slit', title: 'A single narrow slit spreads light out',
@@ -53,10 +53,10 @@ const modes: PMode[] = [
     verdict: light,
     assumptions: () => ['The screen is far away compared with the slit.', 'This finds the **dark** lines: with one slit, whole numbers mean dark.'.replace(/\*/g, '')],
     teach: { y: { teach: 'With one slit, light from its top half cancels light from its bottom half when the paths differ by a whole wave. So here $m λ$ gives **dark** lines.', why: '$y = m λ L / a$.' }, w: { teach: 'The bright middle runs from the first dark line on one side to the first on the other.', why: 'Twice y for m = 1.' } },
-    guide: () => ({ goal: 'Find the dark lines, and how wide the middle is.', idea: 'Squeeze light through a narrow gap and it **spreads**. The narrower the gap, the wider the spread.', plan: ['Everything in metres.', '$y = m λ L / a$ for the dark lines.', 'Middle width: twice the first one.'], watch: ['The same-looking formula gives bright lines for two slits and dark lines for one.'], check: 'The middle is twice as wide as the other bright bands.' }),
+    guide: () => ({ goal: 'Find the dark lines, and how wide the middle is.', idea: 'Squeeze light through a narrow gap and it **spreads**. The narrower the gap, the wider the spread.', plan: ['Everything in meters.', '$y = m λ L / a$ for the dark lines.', 'Middle width: twice the first one.'], watch: ['The same-looking formula gives bright lines for two slits and dark lines for one.'], check: 'The middle is twice as wide as the other bright bands.' }),
   },
   {
-    id: 'film', label: 'Thin film', title: 'Colours on soap bubbles and oil',
+    id: 'film', label: 'Thin film', title: 'Colors on soap bubbles and oil',
     choices: [{ ...BRIGHT, key: 'c_glow', label: 'You see it', options: [{ id: 'bright', label: 'Bright' }, { id: 'dark', label: 'Dark' }] }, { key: 'c_flip', label: 'Light flips at', options: [{ id: 'one', label: 'One side', title: 'A soap film in air, or oil on water' }, { id: 'same', label: 'Both or neither', title: 'A coating on glass that has a higher index' }] }],
     fields: [box('t', 'Thickness t', ['nm', 'µm']), lam, box('n', 'Index of the film n', '', { blankMeans: '1.33', placeholder: '1.33' }), box('k', 'Order m', '', { name: 'm', blankMeans: '0', placeholder: '0 (thinnest)' })],
     finds: ['t', 'lam'],
@@ -67,7 +67,7 @@ const modes: PMode[] = [
     verdict: light,
     assumptions: () => ['You’re looking straight at it.', 'Light flips when it bounces off something with a higher index.'],
     teach: { λ_f: { teach: 'Light slows down in the film, so its waves are **shorter** in there: λ ÷ n.', why: 'Same frequency, lower speed.' }, t: { teach: 'One ray goes down and back, so it travels **2t** extra. A flip at one side counts as half a wave.', why: 'Match 2t to whole or half waves.' } },
-    guide: () => ({ goal: 'Find which thickness lights up (or cancels) a colour.', idea: 'Some light bounces off the top of the film and some off the bottom. The second trip is longer by **2t**, so the two can add up or cancel. That’s where bubble colours come from.', plan: ['Wavelength inside: λ ÷ n.', 'Count the flips.', 'Match 2t to whole or half waves.'], watch: ['A flip only happens going to a **higher** index.', 'The path is twice the thickness.'], check: 'An anti-glare coating is a quarter wave thick: λ ÷ (4n).' }),
+    guide: () => ({ goal: 'Find which thickness lights up (or cancels) a color.', idea: 'Some light bounces off the top of the film and some off the bottom. The second trip is longer by **2t**, so the two can add up or cancel. That’s where bubble colors come from.', plan: ['Wavelength inside: λ ÷ n.', 'Count the flips.', 'Match 2t to whole or half waves.'], watch: ['A flip only happens going to a **higher** index.', 'The path is twice the thickness.'], check: 'An anti-glare coating is a quarter wave thick: λ ÷ (4n).' }),
   },
 ];
 

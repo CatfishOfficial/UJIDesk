@@ -67,7 +67,7 @@ export function undo(left: Node, right: Node, letter: string, opts: { both?: boo
             const base = l.name === 'ln' ? E : num(10);
             l = u;
             r = tidy(pow(base, r));
-            say(`Raise ${base === E ? 'e' : '10'} to both sides`, 'exp', `${base === E ? 'e to a power undoes ln' : '10 to a power undoes log'}: it’s the same fact, written the other way round.`);
+            say(`Raise ${base === E ? 'e' : '10'} to both sides`, 'exp', `${base === E ? 'e to a power undoes ln' : '10 to a power undoes log'}: it’s the same fact, written the other way around.`);
             continue;
           }
           case 'exp':

@@ -73,7 +73,7 @@ function reading(i: Inputs): KitOk {
   const { steps, add } = stepList();
   const typed = `y = ${show(e)}`;
   // sin(−2x) = −sin(2x), and cos doesn't care.
-  if (w.b < 0) { w = { ...w, b: -w.b, a: w.kind === 'sin' ? -w.a : w.a }; add('Turn the inside the right way round', `y = ${eqOf(w)}`, w.kind === 'sin' ? 'sin(−θ) = −sin θ.' : 'cos(−θ) = cos θ.'); }
+  if (w.b < 0) { w = { ...w, b: -w.b, a: w.kind === 'sin' ? -w.a : w.a }; add('Turn the inside the right way around', `y = ${eqOf(w)}`, w.kind === 'sin' ? 'sin(−θ) = −sin θ.' : 'cos(−θ) = cos θ.'); }
   const std = `y = ${eqOf(w)}`;
   const A = Math.abs(w.a);
   const T = (2 * Math.PI) / w.b;
@@ -201,8 +201,8 @@ function wheel(i: Inputs): KitOk {
   add('Speed', `b = {2π/${m1(T)}} ${eqx(b)}`, undefined, 'b');
   add('You start at the bottom, so it’s minus cosine', rule);
   const asks: KitOk['asks'] = [
-    askNum({ id: 'r', teach: 'Going round, you rise and fall by the **radius** either side of the middle.', prompt: 'What’s the amplitude?', answer: r, slip: [[D, 'That’s all the way across. Halve it.']], why: `${np(D)} ÷ 2.`, after: `|a| = ${m1(r)}` }),
-    askNum({ id: 'mid', teach: 'The **middle line** is the height of the wheel’s centre.', prompt: 'How high is the centre?', answer: mid, slip: low ? [[r, 'Add how high off the ground the bottom is.']] : [], why: `${np(low)} + ${np(r)}.`, after: `d = ${m1(mid)}` }),
+    askNum({ id: 'r', teach: 'Going around, you rise and fall by the **radius** either side of the middle.', prompt: 'What’s the amplitude?', answer: r, slip: [[D, 'That’s all the way across. Halve it.']], why: `${np(D)} ÷ 2.`, after: `|a| = ${m1(r)}` }),
+    askNum({ id: 'mid', teach: 'The **middle line** is the height of the wheel’s center.', prompt: 'How high is the center?', answer: mid, slip: low ? [[r, 'Add how high off the ground the bottom is.']] : [], why: `${np(low)} + ${np(r)}.`, after: `d = ${m1(mid)}` }),
     askNum({ id: 'b', teach: 'One turn is one wave, so **b = 2π ÷ the time for a turn**.', prompt: 'What’s b? (Decimals are fine.)', answer: b, why: `2π ÷ ${np(T)}.`, after: rule }),
   ];
   let answer: Markup = rule;
@@ -232,7 +232,7 @@ function wheel(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: answer === rule ? 'lg' : 'xl', steps, label: `Ferris wheel ${np(D)} wide, ${np(T)} per turn`,
     details: [...(answer === rule ? [] : [{ label: 'Equation', value: rule }]), { label: 'Highest', value: m1(low + D) }, ...details], figure: <Wheel key={JSON.stringify(i)} r={r} mid={mid} T={T} t1={t1} />, quantities, asks,
-    guide: { goal: 'Write your height as a wave.', idea: 'Riding a wheel round, your height goes up and down like a **cosine**. You start at the bottom, so it’s upside down.', plan: ['Amplitude = radius.', 'Middle = height of the centre.', 'b = 2π ÷ time for one turn.', 'Start at the bottom: use −cos.'], watch: ['The width is **twice** the amplitude.', 'Use radians.'], check: 'At t = 0 you should be at the bottom, and at half a turn, at the top.' },
+    guide: { goal: 'Write your height as a wave.', idea: 'Riding a wheel round, your height goes up and down like a **cosine**. You start at the bottom, so it’s upside down.', plan: ['Amplitude = radius.', 'Middle = height of the center.', 'b = 2π ÷ time for one turn.', 'Start at the bottom: use −cos.'], watch: ['The width is **twice** the amplitude.', 'Use radians.'], check: 'At t = 0 you should be at the bottom, and at half a turn, at the top.' },
   };
 }
 
@@ -242,7 +242,7 @@ const kit: KitDef = {
   modes: [
     { id: 'read', label: 'Read it', title: 'Amplitude, period, shift and middle', solve: reading, fields: [{ kind: 'expr', key: 'eq', label: 'y =', placeholder: '3 sin(2x − π) + 1', reads: (v) => { try { const e = read(v, 'eq'); return polyOf(e) ? null : show(e); } catch { return null; } } }], examples: [{ eq: '3 sin(2x − π) + 1' }, { eq: '−2 cos(x/3)' }, { eq: '4 sin(π/6 (x − 2)) + 10' }], make: (r) => ({ eq: `${pick(r, ['', '−'])}${int(r, 2, 6)} ${pick(r, ['sin', 'cos'])}(${pick(r, ['2x', '3x', '4x', '2x − π', '3x + π', 'x/2'])}) ${pick(r, ['+', '−'])} ${int(r, 1, 6)}` }) },
     { id: 'build', label: 'Build one', title: 'From its high, low and period', solve: build, fields: [START, B('hi', 'Highest'), B('lo', 'Lowest'), B('T', 'Time for one cycle'), B('t0', 'That happens at x =', true, '0'), B('x', 'Find y at x =', true)], examples: [{ hi: '9', lo: '1', T: '12' }, { hi: '82', lo: '58', T: '24', t0: '15', x: '9' }, { c_at: 'low', hi: '15', lo: '9', T: '365', t0: '355', x: '100' }], make: (r) => { const lo = int(r, -4, 10); return { hi: S(lo + 2 * int(r, 2, 9)), lo: S(lo), T: S(pick(r, [4, 6, 8, 10, 12, 24])), t0: S(int(r, 0, 5)) }; } },
-    { id: 'wheel', label: 'Ferris wheel', title: 'Your height as you go round', solve: wheel, fields: [B('D', 'Width of the wheel'), B('low', 'Lowest point', true, '0'), B('T', 'Time for one turn'), B('t', 'Height at time', true), B('H', 'When at height', true)], examples: [{ D: '40', low: '2', T: '8', t: '3' }, { D: '100', low: '5', T: '20', H: '80' }, { D: '30', T: '6' }], make: (r) => ({ D: S(10 * int(r, 2, 14)), low: S(int(r, 1, 6)), T: S(pick(r, [4, 6, 8, 10, 12, 20])), t: S(int(r, 1, 9)) }) },
+    { id: 'wheel', label: 'Ferris wheel', title: 'Your height as you go around', solve: wheel, fields: [B('D', 'Width of the wheel'), B('low', 'Lowest point', true, '0'), B('T', 'Time for one turn'), B('t', 'Height at time', true), B('H', 'When at height', true)], examples: [{ D: '40', low: '2', T: '8', t: '3' }, { D: '100', low: '5', T: '20', H: '80' }, { D: '30', T: '6' }], make: (r) => ({ D: S(10 * int(r, 2, 14)), low: S(int(r, 1, 6)), T: S(pick(r, [4, 6, 8, 10, 12, 20])), t: S(int(r, 1, 9)) }) },
   ],
   khan: [khan('unit', 'Trigonometry', 'https://www.khanacademy.org/math/algebra2/x2ec2f6f830c9fb89:trig')],
 };

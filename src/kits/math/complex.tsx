@@ -115,7 +115,7 @@ function power(i: Inputs): KitOk {
   }
   const rem = k % 4;
   if (isI) {
-    add('Powers of i go round in fours', 'i^1 = i,  i^2 = -1,  i^3 = -i,  i^4 = 1', undefined, 'cycle');
+    add('Powers of i go around in fours', 'i^1 = i,  i^2 = -1,  i^3 = -i,  i^4 = 1', undefined, 'cycle');
     add(`Divide ${k} by 4 and keep the remainder`, `${k} = 4 · ${Math.floor(k / 4)} + ${rem}`, undefined, 'cycle');
     add('So', `i^{${k}} = ${rem ? `i^${rem}` : 'i^4'} = ${cm(out)}`);
   }
@@ -127,13 +127,13 @@ function power(i: Inputs): KitOk {
     asks: isI
       ? [askNum({ id: 'cycle', teach: 'i, −1, −i, 1, and round again: the powers of i repeat every **4**.', prompt: `What’s the remainder when ${k} is divided by 4?`, answer: rem, why: `${k} = 4 × ${Math.floor(k / 4)} + ${rem}.`, after: `i^{${k}} = ${rem ? `i^${rem}` : '1'}` }), askPick({ id: 'end', teach: 'Match the remainder: 1 → i, 2 → −1, 3 → −i, 0 → 1.', prompt: `So $i^{${k}}$ is…`, options: [plain(answer), ...['i', '−1', '−i', '1'].filter((o) => o !== plain(answer))], why: `Remainder ${rem}.`, after: answer })]
       : [askNum({ id: 'step', teach: 'Start with the square: multiply it by itself, and swap i² for −1.', prompt: `What’s the real part of $${cbr(z)}^2$?`, answer: sq.a.toNumber(), why: `The square is ${plain(cm(sq))}.`, after: `${cbr(z)}^2 = ${cm(sq)}` }), askNum({ id: 'im', teach: k > 2 ? 'Keep multiplying by z until you reach the power.' : 'Now the i part: twice the two parts multiplied.', prompt: `What’s the number in front of i in $${cbr(z)}^{${k}}$?`, answer: out.b.toNumber(), why: `The answer is ${plain(answer)}.`, after: answer })],
-    guide: { goal: `Work out ${label}.`, idea: 'A power is repeated multiplying. For i by itself the answers go round in a loop of four, so only the remainder matters.', plan: isI ? ['Divide the power by 4.', 'Use the remainder: i, −1, −i, 1.'] : ['Square it.', 'Multiply by z again until you reach the power.', 'Swap i² for −1 every time.'], watch: ['(a + bi)² is not a² + (bi)²: there’s a middle part.'], check: isI ? 'Count round the loop on your fingers.' : 'For big powers, polar form is quicker: raise the size to the power and multiply the angle.' },
+    guide: { goal: `Work out ${label}.`, idea: 'A power is repeated multiplying. For i by itself the answers go around in a loop of four, so only the remainder matters.', plan: isI ? ['Divide the power by 4.', 'Use the remainder: i, −1, −i, 1.'] : ['Square it.', 'Multiply by z again until you reach the power.', 'Swap i² for −1 every time.'], watch: ['(a + bi)² is not a² + (bi)²: there’s a middle part.'], check: isI ? 'Count round the loop on your fingers.' : 'For big powers, polar form is quicker: raise the size to the power and multiply the angle.' },
   };
 }
 
 function polar(i: Inputs): KitOk {
   const z = readC(text(i, 'z', 'Type a number, like 1 + 2i.'), 'z');
-  if (size2(z).isZero()) return fail('0 is right at the centre: its size is 0 and it has no angle.', 'z');
+  if (size2(z).isZero()) return fail('0 is right at the center: its size is 0 and it has no angle.', 'z');
   const { steps, add } = stepList();
   const s2 = size2(z);
   const mod = fmtSurd(sqrtRational(s2));
@@ -183,7 +183,7 @@ function rootsOf(i: Inputs): KitOk {
   add('Write it in polar form', `|z| ${eqn(r)},   θ ${eqn(deg)}°`, undefined, 'polar');
   add(`Take the ${nth} root of the size`, `${k === 2 ? '√' : `""^${k}√`}{${n(r)}} ${eqn(s)}`, 'Every root has this size, so they all sit on one circle.', 'size');
   add(`Divide the angle by ${k}`, `{${n(deg)}°/${k}} ${eqn(deg / k)}°`, undefined, 'angle');
-  add(`Go round the circle in steps of 360° ÷ ${k}`, all.map((d) => `${n(d)}°`).join(',  '), `There are always exactly ${k} of them, evenly spread.`, 'spread');
+  add(`Go around the circle in steps of 360° ÷ ${k}`, all.map((d) => `${n(d)}°`).join(',  '), `There are always exactly ${k} of them, evenly spread.`, 'spread');
   add('Turn each one back into a + bi', all.map(f).join(',   '));
   const answer = all.map(f).join(',   ');
   const label = `${k === 2 ? 'Square' : k === 3 ? 'Cube' : `${k}th`} roots of ${plain(cm(z))}`;
@@ -191,7 +191,7 @@ function rootsOf(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label,
     figure: <Plane label={`The ${k} roots, evenly spread round a circle`} circle={s} zs={all.map((d, j) => ({ z: [s * Math.cos((d * Math.PI) / 180), s * Math.sin((d * Math.PI) / 180)], name: j < 6 ? `${j + 1}` : '', tone: j ? 'accent' : 'coral' }))} />,
     asks: [askNum({ id: 'size', teach: 'Roots are easiest in polar form. The size of every root is the ordinary root of the size.', prompt: `The size of ${plain(cm(z))} is ${n(r)}. What’s its ${nth} root?`, answer: s, why: `${plain(n(s))} to the power ${k} is ${plain(n(r))}.`, after: `"size" ${eqn(s)}` }), askNum({ id: 'spread', teach: `There are always ${k} answers, spread evenly around a circle.`, prompt: 'How many degrees apart are they?', answer: 360 / k, why: `360° ÷ ${k}.`, after: all.map((d) => `${n(d)}°`).join(',  ') })],
-    guide: { goal: `Find all ${k} ${nth} roots.`, idea: `Raising to a power multiplies the angle by ${k}, so taking a root **divides** it by ${k}. Going round an extra full turn first gives a different root each time, which is why there are ${k}.`, plan: ['Polar form: size and angle.', 'Root of the size, angle ÷ n.', 'Add 360° ÷ n for each of the others.'], check: `Raise any of them to the power ${k}: you should get ${plain(cm(z))} back.` },
+    guide: { goal: `Find all ${k} ${nth} roots.`, idea: `Raising to a power multiplies the angle by ${k}, so taking a root **divides** it by ${k}. Going around an extra full turn first gives a different root each time, which is why there are ${k}.`, plan: ['Polar form: size and angle.', 'Root of the size, angle ÷ n.', 'Add 360° ÷ n for each of the others.'], check: `Raise any of them to the power ${k}: you should get ${plain(cm(z))} back.` },
   };
 }
 

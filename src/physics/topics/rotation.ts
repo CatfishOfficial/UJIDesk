@@ -101,7 +101,7 @@ export const ROTATION: TopicDef = {
       want: ['I'],
       out: { I: 'kg m^2' },
       labels: { I: 'Moment of inertia I' },
-      assumptions: (c) => [`${shapeK(c.choice('shape')).label}, spinning about ${c.choice('shape') === 'rodE' ? 'one end' : 'its centre'}.`],
+      assumptions: (c) => [`${shapeK(c.choice('shape')).label}, spinning about ${c.choice('shape') === 'rodE' ? 'one end' : 'its center'}.`],
       guide: () => ({
         goal: 'Find how hard the shape is to spin.',
         idea: 'The **moment of inertia** is rotation’s version of mass. Mass far from the axis counts more: a hoop is harder to spin than a disk of the same mass.',

@@ -47,7 +47,7 @@ const GROUPS = [
     label: 'Look',
     items: [
       { id: 'looks', label: 'Looks', icon: Sparkles },
-      { id: 'colour', label: 'Colour', icon: PaletteIcon },
+      { id: 'colour', label: 'Color', icon: PaletteIcon },
       { id: 'background', label: 'Background', icon: Image },
       { id: 'finish', label: 'Finish', icon: AppWindow },
     ],
@@ -77,7 +77,7 @@ const isSection = (v: unknown): v is SectionId => SECTIONS.some((x) => x.id === 
 /** Each page's title and the line under it. */
 const PAGES: Record<SectionId, { title: string; hint: string }> = {
   looks: { title: 'Looks', hint: 'A whole desk at once. Change any part of it on the other pages.' },
-  colour: { title: 'Colour', hint: 'A palette, light or dark, and an accent for buttons and highlights.' },
+  colour: { title: 'Color', hint: 'A palette, light or dark, and an accent for buttons and highlights.' },
   background: { title: 'Background', hint: 'What sits behind your windows. The moving ones only draw while UJI is on screen.' },
   finish: { title: 'Finish', hint: 'What windows are made of.' },
   fonts: { title: 'Fonts', hint: 'Math always uses its own font, so numbers stay easy to read.' },
@@ -454,15 +454,15 @@ export function CustomizeTool({ winId }: { winId: string }) {
             />
           </Row>
           <Row label="Accent">
-            <div className="cz-accents" role="radiogroup" aria-label="Accent colour">
+            <div className="cz-accents" role="radiogroup" aria-label="Accent color">
               <button type="button" role="radio" aria-checked={!a.accent} className={`cz-accent cz-accent-auto ${!a.accent ? 'is-on' : ''}`} onClick={() => change({ accent: '' })} title="The palette’s own">
                 Auto
               </button>
               {ACCENTS.map((c) => (
                 <button key={c} type="button" role="radio" aria-checked={a.accent === c} aria-label={c} className={`cz-accent ${a.accent === c ? 'is-on' : ''}`} style={{ background: c }} onClick={() => change({ accent: c })} />
               ))}
-              <label className={`cz-accent cz-accent-custom ${a.accent && !ACCENTS.includes(a.accent) ? 'is-on' : ''}`} title="Any colour" style={a.accent && !ACCENTS.includes(a.accent) ? { background: a.accent } : undefined}>
-                <input type="color" value={a.accent || '#6d74cf'} onChange={(e) => change({ accent: e.target.value })} aria-label="Any colour" />
+              <label className={`cz-accent cz-accent-custom ${a.accent && !ACCENTS.includes(a.accent) ? 'is-on' : ''}`} title="Any color" style={a.accent && !ACCENTS.includes(a.accent) ? { background: a.accent } : undefined}>
+                <input type="color" value={a.accent || '#6d74cf'} onChange={(e) => change({ accent: e.target.value })} aria-label="Any color" />
               </label>
             </div>
           </Row>
@@ -621,7 +621,7 @@ export function CustomizeTool({ winId }: { winId: string }) {
                 <Dice5 size={16} className="cz-dice" />
                 Surprise me
               </button>
-              <button type="button" className="btn btn-quiet cz-reset" onClick={classic} title="Colours, background, finish, fonts, buttons and motion back to how UJI comes. Size and the rest stay.">
+              <button type="button" className="btn btn-quiet cz-reset" onClick={classic} title="Colors, background, finish, fonts, buttons and motion back to how UJI comes. Size and the rest stay.">
                 <RotateCcw size={14} />
                 Back to classic
               </button>
@@ -892,7 +892,7 @@ function ScreensaverSection() {
       </Row>
       </div>
       <div className="cz-toggles">
-        <Toggle on={ss.weather} onChange={(v) => void weather(v)} label="Local weather" hint="Asks for your location once, rounded to about a kilometre. From Open-Meteo." />
+        <Toggle on={ss.weather} onChange={(v) => void weather(v)} label="Local weather" hint="Asks for your location once, rounded to about a kilometer. From Open-Meteo." />
       </div>
       {note && <p className="muted small">{note}</p>}
       <button type="button" className="btn btn-sm cz-saver-try" onClick={startScreensaver}>

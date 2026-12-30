@@ -37,7 +37,7 @@ export interface ConfigDef {
 
 /** The terminal's own settings (config). */
 export const CONFIG: Record<string, ConfigDef> = {
-  color: { values: ['uji', 'green', 'amber', 'blue', 'purple'], def: 'uji', help: 'Terminal colours (green/amber/blue/purple are classic UJI Core)' },
+  color: { values: ['uji', 'green', 'amber', 'blue', 'purple'], def: 'uji', help: 'Terminal colors (green/amber/blue/purple are classic UJI Core)' },
   timestamps: { values: ['off', 'on'], def: 'off', help: 'Show the time beside each command' },
   confirmTimeout: { values: ['never', '30', '60', '120'], def: 'never', help: 'Seconds before an unanswered confirmation cancels' },
   maxLoop: { values: ['safe', 'freedom'], def: 'safe', help: `Most times loop can repeat (safe = 50, freedom = ${LOOP_HARD_CAP})` },
@@ -241,7 +241,7 @@ export function createEngine(opts: EngineOptions): Engine {
           if (pending !== wrapped) return;
           pending = null;
           setState({ awaiting: null });
-          print('Confirmation timed out — cancelled.', 'warn');
+          print('Confirmation timed out — canceled.', 'warn');
           wrapped.resolve(null);
         }, o.timeoutMs);
       }
@@ -264,7 +264,7 @@ export function createEngine(opts: EngineOptions): Engine {
     const timeoutMs = timeout === 'never' ? undefined : Number(timeout) * 1000;
     const read = () => ask({ prompt: 'confirm> ', kind: 'confirm', signal, timeoutMs });
     const no = () => {
-      print('Cancelled.', 'dim');
+      print('Canceled.', 'dim');
       return false;
     };
     if (tier === 1) {

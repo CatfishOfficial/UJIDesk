@@ -214,7 +214,7 @@ function spinY(i: Inputs): KitOk {
     asks: [
       ...endsAsk(r),
       askPick({ id: 'R', teach: 'Stand a thin strip up in the region, then spin it. It sweeps out a **tube**, like the label on a can.', prompt: 'What’s the tube’s radius?', options: [...new Set([str(rad), str(h), 'dx'])], why: `How far the strip is from ${lineName('x', k)}.`, after: `"radius" ${show(rad)},   "height" ${show(h)}` }),
-      askPick({ id: 'set', teach: 'Cut the tube and unroll it. It’s a thin flat rectangle.', prompt: 'How long is that rectangle?', options: ['2πr', 'πr²', 'r'], why: 'Once round the circle.', after: `2π · "radius" · "height"` }),
+      askPick({ id: 'set', teach: 'Cut the tube and unroll it. It’s a thin flat rectangle.', prompt: 'How long is that rectangle?', options: ['2πr', 'πr²', 'r'], why: 'Once around the circle.', after: `2π · "radius" · "height"` }),
       askNum({ id: 'val', teach: 'Multiply radius × height, integrate, and put 2π in front.', prompt: 'What’s the volume?', answer: V.v, slip: [[I.v, 'Almost: multiply by 2π.'], [V.v / 2, 'It’s 2π in front, not π.']], why: '2π times the integral.', after: `V ${eqv(V)}` }),
     ],
     guide: { goal: 'Find the volume when it spins around an upright line.', idea: 'Slicing across would mean solving for x. **Shells** skip that: stack tubes inside each other, like the rings of an onion.', plan: ['Radius of a shell: distance to the line.', 'Height: top − bottom.', 'Integrate 2π · radius · height.'], watch: ['It’s 2π, not π.', 'The x’s run over the region only, not both sides of the solid.'], check: 'It should fit inside the cylinder around it.' },

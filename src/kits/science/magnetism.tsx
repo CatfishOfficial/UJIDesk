@@ -31,7 +31,7 @@ const modes: PMode[] = [
     guide: () => ({ goal: 'Find the push on a charge flying through a magnetic field.', idea: 'Still charges feel nothing. Moving ones get pushed **sideways**, hardest when they cut straight across: $F = q v B sin θ$.', plan: ['Convert to C, m/s and T.', 'Multiply q, v and B.', 'Times sin θ, unless it’s 90°.', 'Right-hand rule for the direction.'], watch: ['Use the size of the charge. The sign flips the direction.', 'At 90°, sin θ is just 1.'], check: 'Along the field (0°) the force should be 0.' }),
   },
   {
-    id: 'circle', label: 'Going in circles', title: 'A charge bent round by a field',
+    id: 'circle', label: 'Going in circles', title: 'A charge bent around by a field',
     choices: [WHAT],
     fields: [box('r', 'Radius r', LEN), box('v', 'Speed v', SPEED), box('B', 'Field B', B), box('m', 'Mass m', ['kg', 'g'], { when: other }), box('q', 'Charge q', ['C', 'nC', 'µC'], { when: other })],
     finds: ['r', 'v', 'B'],
@@ -52,7 +52,7 @@ const modes: PMode[] = [
     check: (c) => notZero(['B', 'The field'], ['I', 'The current'], ['L', 'The length'])(c) ?? (c.find !== 'F' ? flat(c) : null),
     assumptions: () => ['Only the part of the wire inside the field counts.', 'θ is the angle between the wire and the field.'],
     teach: { F: { teach: 'A current is lots of moving charges, and each gets pushed. Add them up and it’s $F = B I L sin θ$.', why: 'This is what turns every electric motor.' } },
-    guide: () => ({ goal: 'Find the push on a wire in a magnetic field.', idea: 'Current is moving charge, so a wire in a field gets pushed **sideways**. Longer wire, more current or a stronger field all push harder.', plan: ['Length in metres, current in amps, field in teslas.', 'Multiply them.', 'Times sin θ if it isn’t at 90°.'], watch: ['A wire lying along the field feels nothing.'], check: '1 A through 1 m in 1 T is exactly 1 N.' }),
+    guide: () => ({ goal: 'Find the push on a wire in a magnetic field.', idea: 'Current is moving charge, so a wire in a field gets pushed **sideways**. Longer wire, more current or a stronger field all push harder.', plan: ['Length in meters, current in amps, field in teslas.', 'Multiply them.', 'Times sin θ if it isn’t at 90°.'], watch: ['A wire lying along the field feels nothing.'], check: '1 A through 1 m in 1 T is exactly 1 N.' }),
   },
   {
     id: 'field', label: 'Field made', title: 'The field around a wire or inside a coil',
@@ -63,9 +63,9 @@ const modes: PMode[] = [
     equations: (c) => [c.choice('c_shape') === 'solenoid' ? 'B = μ_0*N*I/L' : c.choice('c_shape') === 'loop' ? 'B = μ_0*N*I/(2*R)' : 'B = μ_0*I/(2*pi*r)'],
     check: notZero(['r', 'The distance'], ['I', 'The current'], ['N', 'The number of turns'], ['Lc', 'The length'], ['Rl', 'The radius'], ['Bm', 'The field']),
     verdict: (s) => `Earth’s field is about 50 µT, so this is ${s.B > 5e-5 ? `${Number((s.B / 5e-5).toPrecision(2)).toLocaleString('en-US')} times stronger` : s.B > 0 ? `${Number((s.B / 5e-5).toPrecision(2))} times that` : 'nothing'}.`,
-    assumptions: (c) => [c.choice('c_shape') === 'solenoid' ? 'Inside, away from the ends, of a coil much longer than it is wide.' : c.choice('c_shape') === 'loop' ? 'Right at the centre of the loop.' : 'The wire is long and straight.', 'Right hand: thumb along the current, fingers curl the way the field goes.'],
-    teach: { B: { teach: 'Every current makes a field that circles round it. Winding the wire into a coil stacks those fields up.', why: 'Wire: $μ_0 I / (2 π r)$. Long coil: $μ_0 N I / L$. Loop centre: $μ_0 N I / (2R)$.' } },
-    guide: () => ({ goal: 'Find how strong a field a current makes.', idea: 'Around a straight wire the field runs in **circles** and fades with distance. Wind it into a coil and the inside becomes strong and even: an electromagnet.', plan: ['Pick the shape.', 'Everything in amps and metres.', 'Put it in, with $μ_0 = 4π × 10^{-7}$.'], watch: ['For the long coil, the radius doesn’t matter.', 'Wire: divide by r, not r².'], check: '1 A at 1 m from a wire makes 0.2 µT. Tiny!' }),
+    assumptions: (c) => [c.choice('c_shape') === 'solenoid' ? 'Inside, away from the ends, of a coil much longer than it is wide.' : c.choice('c_shape') === 'loop' ? 'Right at the center of the loop.' : 'The wire is long and straight.', 'Right hand: thumb along the current, fingers curl the way the field goes.'],
+    teach: { B: { teach: 'Every current makes a field that circles around it. Winding the wire into a coil stacks those fields up.', why: 'Wire: $μ_0 I / (2 π r)$. Long coil: $μ_0 N I / L$. Loop center: $μ_0 N I / (2R)$.' } },
+    guide: () => ({ goal: 'Find how strong a field a current makes.', idea: 'Around a straight wire the field runs in **circles** and fades with distance. Wind it into a coil and the inside becomes strong and even: an electromagnet.', plan: ['Pick the shape.', 'Everything in amps and meters.', 'Put it in, with $μ_0 = 4π × 10^{-7}$.'], watch: ['For the long coil, the radius doesn’t matter.', 'Wire: divide by r, not r².'], check: '1 A at 1 m from a wire makes 0.2 µT. Tiny!' }),
   },
   {
     id: 'pair', label: 'Two wires', title: 'Two wires side by side pull or push',
@@ -78,7 +78,7 @@ const modes: PMode[] = [
     verdict: (_s, c) => (c.choice('c_dir') === 'opp' ? 'Opposite currents push apart.' : 'Currents going the same way pull together.'),
     assumptions: () => ['Long, straight wires, side by side. The backwards of charges: here, alike attract.'],
     teach: { F: { teach: 'One wire makes a field, and the other wire sits in it. So use $B = μ_0 I_1 / (2πd)$, then $F = B I_2 L$.', why: 'Put together: $F = μ_0 I_1 I_2 L / (2πd)$.' } },
-    guide: () => ({ goal: 'Find the force between two wires.', idea: 'It’s two ideas in a row. Wire 1 makes a **field** where wire 2 is. Wire 2 then feels a **push** from that field.', plan: ['Field from wire 1 at distance d.', 'Force on wire 2: $F = B I L$.', 'Same way: pull. Opposite: push.'], watch: ['Both wires feel the same force, even with different currents.'], check: 'It’s usually tiny: 1 A each, 1 m apart, gives 0.2 µN per metre.' }),
+    guide: () => ({ goal: 'Find the force between two wires.', idea: 'It’s two ideas in a row. Wire 1 makes a **field** where wire 2 is. Wire 2 then feels a **push** from that field.', plan: ['Field from wire 1 at distance d.', 'Force on wire 2: $F = B I L$.', 'Same way: pull. Opposite: push.'], watch: ['Both wires feel the same force, even with different currents.'], check: 'It’s usually tiny: 1 A each, 1 m apart, gives 0.2 µN per meter.' }),
   },
 ];
 
@@ -99,7 +99,7 @@ function Figure({ r }: { r: TopicOk }) {
     if (!finite(s.r, s.T, s.v)) return null;
     const minus = r.inputs.c_what === 'electron';
     return (
-      <PhysicsStage duration={s.T} loop label="The charge going round" replayKey={keyOf(r)}>
+      <PhysicsStage duration={s.T} loop label="The charge going around" replayKey={keyOf(r)}>
         {(t) => {
           const a = ((minus ? 1 : -1) * 2 * Math.PI * t) / s.T;
           const [x, y] = [150 + 58 * Math.cos(a), 88 + 58 * Math.sin(a)];
@@ -176,11 +176,11 @@ function Figure({ r }: { r: TopicOk }) {
     );
   if (r.inputs.c_shape === 'loop')
     return (
-      <Scene label="A flat loop with the field through its centre" h={160}>
+      <Scene label="A flat loop with the field through its center" h={160}>
         <circle cx={150} cy={74} r={56} className="sci-line" data-tone="coral" />
         <Arrow x1={205} y1={82} x2={205} y2={64} tone="coral" label="I" />
         <g className="sci-into">{[[150, 74], [128, 60], [172, 60], [128, 90], [172, 90]].map(([x, y]) => <circle key={`${x},${y}`} cx={x} cy={y} r={2.4} />)}</g>
-        <T x={150} y={150}>{`${eng(s.B, 'T')} at the centre`}</T>
+        <T x={150} y={150}>{`${eng(s.B, 'T')} at the center`}</T>
       </Scene>
     );
   return (

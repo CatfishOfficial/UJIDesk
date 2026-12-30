@@ -160,7 +160,7 @@ function accum(i: Inputs): KitOk {
   const d = simplify(uses(lo) ? (uses(hi) ? sub(part(hi), part(lo)) : neg(part(lo))) : part(hi));
   const ft = show(f);
   const { steps, add } = stepList();
-  add('The integral and the derivative undo each other', `{d/dx} ∫_{a}^{x} f(t) dt = f(x)`, 'That’s the fundamental theorem, the other way round.', 'one');
+  add('The integral and the derivative undo each other', `{d/dx} ∫_{a}^{x} f(t) dt = f(x)`, 'That’s the fundamental theorem, the other way around.', 'one');
   if (uses(hi)) add('Put the top in for t', `f(${show(hi)}) = ${show(sub1(hi))}`, undefined, 'one');
   if (uses(hi) && hi.t !== 'var') add('Times its derivative', `${wrap(sub1(hi))} · ${wrap(dh)}`, 'The top is a function of x, so the chain rule applies.', 'chain');
   if (uses(lo)) add('The bottom counts as minus', `-(${show(sub1(lo))}) · ${wrap(dl)}`, 'Swapping the ends flips the sign.');

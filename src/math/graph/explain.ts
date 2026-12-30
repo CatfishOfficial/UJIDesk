@@ -328,7 +328,7 @@ function explainFx(f: (x: number) => number, shaded: boolean, node?: Node): Expl
   if (turns.length) lines.push(`It turns around at ${listOf(turns.slice(0, 3).map((p) => pt(p.x, p.y)))}${turns.length > 3 ? ' and more' : ''}.`);
   if (y0) lines.push(`It crosses the y-axis at ${pt(0, y0.y)}.`);
   if (region) lines.push(region.trim());
-  lines.push('Click the grey dots on the curve for exact coordinates.');
+  lines.push('Click the gray dots on the curve for exact coordinates.');
   return { title: 'Curve', lines, solvers: [] };
 }
 
@@ -397,7 +397,7 @@ function explainRational(f: (x: number) => number, r: NonNullable<ReturnType<typ
     };
   }
   const shown = wholeFraction(P, Q);
-  const lines = [`A **rational function**: one polynomial divided by another. With common factors cancelled, it's $y = {${polyMarkup(shown.P)}/${polyMarkup(shown.Q)}}$.`];
+  const lines = [`A **rational function**: one polynomial divided by another. With common factors canceled, it's $y = {${polyMarkup(shown.P)}/${polyMarkup(shown.Q)}}$.`];
   const xs = (list: { x: number; exact?: string }[]) => listOf(list.map((p) => `$x = ${p.exact && !p.exact.includes('±') ? p.exact : niceM(p.x)}$`));
   if (poles.length) {
     const same = poles.filter((p) => p.mult % 2 === 0);
@@ -475,9 +475,9 @@ function explainImplicit(g: (x: number, y: number) => number, shaded: boolean): 
         return {
           title: 'Circle',
           lines: [
-            `A **circle** centred at ${pt(conic.h, conic.k)} with radius $${niceM(conic.r)}$.`,
+            `A **circle** centered at ${pt(conic.h, conic.k)} with radius $${niceM(conic.r)}$.`,
             `In standard form: $(x ${conic.h < 0 ? '+' : '-'} ${niceM(Math.abs(conic.h))})^2 + (y ${conic.k < 0 ? '+' : '-'} ${niceM(Math.abs(conic.k))})^2 = ${niceM(conic.r * conic.r)}$.`.replace(/\(x - 0\)/g, 'x').replace(/\(y - 0\)/g, 'y'),
-            `Every point on it is exactly ${niceM(conic.r)} from the centre.${region}`,
+            `Every point on it is exactly ${niceM(conic.r)} from the center.${region}`,
           ],
           solvers: [],
         };
@@ -485,10 +485,10 @@ function explainImplicit(g: (x: number, y: number) => number, shaded: boolean): 
         return {
           title: 'Ellipse',
           lines: conic.tilted
-            ? [`A tilted **ellipse** (an oval) centred at ${pt(conic.h, conic.k)}.${region}`]
+            ? [`A tilted **ellipse** (an oval) centered at ${pt(conic.h, conic.k)}.${region}`]
             : [
-                `An **ellipse** (an oval) centred at ${pt(conic.h, conic.k)}.`,
-                `It reaches $${niceM(conic.a)}$ left and right of the centre and $${niceM(conic.b)}$ up and down.${region}`,
+                `An **ellipse** (an oval) centered at ${pt(conic.h, conic.k)}.`,
+                `It reaches $${niceM(conic.a)}$ left and right of the center and $${niceM(conic.b)}$ up and down.${region}`,
               ],
           solvers: [],
         };
@@ -503,10 +503,10 @@ function explainImplicit(g: (x: number, y: number) => number, shaded: boolean): 
         return {
           title: 'Hyperbola',
           lines: [
-            `A **hyperbola**: two curves that open ${conic.opens === 'sideways' ? 'left and right' : conic.opens === 'up and down' ? 'up and down' : 'away from each other at a tilt'}, centred at ${pt(conic.h, conic.k)}.`,
+            `A **hyperbola**: two curves that open ${conic.opens === 'sideways' ? 'left and right' : conic.opens === 'up and down' ? 'up and down' : 'away from each other at a tilt'}, centered at ${pt(conic.h, conic.k)}.`,
             conic.a !== undefined && conic.b !== undefined
-              ? `Far from the centre they hug two straight lines (asymptotes) with slopes $±${niceM(conic.opens === 'sideways' ? conic.b / conic.a : conic.a / conic.b)}$...`.replace('...', `.${region}`)
-              : `Far from the centre they hug two straight lines, the asymptotes.${region}`,
+              ? `Far from the center they hug two straight lines (asymptotes) with slopes $±${niceM(conic.opens === 'sideways' ? conic.b / conic.a : conic.a / conic.b)}$...`.replace('...', `.${region}`)
+              : `Far from the center they hug two straight lines, the asymptotes.${region}`,
           ],
           solvers: [],
         };
@@ -516,5 +516,5 @@ function explainImplicit(g: (x: number, y: number) => number, shaded: boolean): 
         break;
     }
   }
-  return { title: 'Curve', lines: [`An equation in $x$ and $y$: the curve is every point that makes it true.${region}`, 'Click the grey dots for where it crosses the axes.'], solvers: [] };
+  return { title: 'Curve', lines: [`An equation in $x$ and $y$: the curve is every point that makes it true.${region}`, 'Click the gray dots for where it crosses the axes.'], solvers: [] };
 }

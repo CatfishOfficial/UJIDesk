@@ -246,7 +246,7 @@ export function LessonPanel({ decisions, state, onChange, onHelper, onNext, answ
           )}
           <div className="lesson-finish-actions">
             {onSimilar && (
-              <button type="button" className="btn btn-primary" onClick={onSimilar} title="A new problem of the same kind, to practise the method again">
+              <button type="button" className="btn btn-primary" onClick={onSimilar} title="A new problem of the same kind, to practice the method again">
                 <Shuffle size={14} /> Another like this
               </button>
             )}

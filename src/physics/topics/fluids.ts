@@ -47,10 +47,10 @@ export const FLUIDS: TopicDef = {
       consts: [ATM],
       equations: (c) => [c.choice('kind') === 'abs' ? 'P = P_atm + ρ g h' : 'P = ρ g h'],
       assumptions: (c) => [
-        c.choice('kind') === 'abs' ? 'Absolute pressure: the liquid’s weight plus 1 atm of air pressing on the surface.' : 'Gauge pressure: just the liquid’s part, as a tyre gauge reads it.',
+        c.choice('kind') === 'abs' ? 'Absolute pressure: the liquid’s weight plus 1 atm of air pressing on the surface.' : 'Gauge pressure: just the liquid’s part, as a tire gauge reads it.',
         `g = ${c.g} m/s².`,
       ],
-      teach: { P: { teach: 'Every metre down, there’s more liquid stacked above you pressing down.', why: '$P = ρ g h$.' } },
+      teach: { P: { teach: 'Every meter down, there’s more liquid stacked above you pressing down.', why: '$P = ρ g h$.' } },
       guide: () => ({
         goal: 'Find the pressure at a depth (or the depth for a pressure).',
         idea: 'Pressure under a liquid comes from the **weight of the liquid above**: $P = ρ g h$. Only the depth matters, not the shape of the container.',

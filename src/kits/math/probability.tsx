@@ -225,7 +225,7 @@ function bayes(i: Inputs): KitOk {
     asks: [
       askNum({ id: 'x', teach: 'Follow the top branch: A happens, then B. Multiply along it.', prompt: 'What’s the chance of A and B?', answer: x.toNumber(), places: 4, why: `${dec(a)} × ${dec(ba)}.`, after: `${f(x)}` }),
       askNum({ id: 'b', teach: 'B can also happen **without** A. Work out that branch, and add the two.', prompt: 'What’s the chance of B altogether?', answer: b.toNumber(), places: 4, why: `${dec(x)} + ${dec(y)}.`, after: `P("B") = ${f(b)}` }),
-      askNum({ id: 'ab', teach: 'Now B **has** happened. Of all the ways that could be, how much came through A?', prompt: 'What’s the chance of A, given B?', answer: ab.toNumber(), places: 3, slip: [[ba.toNumber(), 'That’s B given A, the one you started with. This is the other way round.']], why: `${dec(x)} ÷ ${dec(b)}.`, after: answer }),
+      askNum({ id: 'ab', teach: 'Now B **has** happened. Of all the ways that could be, how much came through A?', prompt: 'What’s the chance of A, given B?', answer: ab.toNumber(), places: 3, slip: [[ba.toNumber(), 'That’s B given A, the one you started with. This is the other way around.']], why: `${dec(x)} ÷ ${dec(b)}.`, after: answer }),
     ],
     guide: { goal: 'Work back from what happened to what caused it.', idea: 'A test comes back positive. Is the person actually ill? Count both ways of getting a positive, and see what share are real. If the illness is rare, most positives can be false.', plan: ['Multiply along each branch that ends in B.', 'Add them for P(B).', 'Divide the A branch by that.'], watch: ['P(A given B) isn’t P(B given A).'], check: 'Picture 1,000 people and count them down the branches.' },
   };

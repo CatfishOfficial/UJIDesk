@@ -16,8 +16,8 @@ const PARENTS: Parent[] = [
   { id: 'sq', label: 'x²', f: (v) => v * v, m: (u, a) => `${wrap(u, a)}^{2}`, text: (u) => `(${u})^2`, point: [1, 1], pointName: 'vertex', x: [-7, 7] },
   { id: 'abs', label: '|x|', f: Math.abs, m: (u) => `|${u}|`, text: (u) => `abs(${u})`, point: [1, 1], pointName: 'corner', x: [-7, 7] },
   { id: 'root', label: '√x', f: (v) => (v < 0 ? NaN : Math.sqrt(v)), m: (u) => `√{${u}}`, text: (u) => `sqrt(${u})`, point: [1, 1], pointName: 'starting point', x: [-7, 9] },
-  { id: 'cube', label: 'x³', f: (v) => v ** 3, m: (u, a) => `${wrap(u, a)}^{3}`, text: (u) => `(${u})^3`, point: [1, 1], pointName: 'centre', x: [-7, 7] },
-  { id: 'inv', label: '1/x', f: (v) => (v === 0 ? NaN : 1 / v), m: (u) => `{1/${u}}`, text: (u) => `1/(${u})`, point: [1, 1], pointName: 'centre', x: [-7, 7] },
+  { id: 'cube', label: 'x³', f: (v) => v ** 3, m: (u, a) => `${wrap(u, a)}^{3}`, text: (u) => `(${u})^3`, point: [1, 1], pointName: 'center', x: [-7, 7] },
+  { id: 'inv', label: '1/x', f: (v) => (v === 0 ? NaN : 1 / v), m: (u) => `{1/${u}}`, text: (u) => `1/(${u})`, point: [1, 1], pointName: 'center', x: [-7, 7] },
   { id: 'exp', label: '2ˣ', f: (v) => 2 ** v, m: (u) => `2^{${u}}`, text: (u) => `2^(${u})`, point: [0, 1], pointName: 'level line', x: [-7, 7] },
   { id: 'sin', label: 'sin x', f: Math.sin, m: (u) => `sin(${u})`, text: (u) => `sin(${u})`, point: [0, 0], pointName: 'middle', x: [-8, 8] },
 ];
@@ -199,12 +199,12 @@ function moves(i: Inputs): KitOk {
     ok: true, answer, answerPlain: plain(answer).replace(/\s+/g, ' '), answerSize: 'lg', steps, label, caption: rigid,
     details: [{ label: 'Rule', value: `(x, y) → ${ruleM}` }],
     figure: (
-      <Plot label="Before (grey) and after" x={span(xs)} y={span(ys)} square h={260}
+      <Plot label="Before (gray) and after" x={span(xs)} y={span(ys)} square h={260}
         paths={[...(kind === 'reflect' && (line === 'd' || line === 'n') ? [{ pts: [[-reach, line === 'd' ? -reach : reach], [reach, line === 'd' ? reach : -reach]] as [number, number][], dash: true, tone: 'green' as const }] : []), { pts: nums(pts), close: pts.length > 2, fill: pts.length > 2, tone: 'ink' }, { pts: nums(out), close: pts.length > 2, fill: pts.length > 2 }]}
         points={[...nums(pts).map(([x, y], k) => ({ x, y, label: name(k), tone: 'ink' as const })), ...nums(out).map(([x, y], k) => ({ x, y, label: `${name(k)}′` }))]} />
     ),
     asks: [
-      askPick({ id: 'rule', teach: kind === 'slide' ? 'A **slide** (translation) adds the same amount to every x, and the same amount to every y.' : kind === 'reflect' ? 'A **reflection** puts each point the same distance on the other side of the mirror line.' : kind === 'rotate' ? 'A **rotation** turns everything about a centre. Counterclockwise is the positive way.' : 'A **dilation** multiplies every distance from the centre by the scale factor.', prompt: `Where does (x, y) go? ${what}.`, options: [plain(ruleM), ...decoy.map(plain)].filter((s, k, a) => a.indexOf(s) === k), why: rigid, after: `(x, y) → ${ruleM}` }),
+      askPick({ id: 'rule', teach: kind === 'slide' ? 'A **slide** (translation) adds the same amount to every x, and the same amount to every y.' : kind === 'reflect' ? 'A **reflection** puts each point the same distance on the other side of the mirror line.' : kind === 'rotate' ? 'A **rotation** turns everything about a center. Counterclockwise is the positive way.' : 'A **dilation** multiplies every distance from the center by the scale factor.', prompt: `Where does (x, y) go? ${what}.`, options: [plain(ruleM), ...decoy.map(plain)].filter((s, k, a) => a.indexOf(s) === k), why: rigid, after: `(x, y) → ${ruleM}` }),
       askNum({ id: 'x', teach: `Use the rule on A${plain(ptM(pts[0]))}.`, prompt: 'What’s the new x of A?', answer: out[0][0].toNumber(), why: `A goes to ${plain(ptM(out[0]))}.`, after: `A′${ptM(out[0])}` }),
     ],
     guide: { goal: `${what}.`, idea: 'Every one of these moves is a **rule for one point**. Do the same thing to each corner, then join them up again.', plan: ['Write the rule for (x, y).', 'Use it on each corner.', 'Join the new corners in the same order.'], vocab: [{ term: 'image', meaning: 'the shape after it’s moved; its corners get a little mark: A′' }], check: kind === 'dilate' ? 'Measure one side before and after: it should be the scale factor times as long.' : 'Measure one side before and after: the length shouldn’t change.' },

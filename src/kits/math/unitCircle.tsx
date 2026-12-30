@@ -205,7 +205,7 @@ function convert(i: Inputs): KitOk {
       askPick({ id: 'by', teach: 'Half a turn is 180°, and it’s also **π radians**. So multiply by whichever fraction cancels the unit you have.', prompt: `To get ${toRad ? 'radians' : 'degrees'}, multiply by…`, options: toRad ? ['π / 180', '180 / π', 'π / 360'] : ['180 / π', 'π / 180', '360 / π'], why: 'The unit you started with has to cancel.', after: steps[0].eq }),
       askNum({ id: 'dec', teach: toRad ? 'Simplify the fraction and keep the π.' : 'The π’s cancel.', prompt: toRad ? 'What is it, as a decimal or with π?' : 'How many degrees?', answer: toRad ? rad(a.deg) : a.deg, why: `${plain(answer)}.`, after: answer }),
     ],
-    guide: { goal: label.replace(/^/, 'Write ') + '.', idea: 'A **radian** is the angle you get by wrapping one radius along the circle. The whole way round is 2π of them, so 180° = π.', plan: ['Multiply by π/180 to get radians, or 180/π to get degrees.', 'Simplify the fraction.'], check: 'Think of landmarks: 90° is π/2, 180° is π, 360° is 2π.' },
+    guide: { goal: label.replace(/^/, 'Write ') + '.', idea: 'A **radian** is the angle you get by wrapping one radius along the circle. The whole way around is 2π of them, so 180° = π.', plan: ['Multiply by π/180 to get radians, or 180/π to get degrees.', 'Simplify the fraction.'], check: 'Think of landmarks: 90° is π/2, 180° is π, 360° is 2π.' },
   };
 }
 

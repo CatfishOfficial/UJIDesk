@@ -436,12 +436,12 @@ function CircleStage({ r }: { r: TopicOk }) {
   return (
     <PhysicsStage
       duration={T}
-      label="Going round, over time" loop
+      label="Going around, over time" loop
       replayKey={key({ rad, T })}
       readouts={(t) => [
         { label: 'angle round', value: show(((t / T) * 360) % 360.0001, '°') },
         { label: 'speed', value: orbit ? show(v / 1000, 'km/s') : show(v, 'm/s') },
-        { label: 'toward centre', value: show(ac, 'm/s²') },
+        { label: 'toward center', value: show(ac, 'm/s²') },
       ]}
     >
       {(t) => {
@@ -512,7 +512,7 @@ function BankedFigure({ r }: { r: TopicOk }) {
         mg
       </Label>
       <Label x={W - 10} y={16} anchor="end">
-        centre of the turn ←
+        center of the turn ←
       </Label>
     </svg>
   );

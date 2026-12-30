@@ -133,7 +133,7 @@ describe('the terminal engine', () => {
     };
     expect(await tryPurge('config', 'yes')).toBe(0);
     expect(await tryPurge('history', 'IKnowWhatImDoing')).toBe(1);
-    expect(out()).toContain('Cancelled.');
+    expect(out()).toContain('Canceled.');
     expect(await tryPurge('history', TIER_PHRASES[2])).toBe(0);
     expect(await tryPurge('all', TIER_PHRASES[3])).toBe(0);
     expect(out()).toContain('Everything purged. Fresh start.');

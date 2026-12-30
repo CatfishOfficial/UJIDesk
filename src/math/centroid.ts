@@ -511,7 +511,7 @@ function medianLesson(r: MedianResult): LessonDecision[] {
       why: `So ${nm('vg')} is twice ${nm('gm')}: the median splits 2 : 1, and the whole of it is 3 of the short piece.`,
       prompt: `${r.g} splits the median ${nm('vm')} in what ratio, ${nm('vg')} : ${nm('gm')}?`,
       input: RATIO_CHOICE,
-      check: (id) => (id === '2:1' ? { ok: true } : { ok: false, feedback: id === '1:1' ? "That would be the midpoint. The centroid is closer to the side than to the corner." : 'Other way round: the corner piece is the longer one.' }),
+      check: (id) => (id === '2:1' ? { ok: true } : { ok: false, feedback: id === '1:1' ? "That would be the midpoint. The centroid is closer to the side than to the corner." : 'Other way around: the corner piece is the longer one.' }),
       hints: ['The centroid is two-thirds of the way from the corner.', 'Two-thirds to one-third is 2 : 1.'],
       after: r.steps.find((s) => s.id === 'rule')!.eq,
       answer: '2:1',

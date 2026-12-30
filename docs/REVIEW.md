@@ -124,7 +124,7 @@ How it works is in `HOW-UJI-WORKS.md`, section 33.
 | The backpack gained shelves for Calculus and for Biology & Earth. | |
 | Root signs now stretch over tall fractions, and numbers of five or more digits get commas. | |
 | **Khan Academy links:** their site turns away scripts, so links were checked by web search. The ones that couldn't be confirmed are listed below. | |
-| **Spelling:** the app mixes British ("centre", "metre") and American ("color", "center") words. Say which you want. | |
+| **Spelling:** the app mixed British ("centre", "metre") and American words. Text on screen is now American; typing or searching "metre" still works. OK? | |
 
 Khan links to click once: `/math/precalculus`, `/math/algebra`,
 `/science/chemistry/oxidation-reduction`, `/science/physics/quantum-physics`,
@@ -135,10 +135,11 @@ vectors, conics, rational functions and the unit circle.
 
 ## 9. Checks run
 
-- KITTESTCOUNT Both type checks (`tsc -b`, `tsc -p api`) are clean.
+- All 3,236 unit tests pass (98 of them feed odd input to every solver), and
+  the 8 solver-consistency checks. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.
-- Production build works. The main bundle grew from 1,682 kB to 1,803 kB
-  (+44 kB gzipped). The ripple code loads separately.
+- Production build works. The main bundle is about 1,790 kB: smaller than
+  before the solvers were added, because tools now load when first opened.
 - Headless Chromium: Formula and Kinematics in light and dark, at default
   and minimum size, on Max and Lite. No console errors.
 

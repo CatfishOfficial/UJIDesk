@@ -76,7 +76,7 @@ function can(i: Inputs): KitOk {
       askPick({ id: 'cmp', teach: 'They have to reach **past** each other. Just reaching isn’t enough: that lies flat.', prompt: `The longest side is ${np(c)}. Can they make a triangle?`, options: ok ? ['Yes', 'No'] : ['No', 'Yes'], why: `${np(sum)} is ${ok ? 'more than' : flat ? 'exactly' : 'less than'} ${np(c)}.`, after: answer }),
       ...(ok ? [askPick({ id: 'kind', teach: 'Compare the shorter sides squared and added with the longest squared. **Equal**: right. **Bigger**: acute. **Smaller**: obtuse.', prompt: 'What kind of triangle is it?', context: `${n(sq)}  "and"  ${n(cq)}`, options: [byAngle, ...['right', 'acute', 'obtuse'].filter((k) => k !== byAngle)], why: `${np(sq)} is ${near ? 'equal to' : sq > cq ? 'more than' : 'less than'} ${np(cq)}.`, after: `"${kinds}"` })] : []),
     ],
-    guide: { goal: 'See if three lengths can close up into a triangle.', idea: 'Any two sides of a triangle together are **longer than the third**. If not, they can’t reach each other.', plan: ['Find the longest side.', 'Add the other two.', 'The sum has to be bigger.'], watch: ['**Equal** isn’t enough. It folds flat.', 'You only need to check the two shortest.'], check: 'Going from one corner to another straight is always shorter than going round.' },
+    guide: { goal: 'See if three lengths can close up into a triangle.', idea: 'Any two sides of a triangle together are **longer than the third**. If not, they can’t reach each other.', plan: ['Find the longest side.', 'Add the other two.', 'The sum has to be bigger.'], watch: ['**Equal** isn’t enough. It folds flat.', 'You only need to check the two shortest.'], check: 'Going from one corner to another straight is always shorter than going around.' },
   };
 }
 

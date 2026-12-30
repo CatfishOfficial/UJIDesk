@@ -376,7 +376,7 @@ export function buildSystemLesson(r: Extract<SystemResult, { method: string }>, 
   if (r.kind !== 'one') {
     out.push({
       id: 'meaning',
-      teach: 'Both variables cancelled out. What’s left is either always true or never true.',
+      teach: 'Both variables canceled out. What’s left is either always true or never true.',
       why: r.kind === 'none' ? 'A false statement means no (x, y) can work: the lines are parallel and never cross.' : 'A true statement means every point on the line works: both equations are the same line.',
       answer: r.kind,
       prompt: `Both variables vanished. What does that mean?`,

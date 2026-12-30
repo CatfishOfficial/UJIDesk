@@ -479,7 +479,7 @@ const midsegment: TopicDef = {
     const r = solveMidsegment(s);
     if (r.kind === 'error') return {};
     const v = numeric(a.x ?? '', r.value.toNumber(), 2);
-    if (!v.ok && !v.note && r.kind === 'angle' && checkNumber(a.x ?? '', 180 - r.value.toNumber()) === 'exact') v.note = 'That’s its neighbour on the straight line.';
+    if (!v.ok && !v.note && r.kind === 'angle' && checkNumber(a.x ?? '', 180 - r.value.toNumber()) === 'exact') v.note = 'That’s its neighbor on the straight line.';
     if (!v.ok && !v.note && r.kind === 'length' && r.want.kind !== 'x' && r.x && checkNumber(a.x ?? '', r.x.toNumber()) === 'exact') v.note = 'That’s x. Put it back in for the length.';
     return { x: v };
   },

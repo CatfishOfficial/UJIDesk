@@ -46,7 +46,7 @@ export type ConfirmTier = 1 | 2 | 3 | 4 | 5;
 /** Thrown into a running command when the student presses Ctrl+C. */
 export class Cancelled extends Error {
   constructor() {
-    super('Cancelled');
+    super('Canceled');
   }
 }
 

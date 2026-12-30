@@ -108,19 +108,19 @@ function fromPos(i: Inputs): KitOk {
     const tr = trip(S, V, 0, end);
     const [d, dist] = [S(end) - S(0), num1(tr.total)];
     if (!Number.isFinite(tr.total)) fail('The position isn’t defined that whole time.', 'T');
-    add('Add up each leg', `${tr.legs.map((l) => `|${num1(S(l.b)).m} - ${num1(S(l.a)).m.startsWith('-') ? `(${num1(S(l.a)).m})` : num1(S(l.a)).m}|`).join(' + ')} ${dist.exact ? '=' : '≈'} ${dist.m}`, tr.legs.length > 1 ? 'It turns round, so do each direction on its own and make them all positive.' : 'It never turns round, so one subtraction does it.', 'dist');
+    add('Add up each leg', `${tr.legs.map((l) => `|${num1(S(l.b)).m} - ${num1(S(l.a)).m.startsWith('-') ? `(${num1(S(l.a)).m})` : num1(S(l.a)).m}|`).join(' + ')} ${dist.exact ? '=' : '≈'} ${dist.m}`, tr.legs.length > 1 ? 'It turns around, so do each direction on its own and make them all positive.' : 'It never turns around, so one subtraction does it.', 'dist');
     if (!at1) { answer = `"distance" ${dist.exact ? '=' : '≈'} ${dist.m}`; details.push({ label: 'v(t)', value: show(v) }, { label: 'a(t)', value: show(a) }); }
     else details.push({ label: `Distance by t = ${np(end)}`, value: dist.m });
     details.push({ label: 'Displacement', value: num1(d).m });
-    caption ??= tr.legs.length > 1 ? `It turns round ${tr.legs.length === 2 ? 'once' : `${tr.legs.length - 1} times`}, so the distance is more than the displacement.` : 'It keeps going the same way.';
-    asks.push(askNum({ id: 'dist', teach: '**Distance** counts every step, there and back. So find each leg on its own, and add their sizes.', prompt: `How far does it travel from t = 0 to ${np(end)}?`, answer: tr.total, slip: Math.abs(Math.abs(d) - tr.total) > 1e-6 ? [[d, 'That’s the displacement. It turned round, so add up each leg.']] : [], why: 'Split it where the velocity is 0.', after: `"distance" ${dist.exact ? '=' : '≈'} ${dist.m}` }));
+    caption ??= tr.legs.length > 1 ? `It turns around ${tr.legs.length === 2 ? 'once' : `${tr.legs.length - 1} times`}, so the distance is more than the displacement.` : 'It keeps going the same way.';
+    asks.push(askNum({ id: 'dist', teach: '**Distance** counts every step, there and back. So find each leg on its own, and add their sizes.', prompt: `How far does it travel from t = 0 to ${np(end)}?`, answer: tr.total, slip: Math.abs(Math.abs(d) - tr.total) > 1e-6 ? [[d, 'That’s the displacement. It turned around, so add up each leg.']] : [], why: 'Split it where the velocity is 0.', after: `"distance" ${dist.exact ? '=' : '≈'} ${dist.m}` }));
   }
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `Motion of s(t) = ${plain(show(s))}`, caption, details,
     figure: <Mover key={show(s) + H} s={S} v={V} a={0} b={H} t0={t1 ?? 0} />, graph: { text: `y = ${graphText(evenly(s))}`, more: [`y = ${graphText(evenly(v))}`, `y = ${graphText(evenly(a))}`] }, asks, guide: GUIDE,
   };
 }
-const GUIDE: KitOk['guide'] = { goal: 'Describe how something moves along a line.', idea: 'Position, velocity and acceleration are a chain. Go **down** it by differentiating, and **up** it by integrating.', plan: ['v = s′ and a = v′.', 'v = 0 is where it can turn round.', 'Same signs for v and a: speeding up.'], watch: ['Distance and displacement are different once it turns round.', 'A negative velocity means moving left, not slowing down.'], check: 'Press play and watch: is it going the way you said?' };
+const GUIDE: KitOk['guide'] = { goal: 'Describe how something moves along a line.', idea: 'Position, velocity and acceleration are a chain. Go **down** it by differentiating, and **up** it by integrating.', plan: ['v = s′ and a = v′.', 'v = 0 is where it can turn around.', 'Same signs for v and a: speeding up.'], watch: ['Distance and displacement are different once it turns around.', 'A negative velocity means moving left, not slowing down.'], check: 'Press play and watch: is it going the way you said?' };
 
 function fromVel(i: Inputs): KitOk {
   const v = read(text(i, 'v', 'Type the velocity first, like 3t² − 12t + 9.'), 'v', T);
@@ -141,19 +141,19 @@ function fromVel(i: Inputs): KitOk {
   if (F0) add('Go back up the chain', `∫ v(t) dt = ${inT(F0)} + C`, 'Position is the antiderivative of velocity.', 'F');
   add('Displacement', `∫${bounds} v(t) dt ${d.exact ? '=' : '≈'} ${d.m}`, 'How far it ends from where it began.', 'd');
   const eq = (q: number) => num1(q).m;
-  if (tr.legs.length > 1) add('Where does it turn round?', `v(t) = 0  →  ${tr.cuts.slice(1, -1).map((q) => `t ${eqx(q)}`).join(',  ')}`, undefined, 'turn');
-  add('Distance adds up every leg', `∫${bounds} |v(t)| dt = ${tr.legs.map((l) => (l.d < 0 ? `|${eq(l.d)}|` : eq(l.d))).join(' + ')} ${dist.exact ? '=' : '≈'} ${dist.m}`, tr.legs.length > 1 ? 'Going back counts too, so make each leg positive.' : 'It never turns round, so it’s the same size.', 'dist');
+  if (tr.legs.length > 1) add('Where does it turn around?', `v(t) = 0  →  ${tr.cuts.slice(1, -1).map((q) => `t ${eqx(q)}`).join(',  ')}`, undefined, 'turn');
+  add('Distance adds up every leg', `∫${bounds} |v(t)| dt = ${tr.legs.map((l) => (l.d < 0 ? `|${eq(l.d)}|` : eq(l.d))).join(' + ')} ${dist.exact ? '=' : '≈'} ${dist.m}`, tr.legs.length > 1 ? 'Going back counts too, so make each leg positive.' : 'It never turns around, so it’s the same size.', 'dist');
   const endAt = s0 !== null ? num1(S(b)) : null;
   if (endAt) add('Where it ends up', `s(${n(b)}) = ${n(s0!)} + (${d.m}) ${endAt.exact ? '=' : '≈'} ${endAt.m}`, 'Start, plus the displacement.', 'end');
   const answer = `"displacement" ${d.exact ? '=' : '≈'} ${d.m},  "distance" ${dist.exact ? '=' : '≈'} ${dist.m}`;
   return {
-    ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `Trip with v(t) = ${plain(show(v))}`, caption: tr.legs.length > 1 ? `It turns round at t = ${tr.cuts.slice(1, -1).map((q) => plain(eq(q))).join(', ')}.` : 'It keeps going the same way the whole time.',
+    ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `Trip with v(t) = ${plain(show(v))}`, caption: tr.legs.length > 1 ? `It turns around at t = ${tr.cuts.slice(1, -1).map((q) => plain(eq(q))).join(', ')}.` : 'It keeps going the same way the whole time.',
     details: [...(endAt ? [{ label: 'Ends up at', value: endAt.m }] : []), { label: 'Average velocity', value: n((S(b) - S(a)) / (b - a)) }, { label: 'a(t)', value: show(D(v, T)) }],
     figure: <Mover key={show(v) + a + b} s={S} v={V} a={a} b={b} t0={a} />, graph: { text: `y = ${graphText(evenly(v))}` },
     asks: [
       askPick({ id: 'd', teach: 'To go from velocity back to position, **integrate**. The area under the velocity graph is how far it moved.', prompt: 'How do you get the displacement?', options: ['integrate v', 'differentiate v', 'put the end time into v'], why: 'Area under velocity is change in position.', after: `∫${bounds} v(t) dt` }),
       askNum({ id: 'net', teach: 'Work it out: the antiderivative at the end, minus at the start.', prompt: 'What’s the displacement?', answer: d.v, why: 'F(end) − F(start).', after: `${d.exact ? '=' : '≈'} ${d.m}` }),
-      ...(tr.legs.length > 1 ? [askNum({ id: 'turn', teach: 'It can only turn round where v is 0.', prompt: 'What’s the first time it turns round?', context: `${show(v)} = 0`, answer: tr.cuts[1], why: 'Solve v(t) = 0.', after: `t ${eqx(tr.cuts[1])}` })] : []),
+      ...(tr.legs.length > 1 ? [askNum({ id: 'turn', teach: 'It can only turn around where v is 0.', prompt: 'What’s the first time it turns around?', context: `${show(v)} = 0`, answer: tr.cuts[1], why: 'Solve v(t) = 0.', after: `t ${eqx(tr.cuts[1])}` })] : []),
       askNum({ id: 'dist', teach: 'For **distance**, every leg counts as positive.', prompt: 'So how far did it travel in all?', answer: tr.total, slip: tr.legs.length > 1 ? [[d.v, 'That’s the displacement. Going back still counts as distance.']] : [], why: 'Add up the sizes of the legs.', after: `"distance" ${dist.exact ? '=' : '≈'} ${dist.m}` }),
       ...(endAt ? [askNum({ id: 'end', teach: 'It started somewhere, then moved by the displacement.', prompt: 'Where does it end up?', answer: endAt.v, why: 'Start + displacement.', after: `s(${n(b)}) ${endAt.exact ? '=' : '≈'} ${endAt.m}` })] : []),
     ],

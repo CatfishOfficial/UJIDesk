@@ -183,7 +183,7 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
     type: 'ruler',
     title: 'Ruler',
     description: 'A see-through ruler for measuring on screen.',
-    tip: 'Measures in screen centimetres, which are close enough.',
+    tip: 'Measures in screen centimeters, which are close enough.',
     size: { w: 460, h: 104 },
     min: { w: 200, h: 104 },
     resizable: true,
@@ -394,7 +394,7 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
   // The mechanics topics (physics/topics, all drawn by PhysicsTopicTool). Starting inputs match the first mode of each.
   forces: physicsTool('forces', 'Forces', 'Newton’s laws: net force, friction, ramps, pulleys and elevators, with free-body arrows.', 'Push it and it pushes back. Rude.', { mode: 'newton', find: 'a' }),
   energy: physicsTool('energy', 'Energy', 'Kinetic and potential energy, work, drops, springs and power, with energy bars.', 'Energy is never lost. It just goes somewhere annoying.', { mode: 'ke', find: 'KE' }),
-  momentum: physicsTool('momentum', 'Momentum', 'Momentum, impulse, collisions (sticky or bouncy), explosions and the centre of mass.', 'What goes bump must add up.', { mode: 'p', find: 'p' }),
+  momentum: physicsTool('momentum', 'Momentum', 'Momentum, impulse, collisions (sticky or bouncy), explosions and the center of mass.', 'What goes bump must add up.', { mode: 'p', find: 'p' }),
   circular: physicsTool('circular', 'Circular motion', 'Centripetal force, banked curves, loops, Newton’s gravity and orbits.', 'Always falling, never landing.', { mode: 'centripetal', find: 'F' }),
   rotation: physicsTool('rotation', 'Rotation', 'Torque, balancing a seesaw, moments of inertia, spinning, and rolling races.', 'Use a longer wrench.', { mode: 'torque', find: 'tau' }),
   oscillations: physicsTool('oscillations', 'Oscillations', 'Springs and pendulums: period, frequency, top speed and energy, bouncing in real time.', 'Back and forth. And back. And forth.', { mode: 'spring', find: 'T' }),
@@ -445,7 +445,7 @@ export const TOOLS: Record<WindowType, ToolMeta> = {
   customize: {
     type: 'customize',
     title: 'Customize',
-    description: 'Colours, backgrounds, fonts, text size, buttons, motion, windows and the screensaver.',
+    description: 'Colors, backgrounds, fonts, text size, buttons, motion, windows and the screensaver.',
     tip: 'Make the desk yours. The math stays the same.',
     size: { w: 780, h: 640 },
     min: { w: 520, h: 420 },

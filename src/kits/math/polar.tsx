@@ -272,8 +272,8 @@ function param(i: Inputs): KitOk {
     answer = round ? `${part({ ...tx, a: 1 }, 'x').sq} + ${part({ ...ty, a: 1 }, 'y').sq} = ${m1(tx.a * tx.a)}` : `${A.sq} + ${B.sq} = 1`;
     add('Use sin² + cos² = 1', `${A.sq} + ${B.sq} = 1`, undefined, 'sub');
     if (round && Math.abs(Math.abs(tx.a) - 1) > 1e-12) add('Multiply through', answer);
-    caption = round ? `A circle with radius ${np(Math.abs(tx.a))}, centre (${np(tx.c)}, ${np(ty.c)}).` : `An ellipse, ${np(2 * Math.abs(tx.a))} wide and ${np(2 * Math.abs(ty.a))} tall.`;
-    asks.push(askPick({ id: 't', teach: 'When x has a cos and y has a sin (or the other way round), don’t solve for t. Use **sin² + cos² = 1**.', prompt: 'What’s the plan?', options: ['Get sin and cos alone, square and add', 'Solve for t with an inverse', 'Divide y by x'], why: 'Squaring and adding makes t vanish.', after: `${A.sq} + ${B.sq} = 1` }), askPick({ id: 'sub', teach: 'Look at the two numbers underneath.', prompt: 'So what shape is it?', options: round ? ['A circle', 'An ellipse', 'A parabola'] : ['An ellipse', 'A circle', 'A parabola'], why: round ? 'Both are the same.' : 'They’re different, so it’s stretched.', after: answer }));
+    caption = round ? `A circle with radius ${np(Math.abs(tx.a))}, center (${np(tx.c)}, ${np(ty.c)}).` : `An ellipse, ${np(2 * Math.abs(tx.a))} wide and ${np(2 * Math.abs(ty.a))} tall.`;
+    asks.push(askPick({ id: 't', teach: 'When x has a cos and y has a sin (or the other way around), don’t solve for t. Use **sin² + cos² = 1**.', prompt: 'What’s the plan?', options: ['Get sin and cos alone, square and add', 'Solve for t with an inverse', 'Divide y by x'], why: 'Squaring and adding makes t vanish.', after: `${A.sq} + ${B.sq} = 1` }), askPick({ id: 'sub', teach: 'Look at the two numbers underneath.', prompt: 'So what shape is it?', options: round ? ['A circle', 'An ellipse', 'A parabola'] : ['An ellipse', 'A circle', 'A parabola'], why: round ? 'Both are the same.' : 'They’re different, so it’s stretched.', after: answer }));
   } else {
     answer = `x = ${T(show(X))},  y = ${T(show(Y))}`;
     caption = 'There’s no tidy way to get rid of t here, so UJI draws it from t.';

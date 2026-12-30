@@ -200,8 +200,8 @@ function SquishedButtons() {
   if (!found) return null;
   return (
     <div className="squished-row">
-      <button type="button" className={`btn btn-sm ${invert ? 'is-on' : ''}`} aria-pressed={invert} onClick={() => setSettings({ invert: !invert })} title="Flip every colour on the page">
-        <Contrast size={13} /> Invert colours
+      <button type="button" className={`btn btn-sm ${invert ? 'is-on' : ''}`} aria-pressed={invert} onClick={() => setSettings({ invert: !invert })} title="Flip every color on the page">
+        <Contrast size={13} /> Invert colors
       </button>
       <button type="button" className={`btn btn-sm ${grayscale ? 'is-on' : ''}`} aria-pressed={grayscale} onClick={() => setSettings({ grayscale: !grayscale })} title="Show the page in black and white">
         <Droplets size={13} /> Black &amp; white
@@ -529,7 +529,7 @@ function CustomizeLink() {
       <PixelIcon name="palette" size={22} />
       <span className="bag-resume-text">
         <span className="bag-updates-label">Customize the desk</span>
-        <span className="muted small">Light or dark, colours, fonts, text size, motion, windows, screensaver</span>
+        <span className="muted small">Light or dark, colors, fonts, text size, motion, windows, screensaver</span>
       </span>
       <ChevronRight size={15} />
     </button>

@@ -59,7 +59,7 @@ const modes: PMode[] = [
       return a !== null && b !== null && c.find === 'tc' && b >= a ? { error: 'Light only gets trapped going from a higher index to a lower one, like glass into air.' } : null;
     },
     verdict: () => 'Any steeper than this and all of it bounces back: total internal reflection.',
-    assumptions: () => ['This is how optical fibres carry light, and why diamonds sparkle.'],
+    assumptions: () => ['This is how optical fibers carry light, and why diamonds sparkle.'],
     teach: { θ_c: { teach: 'At the critical angle, the light coming out just skims the surface: $θ_2 = 90°$. And sin 90° is 1.', why: 'Snell’s law becomes $sin θ_c = n_2 / n_1$.' } },
     guide: () => ({ goal: 'Find the angle where light stops getting out.', idea: 'Leaving glass, light bends **away** from the normal. Tilt it enough and it would have to bend past 90°, which it can’t. So it all reflects.', plan: ['Put θ₂ = 90° in Snell’s law.', '$sin θ_c = n_2 / n_1$.', 'sin⁻¹.'], watch: ['It only happens going to a **lower** index.'], check: 'n₂ ÷ n₁ must be less than 1.' }),
   },

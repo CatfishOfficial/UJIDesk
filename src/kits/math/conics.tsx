@@ -57,7 +57,7 @@ function parts(q: Conic) {
   const [M, m] = along === 'x' ? [A, B] : [B, A];
   const c2 = hyper ? M.add(m) : M.sub(m);
   const [major, minor, cS] = [sqrtRational(M), sqrtRational(m), sqrtRational(c2)];
-  details.push({ label: 'Centre', value: ptM(q.c) });
+  details.push({ label: 'Center', value: ptM(q.c) });
   const fociM = `${shift(q.c, cS, -1, along)},  ${shift(q.c, cS, 1, along)}`;
   if (q.shape === 'circle') details.push({ label: 'Radius', value: fmtSurd(major) });
   else {
@@ -113,7 +113,7 @@ function Picture({ q }: { q: Conic }) {
       x={[h + off[0] - w, h + off[0] + w]}
       y={[k + off[1] - t, k + off[1] + t]}
       paths={paths}
-      points={[{ x: h, y: k, label: q.shape === 'parabola' ? 'vertex' : 'centre', tone: 'ink' }, ...tips.map(([x, y]) => ({ x, y })), ...foci.map(([x, y], i) => ({ x, y, label: i === foci.length - 1 ? 'focus' : undefined, tone: 'coral' as const }))]}
+      points={[{ x: h, y: k, label: q.shape === 'parabola' ? 'vertex' : 'center', tone: 'ink' }, ...tips.map(([x, y]) => ({ x, y })), ...foci.map(([x, y], i) => ({ x, y, label: i === foci.length - 1 ? 'focus' : undefined, tone: 'coral' as const }))]}
     />
   );
 }
@@ -128,7 +128,7 @@ function done(q: Conic, extra: Pick<KitOk, 'steps' | 'asks' | 'label' | 'guide'>
   const r = parts(q);
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', caption, details: std ? [{ label: 'Standard form', value: standard(q) }, ...r.details] : r.details, figure: <Picture q={q} />, graph: { text: graphText(q) },
-    quantities: [{ key: 'h', label: 'Centre x', symbol: 'h', value: r.h }, { key: 'k', label: 'Centre y', symbol: 'k', value: r.k }], ...extra,
+    quantities: [{ key: 'h', label: 'Center x', symbol: 'h', value: r.h }, { key: 'k', label: 'Center y', symbol: 'k', value: r.k }], ...extra,
   };
 }
 const WHY: Record<Shape, string> = {
@@ -153,10 +153,10 @@ function readOff(q: Conic, { add }: Pick<ReturnType<typeof stepList>, 'add'>, as
   const hyper = q.shape === 'hyperbola';
   const [M, m] = r.along === 'x' ? [q.a2.abs(), q.b2.abs()] : [q.b2.abs(), q.a2.abs()];
   add(hyper ? 'Which way it opens: the positive one' : 'The bigger number is the long way', `a^2 = ${fmtR(M)},  b^2 = ${fmtR(m)}`, `So it ${hyper ? 'opens' : 'is longest'} ${r.along === 'x' ? 'left and right' : 'up and down'}, and a = ${plain(fmtSurd(r.major))}.`, 'a');
-  add(`Foci: c² = a² ${hyper ? '+' : '−'} b²`, `c^2 = ${fmtR(M)} ${hyper ? '+' : '-'} ${fmtR(m)} = ${fmtR(r.c2)}  →  c = ${fmtSurd(r.cS)}`, 'The foci are c from the centre, along the same way as a.', 'c');
+  add(`Foci: c² = a² ${hyper ? '+' : '−'} b²`, `c^2 = ${fmtR(M)} ${hyper ? '+' : '-'} ${fmtR(m)} = ${fmtR(r.c2)}  →  c = ${fmtSurd(r.cS)}`, 'The foci are c from the center, along the same way as a.', 'c');
   if (hyper) add('Asymptotes: up b’s root, across a’s', r.details.find((d) => d.label === 'Asymptotes')!.value, 'Take the square root of what’s under y over what’s under x.');
-  asks.push(askNum({ id: 'a', teach: hyper ? 'A hyperbola crosses the axis of whichever term is **positive**. The number under it is a².' : 'In an ellipse, a² is the **bigger** of the two numbers underneath. a is how far the vertices are from the centre.', prompt: 'What’s a?', context: standard(q), answer: surdValue(r.major), slip: [[M.toNumber(), 'That’s a². Take the square root.'], [surdValue(r.minor), hyper ? 'That’s b: look for the positive term.' : 'That’s b: a is the bigger one.']], why: `a² = ${np(M.toNumber())}.`, after: `a = ${fmtSurd(r.major)}` }));
-  asks.push(askNum({ id: 'c', teach: hyper ? 'For a hyperbola the foci are further out than the vertices, so **add**: c² = a² + b².' : 'The foci are inside the ellipse, so c is less than a. **Subtract**: c² = a² − b².', prompt: 'What’s c, the distance from the centre to a focus?', answer: surdValue(r.cS), places: 1, slip: [[r.c2.toNumber(), 'That’s c². Take the square root.'], [Math.sqrt(Math.abs(hyper ? M.sub(m).toNumber() : M.add(m).toNumber())), hyper ? 'Add for a hyperbola.' : 'Subtract for an ellipse.']], why: `c² = ${np(M.toNumber())} ${hyper ? '+' : '−'} ${np(m.toNumber())}.`, after: `c = ${fmtSurd(r.cS)}` }));
+  asks.push(askNum({ id: 'a', teach: hyper ? 'A hyperbola crosses the axis of whichever term is **positive**. The number under it is a².' : 'In an ellipse, a² is the **bigger** of the two numbers underneath. a is how far the vertices are from the center.', prompt: 'What’s a?', context: standard(q), answer: surdValue(r.major), slip: [[M.toNumber(), 'That’s a². Take the square root.'], [surdValue(r.minor), hyper ? 'That’s b: look for the positive term.' : 'That’s b: a is the bigger one.']], why: `a² = ${np(M.toNumber())}.`, after: `a = ${fmtSurd(r.major)}` }));
+  asks.push(askNum({ id: 'c', teach: hyper ? 'For a hyperbola the foci are further out than the vertices, so **add**: c² = a² + b².' : 'The foci are inside the ellipse, so c is less than a. **Subtract**: c² = a² − b².', prompt: 'What’s c, the distance from the center to a focus?', answer: surdValue(r.cS), places: 1, slip: [[r.c2.toNumber(), 'That’s c². Take the square root.'], [Math.sqrt(Math.abs(hyper ? M.sub(m).toNumber() : M.add(m).toNumber())), hyper ? 'Add for a hyperbola.' : 'Subtract for an ellipse.']], why: `c² = ${np(M.toNumber())} ${hyper ? '+' : '−'} ${np(m.toNumber())}.`, after: `c = ${fmtSurd(r.cS)}` }));
 }
 
 function fromEquation(i: Inputs): KitOk {
@@ -206,8 +206,8 @@ function fromEquation(i: Inputs): KitOk {
     if (M.isZero()) fail(shape === 'hyperbola' ? 'The right side comes out as 0, so it’s just two crossing lines, not a hyperbola.' : `Only one point works: ${plain(ptM([hx.neg(), hy.neg()]))}. It’s not a curve.`, 'eq');
     if (shape !== 'hyperbola' && M.sign() !== A.sign()) fail('Squares can’t add up to something negative, so no points fit that equation.', 'eq');
     q = { shape, c: [hx.neg(), hy.neg()], a2: M.div(A), b2: M.div(B), p4: Z, up: false };
-    if (!M.isOne() || shape === 'circle') add(shape === 'circle' ? (A.isOne() ? 'The right side is r²' : `Divide by ${np(A.toNumber())}`) : `Divide by ${np(M.toNumber())} to get 1 on the right`, standard(q), `The centre is ${plain(ptM(q.c))}. The signs in the brackets flip.`, 'centre');
-    asks.push(askNum({ id: 'centre', teach: 'The centre is **(h, k)** in (x − h)² and (y − k)², so the signs flip.', prompt: 'What’s the x of the centre?', context: standard(q), answer: q.c[0].toNumber(), slip: q.c[0].isZero() ? undefined : [[-q.c[0].toNumber(), 'The sign flips: (x − 3) means 3.']], why: `The centre is ${plain(ptM(q.c))}.`, after: `"centre" ${ptM(q.c)}` }));
+    if (!M.isOne() || shape === 'circle') add(shape === 'circle' ? (A.isOne() ? 'The right side is r²' : `Divide by ${np(A.toNumber())}`) : `Divide by ${np(M.toNumber())} to get 1 on the right`, standard(q), `The center is ${plain(ptM(q.c))}. The signs in the brackets flip.`, 'centre');
+    asks.push(askNum({ id: 'centre', teach: 'The center is **(h, k)** in (x − h)² and (y − k)², so the signs flip.', prompt: 'What’s the x of the center?', context: standard(q), answer: q.c[0].toNumber(), slip: q.c[0].isZero() ? undefined : [[-q.c[0].toNumber(), 'The sign flips: (x − 3) means 3.']], why: `The center is ${plain(ptM(q.c))}.`, after: `"center" ${ptM(q.c)}` }));
   }
   readOff(q, { add }, asks);
   return done(q, {
@@ -239,26 +239,26 @@ function fromParts(i: Inputs): KitOk {
     const wr = (o: Partial<Conic>) => plain(standard({ ...q, ...o }));
     asks.push(askPick({ id: 'form', teach: `It opens ${up ? 'up or down, so **x** is squared' : 'left or right, so **y** is squared'}. The other side gets 4p.`, prompt: 'Which equation is it?', options: [wr({}), wr({ up: !up }), wr({ p4: p }), wr({ p4: q.p4.neg() })].filter((o, j, a) => a.indexOf(o) === j), why: `4p = ${np(q.p4.toNumber())}, and the vertex is ${plain(ptM(v))}.`, after: standard(q) }));
   } else {
-    const c = readPt(text(i, 'c', 'Type the centre, like (2, −1).'), 'c');
+    const c = readPt(text(i, 'c', 'Type the center, like (2, −1).'), 'c');
     const pos = (key: string, what: string) => { const v = rat(i, key, what); return v.toNumber() > 0 ? v : fail(`${what[0].toUpperCase()}${what.slice(1)} has to be more than 0.`, key); };
     const hyper = shape === 'hyperbola';
     const open = choiceOf(OPEN, i) as 'x' | 'y';
-    const [a, b] = hyper ? [pos('a', 'a, centre to a vertex'), pos('b', 'b')] : [pos('a', 'how far it goes across'), pos('b', 'how far it goes up')];
+    const [a, b] = hyper ? [pos('a', 'a, center to a vertex'), pos('b', 'b')] : [pos('a', 'how far it goes across'), pos('b', 'how far it goes up')];
     const [ax, by] = hyper && open === 'y' ? [b, a] : [a, b];
     q = { shape: !hyper && a.equals(b) ? 'circle' : shape, c, up: false, p4: Z, a2: hyper && open === 'y' ? sq(ax).neg() : sq(ax), b2: hyper && open === 'x' ? sq(by).neg() : sq(by) };
     add('Square both distances', hyper ? `a^2 = ${fmtR(sq(a))},  b^2 = ${fmtR(sq(b))}` : `${fmtR(a)}^2 = ${fmtR(sq(a))}  "under x",   ${fmtR(b)}^2 = ${fmtR(sq(b))}  "under y"`.replace(/(\{[^}]*\})\^2/g, '($1)^2'), undefined, 'sqr');
-    add(hyper ? `The ${open} term is the positive one, because it opens ${open === 'x' ? 'left and right' : 'up and down'}` : 'Put them under x and y, with the centre’s signs flipped', standard(q), hyper ? 'The centre’s signs flip in the brackets.' : undefined, 'form');
-    asks.push(askNum({ id: 'sqr', teach: `The equation uses the **squares** of the distances from the centre.`, prompt: hyper ? `What’s a², the number under the ${open} part?` : 'What goes under the x part?', answer: sq(a).toNumber(), slip: [[a.toNumber(), 'Square it.'], [a.toNumber() * 2, 'Square it, don’t double it.']], why: `${np(a.toNumber())} squared.`, after: `${fmtR(sq(a))}` }));
+    add(hyper ? `The ${open} term is the positive one, because it opens ${open === 'x' ? 'left and right' : 'up and down'}` : 'Put them under x and y, with the center’s signs flipped', standard(q), hyper ? 'The center’s signs flip in the brackets.' : undefined, 'form');
+    asks.push(askNum({ id: 'sqr', teach: `The equation uses the **squares** of the distances from the center.`, prompt: hyper ? `What’s a², the number under the ${open} part?` : 'What goes under the x part?', answer: sq(a).toNumber(), slip: [[a.toNumber(), 'Square it.'], [a.toNumber() * 2, 'Square it, don’t double it.']], why: `${np(a.toNumber())} squared.`, after: `${fmtR(sq(a))}` }));
     const wr = (o: Partial<Conic>) => plain(standard({ ...q, ...o }));
-    asks.push(askPick({ id: 'form', teach: hyper ? 'The **positive** term is the way it opens.' : 'x’s distance goes under x, y’s under y, and the centre’s signs flip.', prompt: 'Which equation is it?', options: [wr({}), wr({ c: [c[0].neg(), c[1].neg()] }), hyper ? wr({ a2: q.a2.neg(), b2: q.b2.neg() }) : wr({ a2: q.b2, b2: q.a2 }), wr({ c: [c[1], c[0]] })].filter((o, j, z) => z.indexOf(o) === j), why: `Centre ${plain(ptM(c))}.`, after: standard(q) }));
+    asks.push(askPick({ id: 'form', teach: hyper ? 'The **positive** term is the way it opens.' : 'x’s distance goes under x, y’s under y, and the center’s signs flip.', prompt: 'Which equation is it?', options: [wr({}), wr({ c: [c[0].neg(), c[1].neg()] }), hyper ? wr({ a2: q.a2.neg(), b2: q.b2.neg() }) : wr({ a2: q.b2, b2: q.a2 }), wr({ c: [c[1], c[0]] })].filter((o, j, z) => z.indexOf(o) === j), why: `Center ${plain(ptM(c))}.`, after: standard(q) }));
     if (q.shape !== 'circle') {
       const r = parts(q);
       const [M, m] = r.along === 'x' ? [q.a2.abs(), q.b2.abs()] : [q.b2.abs(), q.a2.abs()];
       add(`Foci: c² = a² ${hyper ? '+' : '−'} b²`, `c^2 = ${fmtR(M)} ${hyper ? '+' : '-'} ${fmtR(m)} = ${fmtR(r.c2)}  →  c = ${fmtSurd(r.cS)}`, `So they’re at ${plain(r.fociM)}.`, 'c');
-      asks.push(askNum({ id: 'c', teach: hyper ? 'For a hyperbola, **add**: c² = a² + b².' : 'For an ellipse, **subtract** the smaller square from the bigger: c² = a² − b².', prompt: 'How far are the foci from the centre?', answer: surdValue(r.cS), places: 1, why: `√${np(r.c2.toNumber())}.`, after: `c = ${fmtSurd(r.cS)}` }));
+      asks.push(askNum({ id: 'c', teach: hyper ? 'For a hyperbola, **add**: c² = a² + b².' : 'For an ellipse, **subtract** the smaller square from the bigger: c² = a² − b².', prompt: 'How far are the foci from the center?', answer: surdValue(r.cS), places: 1, why: `√${np(r.c2.toNumber())}.`, after: `c = ${fmtSurd(r.cS)}` }));
     }
   }
-  return done(q, { steps, asks, label: `${NAME[q.shape]} ${shape === 'parabola' ? 'with vertex' : 'centred at'} ${plain(ptM(q.c))}`, guide: { goal: `Write the ${shape}’s equation.`, idea: 'Standard form shows the shape at a glance: where the middle is, and how far it reaches each way.', plan: shape === 'parabola' ? ['Find p: vertex to focus.', 'Decide which letter is squared.', 'Put in h, k and 4p.'] : ['Square the two distances.', 'Put them under x and y.', 'Flip the centre’s signs inside the brackets.'], watch: shape === 'parabola' ? ['Opens up or down: x is squared.', 'It’s 4p, not p.'] : ['The numbers underneath are **squares**.'], check: 'Put in a point you know, like a vertex: it should fit.' } }, standard(q), q.shape === 'circle' ? 'Both distances are the same, so it’s a circle.' : `${NAME[q.shape]} ${shape === 'parabola' ? 'with its vertex' : 'centred'} at ${plain(ptM(q.c))}.`, false);
+  return done(q, { steps, asks, label: `${NAME[q.shape]} ${shape === 'parabola' ? 'with vertex' : 'centered at'} ${plain(ptM(q.c))}`, guide: { goal: `Write the ${shape}’s equation.`, idea: 'Standard form shows the shape at a glance: where the middle is, and how far it reaches each way.', plan: shape === 'parabola' ? ['Find p: vertex to focus.', 'Decide which letter is squared.', 'Put in h, k and 4p.'] : ['Square the two distances.', 'Put them under x and y.', 'Flip the center’s signs inside the brackets.'], watch: shape === 'parabola' ? ['Opens up or down: x is squared.', 'It’s 4p, not p.'] : ['The numbers underneath are **squares**.'], check: 'Put in a point you know, like a vertex: it should fit.' } }, standard(q), q.shape === 'circle' ? 'Both distances are the same, so it’s a circle.' : `${NAME[q.shape]} ${shape === 'parabola' ? 'with its vertex' : 'centred'} at ${plain(ptM(q.c))}.`, false);
 }
 
 const P = (x: number, y: number) => `(${x}, ${y})`.replace(/-/g, '−');
@@ -287,7 +287,7 @@ const reads = (v: string): Markup | null => {
 const kit: KitDef = {
   modes: [
     { id: 'eq', label: 'From an equation', title: 'Which shape, where, and how big', fields: [{ kind: 'expr', key: 'eq', label: 'Equation', placeholder: '4x² + 9y² − 16x + 18y − 11 = 0', reads }], solve: fromEquation, examples: [{ eq: '4x² + 9y² − 16x + 18y − 11 = 0' }, { eq: 'x²/16 − y²/9 = 1' }, { eq: 'x² − 4x − 8y + 12 = 0' }, { eq: 'y² = −12x' }], make: makeEq },
-    { id: 'parts', label: 'From its parts', title: 'Write the equation', fields: (i) => { const s = choiceOf(SHAPE, i); return [SHAPE, ...(s === 'hyperbola' ? [OPEN] : []), { kind: 'expr', key: 'c', label: s === 'parabola' ? 'Vertex' : 'Centre', placeholder: s === 'parabola' ? '(2, 1)' : '(2, −1)' }, ...((s === 'parabola' ? [{ kind: 'expr', key: 'f', label: 'Focus', placeholder: '(2, 4)' }] : s === 'hyperbola' ? [{ kind: 'num', key: 'a', label: 'a: centre to a vertex', placeholder: '3' }, { kind: 'num', key: 'b', label: 'b', placeholder: '4' }] : [{ kind: 'num', key: 'a', label: 'Centre to the side', placeholder: '5' }, { kind: 'num', key: 'b', label: 'Centre to the top', placeholder: '3' }]) as KitField[])]; }, solve: fromParts, examples: [{ c_shape: 'ellipse', c: '(2, −1)', a: '5', b: '3' }, { c_shape: 'hyperbola', c_open: 'x', c: '(0, 0)', a: '3', b: '4' }, { c_shape: 'parabola', c: '(2, 1)', f: '(2, 4)' }], make: (r, cur): Inputs => { const s = cur.c_shape || 'ellipse'; const [h, k] = [int(r, -5, 5), int(r, -5, 5)]; const p = pick(r, [-4, -3, -2, -1, 1, 2, 3, 4]); return s === 'parabola' ? { c_shape: s, c: P(h, k), f: r() < 0.5 ? P(h, k + p) : P(h + p, k) } : { c_shape: s, ...(cur.c_open ? { c_open: cur.c_open } : {}), c: P(h, k), a: String(int(r, 2, 8)), b: String(int(r, 1, 7)) }; } },
+    { id: 'parts', label: 'From its parts', title: 'Write the equation', fields: (i) => { const s = choiceOf(SHAPE, i); return [SHAPE, ...(s === 'hyperbola' ? [OPEN] : []), { kind: 'expr', key: 'c', label: s === 'parabola' ? 'Vertex' : 'Center', placeholder: s === 'parabola' ? '(2, 1)' : '(2, −1)' }, ...((s === 'parabola' ? [{ kind: 'expr', key: 'f', label: 'Focus', placeholder: '(2, 4)' }] : s === 'hyperbola' ? [{ kind: 'num', key: 'a', label: 'a: center to a vertex', placeholder: '3' }, { kind: 'num', key: 'b', label: 'b', placeholder: '4' }] : [{ kind: 'num', key: 'a', label: 'Center to the side', placeholder: '5' }, { kind: 'num', key: 'b', label: 'Center to the top', placeholder: '3' }]) as KitField[])]; }, solve: fromParts, examples: [{ c_shape: 'ellipse', c: '(2, −1)', a: '5', b: '3' }, { c_shape: 'hyperbola', c_open: 'x', c: '(0, 0)', a: '3', b: '4' }, { c_shape: 'parabola', c: '(2, 1)', f: '(2, 4)' }], make: (r, cur): Inputs => { const s = cur.c_shape || 'ellipse'; const [h, k] = [int(r, -5, 5), int(r, -5, 5)]; const p = pick(r, [-4, -3, -2, -1, 1, 2, 3, 4]); return s === 'parabola' ? { c_shape: s, c: P(h, k), f: r() < 0.5 ? P(h, k + p) : P(h + p, k) } : { c_shape: s, ...(cur.c_open ? { c_open: cur.c_open } : {}), c: P(h, k), a: String(int(r, 2, 8)), b: String(int(r, 1, 7)) }; } },
   ],
   khan: [khan('unit', 'Conic sections', 'https://www.khanacademy.org/math/precalculus/x9e81a4f98389efdf:conics')],
 };

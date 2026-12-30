@@ -33,7 +33,7 @@ export const arcadeCommands: Command[] = [
     name: 'tokens',
     aliases: ['stats'],
     group: 'arcade',
-    summary: 'Your tokens, tickets and how much you have practised',
+    summary: 'Your tokens, tickets and how much you have practiced',
     run(ctx) {
       const a = ctx.env.arcade();
       ctx.table(

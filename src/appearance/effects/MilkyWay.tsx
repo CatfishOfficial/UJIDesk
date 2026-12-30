@@ -66,7 +66,7 @@ float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 
 mat2 rot(float t) { float c = cos(t), s = sin(t); return mat2(c, -s, s, c); }
 
-// One layer of stars, each a point in the turning sky. Returns its colour and brightness.
+// One layer of stars, each a point in the turning sky. Returns its color and brightness.
 // cell: sky pixels per cell; chance: how many cells have one; cross: bright ones get arms.
 vec4 starLayer(vec2 sp, vec2 pix, mat2 back, vec2 pole, float cell, float chance, float band, bool cross) {
   float lit = 0.0;
@@ -87,11 +87,11 @@ vec4 starLayer(vec2 sp, vec2 pix, mat2 back, vec2 pole, float cell, float chance
     float k = d.x + d.y < 0.5 ? s : cross && d.x + d.y < 1.5 && b > 0.35 ? s * 0.42 : 0.0;
     if (k > lit) {
       lit = k;
-      // Stars come in colours, as real ones do: blue-white, white, gold, orange.
+      // Stars come in colors, as real ones do: blue-white, white, gold, orange.
       float tone = hash(c + 7.7);
       vec3 warm = mix(vec3(1.0, 0.82, 0.55), vec3(1.0, 0.62, 0.42), step(0.93, tone));
       vec3 tint = tone < 0.32 ? vec3(0.62, 0.76, 1.0) : tone > 0.8 ? warm : vec3(1.0);
-      // By day the stars are ink, so their colours go deep instead of bright.
+      // By day the stars are ink, so their colors go deep instead of bright.
       hue = mix(uStar * tint, mix(uStar, tint * 0.45, 0.5), 1.0 - uDark);
     }
   }
@@ -131,9 +131,9 @@ void main() {
 
   // Glowing nebulae: patches in the band, kept off the dust.
   float nebula = band * smoothstep(0.58, 0.78, fbm(uv * 2.4 + 40.0)) * (1.0 - lane);
-  // The band's own colour drifts between its glow and cooler clouds.
+  // The band's own color drifts between its glow and cooler clouds.
   float cool = smoothstep(0.38, 0.72, fbm(uv * 1.3 + 21.0));
-  // The empty sky isn't flat black: big soft patches of a deeper colour.
+  // The empty sky isn't flat black: big soft patches of a deeper color.
   float wash = clamp(0.2 + 0.9 * (fbm(uv * 0.9 + 50.0) - 0.3), 0.0, 1.0);
 
   float levels = 5.0;

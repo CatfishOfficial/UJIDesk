@@ -42,8 +42,8 @@ export function nameQuad(p: Pt[]): Shape {
     if (perp(m[base], m[x]) || perp(m[base], m[y])) return { name: 'Right trapezoid', why: 'Only one pair of sides is parallel, and one of the others meets it at a right angle.' };
     return { name: 'Trapezoid', why: 'Exactly one pair of sides is parallel.' };
   }
-  if ((l[0].equals(l[1]) && l[2].equals(l[3])) || (l[1].equals(l[2]) && l[3].equals(l[0]))) return { name: 'Kite', why: 'No sides are parallel, but two pairs of neighbours are equal.' };
-  return { name: 'Just a quadrilateral', why: 'No sides are parallel, and there aren’t two pairs of equal neighbours.' };
+  if ((l[0].equals(l[1]) && l[2].equals(l[3])) || (l[1].equals(l[2]) && l[3].equals(l[0]))) return { name: 'Kite', why: 'No sides are parallel, but two pairs of neighbors are equal.' };
+  return { name: 'Just a quadrilateral', why: 'No sides are parallel, and there aren’t two pairs of equal neighbors.' };
 }
 export function nameTri(p: Pt[]): Shape {
   const l = [len2(p[1], p[2]), len2(p[0], p[2]), len2(p[0], p[1])].sort((a, b) => a.sub(b).toNumber());
@@ -88,7 +88,7 @@ function quad(i: Inputs): KitOk {
   if (crosses(p[0], p[1], p[2], p[3]) || crosses(p[1], p[2], p[3], p[0])) {
     // Typed out of order: walk round the shape instead of across it.
     p = crosses(p[0], p[1], p[2], p[3]) ? [p[0], p[2], p[1], p[3]] : [p[0], p[1], p[3], p[2]];
-    add('Go round in order', p.map(ptM).join(',  '), 'In the order typed, the sides cross over. So these are the corners going round.');
+    add('Go around in order', p.map(ptM).join(',  '), 'In the order typed, the sides cross over. So these are the corners going around.');
   }
   for (let k = 0; k < 4; k++) if (cross(p[k], p[(k + 1) % 4], p[(k + 2) % 4]).isZero()) fail('Three of those are in a line, so it only has three corners. Try the triangle tab.', KEYS[(k + 1) % 4]);
   const at = (k: number) => 'ABCD'[k % 4];
@@ -119,7 +119,7 @@ function quad(i: Inputs): KitOk {
       askNum({ id: 'l0', teach: 'Lengths tell a square from a rectangle, and a rhombus from a plain parallelogram. Use the distance formula.', prompt: 'How long is AB?', answer: surdValue(sqrtRational(l[0])), places: 1, slip: [[l[0].toNumber(), 'That’s the length squared. Take the root.']], why: `The square root of ${np(l[0].toNumber())}.`, after: p.map((_, k) => `${side(k)} = ${lM(l[k])}`).join(',  ') }),
       askPick({ id: 'name', teach: 'Use the most exact name that fits.', prompt: 'So what is it?', options: [shape.name, ...picks.slice(-3)], why: shape.why, after: answer }),
     ],
-    guide: { goal: 'Name the shape from its corners.', idea: 'A drawing can fool you, but numbers can’t. **Slopes** show parallel sides and square corners; **lengths** show equal sides.', plan: ['Find the slope of all four sides.', 'Same slopes: parallel.', 'Slopes that multiply to −1: a right angle.', 'Find the lengths.', 'Pick the most exact name.'], watch: ['A square is also a rectangle and a rhombus. Give the most exact name.', 'Go round the shape in order.'], check: 'In a parallelogram the diagonals cut each other in half: their midpoints match.' },
+    guide: { goal: 'Name the shape from its corners.', idea: 'A drawing can fool you, but numbers can’t. **Slopes** show parallel sides and square corners; **lengths** show equal sides.', plan: ['Find the slope of all four sides.', 'Same slopes: parallel.', 'Slopes that multiply to −1: a right angle.', 'Find the lengths.', 'Pick the most exact name.'], watch: ['A square is also a rectangle and a rhombus. Give the most exact name.', 'Go around the shape in order.'], check: 'In a parallelogram the diagonals cut each other in half: their midpoints match.' },
   };
 }
 
@@ -169,7 +169,7 @@ function fourth(i: Inputs): KitOk {
   add('Check with the diagonals', `"middle of AC" = "middle of BD" = ${ptM(mid)}`, 'A parallelogram’s diagonals cut each other in half.');
   const answer = `D = ${ptM(D)}`;
   return {
-    ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, label: `Fourth corner after ${p.map((v) => plain(ptM(v))).join(' ')}`, caption: `This makes ABCD a ${nameQuad([...p, D]).name.toLowerCase()}, going round in that order.`,
+    ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, label: `Fourth corner after ${p.map((v) => plain(ptM(v))).join(' ')}`, caption: `This makes ABCD a ${nameQuad([...p, D]).name.toLowerCase()}, going around in that order.`,
     details: [{ label: 'If the order isn’t fixed', value: `${ptM(E)}  "or"  ${ptM(F)}  "also work"` }, { label: 'Area', value: fmtR(cross(p[0], p[1], p[2]).abs()) }],
     figure: <Fig p={[...p, D]} extra={[D]} diagonals />,
     quantities: [{ key: 'x', label: 'D across', symbol: 'x', value: D[0].toNumber() }, { key: 'y', label: 'D up', symbol: 'y', value: D[1].toNumber() }],
@@ -177,7 +177,7 @@ function fourth(i: Inputs): KitOk {
       askNum({ id: 'dx', teach: 'Opposite sides of a parallelogram are the **same step**. So see how you get from B to A.', prompt: 'How far across is it from B to A?', answer: dx.toNumber(), why: `${np(p[0][0].toNumber())} − ${np(p[1][0].toNumber())}. And it’s ${np(dy.toNumber())} up.`, after: `"across": ${fmtR(dx)},  "up": ${fmtR(dy)}` }),
       askNum({ id: 'x', teach: 'Now take that step from C to land on D.', prompt: 'What’s the x of D?', answer: D[0].toNumber(), why: `And y is ${np(D[1].toNumber())}.`, after: answer }),
     ],
-    guide: { goal: 'Find the missing corner.', idea: 'Getting from B to A is the same step as from C to D.', plan: ['Find the step from B to A.', 'Take it from C.'], watch: ['Go round in order: A, B, C, D.', 'If the order isn’t given, there are three answers.'], check: 'The diagonals should share a midpoint.' },
+    guide: { goal: 'Find the missing corner.', idea: 'Getting from B to A is the same step as from C to D.', plan: ['Find the step from B to A.', 'Take it from C.'], watch: ['Go around in order: A, B, C, D.', 'If the order isn’t given, there are three answers.'], check: 'The diagonals should share a midpoint.' },
   };
 }
 

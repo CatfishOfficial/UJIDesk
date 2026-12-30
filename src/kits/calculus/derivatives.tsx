@@ -182,11 +182,11 @@ function definition(i: Inputs): KitOk {
   add('Let h go to 0', `f'(x) = ${show(d)}`, 'Anything that still has an h disappears.', 'd');
   const v = niceX(d)!;
   return {
-    ok: true, answer: `f'(x) = ${show(d)}`, answerPlain: plain(`f'(x) = ${show(d)}`), answerSize: 'lg', steps, label: `Derivative of ${str(f)}, from the definition`, caption: 'The long way round, straight from the limit.', details: [],
+    ok: true, answer: `f'(x) = ${show(d)}`, answerPlain: plain(`f'(x) = ${show(d)}`), answerSize: 'lg', steps, label: `Derivative of ${str(f)}, from the definition`, caption: 'The long way around, straight from the limit.', details: [],
     figure: <Glide key={show(f)} f={f} d={d} start={1} x={windowOf((t) => at(f, t), [-1, 3])} label={`The graph of ${str(f)} with a tangent line`} />,
     asks: [
       askPick({ id: 'def', teach: 'Slope is rise over run. Take two points that are h apart: the rise is **f(x + h) − f(x)**, and the run is **h**.', prompt: 'What’s the slope between them?', options: ['(f(x + h) − f(x)) / h', '(f(x) − h) / f(x)', 'f(x + h) / h'], why: 'Rise over run.', after: `f'(x) = ${L} {f(x + h) - f(x)/h}` }),
-      askPick({ id: 'cancel', teach: 'After you take f(x) away, look at what’s left.', prompt: 'What’s in every piece that’s left?', context: `f(x + h) - f(x) = ${rows.diff}`, options: ['an h', 'an x²', 'a plain number'], why: 'Everything else cancelled. That’s why you can divide by h.', after: rows.over }),
+      askPick({ id: 'cancel', teach: 'After you take f(x) away, look at what’s left.', prompt: 'What’s in every piece that’s left?', context: `f(x + h) - f(x) = ${rows.diff}`, options: ['an h', 'an x²', 'a plain number'], why: 'Everything else canceled. That’s why you can divide by h.', after: rows.over }),
       askPick({ id: 'd', teach: 'Now slide the two points together: let h become 0.', prompt: 'What’s left?', context: rows.over, options: [str(d), ...slips(f, d)], why: 'Drop everything that still has an h.', after: `f'(x) = ${show(d)}` }),
       askNum({ id: 'at', teach: 'Check it with a number.', prompt: `What’s the slope at x = ${np(v)}?`, answer: at(d, v), why: 'Put it in.', after: `f'(${v}) = ${n(at(d, v))}` }),
     ],

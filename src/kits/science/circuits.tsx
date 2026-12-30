@@ -246,8 +246,8 @@ function kirchhoff(i: Inputs): KitOk {
   const L1: Markup = `${n(E1)} = ${n(a)}I_1 + ${n(b)}I_2`;
   const L2: Markup = `${n(E2)} = ${n(b)}I_1 + ${n(d)}I_2`;
   add('Name the currents', 'I_1 + I_2 = I_3', 'Guess that I₁ and I₂ come up from the batteries, and both go down the middle. If a guess is wrong, that one just comes out negative.', 'node');
-  add('Go round the left loop', `${n(E1)} = ${n(R1)}I_1 + ${n(R3)}I_3`, 'What the battery lifts, the resistors drop.', 'loop');
-  add('Go round the right loop', `${n(E2)} = ${n(R2)}I_2 + ${n(R3)}I_3`, E2 < 0 ? 'The right battery is turned round, so it counts as negative.' : undefined, 'loop');
+  add('Go around the left loop', `${n(E1)} = ${n(R1)}I_1 + ${n(R3)}I_3`, 'What the battery lifts, the resistors drop.', 'loop');
+  add('Go around the right loop', `${n(E2)} = ${n(R2)}I_2 + ${n(R3)}I_3`, E2 < 0 ? 'The right battery is turned around, so it counts as negative.' : undefined, 'loop');
   add('Swap in I₃ = I₁ + I₂', `${L1},   ${L2}`, 'Now it’s two equations with two letters.');
   add('Get rid of I₂', `(${n(a)} · ${n(d)} - ${n(b)}^2)I_1 = ${n(E1)} · ${n(d)} - ${n(E2).startsWith('-') ? `(${n(E2)})` : n(E2)} · ${n(b)}`, `The first times ${np(d)}, minus the second times ${np(b)}.`, 'I1');
   add('So', `I_1 ${eqn(I1)} "A"`, undefined, 'I1');
@@ -263,12 +263,12 @@ function kirchhoff(i: Inputs): KitOk {
     quantities: [{ key: 'I1', label: 'Left current', symbol: 'I₁', value: I1, unit: 'A' }, { key: 'I2', label: 'Right current', symbol: 'I₂', value: I2, unit: 'A' }, { key: 'I3', label: 'Middle current', symbol: 'I₃', value: I3, unit: 'A' }],
     asks: [
       askPick({ id: 'node', teach: '**Junction rule**: charge doesn’t pile up. Whatever flows into a corner flows out again.', prompt: 'I₁ and I₂ both flow into the top middle corner, and I₃ flows out. So?', options: ['I₁ + I₂ = I₃', 'I₁ = I₂ + I₃', 'I₁ + I₂ + I₃ = 0'], why: 'In equals out.', after: 'I_1 + I_2 = I_3' }),
-      askPick({ id: 'loop', teach: '**Loop rule**: go all the way round any loop and you’re back where you started. So what the battery adds, the resistors use up.', prompt: 'Which is right for the left loop?', options: [plain(`${n(E1)} = ${n(R1)}I₁ + ${n(R3)}I₃`), plain(`${n(E1)} = ${n(R1)}I₁ + ${n(R2)}I₂`), plain(`${n(E1)} = (${n(R1)} + ${n(R3)})I₁`)], why: 'The left loop has the left battery, R₁ and the middle R₃, and the middle carries I₃.', after: `${L1},   ${L2}` }),
+      askPick({ id: 'loop', teach: '**Loop rule**: go all the way around any loop and you’re back where you started. So what the battery adds, the resistors use up.', prompt: 'Which is right for the left loop?', options: [plain(`${n(E1)} = ${n(R1)}I₁ + ${n(R3)}I₃`), plain(`${n(E1)} = ${n(R1)}I₁ + ${n(R2)}I₂`), plain(`${n(E1)} = (${n(R1)} + ${n(R3)})I₁`)], why: 'The left loop has the left battery, R₁ and the middle R₃, and the middle carries I₃.', after: `${L1},   ${L2}` }),
       askNum({ id: 'I1', teach: 'Put I₁ + I₂ in for I₃. That leaves two equations with two unknowns: solve them any way you like.', prompt: 'What’s I₁, in amps?', context: `${L1},   ${L2}`, answer: I1, why: `I₁ ${plain(eqn(I1))} A.`, after: `I_1 ${eqn(I1)} "A"` }),
       askNum({ id: 'I2', teach: 'Put I₁ back into either one.', prompt: 'What’s I₂, in amps?', context: L2, answer: I2, why: `I₂ ${plain(eqn(I2))} A.`, after: `I_2 ${eqn(I2)} "A"` }),
       askNum({ id: 'I3', teach: 'The middle carries both.', prompt: 'What’s I₃, in amps?', answer: I3, why: 'I₁ + I₂.', after: `I_3 ${eqn(I3)} "A"` }),
     ],
-    guide: { goal: 'Find the current in every branch when there’s more than one battery.', idea: 'You can’t squash this into one resistor. Use **Kirchhoff’s rules**: currents into a corner equal currents out, and voltages around any loop add to 0.', plan: ['Name a current in each branch and guess its direction.', 'Junction rule: one equation.', 'Loop rule: one equation per loop.', 'Solve.'], watch: ['A negative current isn’t wrong. It flows the other way.', 'Mind which way round each battery goes.'], check: 'Power from the batteries = power used by all three resistors.' },
+    guide: { goal: 'Find the current in every branch when there’s more than one battery.', idea: 'You can’t squash this into one resistor. Use **Kirchhoff’s rules**: currents into a corner equal currents out, and voltages around any loop add to 0.', plan: ['Name a current in each branch and guess its direction.', 'Junction rule: one equation.', 'Loop rule: one equation per loop.', 'Solve.'], watch: ['A negative current isn’t wrong. It flows the other way.', 'Mind which way around each battery goes.'], check: 'Power from the batteries = power used by all three resistors.' },
   };
 }
 function TwoLoops({ E1, E2, R1, R2, R3, I1, I2, I3 }: Record<'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'I1' | 'I2' | 'I3', number>) {

@@ -46,7 +46,7 @@ export const UPDATES: Update[] = [
     date: '2026-12-28',
     title: 'Make the desk yours',
     items: [
-      'New: Customize, in Settings. Change colours, backgrounds, fonts, windows, buttons, motion and sounds, or pick one of six ready-made looks.',
+      'New: Customize, in Settings. Change colors, backgrounds, fonts, windows, buttons, motion and sounds, or pick one of six ready-made looks.',
       'Switches, sliders, menus and windows all move more smoothly. If your computer struggles, Settings → Effects turns things down.',
       'Step away for 5 minutes and the desk dims to a screensaver with the time and a tip. Change the wait or add your weather in Customize.',
       'The photo reader checks again when it isn’t sure, crops worksheets, and lets you tell UJI when it read your photo wrong.',
@@ -108,7 +108,7 @@ export const UPDATES: Update[] = [
     title: 'Lucky River Casino opens',
     items: [
       'Lucky River Casino: spend your tokens on slots, cards and roulette, all in red, black and pixel art. It’s in the backpack’s top bar.',
-      'Trip on da Ship has new harbour colours.',
+      'Trip on da Ship has new harbor colors.',
     ],
   },
   {
@@ -118,7 +118,7 @@ export const UPDATES: Update[] = [
     items: [
       'New tool: Centroids. Find where a triangle’s medians cross, on a grid or along a median.',
       'Thrift Fish wears several outfits at once and changes them every two minutes. Click it for a new look.',
-      'Big Fish looks like its icon in the bowl, and the wackiest fish are now labelled Mythical.',
+      'Big Fish looks like its icon in the bowl, and the wackiest fish are now labeled Mythical.',
     ],
   },
   {
@@ -198,7 +198,7 @@ export const UPDATES: Update[] = [
     title: 'Chemistry',
     items: [
       'New tool: Electron configuration, linked from the periodic table.',
-      'Pick several elements at once with Shift+click or a typed list, then colour the table by block or a trend.',
+      'Pick several elements at once with Shift+click or a typed list, then color the table by block or a trend.',
       'Windows always open fully on screen.',
     ],
   },

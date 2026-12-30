@@ -903,8 +903,8 @@ export const FISH: FishDef[] = [
   {
     id: 'finals',
     name: 'Finals Fish',
-    description: 'Made a colour-coded study schedule. Spent all the study time on the schedule.',
-    quip: 'the colour coding took a while',
+    description: 'Made a color-coded study schedule. Spent all the study time on the schedule.',
+    quip: 'the color coding took a while',
     rarity: 'common',
     time: 'any',
     season: 'finals',

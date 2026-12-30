@@ -315,7 +315,7 @@ export function buildStandardLesson(eq: LinearEquation, result: StandardResult):
           ok: false,
           feedback: A.isNegative()
             ? `The x-term is negative, so adding ${mag} is what cancels it out.`
-            : `That would double the x-term instead of cancelling it. Do the opposite.`,
+            : `That would double the x-term instead of canceling it. Do the opposite.`,
         };
       },
     });

@@ -25,7 +25,7 @@ function sides(i: Inputs): KitOk {
   const { steps, add } = stepList();
   const asks: KitOk['asks'] = [];
   add('Scale factor: a matching pair of sides', `k = {${fmtR(two[pair]!)}/${fmtR(one[pair]!)}} ${k.d > 1000n || k.isInteger() || k.d !== one[pair]!.d ? `= ${neatR(k)}` : ''}`.trim(), `Side ${pair}′ over side ${pair}: how many times bigger the second triangle is.`, 'k');
-  asks.push(askNum({ id: 'k', teach: 'Similar shapes are copies at a different size: same angles, and every side multiplied by the same **scale factor**. Find it from a pair you know in both.', prompt: `What’s ${pair}′ ÷ ${pair}? (A fraction is fine.)`, answer: k.toNumber(), why: `${np(two[pair]!.toNumber())} ÷ ${np(one[pair]!.toNumber())}.`, slip: [[1 / k.toNumber(), 'That’s the other way round: put the second triangle’s side on top.']], after: `k = ${neatR(k)}` }));
+  asks.push(askNum({ id: 'k', teach: 'Similar shapes are copies at a different size: same angles, and every side multiplied by the same **scale factor**. Find it from a pair you know in both.', prompt: `What’s ${pair}′ ÷ ${pair}? (A fraction is fine.)`, answer: k.toNumber(), why: `${np(two[pair]!.toNumber())} ÷ ${np(one[pair]!.toNumber())}.`, slip: [[1 / k.toNumber(), 'That’s the other way around: put the second triangle’s side on top.']], after: `k = ${neatR(k)}` }));
   const found = new Set<string>();
   for (const s of find) {
     const second = !two[s];

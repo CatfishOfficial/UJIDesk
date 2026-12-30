@@ -67,7 +67,7 @@ function arcs(i: Inputs): KitOk {
       figure: <Sector deg={360} r={np(r.toNumber())} arc={plain(piM(C))} found="area" />,
       quantities: [{ key: 'C', label: 'Circumference', symbol: 'C', value: C.toNumber() * Math.PI }, { key: 'A', label: 'Area', symbol: 'A', value: A.toNumber() * Math.PI }],
       asks: [
-        askNum({ id: 'c', teach: '**π** is how many diameters fit round a circle: a bit over 3. The diameter is 2r, so the way round is 2πr.', prompt: 'What’s the circumference? (With π or as a decimal.)', answer: C.toNumber() * Math.PI, places: 1, calc: `2 × π × ${np(r.toNumber())}`, why: `Exactly ${plain(piM(C))}.`, after: `C = ${piM(C)}` }),
+        askNum({ id: 'c', teach: '**π** is how many diameters fit around a circle: a bit over 3. The diameter is 2r, so the way around is 2πr.', prompt: 'What’s the circumference? (With π or as a decimal.)', answer: C.toNumber() * Math.PI, places: 1, calc: `2 × π × ${np(r.toNumber())}`, why: `Exactly ${plain(piM(C))}.`, after: `C = ${piM(C)}` }),
         askNum({ id: 'a', teach: 'The area is πr²: a bit over 3 squares as wide as the radius.', prompt: 'And the area?', answer: A.toNumber() * Math.PI, places: 1, calc: `π × ${np(r.toNumber())}²`, slip: [[C.toNumber() * Math.PI, 'That’s the distance round. The area squares the radius.']], why: `Exactly ${plain(piM(A))}.`, after: `A = ${piM(A)}` }),
       ],
       guide: { goal: 'Find the distance round and the area.', idea: 'Round is $C = 2πr$ (a length). Inside is $A = πr^2$ (square units).', plan: ['Halve the diameter if that’s what you’re given.', 'Put r in both formulas.'], watch: ['Square the radius before multiplying by π.'], check: 'Use 3 for π: you should be close, and a bit low.' },
@@ -86,9 +86,9 @@ function arcs(i: Inputs): KitOk {
     arcM = piM(s);
     const areaV = A.toNumber() * Math.PI;
     add('What part of the circle is it?', `{${fmtR(degR).replace(/[{}]/g, '')}°/360°} = ${neatR(frac)}`, undefined, 'part');
-    add('Arc: that part of the way round', `s = ${neatR(frac)} · 2π · ${fmtR(r)} = ${piM(s)} ≈ ${n(arcV)}`, undefined, 'arc');
+    add('Arc: that part of the way around', `s = ${neatR(frac)} · 2π · ${fmtR(r)} = ${piM(s)} ≈ ${n(arcV)}`, undefined, 'arc');
     add('Sector: that part of the area', `A = ${neatR(frac)} · π · ${fmtR(r).startsWith('{') ? `(${fmtR(r)})` : fmtR(r)}^2 = ${piM(A)} ≈ ${n(areaV)}`, undefined, 'area');
-    asks.push(askNum({ id: 'part', teach: 'A slice is just a **part of a circle**. The whole way round is 360°.', prompt: `What part of the circle is ${np(deg)}°? (A fraction is fine.)`, answer: frac.toNumber(), why: `${np(deg)}/360 = ${plain(neatR(frac))}.`, after: `{${np(deg)}/360} = ${neatR(frac)}` }));
+    asks.push(askNum({ id: 'part', teach: 'A slice is just a **part of a circle**. The whole way around is 360°.', prompt: `What part of the circle is ${np(deg)}°? (A fraction is fine.)`, answer: frac.toNumber(), why: `${np(deg)}/360 = ${plain(neatR(frac))}.`, after: `{${np(deg)}/360} = ${neatR(frac)}` }));
     asks.push(askNum({ id: 'arc', teach: 'Take that part of the circumference, 2πr.', prompt: 'How long is the arc? (With π or as a decimal.)', answer: arcV, places: 1, calc: `${np(deg)} ÷ 360 × 2 × π × ${np(r.toNumber())}`, why: `Exactly ${plain(piM(s))}.`, after: `s = ${piM(s)}` }));
     asks.push(askNum({ id: 'area', teach: 'And the same part of the whole area, πr².', prompt: 'What’s the area of the sector?', answer: areaV, places: 1, calc: `${np(deg)} ÷ 360 × π × ${np(r.toNumber())}²`, why: `Exactly ${plain(piM(A))}.`, after: `A = ${piM(A)}` }));
     const answer = `"arc" = ${piM(s)},  "sector" = ${piM(A)}`;
@@ -106,11 +106,11 @@ function arcs(i: Inputs): KitOk {
   if (find === 'angle') {
     r = positive('r', 'the radius');
     const C = 2 * Math.PI * r.toNumber();
-    if (arcV > C * (1 + 1e-9)) fail(`The whole way round is only ${np(C)}.`, 's');
+    if (arcV > C * (1 + 1e-9)) fail(`The whole way around is only ${np(C)}.`, 's');
     deg = (arcV / C) * 360;
-    add('The whole way round', `C = 2π · ${fmtR(r)} ≈ ${n(C)}`, undefined, 'c');
+    add('The whole way around', `C = 2π · ${fmtR(r)} ≈ ${n(C)}`, undefined, 'c');
     add('What part is the arc? Take that part of 360°', `θ = {${n(arcV)}/${n(C)}} · 360° ${eqn(deg)}°`, undefined, 'out');
-    asks.push(askNum({ id: 'c', teach: 'Find the whole way round first.', prompt: 'What’s the circumference?', answer: C, places: 1, calc: `2 × π × ${np(r.toNumber())}`, why: '2πr.', after: `C ≈ ${n(C)}` }));
+    asks.push(askNum({ id: 'c', teach: 'Find the whole way around first.', prompt: 'What’s the circumference?', answer: C, places: 1, calc: `2 × π × ${np(r.toNumber())}`, why: '2πr.', after: `C ≈ ${n(C)}` }));
     asks.push(askNum({ id: 'out', teach: 'The arc is some part of that. The angle is the same part of 360°.', prompt: 'So what’s the angle, in degrees?', answer: deg, places: 1, calc: `${np(arcV)} ÷ ${np(C)} × 360`, why: `It’s ${np(Number((deg / 3.6).toPrecision(3)))}% of the circle.`, after: `θ ${eqn(deg)}°` }));
   } else {
     degR = positive('t', 'the angle');
@@ -121,7 +121,7 @@ function arcs(i: Inputs): KitOk {
     r = R(Math.round(rv * 1e6), 1000000);
     add('Go back up to the whole circle', `C = ${n(arcV)} ÷ {${fmtR(degR).replace(/[{}]/g, '')}/360} ${eqn(C)}`, undefined, 'c');
     add('Divide by 2π', `r = {${n(C)}/2π} ${eqn(rv)}`, undefined, 'out');
-    asks.push(askNum({ id: 'c', teach: 'The arc is only part of the way round. Divide by that part to get the whole circumference.', prompt: 'What’s the circumference?', answer: C, places: 1, calc: `${np(arcV)} ÷ (${np(deg)} ÷ 360)`, why: `The arc is ${np(Number((deg / 3.6).toPrecision(3)))}% of it.`, after: `C ${eqn(C)}` }));
+    asks.push(askNum({ id: 'c', teach: 'The arc is only part of the way around. Divide by that part to get the whole circumference.', prompt: 'What’s the circumference?', answer: C, places: 1, calc: `${np(arcV)} ÷ (${np(deg)} ÷ 360)`, why: `The arc is ${np(Number((deg / 3.6).toPrecision(3)))}% of it.`, after: `C ${eqn(C)}` }));
     asks.push(askNum({ id: 'out', teach: 'C = 2πr, so divide by 2π.', prompt: 'What’s the radius?', answer: rv, places: 1, calc: `${np(C)} ÷ (2 × π)`, why: `${np(C)} ÷ 6.283.`, after: `r ${eqn(rv)}` }));
   }
   const answer = find === 'angle' ? `θ ${eqn(deg)}°` : `r ${eqn(r.toNumber())}`;
@@ -137,7 +137,7 @@ function arcs(i: Inputs): KitOk {
 
 // ─── Angles ────────────────────────────────────────────────────────────
 
-const WHERE: Choice = { kind: 'choice', key: 'c_at', label: 'Where the corner is', options: [{ id: 'centre', label: 'At the centre' }, { id: 'on', label: 'On the circle', title: 'An inscribed angle' }, { id: 'in', label: 'Inside', title: 'Two chords crossing' }, { id: 'out', label: 'Outside', title: 'Two secants or tangents' }] };
+const WHERE: Choice = { kind: 'choice', key: 'c_at', label: 'Where the corner is', options: [{ id: 'centre', label: 'At the center' }, { id: 'on', label: 'On the circle', title: 'An inscribed angle' }, { id: 'in', label: 'Inside', title: 'Two chords crossing' }, { id: 'out', label: 'Outside', title: 'Two secants or tangents' }] };
 function angles(i: Inputs): KitOk {
   const at = choiceOf(WHERE, i) as 'centre' | 'on' | 'in' | 'out';
   const { steps, add } = stepList();
@@ -154,7 +154,7 @@ function angles(i: Inputs): KitOk {
   let q = got.q ? val('q', 'the second arc', 359.99) : NaN;
   const rule: Record<typeof at, [Markup, string]> = {
     centre: ['"angle" = "arc"', 'A central angle is the same number of degrees as its arc.'],
-    on: ['"angle" = {1/2} "arc"', 'From the edge, the arc looks half as wide as from the centre.'],
+    on: ['"angle" = {1/2} "arc"', 'From the edge, the arc looks half as wide as from the center.'],
     in: ['"angle" = {1/2}("arc" + "arc")', 'Crossing chords make half the sum of the two arcs they cut.'],
     out: ['"angle" = {1/2}("far arc" - "near arc")', 'From outside, it’s half the difference of the two arcs.'],
   };
@@ -211,7 +211,7 @@ function angles(i: Inputs): KitOk {
       return <Pic label="Two lines meeting outside the circle" r={56} cx={164}>{(P, T) => <><path d={arcPath(P, 1, -h1, h1, 56)} className="kit-curve" style={{ strokeWidth: 4 }} data-tone="accent" /><path d={arcPath(P, 1, 180 - h2, 180 + h2, 56)} className="kit-curve" style={{ strokeWidth: 4 }} data-tone="coral" /><path d={`M${P(x1, y1)} L${P(far, cut ? yAt(far) : 0)} ${cut ? 'M' : 'L'}${P(cut ? far : x1, cut ? -yAt(far) : -y1)} ${cut ? `L${P(x1, -y1)}` : ''}`} className="fig-line" fill="none" />{T(Math.max(far + 0.1, -2.6), cut ? 0 : 0.32, `${np(g)}°`, { found: !got.g, anchor: 'start' })}{T(1.1, 0, `${np(p)}°`, { found: !got.p, anchor: 'start' })}{T(-0.55, 0, `${np(q)}°`, { found: !got.q })}</>}</Pic>;
     })(),
   };
-  asks.unshift(askPick({ id: 'rule', teach: at === 'centre' ? 'With its corner at the centre, an angle and its arc are the same share of the circle.' : at === 'on' ? 'Slide the corner from the centre back to the edge and the angle looks smaller.' : at === 'in' ? 'The corner is inside but not at the centre: average the two arcs it opens onto.' : 'Go outside and the angle gets smaller still: the near arc counts against it.', prompt: 'Which rule fits this corner?', options: [plain(rule[at][0]), ...(['on', 'in', 'out', 'centre'] as const).filter((k) => k !== at).map((k) => plain(rule[k][0]))], why: rule[at][1], after: rule[at][0] }));
+  asks.unshift(askPick({ id: 'rule', teach: at === 'centre' ? 'With its corner at the center, an angle and its arc are the same share of the circle.' : at === 'on' ? 'Slide the corner from the center back to the edge and the angle looks smaller.' : at === 'in' ? 'The corner is inside but not at the center: average the two arcs it opens onto.' : 'Go outside and the angle gets smaller still: the near arc counts against it.', prompt: 'Which rule fits this corner?', options: [plain(rule[at][0]), ...(['on', 'in', 'out', 'centre'] as const).filter((k) => k !== at).map((k) => plain(rule[k][0]))], why: rule[at][1], after: rule[at][0] }));
   asks.push(askNum({ id: 'out', teach: 'Put the numbers in.', prompt: `What’s the ${plain(answer).split(' = ')[0]}, in degrees?`, answer: out, places: 1, why: `${plain(answer)}.`, after: answer }));
   return {
     ok: true, answer, answerPlain: plain(answer), steps, label: `Circle angle ${WHERE.options.find((o) => o.id === at)!.label.toLowerCase()}`,
@@ -219,7 +219,7 @@ function angles(i: Inputs): KitOk {
     figure: pics[at],
     quantities: [{ key: 'out', label: plain(answer).split(' = ')[0], symbol: 'θ', value: out, unit: '°', dim: 'angle' }],
     asks,
-    guide: { goal: 'Connect an angle with the arcs it opens onto.', idea: 'It all depends where the corner is. **Centre**: equal to the arc. **On the circle**: half. **Inside**: half the sum. **Outside**: half the difference.', plan: ['Find where the corner is.', 'Use that rule.'], vocab: [{ term: 'inscribed angle', meaning: 'an angle with its corner on the circle' }, { term: 'secant', meaning: 'a line that cuts through a circle' }], watch: ['A tangent and a chord at the edge: half the arc too.'], check: 'The further the corner is from the arc, the smaller the angle.' },
+    guide: { goal: 'Connect an angle with the arcs it opens onto.', idea: 'It all depends where the corner is. **Center**: equal to the arc. **On the circle**: half. **Inside**: half the sum. **Outside**: half the difference.', plan: ['Find where the corner is.', 'Use that rule.'], vocab: [{ term: 'inscribed angle', meaning: 'an angle with its corner on the circle' }, { term: 'secant', meaning: 'a line that cuts through a circle' }], watch: ['A tangent and a chord at the edge: half the arc too.'], check: 'The further the corner is from the arc, the smaller the angle.' },
   };
 }
 
@@ -230,7 +230,7 @@ const PIECES: Record<string, { keys: [string, string][]; note: string }> = {
   cross: { keys: [['w', 'Chord 1, one piece'], ['x', 'Chord 1, other piece'], ['y', 'Chord 2, one piece'], ['z', 'Chord 2, other piece']], note: 'Where two chords cross, the pieces of one multiply to the same as the pieces of the other.' },
   sec: { keys: [['w', 'Line 1, outside'], ['x', 'Line 1, inside'], ['y', 'Line 2, outside'], ['z', 'Line 2, inside']], note: 'For each line, outside × whole length is the same.' },
   tan: { keys: [['w', 'Tangent'], ['y', 'Secant, outside'], ['z', 'Secant, inside']], note: 'The tangent squared equals outside × whole for the secant.' },
-  chord: { keys: [['w', 'Radius'], ['y', 'Centre to chord'], ['z', 'Whole chord']], note: 'The line from the centre that’s square to a chord cuts it in half.' },
+  chord: { keys: [['w', 'Radius'], ['y', 'Center to chord'], ['z', 'Whole chord']], note: 'The line from the center that’s square to a chord cuts it in half.' },
 };
 function lengths(i: Inputs): KitOk {
   const kind = choiceOf(LEN, i);
@@ -297,7 +297,7 @@ function lengths(i: Inputs): KitOk {
       add('Pythagoras', miss === 'w' ? `√{${n(v.y)}^2 + ${n(half)}^2} = √{${n(sq)}} ${eqn(out)}` : `√{${n(v.w)}^2 - ${n(half)}^2} = √{${n(sq)}} ${eqn(out)}`, undefined, 'out');
       asks.push(askNum({ id: 'half', teach: note, prompt: 'How long is half the chord?', answer: half, why: `${np(v.z)} ÷ 2.`, after: `"half" = ${n(half)}` }));
     }
-    asks.push(askNum({ id: 'out', teach: miss === 'z' ? 'That was only half of it.' : 'Now Pythagoras: the radius is the longest side.', prompt: `What’s the ${miss === 'z' ? 'whole chord' : miss === 'w' ? 'radius' : 'distance from the centre'}?`, answer: out, places: 1, why: `${plain(eqn(out)).slice(2)}.`, after: `x ${eqn(out)}` }));
+    asks.push(askNum({ id: 'out', teach: miss === 'z' ? 'That was only half of it.' : 'Now Pythagoras: the radius is the longest side.', prompt: `What’s the ${miss === 'z' ? 'whole chord' : miss === 'w' ? 'radius' : 'distance from the center'}?`, answer: out, places: 1, why: `${plain(eqn(out)).slice(2)}.`, after: `x ${eqn(out)}` }));
   }
   v[miss] = out;
   const lab = (k: string) => np(Number(v[k].toPrecision(4)));
@@ -305,7 +305,7 @@ function lengths(i: Inputs): KitOk {
   const pic = kind === 'cross' ? (
     <Pic label="Two chords crossing inside a circle">{(P, T) => { const e = [on(150), on(-20), on(70), on(-125)]; const X = cross(e[0], e[1], e[2], e[3]); const between = (a: number[], b: number[]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return <><path d={`M${P(...e[0])} L${P(...e[1])}`} className="kit-curve" data-tone="accent" /><path d={`M${P(...e[2])} L${P(...e[3])}`} className="kit-curve" data-tone="coral" />{T(between(e[0], X)[0], between(e[0], X)[1] + 0.14, lab('w'), f('w'))}{T(between(e[1], X)[0], between(e[1], X)[1] + 0.14, lab('x'), f('x'))}{T(between(e[2], X)[0] + 0.1, between(e[2], X)[1], lab('y'), { ...f('y'), anchor: 'start' })}{T(between(e[3], X)[0] + 0.1, between(e[3], X)[1] - 0.05, lab('z'), { ...f('z'), anchor: 'start' })}</>; }}</Pic>
   ) : kind === 'chord' ? (
-    <Pic label="A chord, the radius to its end, and the distance from the centre">{(P, T) => { const d = Math.max(0.12, Math.min(0.92, v.y / v.w)); const h = Math.sqrt(1 - d * d); return <><path d={`M${P(-h, -d)} L${P(h, -d)}`} className="kit-curve" data-tone="accent" /><path d={`M${P(0, 0)} L${P(h, -d)}`} className="fig-line" /><path d={`M${P(0, 0)} L${P(0, -d)}`} className="fig-dash" /><circle cx={120} cy={100} r={2.5} className="fig-dot" />{T(h / 2 + 0.08, -d / 2 + 0.1, lab('w'), { ...f('w'), anchor: 'start' })}{T(-0.08, -d / 2, lab('y'), { ...f('y'), anchor: 'end' })}{T(-h / 2, -d - 0.13, `${lab('z')} in all`, f('z'))}</>; }}</Pic>
+    <Pic label="A chord, the radius to its end, and the distance from the center">{(P, T) => { const d = Math.max(0.12, Math.min(0.92, v.y / v.w)); const h = Math.sqrt(1 - d * d); return <><path d={`M${P(-h, -d)} L${P(h, -d)}`} className="kit-curve" data-tone="accent" /><path d={`M${P(0, 0)} L${P(h, -d)}`} className="fig-line" /><path d={`M${P(0, 0)} L${P(0, -d)}`} className="fig-dash" /><circle cx={120} cy={100} r={2.5} className="fig-dot" />{T(h / 2 + 0.08, -d / 2 + 0.1, lab('w'), { ...f('w'), anchor: 'start' })}{T(-0.08, -d / 2, lab('y'), { ...f('y'), anchor: 'end' })}{T(-h / 2, -d - 0.13, `${lab('z')} in all`, f('z'))}</>; }}</Pic>
   ) : (
     <Pic label={kind === 'sec' ? 'Two secants from a point outside' : 'A tangent and a secant from a point outside'} r={54} cx={166}>{(P, T) => { const O: [number, number] = [-2.6, -0.55]; const hit = (deg: number) => { const d = on(deg); const b = O[0] * d[0] + O[1] * d[1]; const c = O[0] ** 2 + O[1] ** 2 - 1; const s = Math.sqrt(Math.max(0, b * b - c)); return [[O[0] + (-b - s) * d[0], O[1] + (-b - s) * d[1]], [O[0] + (-b + s) * d[0], O[1] + (-b + s) * d[1]]] as [number, number][]; }; const base = Math.atan2(0.55, 2.6) * DEG; const tanAng = base + Math.asin(1 / Math.hypot(2.6, 0.55)) * DEG; const one = hit(base + 11); const two = hit(base - 12); const L = Math.sqrt(2.6 ** 2 + 0.55 ** 2 - 1); const tp: [number, number] = [O[0] + L * Math.cos(tanAng / DEG), O[1] + L * Math.sin(tanAng / DEG)]; const mid = (a: [number, number], b: [number, number]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; const up = (p: [number, number], d: number): [number, number] => [p[0], p[1] + d]; return <>{kind === 'sec' ? <><path d={`M${P(...O)} L${P(...one[1])}`} className="kit-curve" data-tone="accent" />{T(...up(mid(O, one[0]), 0.2), lab('w'), f('w'))}{T(...up(mid(one[0], one[1]), 0.2), lab('x'), f('x'))}</> : <><path d={`M${P(...O)} L${P(...tp)}`} className="kit-curve" data-tone="accent" />{T(...up(mid(O, tp), 0.24), lab('w'), { ...f('w'), anchor: 'end' })}</>}<path d={`M${P(...O)} L${P(...two[1])}`} className="kit-curve" data-tone="coral" />{T(...up(mid(O, two[0]), -0.24), lab('y'), f('y'))}{T(...up(mid(two[0], two[1]), -0.24), lab('z'), f('z'))}</>; }}</Pic>
   );
@@ -326,7 +326,7 @@ const cross = (a: number[], b: number[], c: number[], d: number[]): [number, num
 
 // ─── The equation ──────────────────────────────────────────────────────
 
-const FROM: Choice = { kind: 'choice', key: 'c_from', label: 'You know', options: [{ id: 'cr', label: 'Centre & radius' }, { id: 'pt', label: 'Centre & a point' }, { id: 'dia', label: 'Ends of a diameter' }, { id: 'eq', label: 'An equation' }] };
+const FROM: Choice = { kind: 'choice', key: 'c_from', label: 'You know', options: [{ id: 'cr', label: 'Center & radius' }, { id: 'pt', label: 'Center & a point' }, { id: 'dia', label: 'Ends of a diameter' }, { id: 'eq', label: 'An equation' }] };
 const sq = (v: string, k: Rational): Markup => (k.isZero() ? `${v}^2` : `(${v} ${k.isNegative() ? '+' : '-'} ${fmtR(k.abs())})^2`);
 export const circleM = ([h, k]: Pt, r2: Rational): Markup => `${sq('x', h)} + ${sq('y', k)} = ${neatR(r2)}`;
 
@@ -357,7 +357,7 @@ function equation(i: Inputs): KitOk {
     }
     if (r2.isZero() || r2.isNegative()) fail(r2.isZero() ? `That’s only one point, ${plain(ptM(c))}: the radius comes out as 0.` : 'No circle: the radius squared comes out negative.', 'eq');
     add('Write each as a square', circleM(c, r2), undefined, 'form');
-    asks.push(askNum({ id: 'h', teach: 'In (x − h)² the centre’s x is **h**, so the sign flips.', prompt: 'What’s the x of the centre?', context: circleM(c, r2), answer: c[0].toNumber(), why: `The centre is ${plain(ptM(c))}.`, after: `"centre" = ${ptM(c)}` }));
+    asks.push(askNum({ id: 'h', teach: 'In (x − h)² the center’s x is **h**, so the sign flips.', prompt: 'What’s the x of the center?', context: circleM(c, r2), answer: c[0].toNumber(), why: `The center is ${plain(ptM(c))}.`, after: `"center" = ${ptM(c)}` }));
     asks.push(askNum({ id: 'r', teach: 'The number on the right is the radius **squared**.', prompt: 'What’s the radius?', answer: Math.sqrt(r2.toNumber()), places: 1, slip: [[r2.toNumber(), 'That’s r². Take the square root.']], why: `√${np(r2.toNumber())}.`, after: `r = ${fmtSurd(sqrtRational(r2))}` }));
   } else {
     if (from === 'dia') {
@@ -365,34 +365,34 @@ function equation(i: Inputs): KitOk {
       const { d2 } = between(p, q);
       if (d2.isZero()) fail('Those are the same point.', 'q');
       c = [p[0].add(q[0]).div(R(2)), p[1].add(q[1]).div(R(2))];
-      add('The centre is the middle of the diameter', `({${fmtR(p[0])} + ${br(q[0])}/2}, {${fmtR(p[1])} + ${br(q[1])}/2}) = ${ptM(c)}`, undefined, 'mid');
+      add('The center is the middle of the diameter', `({${fmtR(p[0])} + ${br(q[0])}/2}, {${fmtR(p[1])} + ${br(q[1])}/2}) = ${ptM(c)}`, undefined, 'mid');
       const o = between(c, q);
       r2 = o.d2;
-      add('Radius: centre to an end', `r^2 = ${br(o.dx)}^2 + ${br(o.dy)}^2 = ${fmtR(r2)}`, undefined, 'r2');
+      add('Radius: center to an end', `r^2 = ${br(o.dx)}^2 + ${br(o.dy)}^2 = ${fmtR(r2)}`, undefined, 'r2');
       pts.push({ p, name: '' }, { p: q, name: '' });
-      asks.push(askNum({ id: 'mid', teach: 'The centre is halfway along any diameter: average the x’s and average the y’s.', prompt: 'What’s the x of the centre?', answer: c[0].toNumber(), why: `The centre is ${plain(ptM(c))}.`, after: `"centre" = ${ptM(c)}` }));
-      asks.push(askNum({ id: 'r2', teach: 'The radius goes from the centre to an end. The equation needs it squared, so there’s no root to take.', prompt: 'What’s the radius squared?', answer: r2.toNumber(), why: `Across ${np(o.dx.toNumber())} and up ${np(o.dy.toNumber())}.`, after: `r^2 = ${fmtR(r2)}` }));
+      asks.push(askNum({ id: 'mid', teach: 'The center is halfway along any diameter: average the x’s and average the y’s.', prompt: 'What’s the x of the center?', answer: c[0].toNumber(), why: `The center is ${plain(ptM(c))}.`, after: `"center" = ${ptM(c)}` }));
+      asks.push(askNum({ id: 'r2', teach: 'The radius goes from the center to an end. The equation needs it squared, so there’s no root to take.', prompt: 'What’s the radius squared?', answer: r2.toNumber(), why: `Across ${np(o.dx.toNumber())} and up ${np(o.dy.toNumber())}.`, after: `r^2 = ${fmtR(r2)}` }));
     } else {
-      c = readPt(text(i, 'c', 'Type the centre, like (3, −2).'), 'c');
+      c = readPt(text(i, 'c', 'Type the center, like (3, −2).'), 'c');
       if (from === 'cr') {
         const r = rat(i, 'r', 'the radius');
         if (r.toNumber() <= 0) fail('The radius has to be more than 0.', 'r');
         r2 = r.mul(r);
         add('Square the radius', `r^2 = ${br(r)}^2 = ${fmtR(r2)}`, undefined, 'r2');
-        asks.push(askNum({ id: 'r2', teach: 'A circle is every point the same distance from the centre. Pythagoras turns that into $(x - h)^2 + (y - k)^2 = r^2$.', prompt: 'What goes on the right side, r²?', answer: r2.toNumber(), why: `${np(r.toNumber())} squared.`, after: `r^2 = ${fmtR(r2)}` }));
+        asks.push(askNum({ id: 'r2', teach: 'A circle is every point the same distance from the center. Pythagoras turns that into $(x - h)^2 + (y - k)^2 = r^2$.', prompt: 'What goes on the right side, r²?', answer: r2.toNumber(), why: `${np(r.toNumber())} squared.`, after: `r^2 = ${fmtR(r2)}` }));
       } else {
         const q = readPt(text(i, 'q', 'Type a point on the circle, like (6, 7).'), 'q');
         const o = between(c, q);
         r2 = o.d2;
-        if (r2.isZero()) fail('The point has to be different from the centre.', 'q');
-        add('Radius squared: the distance from the centre to the point', `r^2 = ${br(o.dx)}^2 + ${br(o.dy)}^2 = ${fmtR(r2)}`, undefined, 'r2');
+        if (r2.isZero()) fail('The point has to be different from the center.', 'q');
+        add('Radius squared: the distance from the center to the point', `r^2 = ${br(o.dx)}^2 + ${br(o.dy)}^2 = ${fmtR(r2)}`, undefined, 'r2');
         pts.push({ p: q, name: plain(ptM(q)) });
-        asks.push(askNum({ id: 'r2', teach: 'The radius is the distance from the centre to any point on the circle. Leave it squared: that’s what the equation wants.', prompt: 'What’s the radius squared?', answer: r2.toNumber(), why: `Across ${np(o.dx.toNumber())} and up ${np(o.dy.toNumber())}.`, after: `r^2 = ${fmtR(r2)}` }));
+        asks.push(askNum({ id: 'r2', teach: 'The radius is the distance from the center to any point on the circle. Leave it squared: that’s what the equation wants.', prompt: 'What’s the radius squared?', answer: r2.toNumber(), why: `Across ${np(o.dx.toNumber())} and up ${np(o.dy.toNumber())}.`, after: `r^2 = ${fmtR(r2)}` }));
       }
     }
-    add('Put it in (x − h)² + (y − k)² = r²', circleM(c, r2), 'The signs inside flip: a centre at x = 3 gives (x − 3).', 'form');
+    add('Put it in (x − h)² + (y − k)² = r²', circleM(c, r2), 'The signs inside flip: a center at x = 3 gives (x − 3).', 'form');
     const wrong = (a: Pt) => plain(circleM(a, r2));
-    asks.push(askPick({ id: 'form', teach: 'Put the centre in with its signs flipped, since it’s x **minus** h.', prompt: 'Which one is the equation?', options: [wrong(c), wrong([c[0].neg(), c[1].neg()]), wrong([c[1], c[0]]), wrong([c[0], c[1].neg()]), wrong([c[0].add(R(1)), c[1]])].filter((o, j, a) => a.indexOf(o) === j).slice(0, 4), why: `Centre ${plain(ptM(c))}, radius squared ${np(r2.toNumber())}.`, after: circleM(c, r2) }));
+    asks.push(askPick({ id: 'form', teach: 'Put the center in with its signs flipped, since it’s x **minus** h.', prompt: 'Which one is the equation?', options: [wrong(c), wrong([c[0].neg(), c[1].neg()]), wrong([c[1], c[0]]), wrong([c[0], c[1].neg()]), wrong([c[0].add(R(1)), c[1]])].filter((o, j, a) => a.indexOf(o) === j).slice(0, 4), why: `Center ${plain(ptM(c))}, radius squared ${np(r2.toNumber())}.`, after: circleM(c, r2) }));
   }
   const r = sqrtRational(r2);
   const rv = surdValue(r);
@@ -400,17 +400,17 @@ function equation(i: Inputs): KitOk {
   const std = circleM(c, r2);
   const F = c[0].mul(c[0]).add(c[1].mul(c[1])).sub(r2);
   const general = `x^2 + y^2 ${term(c[0].mul(R(-2)), 'x')} ${term(c[1].mul(R(-2)), 'y')} ${term(F)} = 0`.replace(/\s+/g, ' ');
-  const answer = from === 'eq' ? `"centre" ${ptM(c)},  r = ${fmtSurd(r)}` : std;
+  const answer = from === 'eq' ? `"center" ${ptM(c)},  r = ${fmtSurd(r)}` : std;
   return {
     ok: true, answer, answerPlain: plain(answer).replace(/\s+/g, ' '), answerSize: 'lg', steps,
-    label: from === 'eq' ? `Circle ${plain(general)}` : `Circle with centre ${plain(ptM(c))}, radius ${plain(fmtSurd(r))}`,
+    label: from === 'eq' ? `Circle ${plain(general)}` : `Circle with center ${plain(ptM(c))}, radius ${plain(fmtSurd(r))}`,
     caption: r.r !== 1n ? `The radius is about ${np(rv)}.` : undefined,
-    details: [...(from === 'eq' ? [{ label: 'Standard form', value: std }] : [{ label: 'Centre', value: ptM(c) }, { label: 'Radius', value: fmtSurd(r) }, { label: 'Multiplied out', value: general }]), { label: 'Area', value: piM(r2) }],
+    details: [...(from === 'eq' ? [{ label: 'Standard form', value: std }] : [{ label: 'Center', value: ptM(c) }, { label: 'Radius', value: fmtSurd(r) }, { label: 'Multiplied out', value: general }]), { label: 'Area', value: piM(r2) }],
     figure: <Plot label="The circle on a grid" square w={300} h={240} x={[h - rv * 1.35, h + rv * 1.35]} y={[k - rv * 1.35, k + rv * 1.35]} paths={[{ pts: Array.from({ length: 91 }, (_, j): [number, number] => { const [a, b] = on(j * 4, rv); return [h + a, k + b]; }) }, { pts: [[h, k], [h + rv, k]], dash: true, tone: 'ink' }]} points={[{ x: h, y: k, label: plain(ptM(c)) }, ...pts.map((q) => ({ x: nums(q.p)[0], y: nums(q.p)[1], label: q.name || undefined, tone: 'coral' as const }))]} />,
     graph: { text: graphable(h, k, r2.toNumber()) },
-    quantities: [{ key: 'h', label: 'Centre x', symbol: 'h', value: h }, { key: 'k', label: 'Centre y', symbol: 'k', value: k }, { key: 'r', label: 'Radius', symbol: 'r', value: rv }],
+    quantities: [{ key: 'h', label: 'Center x', symbol: 'h', value: h }, { key: 'k', label: 'Center y', symbol: 'k', value: k }, { key: 'r', label: 'Radius', symbol: 'r', value: rv }],
     asks,
-    guide: { goal: from === 'eq' ? 'Find the centre and radius.' : 'Write the circle’s equation.', idea: 'A circle is every point at the same distance r from the centre (h, k). By Pythagoras: $(x - h)^2 + (y - k)^2 = r^2$.', plan: from === 'eq' ? ['Group the x’s and the y’s.', 'Complete the square for each.', 'Read off the centre and √ of the right side.'] : ['Find the centre.', 'Find r².', 'Put them in, flipping the signs.'], watch: ['The signs inside the brackets flip.', 'The right side is r², not r.'], check: 'Put a point you know is on the circle into the equation: both sides should match.' },
+    guide: { goal: from === 'eq' ? 'Find the center and radius.' : 'Write the circle’s equation.', idea: 'A circle is every point at the same distance r from the center (h, k). By Pythagoras: $(x - h)^2 + (y - k)^2 = r^2$.', plan: from === 'eq' ? ['Group the x’s and the y’s.', 'Complete the square for each.', 'Read off the center and √ of the right side.'] : ['Find the center.', 'Find r².', 'Put them in, flipping the signs.'], watch: ['The signs inside the brackets flip.', 'The right side is r², not r.'], check: 'Put a point you know is on the circle into the equation: both sides should match.' },
   };
 }
 const term = (v: Rational, letter = ''): string => (v.isZero() ? '' : `${v.isNegative() ? '-' : '+'} ${letter && v.abs().isOne() ? '' : fmtR(v.abs())}${letter}`);
@@ -421,7 +421,7 @@ const kit: KitDef = {
     { id: 'arc', label: 'Arcs', title: 'Arcs, sectors and whole circles', fields: (i) => { const f = choiceOf(FIND, i); return [FIND, ...(f !== 'radius' ? [{ kind: 'num', key: 'r', label: 'Radius', placeholder: '6' } as KitField] : []), ...(f === 'arc' || f === 'radius' ? [{ kind: 'num', key: 't', label: 'Angle', placeholder: '60', suffix: '°' } as KitField] : []), ...(f === 'angle' || f === 'radius' ? [{ kind: 'num', key: 's', label: 'Arc length', placeholder: '10' } as KitField] : [])]; }, solve: arcs, examples: [{ c_find: 'arc', r: '6', t: '60' }, { c_find: 'area', r: '5' }, { c_find: 'angle', r: '8', s: '10' }, { c_find: 'radius', t: '45', s: '12' }], make: (r, cur) => ({ c_find: cur.c_find || 'arc', r: String(int(r, 3, 18)), t: String(int(r, 2, 22) * 15), s: String(int(r, 4, 16)) }) },
     { id: 'ang', label: 'Angles', title: 'Central, inscribed, inside and outside', fields: (i) => { const two = ['in', 'out'].includes(choiceOf(WHERE, i)); const far = choiceOf(WHERE, i) === 'out'; return [WHERE, { kind: 'num', key: 'g', label: 'Angle', suffix: '°', placeholder: 'or empty' }, { kind: 'num', key: 'p', label: far ? 'Far arc' : two ? 'One arc' : 'Arc', suffix: '°', placeholder: 'or empty' }, ...(two ? [{ kind: 'num', key: 'q', label: far ? 'Near arc' : 'Other arc', suffix: '°', placeholder: 'or empty' } as KitField] : [])]; }, solve: angles, examples: [{ c_at: 'on', p: '110' }, { c_at: 'in', p: '80', q: '46' }, { c_at: 'out', p: '140', q: '52' }, { c_at: 'in', g: '65', p: '90' }], make: (r, cur): Inputs => { const at = cur.c_at || 'on'; const p = int(r, 40, 80) * 2; const q = int(r, 10, 38) * 2; return at === 'in' || at === 'out' ? (r() < 0.6 ? { c_at: at, p: String(p), q: String(q) } : { c_at: at, p: String(p), g: String(at === 'in' ? (p + q) / 2 : (p - q) / 2) }) : r() < 0.5 ? { c_at: at, p: String(p) } : { c_at: at, g: String(p / 2) }; } },
     { id: 'len', label: 'Lengths', title: 'Chords, secants and tangents', fields: (i) => [LEN, ...PIECES[choiceOf(LEN, i)].keys.map(([key, label]): KitField => ({ kind: 'num', key, label, placeholder: 'or empty' }))], solve: lengths, examples: [{ c_len: 'cross', w: '6', x: '4', y: '3' }, { c_len: 'sec', w: '4', x: '8', y: '6' }, { c_len: 'tan', y: '4', z: '5' }, { c_len: 'chord', w: '13', y: '5' }], make: (r, cur): Inputs => { const k = cur.c_len || 'cross'; if (k === 'cross') return { c_len: k, w: String(int(r, 2, 12)), x: String(int(r, 2, 12)), y: String(int(r, 2, 12)) }; if (k === 'sec') { const w = int(r, 4, 9); return { c_len: k, w: String(w), x: String(int(r, 5, 12)), y: String(int(r, 3, w)) }; } if (k === 'tan') return { c_len: k, y: String(int(r, 2, 9)), z: String(int(r, 3, 15)) }; const [a, c] = pick(r, [[3, 5], [5, 13], [8, 17], [6, 10], [7, 25], [4, 9]]); return { c_len: k, w: String(c), y: String(a) }; } },
-    { id: 'eq', label: 'Equation', title: '(x − h)² + (y − k)² = r²', fields: (i) => { const f = choiceOf(FROM, i); return [FROM, ...(f === 'eq' ? [{ kind: 'expr', key: 'eq', label: 'Equation', placeholder: 'x² + y² − 6x + 4y − 12 = 0' } as KitField] : f === 'dia' ? [{ kind: 'expr', key: 'p', label: 'One end', placeholder: '(−2, 1)' }, { kind: 'expr', key: 'q', label: 'Other end', placeholder: '(6, 7)' }] as KitField[] : [{ kind: 'expr', key: 'c', label: 'Centre', placeholder: '(3, −2)' }, ...(f === 'cr' ? [{ kind: 'num', key: 'r', label: 'Radius', placeholder: '5' }] : [{ kind: 'expr', key: 'q', label: 'Point on it', placeholder: '(6, 2)' }])] as KitField[])]; }, solve: equation, examples: [{ c_from: 'cr', c: '(3, −2)', r: '5' }, { c_from: 'eq', eq: 'x^2 + y^2 - 6x + 4y - 12 = 0' }, { c_from: 'dia', p: '(−2, 1)', q: '(6, 7)' }, { c_from: 'pt', c: '(1, 2)', q: '(4, 4)' }], make: (r, cur): Inputs => { const f = cur.c_from || 'cr'; const [h, k, a, b] = [int(r, -6, 6), int(r, -6, 6), int(r, 1, 6), int(r, 1, 6)]; const P = (x: number, y: number) => `(${x}, ${y})`.replace(/-/g, '−'); return f === 'cr' ? { c_from: f, c: P(h, k), r: String(a) } : f === 'pt' ? { c_from: f, c: P(h, k), q: P(h + a, k + b) } : f === 'dia' ? { c_from: f, p: P(h - a, k - b), q: P(h + a, k + b) } : { c_from: f, eq: `x^2 + y^2 ${h ? `${h > 0 ? '-' : '+'} ${2 * Math.abs(h)}x` : ''} ${k ? `${k > 0 ? '-' : '+'} ${2 * Math.abs(k)}y` : ''} ${h * h + k * k - a * a ? `${h * h + k * k - a * a < 0 ? '-' : '+'} ${Math.abs(h * h + k * k - a * a)}` : ''} = 0`.replace(/\s+/g, ' ') }; } },
+    { id: 'eq', label: 'Equation', title: '(x − h)² + (y − k)² = r²', fields: (i) => { const f = choiceOf(FROM, i); return [FROM, ...(f === 'eq' ? [{ kind: 'expr', key: 'eq', label: 'Equation', placeholder: 'x² + y² − 6x + 4y − 12 = 0' } as KitField] : f === 'dia' ? [{ kind: 'expr', key: 'p', label: 'One end', placeholder: '(−2, 1)' }, { kind: 'expr', key: 'q', label: 'Other end', placeholder: '(6, 7)' }] as KitField[] : [{ kind: 'expr', key: 'c', label: 'Center', placeholder: '(3, −2)' }, ...(f === 'cr' ? [{ kind: 'num', key: 'r', label: 'Radius', placeholder: '5' }] : [{ kind: 'expr', key: 'q', label: 'Point on it', placeholder: '(6, 2)' }])] as KitField[])]; }, solve: equation, examples: [{ c_from: 'cr', c: '(3, −2)', r: '5' }, { c_from: 'eq', eq: 'x^2 + y^2 - 6x + 4y - 12 = 0' }, { c_from: 'dia', p: '(−2, 1)', q: '(6, 7)' }, { c_from: 'pt', c: '(1, 2)', q: '(4, 4)' }], make: (r, cur): Inputs => { const f = cur.c_from || 'cr'; const [h, k, a, b] = [int(r, -6, 6), int(r, -6, 6), int(r, 1, 6), int(r, 1, 6)]; const P = (x: number, y: number) => `(${x}, ${y})`.replace(/-/g, '−'); return f === 'cr' ? { c_from: f, c: P(h, k), r: String(a) } : f === 'pt' ? { c_from: f, c: P(h, k), q: P(h + a, k + b) } : f === 'dia' ? { c_from: f, p: P(h - a, k - b), q: P(h + a, k + b) } : { c_from: f, eq: `x^2 + y^2 ${h ? `${h > 0 ? '-' : '+'} ${2 * Math.abs(h)}x` : ''} ${k ? `${k > 0 ? '-' : '+'} ${2 * Math.abs(k)}y` : ''} ${h * h + k * k - a * a ? `${h * h + k * k - a * a < 0 ? '-' : '+'} ${Math.abs(h * h + k * k - a * a)}` : ''} = 0`.replace(/\s+/g, ' ') }; } },
   ],
   khan: [khan('unit', 'Circles', 'https://www.khanacademy.org/math/geometry/hs-geo-circles')],
 };

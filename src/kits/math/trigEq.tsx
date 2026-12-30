@@ -158,7 +158,7 @@ function solve(i: Inputs): KitOk {
         for (let q = nice; q < turn - 1e-7 * turn; q += gap) if (!found.some((o) => Math.abs(o.v - q) < 1e-7 * turn)) found.push({ v: q, m: ang(q) });
       }
       if (!one && h === live[live.length - 1]) {
-        add('Undo what’s inside', `${U} "goes up to" ${ang(u.k * turn + u.p)}`, Math.abs(u.k - 1) > 1e-12 ? `x goes round once, so ${plain(U)} goes round ${np(u.k)} times. Keep adding full turns, then get x alone.` : 'Get x alone, then add or take away a turn if it falls outside.', 'inside');
+        add('Undo what’s inside', `${U} "goes up to" ${ang(u.k * turn + u.p)}`, Math.abs(u.k - 1) > 1e-12 ? `x goes around once, so ${plain(U)} goes around ${np(u.k)} times. Keep adding full turns, then get x alone.` : 'Get x alone, then add or take away a turn if it falls outside.', 'inside');
       }
     }
     found.sort((a, b) => a.v - b.v);
@@ -170,7 +170,7 @@ function solve(i: Inputs): KitOk {
   const eq = found.every((q) => isNice(q.v)) ? '=' : '≈';
   const answer: Markup = found.length ? `x ${eq} ${found.map((q) => q.m).join(',  ')}` : '"No solution"';
   add(deg ? 'Answers from 0° to 360°' : 'Answers from 0 to 2π', answer, undefined, 'all');
-  if (found.length) asks.push(askNum({ id: 'all', teach: Math.abs(u.k - 1) < 1e-12 ? 'Put all the angles together, and leave out repeats.' : `The inside goes round ${np(u.k)} times while x goes round once. So keep adding full turns, then undo the inside.`, prompt: `How many answers are there from 0 to ${deg ? '360°' : '2π'}? (Not counting ${deg ? '360°' : '2π'} itself.)`, answer: found.length, why: `${found.map((q) => plain(q.m)).join(', ')}.`, after: answer }));
+  if (found.length) asks.push(askNum({ id: 'all', teach: Math.abs(u.k - 1) < 1e-12 ? 'Put all the angles together, and leave out repeats.' : `The inside goes around ${np(u.k)} times while x goes around once. So keep adding full turns, then undo the inside.`, prompt: `How many answers are there from 0 to ${deg ? '360°' : '2π'}? (Not counting ${deg ? '360°' : '2π'} itself.)`, answer: found.length, why: `${found.map((q) => plain(q.m)).join(', ')}.`, after: answer }));
   if (!asks.length) asks.push(askPick({ id: 'none', teach: 'Sine and cosine never go past 1 or below −1.', prompt: 'How many answers are there?', options: ['None', 'One', 'Two'], why: 'Nothing works.', after: answer }));
   const [LF, RF] = [(v: number) => at(deg ? inDegrees(l) : l, v), (v: number) => at(deg ? inDegrees(r) : r, v)];
   const every = [...new Set(general.sort((a, b) => a.v - b.v).map((g) => g.m))];

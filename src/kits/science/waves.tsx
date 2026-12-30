@@ -24,19 +24,19 @@ const modes: PMode[] = [
     check: notZero(['v', 'The speed'], ['f', 'The frequency'], ['lam', 'The wavelength']),
     verdict: (s) => (Math.abs(s.v / 3e8 - 1) < 0.01 ? (s.λ > 3.8e-7 && s.λ < 7.5e-7 ? `That’s light you can see: ${s.λ < 4.5e-7 ? 'violet' : s.λ < 4.95e-7 ? 'blue' : s.λ < 5.7e-7 ? 'green' : s.λ < 5.9e-7 ? 'yellow' : s.λ < 6.2e-7 ? 'orange' : 'red'}.` : 'That’s the speed of light.') : s.v > 330 && s.v < 350 ? (s.f < 20 ? 'Too low to hear.' : s.f > 2e4 ? 'Too high to hear: ultrasound.' : 'About the speed of sound in air, and you could hear it.') : null),
     assumptions: () => ['The speed depends on what the wave travels through, not on the frequency.', 'Sound in air is about 343 m/s, and light is 3.00 × 10⁸ m/s.'],
-    teach: { v: { teach: 'Each second, **f** waves go past, and each is **λ** long. So the wave moves $f λ$ metres a second.', why: '$v = f λ$.' }, T: { teach: 'The period is the time for one wave: 1 over the frequency.', why: '$T = 1 / f$.' } },
-    guide: () => ({ goal: 'Link how fast, how often and how long.', idea: 'Think of train cars passing: how many a second × how long each one is = how fast the train goes. $v = f λ$.', plan: ['Use m, Hz and m/s.', 'Multiply or divide.'], watch: ['kHz is thousands, MHz is millions, nm is billionths of a metre.', 'Raising the pitch shortens the wave. It doesn’t speed it up.'], check: 'Hz × m = m/s.' }),
+    teach: { v: { teach: 'Each second, **f** waves go past, and each is **λ** long. So the wave moves $f λ$ meters a second.', why: '$v = f λ$.' }, T: { teach: 'The period is the time for one wave: 1 over the frequency.', why: '$T = 1 / f$.' } },
+    guide: () => ({ goal: 'Link how fast, how often and how long.', idea: 'Think of train cars passing: how many a second × how long each one is = how fast the train goes. $v = f λ$.', plan: ['Use m, Hz and m/s.', 'Multiply or divide.'], watch: ['kHz is thousands, MHz is millions, nm is billionths of a meter.', 'Raising the pitch shortens the wave. It doesn’t speed it up.'], check: 'Hz × m = m/s.' }),
   },
   {
     id: 'string', label: 'On a string', title: 'How fast a wave runs along a string',
     fields: [box('v', 'Speed v', ['m/s', 'km/s']), box('FT', 'Tension F', ['N'], { name: 'F' }), box('m', 'Mass of the string m', ['g', 'kg']), box('L', 'Its length L', LEN)],
     finds: ['v', 'FT', 'm'],
-    want: ['μ'], out: { μ: 'g/m' }, labels: { μ: 'Mass per metre μ' }, main: (c) => [c.find === 'v' ? 'v' : c.find === 'm' ? 'm' : 'F'],
+    want: ['μ'], out: { μ: 'g/m' }, labels: { μ: 'Mass per meter μ' }, main: (c) => [c.find === 'v' ? 'v' : c.find === 'm' ? 'm' : 'F'],
     equations: ['μ = m/L', 'v = sqrt(F/μ)'],
     check: notZero(['v', 'The speed'], ['FT', 'The tension'], ['m', 'The mass'], ['L', 'The length']),
     assumptions: () => ['The string is even all along, and thin.'],
-    teach: { μ: { teach: 'What matters is how heavy the string is for each metre: **mass ÷ length**.', why: 'A thick string is slower.' }, v: { teach: 'Tighter means faster. Heavier means slower. Then a square root.', why: '$v = √{F / μ}$.' } },
-    guide: () => ({ goal: 'Find how fast a wave runs along a string.', idea: 'Tension pulls each bit back into line, and mass makes it slow to react. $v = √{F / μ}$, where μ is the mass of one metre.', plan: ['μ = mass ÷ length, in kg/m.', 'Tension ÷ μ.', 'Square root.'], watch: ['Grams to kilograms.', 'Four times the tension is only twice the speed.'], check: 'Guitar strings run at a few hundred m/s.' }),
+    teach: { μ: { teach: 'What matters is how heavy the string is for each meter: **mass ÷ length**.', why: 'A thick string is slower.' }, v: { teach: 'Tighter means faster. Heavier means slower. Then a square root.', why: '$v = √{F / μ}$.' } },
+    guide: () => ({ goal: 'Find how fast a wave runs along a string.', idea: 'Tension pulls each bit back into line, and mass makes it slow to react. $v = √{F / μ}$, where μ is the mass of one meter.', plan: ['μ = mass ÷ length, in kg/m.', 'Tension ÷ μ.', 'Square root.'], watch: ['Grams to kilograms.', 'Four times the tension is only twice the speed.'], check: 'Guitar strings run at a few hundred m/s.' }),
   },
   {
     id: 'stand', label: 'Standing waves', title: 'Notes a string or pipe can play',
@@ -98,7 +98,7 @@ function Figure({ r }: { r: TopicOk }) {
         const peak = (10 + lam * (0.25 + t / period) - 10) % lam;
         const x0 = 10 + (peak < 0 ? peak + lam : peak);
         return (
-          <Scene label="A wave travelling to the right" h={140} w={W}>
+          <Scene label="A wave traveling to the right" h={140} w={W}>
             <path className="sci-line is-faint" d="M10,62 H290" />
             <path className="sci-line" data-tone="accent" d={sine(y)} strokeWidth={2.6} />
             <circle cx={150} cy={y(0.5)} r={5} className="sci-fill-solid" data-tone="coral" />

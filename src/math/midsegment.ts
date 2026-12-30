@@ -899,7 +899,7 @@ function angleLesson(r: MidAngleResult): LessonDecision[] {
         input: { kind: 'number', label: `∠${r.asked}` },
         hints: [`It’s the same as ∠${v[w.other]}.`],
         after: r.answer,
-        check: (raw) => angleCheck(raw, r.value, [[ONE80.sub(r.value), 'That’s its neighbour on the straight line. Corresponding angles are equal, not supplementary.']]),
+        check: (raw) => angleCheck(raw, r.value, [[ONE80.sub(r.value), 'That’s its neighbor on the straight line. Corresponding angles are equal, not supplementary.']]),
       });
       break;
     }

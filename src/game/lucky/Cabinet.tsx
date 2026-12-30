@@ -828,7 +828,7 @@ function Roulette(ui: GameUI) {
         ticker={ticker}
         risk={g.busy ? `The wheel's still spinning. If you leave now, you lose your ${staked.current} token bet.` : null}
       >
-        <div className="pc-spots" role="radiogroup" aria-label="Your colour">
+        <div className="pc-spots" role="radiogroup" aria-label="Your color">
           {(['red', 'black', 'green'] as WheelColor[]).map((col) => (
             <button
               key={col}

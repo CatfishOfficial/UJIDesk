@@ -103,7 +103,7 @@ function total(i: Inputs): KitOk {
   const { steps, add } = stepList();
   const used = minus ? [vs[0], vs[1].map((c) => -c) as V] : vs;
   if (raw.some((r) => !/^[(<⟨[]/.test(r.trim()))) add('Split each one into across and up', vs.map((v, j) => `"${'ABCDEF'[j]}" = ${vm(v)}`).join(',   '), 'x = size × cos, y = size × sin.', 'split');
-  if (minus) add('Subtracting is adding the second one turned round', `-"B" = ${vm(used[1])}`);
+  if (minus) add('Subtracting is adding the second one turned around', `-"B" = ${vm(used[1])}`);
   const sum: V = [clean(used.reduce((a, v) => a + v[0], 0)), clean(used.reduce((a, v) => a + v[1], 0))];
   add('Add all the across parts', `${used.map((v) => pn(v[0])).join(' + ')} ${eqn(sum[0])}`, undefined, 'x');
   add('Add all the up parts', `${used.map((v) => pn(v[1])).join(' + ')} ${eqn(sum[1])}`, undefined, 'x');

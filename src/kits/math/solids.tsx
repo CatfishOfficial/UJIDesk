@@ -19,7 +19,7 @@ const DIMS: Record<Kind, [key: string, label: string, letter: string][]> = {
 };
 const FORMULA: Record<Kind, { v: Markup; s: Markup; idea: string }> = {
   box: { v: 'V = l · w · h', s: 'S = 2(l w + l h + w h)', idea: 'A box is its floor, l × w, stacked up h high. Its outside is three pairs of rectangles.' },
-  cyl: { v: 'V = π r^2 h', s: 'S = 2π r^2 + 2π r h', idea: 'A cylinder is a circle stacked up h high. Unroll the side and it’s a rectangle: as wide as the way round, 2πr.' },
+  cyl: { v: 'V = π r^2 h', s: 'S = 2π r^2 + 2π r h', idea: 'A cylinder is a circle stacked up h high. Unroll the side and it’s a rectangle: as wide as the way around, 2πr.' },
   cone: { v: 'V = {1/3} π r^2 h', s: 'S = π r^2 + π r l', idea: 'A cone holds exactly **a third** of the cylinder around it.' },
   pyr: { v: 'V = {1/3} l w h', s: 'S = "base" + "four triangles"', idea: 'A pyramid holds exactly **a third** of the box around it.' },
   sph: { v: 'V = {4/3} π r^3', s: 'S = 4π r^2', idea: 'A ball’s skin is exactly **four** circles of the same radius.' },

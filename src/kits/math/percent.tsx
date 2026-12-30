@@ -71,7 +71,7 @@ function percentOf(i: Inputs): KitOk {
     add('Times 100 to make it a percent', `${n(d.toNumber())} · 100 ${eqn(pct.toNumber())}%`, undefined, 'out');
     answer = `${n(pct.toNumber())}%`;
     label = `${np(part.toNumber())} as a percent of ${np(whole.toNumber())}`;
-    asks.push(askNum({ id: 'dec', teach: 'A percent compares a **part** with the **whole**. Divide the part by the whole.', prompt: `What’s ${np(part.toNumber())} ÷ ${np(whole.toNumber())}?`, answer: d.toNumber(), places: 3, slip: [[1 / d.toNumber(), 'The other way round: the part goes on top.']], why: 'Part over whole.', after: `{${plain(fmtR(part))}/${plain(fmtR(whole))}} ${eqn(d.toNumber())}` }));
+    asks.push(askNum({ id: 'dec', teach: 'A percent compares a **part** with the **whole**. Divide the part by the whole.', prompt: `What’s ${np(part.toNumber())} ÷ ${np(whole.toNumber())}?`, answer: d.toNumber(), places: 3, slip: [[1 / d.toNumber(), 'The other way around: the part goes on top.']], why: 'Part over whole.', after: `{${plain(fmtR(part))}/${plain(fmtR(whole))}} ${eqn(d.toNumber())}` }));
     asks.push(askNum({ id: 'out', teach: 'Percent means out of 100, so multiply by 100.', prompt: 'As a percent?', answer: pct.toNumber(), places: 1, why: 'Move the point two places to the right.', after: answer }));
   } else {
     part = num2(i, 'part', 'the part');

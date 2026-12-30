@@ -174,7 +174,7 @@ function Result({ a, winId, charge, dipoles, onCharge, onDipoles }: { a: Exclude
           )}
           <figure className="bond-figure">
             <IonicLewis r={a.ionic} label={`Lewis dot diagram: ${a.ionic.pretty}`} />
-            <figcaption className="muted small">The coloured dots are the electrons that moved.</figcaption>
+            <figcaption className="muted small">The colored dots are the electrons that moved.</figcaption>
           </figure>
           <ol className="bond-steps small">
             {a.ionic.steps.map((s, k) => (
