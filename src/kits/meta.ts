@@ -32,7 +32,11 @@ export type KitType =
   | 'conics'
   | 'rational'
   | 'literal'
-  | 'nonlinear';
+  | 'nonlinear'
+  | 'vectors'
+  | 'sigfigs'
+  | 'electrostatics'
+  | 'capacitors';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -96,6 +100,11 @@ export const KITS: KitMeta[] = [
   kit('rational', 'Math', 'Algebra 2', 'Rational expressions', 'Simplify, add and divide fractions with x in them, solve them, and find asymptotes.', 'Fractions, but with opinions.', 'rational asymptotes extraneous', 'rational expression, rational equation, algebraic fraction, common denominator, lcd, extraneous solution, asymptote, hole, slant asymptote, excluded values, simplify fraction', { topic: 'equations' }),
   kit('literal', 'Math', 'Algebra', 'Rearrange a formula', 'Get any letter of any formula on its own, one move at a time.', 'Alphabet soup, sorted.', 'rearrange literal makesubject', 'literal equation, rearrange, solve for a variable, make the subject, change the subject, isolate, formula, transpose', { topic: 'equations' }),
   kit('nonlinear', 'Math', 'Algebra 2', 'Curves meeting', 'Where a line crosses a parabola or circle, or two curves cross.', 'It takes two to intersect.', 'nonlinear curves', 'nonlinear system, quadratic system, line and parabola, line and circle, intersection, points of intersection, substitution, elimination', { topic: 'equations' }),
+  // Physics
+  kit('vectors', 'Physics', 'Maths for physics', 'Vectors', 'Split an arrow into parts, add several tip to tail, find dot and cross products.', 'It has direction. Do you?', 'vectors vector components', 'vector, component, magnitude, direction, resultant, resolve, tip to tail, head to tail, dot product, cross product, displacement, bearing, unit vector'),
+  kit('sigfigs', 'Physics', 'Maths for physics', 'Units & sig figs', 'Convert any unit with the working, count and round significant figures, scientific notation.', 'The part everyone loses marks on.', 'units convert sigfigs scinotation', 'unit conversion, convert, dimensional analysis, factor label, significant figures, sig figs, rounding, scientific notation, standard form, metric, prefix'),
+  kit('electrostatics', 'Physics', 'Electricity & magnetism', 'Electric charges', 'Coulomb’s law, the field around charges, and two charges pulling at once.', 'Opposites attract. It’s the law.', 'charges coulomb electrostatics efield', 'electric charge, coulomb, coulomb’s law, electric field, electrostatic, force between charges, superposition, point charge, microcoulomb'),
+  kit('capacitors', 'Physics', 'Electricity & magnetism', 'Voltage & capacitors', 'Voltage near a charge, parallel plates, stored energy, series and parallel.', 'Saves energy for later. Relatable.', 'capacitors capacitor potential', 'capacitor, capacitance, electric potential, voltage, parallel plate, dielectric, stored energy, farad, microfarad, series, parallel'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

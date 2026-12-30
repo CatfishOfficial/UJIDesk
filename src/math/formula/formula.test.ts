@@ -217,3 +217,24 @@ describe('the same input, the same output', () => {
     expect(JSON.stringify(run(text))).toBe(JSON.stringify(run(text)));
   });
 });
+
+describe('big and small givens in the working', () => {
+  it('keeps the power of ten', () => {
+    for (const c of ['3e8 m/s', '3 * 10^8 m/s', '3 × 10⁸ m/s']) {
+      const r = runProcedure({ given: [{ name: 'c', value: c }, { name: 'f', value: '100 Hz' }], equations: ['λ = c/f'], find: ['λ'] });
+      expect(r.steps.map((s) => s.eq).join(' ')).toMatch(/3 × 10\^\{8\}/);
+    }
+  });
+});
+
+describe('one over a letter', () => {
+  const kind = (text: string) => { const { procedure: p } = procedureFromText(text); return [p.given!.length, p.equations.length]; };
+  it('is a formula when the letter is a quantity, and a rate when it’s a unit', () => {
+    expect(kind('f = 1/T')).toEqual([0, 1]);
+    expect(kind('m = 2 kg\na = 6/m')).toEqual([1, 1]);
+    expect(kind('α = 12e-6 /K')).toEqual([1, 0]);
+    expect(kind('r = 4 /s')).toEqual([1, 0]);
+    expect(kind('v = 5 m/s')).toEqual([1, 0]);
+    expect(kind('B = 0.5 T')).toEqual([1, 0]);
+  });
+});

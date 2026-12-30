@@ -89,6 +89,24 @@ const TYPED: [string, KitType, string?][] = [
   ['make r the subject of A = πr^2', 'literal'],
   ['y = x^2 - 2x - 1, y = x + 3', 'nonlinear'],
   ['x^2 + y^2 = 25 and x + y = 7', 'nonlinear'],
+  ['convert 60 mi/h to m/s', 'sigfigs', 'conv'],
+  ['25 °C to °F', 'sigfigs', 'conv'],
+  ['how many cm in 5.5 ft?', 'sigfigs', 'conv'],
+  ['how many significant figures are in 0.00450?', 'sigfigs', 'sig'],
+  ['round 12.3456 to 3 sig figs', 'sigfigs', 'sig'],
+  ['write 0.000042 in scientific notation', 'sigfigs', 'sci'],
+  ['dot product of (3, 4) and (5, -2)', 'vectors', 'dot'],
+  ['find the components of a 50 N force at 30°', 'vectors', 'parts'],
+  ['magnitude and direction of the vector <-3, 4>', 'vectors', 'parts'],
+  ['A hiker walks 3 km east then 4 km north. Find the displacement', 'vectors', 'add'],
+  ['force between a 3 µC and a -5 µC charge 20 cm apart', 'electrostatics', 'force'],
+  ['Two charges of 2 microcoulombs each repel with 0.5 N. How far apart are they?', 'electrostatics', 'force'],
+  ['electric field 30 cm from a 4 µC charge', 'electrostatics', 'field'],
+  ['force on a 2 µC charge in a field of 5000 N/C', 'electrostatics', 'uniform'],
+  ['electric potential 30 cm from a 5 µC charge', 'capacitors', 'pot'],
+  ['charge on a 10 µF capacitor at 12 V', 'capacitors', 'charge'],
+  ['4 µF and 12 µF capacitors in series', 'capacitors', 'join'],
+  ['parallel plate capacitor with area 200 cm^2 and gap 0.5 mm', 'capacitors', 'plates'],
   ['A car worth $24000 depreciates 15% per year. What is it worth after 5 years?', 'expModels', 'growth'],
 ];
 
@@ -102,7 +120,7 @@ describe('typed problems', () => {
     expect(r.ok, `${JSON.stringify(d!.inputs)}: ${r.ok ? '' : r.error}`).toBe(true);
   });
   it('leaves everything else alone', () => {
-    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
+    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
       expect(isKitType(detectProblem(t)?.type ?? ''), t).toBe(false);
   });
 });

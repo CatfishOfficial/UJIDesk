@@ -145,6 +145,12 @@ export function procedureFromText(text: string, options: RunOptions = {}): { pro
   const warnings: string[] = [];
   const sources: LineSources = { given: [], equation: [], constraint: [], find: [] };
   const findRe = /^(?:find|solve for|\?)\s+(.+)$/i;
+  // "f = 1/T" is a formula, not 1 per tesla, when T has a line of its own or it's just 1 over a capital.
+  const defined = new Set(lines.map(({ line }) => (line.includes('=') ? canonicalName(line.slice(0, line.indexOf('='))) : null)));
+  const overLetter = (rhs: string) => {
+    const m = /^[-+]?([\d.]+)\s*\/\s*([A-Za-zµΩ]+)$/.exec(rhs);
+    return !!m && (defined.has(m[2]) || (Number(m[1]) === 1 && /^[A-Z]$/.test(m[2])));
+  };
   for (const { line, row } of lines) {
     const f = findRe.exec(line);
     if (f) {
@@ -167,7 +173,7 @@ export function procedureFromText(text: string, options: RunOptions = {}): { pro
     if (eq > 0) {
       const name = canonicalName(line.slice(0, eq));
       const rhs = line.slice(eq + 1).trim();
-      if (name && /^[-+]?(\d|\.\d)/.test(rhs)) {
+      if (name && /^[-+]?(\d|\.\d)/.test(rhs) && !overLetter(rhs)) {
         try {
           parseGivenValue(rhs);
           p.given.push({ name, value: rhs });
@@ -645,7 +651,7 @@ function runInner(proc: Procedure): RunResult {
     // Typed in SI (or with no unit, or as an angle): shown as typed. Anything else was converted first.
     if (g && (!g.unit || q.angle || (Math.abs(g.unit.factor - 1) < 1e-12 && g.unit.offset === undefined))) {
       const unit = g.unit ? unitMarkup(g.unit.label) : '';
-      return leafOf(`${g.numText}${unit}`, g.numText.startsWith('-'), !!unit && unit !== '°');
+      return leafOf(`${powerForm(g.raw, g.numText)}${unit}`, g.numText.startsWith('-'), !!unit && unit !== '°');
     }
     const s = inUnit(q, null, angle);
     return leafOf(valueMarkup(s, middle).m, q.v < 0, !!s.unit && s.unit !== '°');
@@ -757,9 +763,15 @@ function runInner(proc: Procedure): RunResult {
   return result();
 }
 
+/** A given's number as it goes into a formula: 8.99e9 and 8.99 * 10^9 both show as 8.99 × 10⁹. */
+function powerForm(raw: string, numText: string): Markup {
+  const m = /^([-+]?[\d.]+)(?:[eE]\+?(-?\d+)|\s*[*×·x]\s*10\s*\^?\s*\(?\+?(-?\d+)\)?)/.exec(raw.trim().replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (s) => `^${[...s].map((c) => (c === '⁻' ? '-' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c))).join('')}`).replace(/[−–]/g, '-'));
+  return m ? `${m[1]} × 10^{${m[2] ?? m[3]}}` : numText;
+}
+
 function typedMarkup(s: string): Markup {
   // "v_0 = 36 km/h" → v_0 = 36 "km/h"
-  return s.replace(/^(.*?=\s*[-+]?[\d.eE+-]+(?:\s*\*\s*10\^\S+)?)\s*(.+)$/, (_, a: string, u: string) => (u === '°' ? `${a}°` : `${a} "${u}"`));
+  return s.replace(/^(.*?=\s*[-+]?[\d.eE+-]+(?:\s*\*\s*10\^\S+)?)\s*(.+)$/, (_, a: string, u: string) => (u === '°' ? `${a}°` : `${a} "${u.replace(/(?<=[A-Za-zµΩ)])\^\(?(-?\d+)\)?/g, (_m, d: string) => [...d].map((c) => (c === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)])).join(''))}"`));
 }
 
 function rearrangeNote(e: Eq, u: string): string {

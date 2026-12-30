@@ -35,6 +35,10 @@ const LOADERS: Record<KitType, Loader> = {
   rational: () => import('./math/rational'),
   literal: () => import('./math/literal'),
   nonlinear: () => import('./math/nonlinear'),
+  vectors: () => import('./science/vectors'),
+  sigfigs: () => import('./science/sigfigs'),
+  electrostatics: () => import('./science/electrostatics'),
+  capacitors: () => import('./science/capacitors'),
 };
 
 const ready = new Map<KitType, KitModule>();

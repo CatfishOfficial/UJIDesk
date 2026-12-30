@@ -84,6 +84,11 @@ describe.each(kits)('$meta.title', ({ kit, meta }) => {
         for (const s of kit.series?.(r) ?? []) expect(s.expr).not.toMatch(/NaN|undefined|Infinity/);
       }
     });
+    it('starts a box with the same unit in every mode that has it', () => {
+      const seen: Record<string, string> = {};
+      for (const m of kit.topic.modes) for (const f of m.fields) expect(`${f.key}: ${(seen[f.key] ??= f.units[0])}`, `${m.id}: give this box its own key`).toBe(`${f.key}: ${f.units[0]}`);
+    });
+
     it('works out every "find" of every kind of problem', () => {
       const empty = topicEmpty(kit.topic);
       for (const e of kit.examples) {

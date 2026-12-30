@@ -1,5 +1,6 @@
 import type { DetectedProblem } from '../math/detect';
 import type { KitType } from './meta';
+import { dimEq, parseUnit } from '../math/formula/units';
 
 /**
  * Recognizing typed problems that belong to a subject in src/kits, by the
@@ -31,13 +32,47 @@ export function detectKit(t: string): DetectedProblem | null {
   const body = strip(t);
   const vars = letters(body.replace(/\b(and|or)\b/gi, ' '));
   for (const rule of RULES) {
-    const got = rule(s, body, vars);
+    const got = rule(s, body, vars, t);
     if (got) return got;
   }
   return null;
 }
 
-type Rule = (s: string, body: string, vars: string[]) => DetectedProblem | null;
+/** Every "number unit" in some text, in order: 3 µC, 20 cm, 2.5 × 10^-6 C. Units keep their capitals (mm isn't Mm). */
+const AMOUNT = /(-?\d[\d,]*(?:\.\d+)?|-?\.\d+)(?:\s*(?:[x×*·]\s*10\s*\^?\s*\(?(-?\d+)\)?|e(-?\d+)))?\s*-?\s*([a-zA-Zµ°ΩκÅ%][a-zA-Zµ°ΩÅ%]*(?:[·* ]?(?:\^|\*\*)?-?[²³\d](?![\d.]))?(?:\s*\/\s*\(?[a-zA-Zµ°Ω]+(?:\s?[·*]\s?[a-zA-Z°]+)?\)?(?:\^?-?[²³\d](?![\d.]))?)*)?/g;
+const WORD_UNITS: Record<string, string> = { microcoulomb: 'µC', nanocoulomb: 'nC', coulomb: 'C', microfarad: 'µF', nanofarad: 'nF', picofarad: 'pF', farad: 'F', volt: 'V', ohm: 'Ω', kiloohm: 'kΩ', kilohm: 'kΩ', amp: 'A', ampere: 'A', milliamp: 'mA', watt: 'W', kilowatt: 'kW', tesla: 'T', hertz: 'Hz', kilohertz: 'kHz', newton: 'N', joule: 'J', kilojoule: 'kJ', meter: 'm', metre: 'm', centimeter: 'cm', centimetre: 'cm', millimeter: 'mm', millimetre: 'mm', kilometer: 'km', kilometre: 'km', nanometer: 'nm', nanometre: 'nm', gram: 'g', kilogram: 'kg', milligram: 'mg', second: 's', sec: 's', minute: 'min', mins: 'min', hour: 'h', hr: 'h', hrs: 'h', liter: 'L', litre: 'L', milliliter: 'mL', millilitre: 'mL', mole: 'mol', kelvin: 'K', celsius: '°C', fahrenheit: '°F', degree: '°', deg: '°', atmosphere: 'atm', pascal: 'Pa', kilopascal: 'kPa', molar: 'M', turn: 'turns', loop: 'turns', year: 'yr', day: 'day', electronvolt: 'eV', percent: '%' };
+const unitName = (u: string) => {
+  const v = u.replace(/[μ]/g, 'µ').replace(/^u(?=[CFAHTmsLV])/, 'µ').replace(/ohms?$/i, 'Ω').replace(/\s|\*\*|[()]/g, '').replace(/²/g, '^2').replace(/³/g, '^3').replace(/^([a-zA-Z]+)(\d)$/, '$1^$2').replace(/([a-zA-Z])(\d)$/, '$1^$2').replace(/\*/g, '·');
+  return WORD_UNITS[v.toLowerCase()] ?? WORD_UNITS[v.toLowerCase().replace(/s$/, '')] ?? v;
+};
+const canConvert = (a: string, b: string) => {
+  try { return a !== b && dimEq(parseUnit(a).dim, parseUnit(b).dim); } catch { return false; }
+};
+export interface Amount { v: string; u: string; at: number; end: number }
+export function amounts(t: string): Amount[] {
+  return [...t.replace(/[−–]/g, '-').replace(/μ/g, 'µ').matchAll(AMOUNT)].map((m) => {
+    const e = m[2] ?? m[3];
+    return { v: `${clean(m[1])}${e ? `e${e}` : ''}`, u: unitName(m[4] ?? ''), at: m.index!, end: m.index! + m[0].length };
+  });
+}
+/** Fills boxes from the amounts in a problem: each box takes the first amount left whose unit it knows. Missing ones stay empty. */
+export function fill(t: string, boxes: Record<string, readonly string[]>): { got: Inputs; missing: string[] } {
+  const left = amounts(t);
+  const got: Inputs = {};
+  const missing: string[] = [];
+  for (const [key, units] of Object.entries(boxes)) {
+    const j = left.findIndex((a) => units.includes(a.u));
+    if (j < 0) { missing.push(key); continue; }
+    got[key] = left[j].v;
+    got[`${key}U`] = left[j].u;
+    left.splice(j, 1);
+  }
+  return { got, missing };
+}
+/** The box to find is the one with no number (or the first choice, when they're all missing). */
+const finding = (f: { missing: string[] }, order: string[]) => order.find((k) => f.missing.includes(k)) ?? order[0];
+
+type Rule = (s: string, body: string, vars: string[], raw: string) => DetectedProblem | null;
 
 const REL = /<=|>=|≤|≥|<|>/;
 const WORDS = /[a-z]{4,}/i;
@@ -337,6 +372,76 @@ const RULES: Rule[] = [
       const both = /p\(a\s*(?:and|∩|&)\s*b\)\s*=\s*([\d./]+%?)/.exec(s);
       return hit('probability', { mode: 'two', c_rel: both ? 'and' : /exclusive|disjoint/.test(s) ? 'ex' : 'ind', a: pa[1], b: pb[1], ...(both ? { ab: both[1] } : {}) });
     }
+    return null;
+  },
+
+  // Unit conversions, significant figures and scientific notation.
+  (s, _b, _v, raw) => {
+    const c = /^(?:please\s+)?(?:convert|change|turn)?\s*(-?[\d,]*\.?\d+(?:e-?\d+)?)\s*([a-zµ°][a-zµ°²³^\d·*/ ]*?)\s+(?:to|into|in)\s+([a-zµ°][a-zµ°²³^\d·*/]*)$/i.exec(raw.replace(/[?.]\s*$/, '').trim()) ?? /^how many\s+([a-zµ°²³^\d/]+)\s+(?:are |is )?(?:there )?in\s+(-?[\d,]*\.?\d+)\s*([a-zµ°²³^\d/]+)$/i.exec(raw.replace(/[?.]\s*$/, '').trim());
+    if (c) {
+      const [v, a, b] = /^how many/i.test(raw) ? [c[2], c[3], c[1]] : [c[1], c[2], c[3]];
+      const [from, to] = [unitName(a), unitName(b)].map((u) => (/^[cf]$/i.test(u) && /°|deg|temp|celsius|fahrenheit/.test(s) ? `°${u.toUpperCase()}` : u));
+      if (canConvert(from, to)) return hit('sigfigs', { mode: 'conv', v: clean(v), from, to });
+    }
+    const N = '(-?[\\d,]*\\.?\\d+\\.?(?:\\s*[x×*]\\s*10\\s*\\^\\s*\\(?-?\\d+\\)?)?)';
+    if (/sig(?:nificant)?\.?\s*(?:fig|digit)/.test(s)) {
+      const round = new RegExp(`round\\s+${N}\\s+to\\s+(\\d+)\\s*sig`).exec(s);
+      if (round) return hit('sigfigs', { mode: 'sig', x: round[1], k: round[2] });
+      const x = new RegExp(`(?:in|of|does|for)\\s+(?:the number\\s+)?${N}`).exec(s);
+      if (x) return hit('sigfigs', { mode: 'sig', x: x[1] });
+    }
+    const sc = /scientific notation|standard form/.test(s) && new RegExp(`(?:^|\\s)${N}\\s+(?:in|to|into|from|out of)\\s+(?:scientific|standard)`).exec(s);
+    return sc ? hit('sigfigs', { mode: 'sci', s: sc[1].trim() }) : null;
+  },
+
+  // Vectors.
+  (s, _b, _v, raw) => {
+    const V = '([(<⟨][^()<>⟨⟩]*,[^()<>⟨⟩]*[)>⟩])';
+    if (/dot product|cross product|angle between/.test(s)) {
+      const m = new RegExp(`${V}.*?${V}`).exec(raw);
+      if (m) return hit('vectors', { mode: 'dot', a: m[1], b: m[2] });
+    }
+    if (/component/.test(s)) {
+      const m = /(\d[\d.,]*)\s*[a-z/²^\s]*?\s*(?:at|@|directed|pointing|acting)[^\d-]*(-?\d[\d.]*)\s*(?:°|deg)/i.exec(raw);
+      if (m) return hit('vectors', { mode: 'parts', c_from: 'polar', m: clean(m[1]), t: m[2] });
+    }
+    if (/magnitude|direction/.test(s) && /vector|<|⟨|components?/.test(s)) {
+      const m = /[(<⟨]\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*[)>⟩]/.exec(raw.replace(/[−–]/g, '-'));
+      if (m) return hit('vectors', { mode: 'parts', c_from: 'xy', x: m[1], y: m[2] });
+    }
+    if (/vector|resultant|displacement|then/.test(s)) {
+      const dir = '(?:north|south|east|west)';
+      const legs = [...raw.matchAll(new RegExp(`\\d[\\d.]*\\s*[a-z/]*\\s+(?:(?:at\\s+)?\\d[\\d.]*\\s*(?:°|deg(?:rees)?)\\s*${dir} of ${dir}|(?:due\\s+)?${dir}|at\\s+-?\\d[\\d.]*\\s*(?:°|deg(?:rees)?))`, 'gi'))].map((m) => m[0]);
+      if (legs.length > 1) return hit('vectors', { mode: 'add', vs: legs.join(', ') });
+    }
+    return null;
+  },
+
+  // Capacitors, then charges.
+  (s, _b, _v, raw) => {
+    if (!/capacit/.test(s)) return null;
+    const caps = amounts(raw).filter((a) => ['µF', 'nF', 'pF', 'F'].includes(a.u));
+    if (/series|parallel/.test(s) && !/plate/.test(s) && caps.length > 1) {
+      const got: Inputs = {};
+      caps.slice(0, 4).forEach((a, j) => { got[`C${j + 1}`] = a.v; got[`C${j + 1}U`] = a.u; });
+      return hit('capacitors', { mode: 'join', c_join: /parallel/.test(s) ? 'parallel' : 'series', ...got, ...fill(raw, { V: ['V', 'mV', 'kV'] }).got });
+    }
+    if (/plate/.test(s)) { const f = fill(raw, { A: ['cm^2', 'm^2', 'mm^2'], d: ['mm', 'µm', 'cm', 'm'], Cp: ['pF', 'nF', 'µF'], V: ['V', 'kV'] }); return hit('capacitors', { mode: 'plates', find: finding(f, ['Cp', 'd', 'A']), ...f.got }); }
+    const f = fill(raw, { C: ['µF', 'nF', 'pF', 'F'], V: ['V', 'mV', 'kV'], Q: ['µC', 'nC', 'C', 'mC', 'pC'] });
+    return Object.keys(f.got).length ? hit('capacitors', { mode: 'charge', find: finding(f, ['Q', 'V', 'C']), ...f.got }) : null;
+  },
+  (s, _b, _v, raw) => {
+    const Q = ['µC', 'nC', 'C', 'mC', 'pC'];
+    const charges = amounts(raw).filter((a) => Q.includes(a.u));
+    if (!charges.length || /current|amp|battery|circuit/.test(s)) return null;
+    if (/potential|voltage/.test(s)) { const f = fill(raw, { Q, r: ['m', 'cm', 'mm'], q: Q, V: ['V', 'kV'] }); return hit('capacitors', { mode: 'pot', find: finding({ missing: f.missing.filter((k) => k !== 'q') }, ['V', 'r']), ...f.got }); }
+    if (/field/.test(s)) {
+      if (/\d\s*(?:n\/c|v\/m)/.test(s)) { const f = fill(raw, { q: Q, E: ['N/C', 'kV/m', 'V/m'], m: ['g', 'mg', 'kg'] }); return hit('electrostatics', { mode: 'uniform', find: 'F', ...f.got }); }
+      if (charges.length === 1) { const f = fill(raw, { Q, r: ['m', 'cm', 'mm'] }); return hit('electrostatics', { mode: 'field', find: 'E', ...f.got }); }
+      return null;
+    }
+    if (charges.length === 1 && /each|both|identical|equal/.test(s)) charges.push(charges[0]);
+    if (charges.length === 2 || /coulomb.?s law/.test(s)) { const f = fill(/each|both|identical|equal/.test(s) ? `${raw} ${charges[0].v} ${charges[0].u}` : raw, { q1: Q, q2: Q, r: ['m', 'cm', 'mm'], F: ['N', 'mN', 'µN'] }); return hit('electrostatics', { mode: 'force', find: finding(f, ['F', 'r', 'q1']), ...f.got }); }
     return null;
   },
 ];

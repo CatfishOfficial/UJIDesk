@@ -278,4 +278,47 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.px(4, 11, 'G');
     c.px(12, 7, 'G');
   },
+  vectors: (c) => {
+    // Two arrows tip to tail, and the total.
+    c.line(2, 13, 6, 5, 'b');
+    c.line(3, 13, 7, 5, 'b');
+    c.line(7, 5, 12, 3, 'r');
+    c.line(7, 4, 12, 2, 'r');
+    c.stamp(['rr..', '.rrr', '.rR.', 'rR..'], 11, 1);
+    c.line(3, 14, 11, 7, 'g');
+    c.line(4, 14, 12, 7, 'g');
+    c.stamp(['gggg', '.ggG', '..gG', '...G'], 11, 6);
+    c.rect(1, 13, 3, 15, 'd');
+  },
+  sigfigs: (c) => {
+    // A ruler with a marked reading.
+    c.box(0, 7, 15, 13, YELLOW);
+    for (const x of [2, 5, 8, 11, 14]) c.vline(x, 8, 10, 'Y');
+    for (const x of [3, 4, 6, 7, 9, 10, 12, 13]) c.px(x, 8, 'Y');
+    c.stamp(['rrrrr', '.rrR.', '..R..'], 7, 3);
+    c.vline(9, 6, 12, 'r');
+  },
+  electrostatics: (c) => {
+    // A plus and a minus with a spark between.
+    for (const [x, m, d] of [[4, 'r', 'R'], [12, 'b', 'B']] as const) {
+      c.rect(x - 2, 5, x + 2, 11, m);
+      c.rect(x - 3, 6, x + 3, 10, m);
+      c.hline(x - 2, x + 2, 11, d);
+      c.vline(x + 3, 7, 10, d);
+    }
+    c.hline(3, 5, 8, 'W');
+    c.vline(4, 7, 9, 'W');
+    c.hline(11, 13, 8, 'W');
+    c.stamp(['.yy', 'yy.', '.yY', 'yY.'], 7, 1);
+    c.stamp(['.yy', 'yy.', '.yY', 'yY.'], 7, 12);
+  },
+  capacitors: (c) => {
+    // Two plates in a wire.
+    c.hline(0, 5, 7, 'd');
+    c.hline(0, 5, 8, 'D');
+    c.hline(10, 15, 7, 'd');
+    c.hline(10, 15, 8, 'D');
+    c.box(4, 2, 6, 13, RED);
+    c.box(9, 2, 11, 13, BLUE);
+  },
 };

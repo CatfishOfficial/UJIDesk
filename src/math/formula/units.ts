@@ -80,6 +80,17 @@ def(['V', 'volt', 'volts'], { factor: 1, dim: VOLTS, prefix: true, label: 'V' })
 def(['Ω', 'ohm', 'ohms'], { factor: 1, dim: dim(2, 1, -3, -2), prefix: true, label: 'Ω' });
 def(['L', 'l', 'liter', 'liters', 'litre', 'litres'], { factor: 1e-3, dim: dim(3), prefix: true, label: 'L' });
 def(['eV'], { factor: 1.602176634e-19, dim: ENERGY, prefix: true, label: 'eV' });
+// Electricity and magnetism. H (henry) lists its prefixes, so "pH" never reads as picohenry.
+const TESLA = dim(0, 1, -2, -1);
+const FARAD = dim(-2, -1, 4, 2);
+const HENRY = dim(2, 1, -2, -2);
+const WEBER = dim(2, 1, -2, -1);
+def(['T', 'tesla', 'teslas'], { factor: 1, dim: TESLA, prefix: true, label: 'T' });
+def(['F', 'farad', 'farads'], { factor: 1, dim: FARAD, prefix: true, label: 'F' });
+def(['Wb', 'weber', 'webers'], { factor: 1, dim: WEBER, prefix: true, label: 'Wb' });
+def(['H', 'henry', 'henries', 'henrys'], { factor: 1, dim: HENRY, label: 'H' });
+def(['mH'], { factor: 1e-3, dim: HENRY, label: 'mH' });
+def(['µH', 'μH', 'uH'], { factor: 1e-6, dim: HENRY, label: 'µH' });
 // Everyday units.
 def(['min', 'mins', 'minute', 'minutes'], { factor: 60, dim: TIME, label: 'min' });
 def(['h', 'hr', 'hrs', 'hour', 'hours'], { factor: 3600, dim: TIME, label: 'h' });
@@ -94,6 +105,7 @@ def(['lb', 'lbs', 'pound', 'pounds'], { factor: 0.45359237, dim: MASS, label: 'l
 def(['lbf'], { factor: 4.4482216152605, dim: FORCE, label: 'lbf' });
 def(['atm'], { factor: 101325, dim: dim(-1, 1, -2), label: 'atm' });
 def(['bar'], { factor: 1e5, dim: dim(-1, 1, -2), label: 'bar' });
+def(['mmHg', 'torr', 'Torr'], { factor: 101325 / 760, dim: dim(-1, 1, -2), label: 'mmHg' });
 def(['cal', 'calorie', 'calories'], { factor: 4.184, dim: ENERGY, prefix: true, label: 'cal' });
 def(['kWh'], { factor: 3.6e6, dim: ENERGY, label: 'kWh' });
 def(['hp', 'horsepower'], { factor: 745.69987158227, dim: POWER, label: 'hp' });
@@ -232,6 +244,20 @@ const NAMED: { dim: Dim; label: string }[] = [
   { dim: CHARGE, label: 'C' },
   { dim: VOLTS, label: 'V' },
   { dim: dim(2, 1, -3, -2), label: 'Ω' },
+  { dim: TESLA, label: 'T' },
+  { dim: FARAD, label: 'F' },
+  { dim: HENRY, label: 'H' },
+  { dim: WEBER, label: 'Wb' },
+  { dim: dim(1, 1, -3, -1), label: 'N/C' },
+  // Halfway results in the working, so they don't come out as a pile of base units.
+  { dim: dim(3, 1, -2), label: 'N·m²' },
+  { dim: dim(3, 1, -4, -2), label: 'N·m²/C²' },
+  { dim: dim(-1, -1, 4, 2), label: 'F·m' },
+  { dim: dim(-3, -1, 4, 2), label: 'F/m' },
+  { dim: dim(3, 1, -3, -1), label: 'V·m' },
+  { dim: dim(1, 1, -2, -1), label: 'T·m' },
+  { dim: dim(1, 1, -2, -2), label: 'T·m/A' },
+  { dim: dim(3, 1, -3, -2), label: 'Ω·m' },
   { dim: dim(1, 0, -1), label: 'm/s' },
   { dim: dim(1, 0, -2), label: 'm/s²' },
   { dim: dim(1, 1, -1), label: 'kg·m/s' },

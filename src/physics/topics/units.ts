@@ -23,7 +23,17 @@ export const U = {
   angVel: ['rad/s', 'rpm'],
   angAcc: ['rad/s^2'],
   turn: ['rad', 'rev', '°'],
-  freq: ['Hz'],
+  freq: ['Hz', 'kHz', 'MHz'],
+  charge: ['µC', 'nC', 'C', 'mC', 'pC'],
+  field: ['N/C', 'V/m', 'kV/m'],
+  volts: ['V', 'mV', 'kV'],
+  amps: ['A', 'mA', 'µA'],
+  ohms: ['Ω', 'kΩ', 'MΩ'],
+  farads: ['µF', 'nF', 'pF', 'F'],
+  small: ['m', 'cm', 'mm'],
+  tiny: ['nm', 'µm', 'm'],
+  tesla: ['T', 'mT', 'µT'],
+  temp: ['°C', 'K', '°F'],
 } as const satisfies Record<string, readonly string[]>;
 
 export const list = (u: readonly string[]) => [...u];

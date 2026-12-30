@@ -296,3 +296,36 @@
 .kit-pascal .is-lit { background: var(--accent-soft); color: var(--accent-ink); }
 .kit-pascal-more { color: var(--ink-4); }
 .kit-tree { max-width: 380px; }
+
+/* ─── Science ─── */
+.kit-arrow { --tone: var(--accent); }
+.kit-arrow[data-tone='coral'] { --tone: var(--coral); }
+.kit-arrow[data-tone='green'] { --tone: var(--green); }
+.kit-arrow[data-tone='ink'] { --tone: var(--ink-3); }
+.kit-arrow > line { stroke: var(--tone); stroke-width: 2.4; stroke-linecap: round; }
+.kit-arrow > path { fill: var(--tone); }
+.kit-arrow.is-dash > line { stroke-dasharray: 4 4; }
+.kit-arrow.is-thin > line { stroke-width: 1.3; }
+.sci { width: 100%; max-width: 330px; }
+.sci-body { fill: var(--surface-3); stroke: var(--ink-3); stroke-width: 1.5; }
+.sci-line { fill: none; stroke: var(--ink-2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sci-line.is-faint { stroke: var(--line-strong); }
+.sci-line.is-dash { stroke-dasharray: 4 4; }
+.sci-line[data-tone='accent'] { stroke: var(--accent); }
+.sci-line[data-tone='coral'] { stroke: var(--coral); }
+.sci-line[data-tone='green'] { stroke: var(--green); }
+.sci-fill[data-tone='accent'] { fill: color-mix(in srgb, var(--accent) 26%, transparent); }
+.sci-fill[data-tone='coral'] { fill: color-mix(in srgb, var(--coral) 26%, transparent); }
+.sci-fill[data-tone='green'] { fill: color-mix(in srgb, var(--green) 26%, transparent); }
+.sci-fill[data-tone='ink'] { fill: var(--surface-3); }
+.sci-charge { stroke: none; fill: var(--ink-4); }
+.sci-charge[data-sign='+'] { fill: var(--coral); }
+.sci-charge[data-sign='-'] { fill: var(--accent); }
+.sci-sign { fill: #fff; font: 700 13px var(--font-ui); }
+.sci-digits { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; font: 600 22px var(--font-math); }
+.sci-digits > span { min-width: 25px; padding: 5px 4px 3px; border-radius: 6px; text-align: center; color: var(--ink-4); background: var(--surface-2); border: 1px solid var(--line); }
+.sci-digits > span.is-sig { color: var(--accent-ink); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.sci-digits > span.is-point { min-width: 8px; background: none; border-color: transparent; }
+.sci-chain { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; }
+.sci-chain > span { display: inline-flex; padding: 4px 9px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--line); }
+.sci-chain > span:last-child { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }

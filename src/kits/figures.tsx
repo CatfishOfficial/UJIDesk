@@ -95,6 +95,7 @@ export interface PlotProps {
   h?: number;
   xName?: string;
   yName?: string;
+  arrows?: { from: [number, number]; to: [number, number]; tone?: Tone; label?: string; dash?: boolean }[];
   /** Anything else, drawn in the plot's coordinates. */
   children?: (X: (x: number) => number, Y: (y: number) => number) => ReactNode;
 }
@@ -102,7 +103,7 @@ export interface PlotProps {
 const SAMPLES = 220;
 
 /** A graph of curves, points, shaded areas and bars. */
-export function Plot({ label, x, y, curves = [], paths = [], points = [], shade = [], bars = [], vlines = [], hlines = [], yAxis = true, square, w = 320, h = 200, xName, yName, children }: PlotProps) {
+export function Plot({ label, x, y, curves = [], paths = [], points = [], shade = [], bars = [], vlines = [], hlines = [], arrows = [], yAxis = true, square, w = 320, h = 200, xName, yName, children }: PlotProps) {
   const clip = `kp${useId().replace(/[^\w-]/g, '')}`;
   const P = 10;
   let [x0, x1] = x;
@@ -244,6 +245,9 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
         {curves.map((c, i) => (
           <path key={`c${i}`} d={trace(c.f, Math.max(c.from ?? x0, x0), Math.min(c.to ?? x1, x1))} pathLength={c.dash ? undefined : 1} className={`kit-curve is-drawn ${c.dash ? 'is-dash' : ''} ${c.faint ? 'is-faint' : ''}`} data-tone={c.tone ?? 'accent'} />
         ))}
+        {arrows.map((a, i) => (
+          <Arrow key={`a${i}`} x1={X(a.from[0])} y1={Y(a.from[1])} x2={X(a.to[0])} y2={Y(a.to[1])} tone={a.tone} dash={a.dash} label={a.label} />
+        ))}
         {children?.(X, Y)}
       </g>
       {tx
@@ -291,6 +295,30 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
         </g>
       ))}
     </svg>
+  );
+}
+
+/** An arrow in the figure's own coordinates, with its label beside the middle (or the tip). */
+export function Arrow({ x1, y1, x2, y2, tone = 'accent', label, dash, at = 0.5, thin }: { x1: number; y1: number; x2: number; y2: number; tone?: Tone; label?: string; dash?: boolean; at?: number; thin?: boolean }) {
+  const L = Math.hypot(x2 - x1, y2 - y1);
+  if (L < 1) return null;
+  const [ux, uy] = [(x2 - x1) / L, (y2 - y1) / L];
+  const h = Math.min(thin ? 4 : 8, L * 0.6);
+  const [bx, by] = [x2 - ux * h, y2 - uy * h];
+  const k = h * 0.5;
+  // The label sits off to the side that points up, or right for an upright arrow.
+  const side = -uy < -1e-6 || (Math.abs(uy) < 1e-6 && ux < 0) ? -1 : 1;
+  const [lx, ly] = [x1 + (x2 - x1) * at + uy * 11 * side, y1 + (y2 - y1) * at - ux * 11 * side];
+  return (
+    <g className={`kit-arrow ${dash ? 'is-dash' : ''} ${thin ? 'is-thin' : ''}`} data-tone={tone}>
+      <line x1={x1} y1={y1} x2={bx} y2={by} />
+      <path d={`M${x2},${y2} L${bx - uy * k},${by + ux * k} L${bx + uy * k},${by - ux * k} Z`} />
+      {label && (
+        <text x={lx} y={ly + 4} textAnchor={Math.abs(uy) > 0.5 ? (uy * side > 0 ? 'start' : 'end') : 'middle'} className="fig-label kit-point-label">
+          {label}
+        </text>
+      )}
+    </g>
   );
 }
 
