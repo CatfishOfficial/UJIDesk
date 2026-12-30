@@ -121,6 +121,8 @@ export interface PushEl {
   /** When it starts, and how long it lasts (0 = for ever). */
   start: number;
   duration: number;
+  /** Switched off: it's still there, but doesn't push. */
+  off?: boolean;
 }
 
 export interface ProbeEl {
@@ -144,14 +146,18 @@ export interface GateEl {
 export type El = BodyEl | SurfaceEl | SpringEl | RopeEl | RodEl | PulleyEl | PinEl | PushEl | ProbeEl | GateEl;
 export type Kind = El['kind'];
 
+/** The places the sandbox can be. Setups from before there were maps have none, and are the open field. */
+export type MapId = 'room' | 'field' | 'moon' | 'space';
+
 export interface WorldSettings {
   /** Gravity, m/s² (0 for none). */
   g: number;
   /** Air drag k, in kg/m: every moving body feels a force k v² against its motion. */
   air: number;
   ground: boolean;
-  /** Friction with the ground. */
+  /** Friction with the ground (and the room's walls). */
   groundMu: number;
+  map?: MapId;
 }
 
 export interface Setup {
@@ -178,6 +184,24 @@ export const restHeight = (b: Pick<BodyEl, 'kind' | 'r' | 'h'>) => (b.kind === '
 export const MAX_ELS = 60;
 export const GRAVITY = { earth: 9.8, moon: 1.62, mars: 3.71, none: 0 } as const;
 export const EMPTY_SETUP: Setup = { v: 1, world: { g: 9.8, air: 0, ground: true, groundMu: 0.3 }, els: [] };
+
+/** The Room: its floor is y = 0, and it's this wide (each way from the middle) and high. */
+export const ROOM = { half: 20, height: 20 } as const;
+
+export interface MapInfo {
+  id: MapId;
+  name: string;
+  blurb: string;
+  g: number;
+  ground: boolean;
+}
+export const MAPS: MapInfo[] = [
+  { id: 'room', name: 'Room', blurb: 'Walls and a ceiling, so nothing gets away.', g: GRAVITY.earth, ground: true },
+  { id: 'field', name: 'Open field', blurb: 'Flat ground that goes on for ever.', g: GRAVITY.earth, ground: true },
+  { id: 'moon', name: 'Moon', blurb: 'A sixth of Earth’s gravity, and no air.', g: GRAVITY.moon, ground: true },
+  { id: 'space', name: 'Space', blurb: 'No ground and no gravity: things drift.', g: GRAVITY.none, ground: false },
+];
+export const mapOf = (w: WorldSettings): MapInfo => MAPS.find((m) => m.id === (w.map ?? 'field'))!;
 
 export const isBody = (e: El): e is BodyEl => e.kind === 'ball' || e.kind === 'block' || e.kind === 'cart';
 export const isSurface = (e: El): e is SurfaceEl => e.kind === 'ramp' || e.kind === 'platform';
@@ -345,7 +369,7 @@ function readEl(raw: unknown, bodies: Set<string>): El | null {
     case 'pin':
       return bodies.has(str(o.body)) ? { ...base, id, body: str(o.body), at: vec(o.at, { x: 0, y: 0 }) } : null;
     case 'push':
-      return bodies.has(str(o.body)) ? { ...base, id, body: str(o.body), F: num(o.F, base.F, 0, 100000), angle: num(o.angle, 0, -360, 360), start: num(o.start, 0, 0, 600), duration: num(o.duration, 0, 0, 600) } : null;
+      return bodies.has(str(o.body)) ? { ...base, id, body: str(o.body), F: num(o.F, base.F, 0, 100000), angle: num(o.angle, 0, -360, 360), start: num(o.start, 0, 0, 1e9), duration: num(o.duration, 0, 0, 600), ...(o.off === true ? { off: true } : {}) } : null;
     case 'probe':
       return bodies.has(str(o.body)) ? { ...base, id, body: str(o.body), ref: o.ref === 'bottom' ? 'bottom' : 'center' } : null;
     case 'gate':
@@ -358,7 +382,7 @@ export function normalizeSetup(raw: unknown): Setup {
   const o = raw as Partial<Setup> | null;
   if (!o || typeof o !== 'object') return structuredClone(EMPTY_SETUP);
   const w = (o.world ?? {}) as Partial<WorldSettings>;
-  const world: WorldSettings = { g: num(w.g, 9.8, 0, 50), air: num(w.air, 0, 0, 1), ground: w.ground !== false, groundMu: num(w.groundMu, 0.3, 0, 2) };
+  const world: WorldSettings = { g: num(w.g, 9.8, 0, 50), air: num(w.air, 0, 0, 1), ground: w.ground !== false, groundMu: num(w.groundMu, 0.3, 0, 2), ...(MAPS.some((m) => m.id === w.map) ? { map: w.map } : {}) };
   const list = Array.isArray(o.els) ? o.els.slice(0, MAX_ELS) : [];
   // Bodies first, so connectors and probes can check what they're attached to.
   const seen = new Set<string>();

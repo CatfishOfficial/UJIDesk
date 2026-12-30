@@ -24,16 +24,20 @@ import type * as PlanckNS from 'planck';
 import { compileLaws } from './laws';
 import {
   isBody,
+  isConnector,
+  onBody,
   platformEnds,
   rampCorners,
   toWorld,
   PLATFORM_THICK,
+  ROOM,
   type BodyEl,
   type El,
   type End,
   type Setup,
   type SpringEl,
   type Vec,
+  type WorldSettings,
 } from './model';
 
 export type Planck = typeof PlanckNS;
@@ -154,7 +158,7 @@ export class SandboxWorld {
   /** The setup it was built from, with held things where they've been moved to mid-run (moveStill). */
   setup: Setup;
   readonly dt: number;
-  readonly laws: Laws;
+  laws: Laws;
   t: number;
   readonly world: PlanckNS.World;
   private readonly ground: PBody;
@@ -164,8 +168,10 @@ export class SandboxWorld {
   private readonly joints = new Map<string, PJoint>();
   /** Ramps' and platforms' bodies, with the element as built (a ramp's shape is placed in world points, so a move is an offset from there). */
   private readonly surfaces = new Map<string, { body: PBody; base: El }>();
-  /** A hand holding a moving body mid-run (grab). */
-  private hand: { id: string; joint: PlanckNS.MouseJoint } | null = null;
+  /** The hand holding moving bodies mid-run (grab): one joint a body, each held `off` from the pointer. */
+  private hands: { id: string; joint: PlanckNS.MouseJoint; off: Vec }[] = [];
+  /** Bodies being turned by hand (turn): how fast, rad/s. */
+  private readonly turning = new Map<string, number>();
   /** Each moving body's acceleration over the latest step (x, y, spin). */
   private readonly acc = new Map<string, { x: number; y: number; w: number }>();
   /**
@@ -188,9 +194,7 @@ export class SandboxWorld {
     const w = setup.world;
     this.world = new P.World({ gravity: { x: 0, y: -w.g }, allowSleep: false });
     this.ground = this.world.createBody();
-    if (w.ground) {
-      this.ground.createFixture(new P.Edge({ x: -GROUND_HALF, y: 0 }, { x: GROUND_HALF, y: 0 }), { friction: w.groundMu, userData: { role: 'surface', id: 'ground', mu: w.groundMu } satisfies Role });
-    }
+    this.addGround(w);
     for (const el of setup.els) this.els.set(el.id, el);
     for (const el of setup.els) if (isBody(el)) this.addBody(el);
     for (const el of setup.els) this.addSurfaceOrJoint(el);
@@ -219,17 +223,37 @@ export class SandboxWorld {
     this.prime();
   }
 
-  private addBody(b: BodyEl) {
+  /** The ground, and the Room's walls and ceiling (thick, so nothing squeezes through). */
+  private addGround(w: WorldSettings) {
     const P = this.P;
+    const role = (id: string) => ({ friction: w.groundMu, userData: { role: 'surface', id, mu: w.groundMu } satisfies Role });
+    if (w.ground) this.ground.createFixture(new P.Edge({ x: -GROUND_HALF, y: 0 }, { x: GROUND_HALF, y: 0 }), role('ground'));
+    if (w.map === 'room') {
+      const { half, height } = ROOM;
+      const T = 5;
+      const mid = { x: 0, y: height / 2 };
+      this.ground.createFixture(new P.Box(T, height / 2 + 2 * T, { x: -half - T, y: mid.y }, 0), role('wall'));
+      this.ground.createFixture(new P.Box(T, height / 2 + 2 * T, { x: half + T, y: mid.y }, 0), role('wall'));
+      this.ground.createFixture(new P.Box(half + 2 * T, T, { x: 0, y: height + T }, 0), role('ceiling'));
+    }
+  }
+
+  /** A body's shape, sized and weighted from its numbers. */
+  private addShape(body: PBody, b: BodyEl) {
+    const P = this.P;
+    const shape = b.kind === 'ball' ? new P.Circle(b.r) : new P.Box(b.w / 2, b.h / 2);
+    const area = b.kind === 'ball' ? Math.PI * b.r * b.r : b.w * b.h;
+    body.createFixture(shape, { density: b.m / area, friction: b.mu, restitution: b.e, userData: { role: 'body', id: b.id, mu: b.mu, e: b.e, cart: b.kind === 'cart' } satisfies Role });
+  }
+
+  private addBody(b: BodyEl) {
     const body = this.world.createBody({
       type: b.fixed ? 'static' : 'dynamic',
       position: { x: b.x, y: b.y },
       angle: rad(b.angle),
       bullet: !b.fixed && b.v0 > 20,
     });
-    const shape = b.kind === 'ball' ? new P.Circle(b.r) : new P.Box(b.w / 2, b.h / 2);
-    const area = b.kind === 'ball' ? Math.PI * b.r * b.r : b.w * b.h;
-    body.createFixture(shape, { density: b.m / area, friction: b.mu, restitution: b.e, userData: { role: 'body', id: b.id, mu: b.mu, e: b.e, cart: b.kind === 'cart' } satisfies Role });
+    this.addShape(body, b);
     if (!b.fixed) {
       body.setLinearVelocity({ x: b.v0 * Math.cos(rad(b.v0Angle)), y: b.v0 * Math.sin(rad(b.v0Angle)) });
       body.setAngularVelocity(b.spin);
@@ -394,7 +418,7 @@ export class SandboxWorld {
         if (s.b.body.isDynamic()) s.b.body.applyForce({ x: -F * s.ux, y: -F * s.uy }, s.qb, true);
       } else if (el.kind === 'push') {
         const body = this.bodies.get(el.body);
-        if (!body || !body.isDynamic() || !pushOn(el, t, this.dt)) continue;
+        if (el.off || !body || !body.isDynamic() || !pushOn(el, t, this.dt)) continue;
         const law = this.laws[`${el.id}:F`];
         const F = law ? law({ F: el.F, t }) : el.F;
         body.applyForceToCenter({ x: F * Math.cos(rad(el.angle)), y: F * Math.sin(rad(el.angle)) }, true);
@@ -440,6 +464,7 @@ export class SandboxWorld {
       return { id, x: p.x, y: p.y, vx: v.x, vy: v.y, w: b.getAngularVelocity(), a: this.acc.get(id) ?? { x: 0, y: 0, w: 0 } };
     });
     this.pushing = new Set();
+    for (const [id, w] of this.turning) this.bodies.get(id)?.setAngularVelocity(w);
     this.applyForces();
     bounceThreshold(this.P, this.gravity(), this.dt);
     this.world.step(dt, VEL_ITERS, POS_ITERS);
@@ -533,31 +558,227 @@ export class SandboxWorld {
    */
   grab(id: string, at: Vec, to: Vec): boolean {
     this.letGo();
+    return this.hold(id, at, to, { x: 0, y: 0 });
+  }
+
+  /** Holds more bodies along with the one grabbed, each as far from the pointer as it is now. */
+  grabAlso(ids: string[], to: Vec) {
+    for (const id of ids) {
+      const p = this.bodies.get(id)?.getPosition();
+      if (!p || this.hands.some((h) => h.id === id)) continue;
+      const off = { x: p.x - to.x, y: p.y - to.y };
+      this.hold(id, { x: 0, y: 0 }, { x: p.x, y: p.y }, off);
+    }
+  }
+
+  private hold(id: string, at: Vec, target: Vec, off: Vec): boolean {
     const body = this.bodies.get(id);
     if (!body || !body.isDynamic()) return false;
     const g = Math.max(9.8, Math.abs(this.gravity()));
     const def = { maxForce: 80 * body.getMass() * g, frequencyHz: 5, dampingRatio: 0.8 };
     const joint = this.world.createJoint(new this.P.MouseJoint(def, this.ground, body, body.getWorldPoint(at))) as PlanckNS.MouseJoint;
-    joint.setTarget(to);
-    this.hand = { id, joint };
+    joint.setTarget(target);
+    this.hands.push({ id, joint, off });
     return true;
   }
 
-  /** Moves the hand holding a body. */
+  /** Moves the hand holding bodies. */
   moveGrab(to: Vec) {
-    this.hand?.joint.setTarget(to);
+    for (const h of this.hands) h.joint.setTarget({ x: to.x + h.off.x, y: to.y + h.off.y });
   }
 
-  /** Lets go of a held body. */
+  /** Lets go of everything held. */
   letGo() {
-    if (!this.hand) return;
-    this.world.destroyJoint(this.hand.joint);
-    this.hand = null;
+    for (const h of this.hands) this.world.destroyJoint(h.joint);
+    this.hands = [];
   }
 
-  /** The body held right now, if any. */
+  /** The body held right now, if any (the one pressed, when several are). */
   get holding(): string | null {
-    return this.hand?.id ?? null;
+    return this.hands[0]?.id ?? null;
+  }
+
+  /** Turns a moving body steadily (rad/s) until told to stop with null, which leaves it not turning. */
+  turn(id: string, w: number | null) {
+    if (w === null) {
+      if (this.turning.delete(id)) this.bodies.get(id)?.setAngularVelocity(0);
+    } else if (this.bodies.get(id)?.isDynamic()) this.turning.set(id, w);
+  }
+
+  // ─── Changing it while it runs ───
+  //
+  // These change the one live world, so everything else carries on exactly as
+  // it was: no rebuild, no restart. The setup is replaced, never changed in
+  // place, so snapshots and React can hold on to old ones.
+
+  /** Brings the setup up to this moment, so connectors are joined where things are now. */
+  private sync() {
+    this.setup = this.momentSetup();
+    for (const el of this.setup.els) this.els.set(el.id, el);
+  }
+
+  /** Puts new elements in. Their ids must be free, and what they're attached to must be there (or come with them). */
+  add(els: El[]) {
+    this.sync();
+    this.setup = { ...this.setup, els: [...this.setup.els, ...els] };
+    this.readLaws();
+    for (const el of els) this.els.set(el.id, el);
+    for (const el of els) {
+      if (!isBody(el)) continue;
+      this.addBody(el);
+      this.ids.clear();
+      if (!el.fixed) this.setVelocity(el.id, el.v0, el.v0Angle, el.spin, { x: 0, y: -this.gravity(), w: 0 });
+    }
+    for (const el of els) this.addSurfaceOrJoint(el);
+  }
+
+  /** Takes elements out, with everything attached to them. Returns all that went, as they were at this moment. */
+  remove(ids: string[]): El[] {
+    this.sync();
+    const gone = attachedTo(this.setup.els, ids);
+    const out = this.setup.els.filter((e) => gone.has(e.id));
+    for (const id of gone) this.dropJoint(id);
+    this.hands = this.hands.filter((h) => {
+      if (gone.has(h.id)) this.world.destroyJoint(h.joint);
+      return !gone.has(h.id);
+    });
+    for (const id of gone) {
+      const body = this.bodies.get(id) ?? this.surfaces.get(id)?.body;
+      if (body) this.world.destroyBody(body);
+      this.bodies.delete(id);
+      this.surfaces.delete(id);
+      this.els.delete(id);
+      this.acc.delete(id);
+      this.lastStep.delete(id);
+      this.turning.delete(id);
+    }
+    this.ids.clear();
+    this.setup = { ...this.setup, els: this.setup.els.filter((e) => !gone.has(e.id)) };
+    this.readLaws();
+    return out;
+  }
+
+  /**
+   * Changes some of an element's numbers. Whatever isn't in `p` stays as it is
+   * this moment: a ball made heavier keeps flying the way it was going. A body
+   * that's put somewhere else takes its rods, pins and pulley ropes along at
+   * their new lengths, and a rope that no longer reaches gets longer.
+   */
+  patch(id: string, p: Partial<El>) {
+    this.sync();
+    const old = this.els.get(id);
+    if (!old) return;
+    const el = { ...old, ...p } as El;
+    this.els.set(id, el);
+    this.setup = { ...this.setup, els: this.setup.els.map((e) => (e.id === id ? el : e)) };
+    const has = (...keys: string[]) => keys.some((k) => k in p);
+    if (isBody(el)) {
+      const body = this.bodies.get(id)!;
+      if (has('fixed')) {
+        if (el.fixed) this.letGoOf(id);
+        body.setType(el.fixed ? 'static' : 'dynamic');
+        this.acc.set(id, { x: 0, y: 0, w: 0 });
+        this.lastStep.delete(id);
+      }
+      if (has('r', 'w', 'h', 'm', 'e', 'mu')) {
+        for (let f = body.getFixtureList(); f; ) {
+          const next = f.getNext();
+          body.destroyFixture(f);
+          f = next;
+        }
+        this.addShape(body, el);
+      }
+      if (has('x', 'y', 'angle')) {
+        body.setTransform({ x: el.x, y: el.y }, rad(el.angle));
+        this.lastStep.delete(id);
+        this.refit(id);
+      }
+      if (!el.fixed && has('v0', 'v0Angle', 'spin', 'fixed')) this.setVelocity(id, el.v0, el.v0Angle, el.spin, this.acc.get(id));
+      return;
+    }
+    const s = this.surfaces.get(id);
+    if (s) {
+      this.world.destroyBody(s.body);
+      this.surfaces.delete(id);
+      this.addSurfaceOrJoint(el);
+      return;
+    }
+    if (this.joints.has(id) || isConnector(el) || el.kind === 'pin') {
+      this.dropJoint(id);
+      this.addSurfaceOrJoint(el);
+    }
+  }
+
+  /** Changes the world's settings: gravity, air, the ground, the map. */
+  setWorld(p: Partial<WorldSettings>) {
+    this.sync();
+    const w = { ...this.setup.world, ...p };
+    this.setup = { ...this.setup, world: w };
+    if (!('ground' in p || 'groundMu' in p || 'map' in p)) return;
+    for (let f = this.ground.getFixtureList(); f; ) {
+      const next = f.getNext();
+      this.ground.destroyFixture(f);
+      f = next;
+    }
+    this.addGround(w);
+  }
+
+  /** Rewrites the laws (laws.ts), from this moment on. */
+  setLaws(laws: Record<string, string> | undefined) {
+    this.sync();
+    const { laws: _old, ...rest } = this.setup;
+    this.setup = laws && Object.keys(laws).length ? { ...rest, laws } : rest;
+    this.readLaws();
+  }
+
+  private readLaws() {
+    this.laws = this.setup.laws ? compileLaws(this.setup) : {};
+    for (const [id, b] of this.bodies) b.setGravityScale(this.laws[`${id}:W`] ? 0 : 1);
+  }
+
+  /** Sets a body's true velocity: what Planck keeps is half a step behind it (see the top of this file). */
+  private setVelocity(id: string, speed: number, angle: number, spin: number, a = { x: 0, y: 0, w: 0 }) {
+    const body = this.bodies.get(id);
+    if (!body) return;
+    const h = this.dt / 2;
+    this.acc.set(id, a);
+    body.setLinearVelocity({ x: speed * Math.cos(rad(angle)) - a.x * h, y: speed * Math.sin(rad(angle)) - a.y * h });
+    body.setAngularVelocity(spin - a.w * h);
+  }
+
+  private dropJoint(id: string) {
+    const j = this.joints.get(id);
+    if (j) this.world.destroyJoint(j);
+    this.joints.delete(id);
+  }
+
+  private letGoOf(id: string) {
+    this.turning.delete(id);
+    this.hands = this.hands.filter((h) => {
+      if (h.id === id) this.world.destroyJoint(h.joint);
+      return h.id !== id;
+    });
+  }
+
+  /** After a body was put somewhere else: joins its rods, ropes, pulleys and pins again from there. */
+  private refit(id: string) {
+    for (const el of this.setup.els) {
+      const mine = el.kind === 'pin' ? el.body === id : isConnector(el) && el.kind !== 'spring' && [el.a, el.b].some((e) => 'body' in e && e.body === id);
+      if (!mine) continue;
+      let now = el;
+      if (el.kind === 'rope') {
+        const a = this.endOf(el.a);
+        const b = this.endOf(el.b);
+        const d = a && b ? Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y) : 0;
+        if (d > el.length) {
+          now = { ...el, length: d };
+          this.els.set(el.id, now);
+          this.setup = { ...this.setup, els: this.setup.els.map((e) => (e.id === el.id ? now : e)) };
+        }
+      }
+      this.dropJoint(el.id);
+      this.addSurfaceOrJoint(now);
+    }
   }
 
   /**
@@ -601,6 +822,15 @@ export class SandboxWorld {
     });
     return { ...this.setup, els };
   }
+}
+
+/** These elements and everything attached to them: their springs, ropes, pins, pushes and probes. */
+export function attachedTo(els: El[], ids: Iterable<string>): Set<string> {
+  const gone = new Set(ids);
+  for (const e of els) {
+    if (onBody(e) ? gone.has(e.body) : isConnector(e) && [e.a, e.b].some((x) => 'body' in x && gone.has(x.body))) gone.add(e.id);
+  }
+  return gone;
 }
 
 /** Two bodies in contact moving apart along its normal faster than a slow creep (1 mm/s). */
