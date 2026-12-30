@@ -1,4 +1,5 @@
 import { Fragment, forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Radical } from '../../../ui/MathView';
 import { BUILTINS } from '../../../../math/graph/parse';
 import { Block, Editor, type Item } from './model';
 
@@ -320,9 +321,7 @@ export const MathField = forwardRef<FieldApi, Props>(function MathField({ value,
       case 'sqrt':
         return (
           <span data-i={i} className={`mf-sqrt${s}`}>
-            <span className="mf-radical" aria-hidden="true">
-              √
-            </span>
+            <Radical className="mf-radical" />
             {renderBlock(it.blocks[0], 'mf-radicand')}
           </span>
         );
@@ -330,9 +329,7 @@ export const MathField = forwardRef<FieldApi, Props>(function MathField({ value,
         return (
           <span data-i={i} className={`mf-sqrt mf-nroot${s}`}>
             {renderBlock(it.blocks[0], 'mf-index')}
-            <span className="mf-radical" aria-hidden="true">
-              √
-            </span>
+            <Radical className="mf-radical" />
             {renderBlock(it.blocks[1], 'mf-radicand')}
           </span>
         );

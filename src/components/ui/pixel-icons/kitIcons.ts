@@ -928,4 +928,60 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.px(13, 13, 'y');
     c.px(2, 2, 'y');
   },
+  sampling: (c) => {
+    // A die and a pile of results.
+    c.box(0, 0, 8, 8, RED);
+    c.px(2, 2, 'w');
+    c.px(4, 4, 'w');
+    c.px(6, 6, 'w');
+    c.rect(1, 13, 3, 15, 'b');
+    c.rect(4, 11, 6, 15, 'b');
+    c.rect(7, 9, 9, 15, 'l');
+    c.rect(10, 11, 12, 15, 'b');
+    c.rect(13, 13, 15, 15, 'b');
+  },
+  series: (c) => {
+    // Bars that halve each time, and the line they never pass.
+    c.hline(0, 15, 1, 'r');
+    c.rect(1, 9, 3, 15, 'b');
+    c.rect(5, 6, 7, 15, 'b');
+    c.rect(9, 4, 11, 15, 'b');
+    c.rect(13, 3, 15, 15, 'b');
+    c.hline(1, 3, 9, 'l');
+    c.hline(5, 7, 6, 'l');
+    c.hline(9, 11, 4, 'l');
+    c.hline(13, 15, 3, 'l');
+  },
+  relativity: (c) => {
+    // A rocket leaving a clock behind.
+    c.stamp(['.ddddd.', 'dwwdwwd', 'dwwdwwd', 'dwwdddd', 'dwwwwwd', 'dwwwwwd', '.ddddd.'], 0, 9);
+    c.stamp(['.....www', '...wwwrr', '..wwbwr.', '.wwwwww.', 'rrwwww..', 'rrwww...', '..yr....', '.y......'], 8, 0);
+  },
+  beer: (c) => {
+    // A beam going through a cuvette and coming out thin.
+    c.vline(5, 2, 14, 'd');
+    c.vline(11, 2, 14, 'd');
+    c.hline(5, 11, 14, 'd');
+    c.rect(6, 5, 10, 13, 'v');
+    c.rect(0, 8, 4, 10, 'g');
+    c.rect(6, 8, 10, 10, 'V');
+    c.hline(12, 15, 9, 'g');
+  },
+  enzymes: (c) => {
+    // A lock-and-key enzyme with its substrate.
+    c.stamp(['..gggggggg..', '.gGGgggggGg.', 'gGGggggggggg', 'gGgg....gggg', 'gggg....gggg', 'ggggg..ggggg', '.gggggggggg.', '..gggggggg..'], 2, 8);
+    c.rect(6, 2, 9, 5, 'r');
+    c.hline(6, 9, 2, 'p');
+    c.rect(7, 6, 8, 6, 'r');
+  },
+  footprint: (c) => {
+    // A green footprint.
+    c.stamp(['..ggg...', '.ggggg..', '.gGggg..', '.ggggg..', '..gggg..', '..ggg...', '..gggg..', '..gggg..', '...gg...'], 5, 6);
+    c.rect(6, 3, 7, 4, 'G');
+    c.rect(9, 2, 10, 3, 'g');
+    c.px(12, 3, 'g');
+    c.px(12, 4, 'g');
+    c.px(13, 6, 'g');
+    c.px(4, 5, 'G');
+  },
 };

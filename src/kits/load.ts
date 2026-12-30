@@ -100,6 +100,12 @@ const LOADERS: Record<KitType, Loader> = {
   weather: () => import('./science/weather'),
   sky: () => import('./science/sky'),
   maps: () => import('./science/maps'),
+  relativity: () => import('./science/relativity'),
+  beer: () => import('./science/beer'),
+  enzymes: () => import('./science/enzymes'),
+  footprint: () => import('./science/footprint'),
+  sampling: () => import('./math/sampling'),
+  series: () => import('./calculus/series'),
 };
 
 const ready = new Map<KitType, KitModule>();

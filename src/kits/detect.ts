@@ -365,6 +365,37 @@ const RULES: Rule[] = [
     return null;
   },
 
+  // Relativity, Beer's law, enzymes, environmental math, sampling and series.
+  (s, _b, _v, raw) => {
+    const nums = (t: string) => [...t.matchAll(/-?\d[\d,]*(?:\.\d+)?/g)].map((m) => clean(m[0]));
+    const beta = /(\d*\.\d+)\s*c\b/.exec(raw)?.[1];
+    if (beta && /ship|rocket|clock|time|year|length|long|relativ|lorentz|gamma|electron|proton|twin/.test(s)) {
+      const t = /(\d*\.?\d+)\s*(years?|days?|hours?)\b/.exec(s), L = /(\d*\.?\d+)\s*(?:-\s*)?(m|meters?|metres?|km|ly|light[- ]years?)\b/.exec(s);
+      if (/electron|proton/.test(s) && /energy/.test(s)) return hit('relativity', { mode: 'energy', v: beta, vU: 'c', c_m: s.includes('proton') ? 'proton' : 'electron' });
+      if (t) return hit('relativity', { mode: 'time', v: beta, vU: 'c', t: t[1], tU: `${t[2].replace(/s$/, '')}s`, c_time: /(?:on|for|aboard) (?:the )?(?:earth|home)[^.?]*\d|(?:earth|home)(?: time| years?)?[^.?]*\d+[^.?]*(?:pass|go by)/.test(s) && !/on (?:the |board )?(?:ship|rocket)[^.?]*\d/.test(s) ? 'home' : 'ship' });
+      if (L) return hit('relativity', { mode: 'len', v: beta, vU: 'c', L: L[1], LU: /^l/.test(L[2]) ? 'ly' : L[2] === 'km' ? 'km' : 'm' });
+    }
+    if (/absorbance|transmittance|beer[’']?s? law|absorptivity/.test(s)) {
+      const A = near(s, /absorbance/, null); const T = near(s, null, /%\s*(?:t\b|trans|of the light)/) || (/transmittance/.test(s) ? near(s, /transmittance/, null) || percent(s) : ''); const e = near(s, /ε|epsilon|absorptivity/, null); const c = /(\d*\.?\d+)\s*(mM|µM|μM|uM|M)\b(?!\s*[-⁻^])/.exec(raw);
+      if (e && (A || c)) return hit('beer', { mode: 'law', A, e, ...(c ? { c: c[1], cU: c[2].replace(/^[μu]/, 'µ') } : {}) }); if (T && !A) return hit('beer', { mode: 'trans', T }); if (A && !e && /%|percent|transmittance/.test(s)) return hit('beer', { mode: 'trans', A });
+    }
+    if (/v_?max|\bkm\b.*substrate|michaelis/.test(s)) { const [V, K, S, v] = [near(s, /v_?max/, null), near(s, /\bkm/, null), near(s, /\[s\]|substrate(?: concentration)?/, null), near(s, /(?:rate|speed|velocity)|\bv(?=\s*=)/, null)]; if ([V, K, S, v].filter(Boolean).length === 3) return hit('enzymes', { mode: 'mm', V, K, S, v }); }
+    if (/q_?10|q₁₀/.test(s)) { const d = [...raw.matchAll(/(-?\d+(?:\.\d+)?)\s*°\s*C/g)].map((m) => m[1]); const rest = nums(s.replace(/q_?10|q₁₀/g, ' ').replace(/-?\d+(?:\.\d+)?\s*°\s*c/g, ' ')); if (d.length === 2 && rest.length === 2) return hit('enzymes', { mode: 'q10', c_q: 'q', r1: rest[0], t1: d[0], r2: rest[1], t2: d[1] }); }
+    if (/watt|kwh|\b\d+\s*w\b/.test(s) && /hours?/.test(s) && /co2|co₂|carbon|emission|footprint/.test(s)) {
+      const P = /(\d[\d,]*(?:\.\d+)?)\s*(kW|kilowatts?|W|watts?)\b/i.exec(raw); const h = near(s, null, /hours?/); const d = near(s, null, /days/) || (/month/.test(s) ? '30' : /year/.test(s) ? '365' : ''); const price = /\$\s*(\d*\.?\d+)/.exec(raw)?.[1] ?? '';
+      if (P && h && /hours?\s*(?:a|per|each|every)\s*day|daily|days/.test(s)) return hit('footprint', { mode: 'energy', P: clean(P[1]), PU: /^k/i.test(P[2]) ? 'kW' : 'W', h, d, c: price });
+    }
+    if (/\bmpg\b|miles (?:per|to the) gallon/.test(s)) { const m = [...s.matchAll(/(\d+(?:\.\d+)?)\s*(?:mpg|miles (?:per|to the) gallon)/g)].map((x) => x[1]); const d = near(s, null, /miles?(?! (?:per|to the) gallon)|mi\b/); if (m[0] && d && /co2|co₂|carbon|gas|gallons|cost|emi/.test(s)) return hit('footprint', { mode: 'car', d, m: m[0], m2: m[1] ?? '' }); }
+    if (/birth rate|births? (?:per|for every)/.test(s) && /death/.test(s)) { const [b, x] = [near(s, /birth rate|births/, /births/), near(s, /death rate|deaths/, /deaths/)]; if (b && x && Number(b) >= 1) return hit('footprint', { mode: 'people', b, x }); }
+    if (/converge|diverge|infinite series|maclaurin|taylor/.test(s)) {
+      if (/maclaurin|taylor/.test(s)) { const m = /(?:of|for)\s+(?:f\(x\)\s*=\s*)?(.+?)(?:\s+(?:at|about|around|centered|near)\b.*?(-?\d+(?:\.\d+)?|pi|π)?)?[.?]?$/i.exec(raw.replace(/\s+(?:to|of|with|up to)\s+(?:the\s+)?(?:degree|order)\s+\d+/i, '')); if (m && /x/.test(m[1])) return hit('series', { mode: 'taylor', f: m[1].trim(), a: m[2] ?? '0', N: near(s, /degree|order/, /(?:st|nd|rd|th)[- ](?:degree|order)/) }); }
+      const m = /(?:sum|series|Σ|∑)\s*(?:of|for)?\s*(?:a_?n\s*=\s*)?([^,?]+?)(?:\s*,?\s*(?:from\s+)?n\s*=\s*(\d+).*)?(?:\s+(?:converges?|diverges?|absolutely).*)?[.?]?$/i.exec(raw); if (m && /n/.test(m[1]) && !/[a-mo-z]{4,}/i.test(m[1].replace(/sqrt/g, ''))) return hit('series', { mode: 'test', a: m[1].trim(), k: m[2] ?? '1' });
+    }
+    if (/\b(?:flip|toss|throw|roll)(?:ed|ing|s)?\b/.test(s) && /coins?|dic?e/.test(s) && /times|simulat|expect|\bcoins\b|\bdice\b/.test(s)) { const l = nums(s.replace(/six-sided|6-sided|one|fair/g, '')); const k = near(s, null, /(?:fair\s+)?(?:coins?|dice|times|rolls|flips|tosses)/) || (l.length === 1 ? l[0] : ''); if (k && /simulat|expect|how many/.test(s)) return hit('sampling', { mode: 'toss', c_what: /coin/.test(s) ? 'coin' : /six(?:es)?\b|how many/.test(s) ? 'six' : 'dice', n: k }); }
+    if (/sampling distribution|standard error of|central limit/.test(s)) { const N = near(s, /(?:sample )?size|\bn\b/, /(?:people|students|voters)/); const [mu, sg] = [near(s, /mean|μ|mu/, null), near(s, /standard deviation|σ|sigma|sd\b/, null)]; if (mu && sg && N) return hit('sampling', { mode: 'mean', mu, sg, n: N }); const p = percent(s) || near(s, /proportion|\bp\b/, null); if (p && N) return hit('sampling', { mode: 'prop', p: Number(p) > 1 ? `${p}%` : p, n: N }); }
+    return null;
+  },
+
   // Plates, earthquakes, weather, maps and space.
   (s, _b, _v, raw) => {
     const t = raw.replace(/\bmillion (?:years|yrs)\b|\bMya?\b|\bMyr\b/gi, 'My').replace(/\b(cm|mm)\s*(?:\/|per |a |each )\s*(?:yr|year)\b/gi, '$1/yr').replace(/(\d)\s*°\s*([CF])/g, '$1 °$2').replace(/\bkilomet(?:er|re)s?\b/gi, 'km').replace(/\bmiles?\b/gi, 'mi').replace(/\b(?:feet|foot)\b/gi, 'ft').replace(/(?<=\d\s?)\b(?:meters?|metres?)\b/gi, 'm').replace(/\bseconds?\b/gi, 's');

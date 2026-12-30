@@ -1024,6 +1024,56 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   // 24 cm · 12742/1392700
   ['sky', { mode: 'model', s: '24' }, '2.2 mm'],
   ['sky', { mode: 'model', s: '24', c_b: 'earthD' }, '25.8 m'],
+  // γ = 1/√(1 − 0.64) = 5/3
+  ['relativity', { mode: 'time', v: '0.8', t: '6' }, '10 years'],
+  ['relativity', { mode: 'time', v: '0.8', t: '10', c_time: 'home' }, '6 years'],
+  ['relativity', { mode: 'time', v: '1.2', t: '10' }, /Nothing with mass/],
+  // The space station: β² / 2 = 3.264 × 10⁻¹⁰
+  ['relativity', { mode: 'time', v: '7.66', vU: 'km/s', t: '180', tU: 'days' }, '180 days'],
+  ['relativity', { mode: 'len', v: '0.6', L: '100' }, '80 m'],
+  // 1.6/1.64
+  ['relativity', { mode: 'add', v: '0.8', w: '0.8' }, '0.9756 c'],
+  ['relativity', { mode: 'add', v: '0.6', w: '0.5', c_dir: 'back' }, '0.1429 c'],
+  // (2.2942 − 1) · 0.511
+  ['relativity', { mode: 'energy', v: '0.9' }, '0.6613 MeV'],
+  ['beer', { mode: 'law', A: '0.62', e: '2240' }, /2\.768 × 10⁻⁴ M|0\.0002768 M/],
+  ['beer', { mode: 'law', e: '15000', c: '40', cU: 'µM' }, '0.6'],
+  ['beer', { mode: 'trans', T: '25' }, '0.6021'],
+  ['beer', { mode: 'trans', A: '1' }, '10%'],
+  ['beer', { mode: 'calib', xs: '1, 2, 3', ys: '0.2, 0.4, 0.6', y: '0.5' }, '2.5'],
+  ['enzymes', { mode: 'rate', ts: '0, 30, 60', ys: '0, 12, 20' }, '0.4'],
+  ['enzymes', { mode: 'mm', V: '100', K: '5', S: '15' }, 'v = 75'],
+  // 4 · (80 − 32)/32
+  ['enzymes', { mode: 'mm', V: '80', S: '4', v: '32' }, 'Km = 6'],
+  ['enzymes', { mode: 'mm', V: '80', S: '4', v: '90' }, /never reach it/],
+  ['enzymes', { mode: 'q10', c_q: 'q', r1: '12', t1: '15', r2: '30', t2: '25' }, 'Q₁₀ = 2.5'],
+  ['enzymes', { mode: 'q10', c_q: 'r', r1: '4', t1: '20', Q: '2', t2: '40' }, '16'],
+  ['footprint', { mode: 'energy', P: '1500', h: '3', d: '30' }, '135 kWh'],
+  ['footprint', { mode: 'car', d: '300', m: '30' }, '88.9 kg of CO₂'],
+  ['footprint', { mode: 'people', b: '32', x: '8' }, '2.4% a year'],
+  ['footprint', { mode: 'people', b: '9', x: '11', im: '1' }, '−0.1% a year'],
+  ['footprint', { mode: 'change', a: '400', b: '300' }, '−25%'],
+  // √(0.6 · 0.4/150) = 0.04; z = 1.25
+  ['sampling', { mode: 'prop', p: '60%', n: '150', a: '65%' }, 'P ≈ 0.1056'],
+  // 15/6 = 2.5; z = 1.6
+  ['sampling', { mode: 'mean', mu: '100', sg: '15', n: '36', a: '104' }, 'P ≈ 0.0548'],
+  ['sampling', { mode: 'toss', c_what: 'coin', n: '10', t: '5' }, 'P ≈ 0.2461'],
+  ['sampling', { mode: 'toss', c_what: 'dice', n: '2', t: '7' }, 'P ≈ 0.1667'],
+  ['sampling', { mode: 'toss', c_what: 'dice', n: '2', t: '13' }, /only be from 2 to 12/],
+  ['series', { mode: 'test', a: '1/n^2' }, 'converges'],
+  ['series', { mode: 'test', a: '(-1)^n/n' }, 'converges conditionally'],
+  ['series', { mode: 'test', a: 'n!/n^n' }, 'converges'],
+  ['series', { mode: 'test', a: 'n/(2n+1)' }, 'diverges'],
+  ['series', { mode: 'test', a: '1/(n ln(n))', k: '2' }, 'diverges'],
+  ['series', { mode: 'test', a: '1/(n ln(n))' }, /doesn’t exist/],
+  ['series', { mode: 'taylor', f: 'e^x', N: '3' }, '1 + x + x²/2 + x³/6'],
+  ['series', { mode: 'taylor', f: 'cos(x)', N: '4' }, '1 − x²/2 + x⁴/24'],
+  ['series', { mode: 'taylor', f: 'ln(x)', a: '1', N: '3' }, '(x − 1) − ((x − 1)²)/2 + ((x − 1)³)/3'],
+  ['series', { mode: 'taylor', f: 'ln(x)', a: '0' }, /doesn’t exist there/],
+  ['series', { mode: 'power', c: '1/n' }, '[−1, 1)'],
+  ['series', { mode: 'power', c: '1/n!' }, 'all real numbers'],
+  ['series', { mode: 'power', c: '1/(n^2 3^n)', a: '2' }, '[−1, 5]'],
+  ['series', { mode: 'power', c: 'n!' }, 'x = 0'],
 ];
 
 describe('worked by hand', () => {

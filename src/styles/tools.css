@@ -89,11 +89,33 @@
   align-items: stretch;
   margin: 0 0.06em;
 }
-.m-radical {
-  font-size: 1.06em;
-  line-height: 1;
-  margin-right: -0.02em;
-  align-self: flex-end;
+.m-radical,
+.mf-radical {
+  position: relative;
+  align-self: stretch;
+  flex: 0 0 auto;
+  width: 0.62em;
+  margin-top: 0.08em;
+}
+.m-radical svg,
+.mf-radical svg {
+  position: absolute;
+  inset: 0.035em 0 0;
+  width: 100%;
+  height: calc(100% - 0.035em);
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+}
+.m-radical path,
+.mf-radical path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 0.07em;
+  stroke-linejoin: round;
+}
+.m-radical .thick,
+.mf-radical .thick {
+  stroke-width: 0.12em;
 }
 .m-radicand {
   display: inline-flex;
@@ -1974,12 +1996,6 @@ p.problem-error {
   display: inline-flex;
   align-items: stretch;
   margin: 0 0.06em;
-}
-.mf-radical {
-  font-size: 1.06em;
-  line-height: 1;
-  align-self: flex-end;
-  margin-right: -0.02em;
 }
 .mf-radicand {
   border-top: 0.07em solid currentColor;
@@ -8076,3 +8092,11 @@ line.fig-tick {
 
 .sub-name { white-space: nowrap; }
 .sub-name sub { font-size: 0.72em; line-height: 0; vertical-align: -0.28em; }
+
+/* On a phone the backpack sits over the bottom left corner, so the last line can scroll clear of it. */
+.is-compact .problem::after {
+  content: '';
+  display: block;
+  height: 56px;
+  flex: none;
+}

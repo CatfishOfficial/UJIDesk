@@ -97,7 +97,13 @@ export type KitType =
   | 'quakes'
   | 'weather'
   | 'sky'
-  | 'maps';
+  | 'maps'
+  | 'relativity'
+  | 'beer'
+  | 'enzymes'
+  | 'footprint'
+  | 'sampling'
+  | 'series';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -229,6 +235,13 @@ export const KITS: KitMeta[] = [
   kit('weather', 'Biology & Earth', 'Earth', 'Weather', 'Humidity, dew point, where clouds start, wind chill and heat index.', 'It’s not the heat, it’s the humidity.', 'weather humidity dewpoint windchill', 'relative humidity, dew point, psychrometer, wet bulb, lapse rate, rain shadow, cloud base, wind chill, heat index, feels like, orographic, climate'),
   kit('maps', 'Biology & Earth', 'Earth', 'Maps', 'Map scale, how steep the land is, and reading contour lines.', 'Never fold it back the same way.', 'mapscale contour topo', 'map scale, topographic map, contour lines, contour interval, gradient, elevation, relief, 1:24000, distance on a map'),
   kit('sky', 'Biology & Earth', 'Space', 'Stars & orbits', 'Kepler’s laws, brightness, light-years and scale models.', 'Mostly nothing, beautifully arranged.', 'astronomy stars lightyears', 'astronomy, space, kepler, orbit, period, au, light-year, parsec, parallax, luminosity, brightness, inverse square, scale model, solar system, planets, stars'),
+  // The extras
+  kit('sampling', 'Math', 'Statistics', 'Sampling', 'What thousands of samples would say, and coins and dice you can really throw.', 'Flip a coin a thousand times. No sore thumb.', 'sampling simulate coinflip diceroll', 'sampling distribution, central limit theorem, clt, standard error, sample proportion, sample mean, simulation, coin toss, coin flip, dice, roll, expected number'),
+  kit('series', 'Calculus', 'Integrals', 'Series & Taylor', 'Convergence tests, Taylor polynomials, and where a power series works.', 'Add forever. Finish early.', 'series taylor converge maclaurin', 'infinite series, convergence, divergence, ratio test, p-series, alternating series, integral test, comparison test, taylor polynomial, maclaurin series, power series, radius of convergence, interval of convergence, bc calculus'),
+  kit('relativity', 'Physics', 'Heat & quantum', 'Special relativity', 'Slow clocks, short ships, adding speeds, and energy near the speed of light.', 'Time flies. Slower, if you fly too.', 'relativity timedilation', 'special relativity, time dilation, length contraction, lorentz factor, gamma, speed of light, velocity addition, relativistic energy, einstein, twin paradox'),
+  kit('beer', 'Chemistry', 'Solutions', 'Light & concentration', 'Beer’s law, transmittance, and reading an unknown off a calibration line.', 'Not that kind of beer.', 'beerslaw absorbance spectro', 'beer’s law, beer-lambert, absorbance, transmittance, molar absorptivity, spectrophotometer, calibration curve, standards, cuvette, colorimetry'),
+  kit('enzymes', 'Biology & Earth', 'Cells', 'Enzymes', 'Reaction rate from lab data, Vmax and Km, and what warming does.', 'Tiny workers with a dress code.', 'enzyme michaelis q10', 'enzyme, rate of reaction, initial rate, michaelis-menten, vmax, km, substrate, q10, temperature coefficient, catalase lab'),
+  kit('footprint', 'Biology & Earth', 'Ecology', 'Environmental math', 'What electricity and driving cost the planet, growing populations, and percent change.', 'Turn off the light when you leave.', 'footprint kwh carbon', 'environmental science, apes, kwh, kilowatt hour, electricity cost, carbon footprint, co2 emissions, mpg, rule of 70, doubling time, birth rate, death rate, growth rate, percent change'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

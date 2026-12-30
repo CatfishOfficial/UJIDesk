@@ -1,6 +1,19 @@
 import { Fragment, useMemo, type ReactNode } from 'react';
 import { parseMarkup, splitMarkupList, toPlain, type MathNode } from '../../math/markup';
 
+/** The √ sign, drawn so it stretches to whatever is under it (a letter √ can't cover a tall fraction). */
+export function Radical({ className }: { className: string }) {
+  return (
+    <span className={className} aria-hidden="true">
+      <svg viewBox="0 0 10 20" preserveAspectRatio="none">
+        <path className="thin" d="M0.4 12.6 L2.3 11.3" />
+        <path className="thick" d="M2.3 11.3 L4.9 19" />
+        <path className="thin" d="M4.9 19 L10 0" />
+      </svg>
+    </span>
+  );
+}
+
 /** 581000 → 581,000, for reading. Four digits stay as they are, and so does anything after a decimal point. */
 export const grouped = (t: string) => t.replace(/(?<![\d.,])\d{5,}(?!\d)/g, (d) => d.replace(/\B(?=(\d{3})+$)/g, ','));
 
@@ -31,7 +44,7 @@ function renderNodes(nodes: MathNode[], keyPrefix = ''): ReactNode[] {
       case 'sqrt':
         return (
           <span key={key} className="m-sqrt">
-            <span className="m-radical" aria-hidden="true">√</span>
+            <Radical className="m-radical" />
             <span className="m-radicand">{renderNodes(n.inner, `${key}r`)}</span>
           </span>
         );
