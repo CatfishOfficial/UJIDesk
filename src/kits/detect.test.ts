@@ -250,6 +250,32 @@ const TYPED: [string, KitType, string?][] = [
   ['y varies directly with x. y = 10 when x = 4. Find y when x = 6', 'variation', 'direct'],
   ['y varies inversely as the square of x, y = 9 when x = 2, find y when x = 3', 'variation', 'inverse'],
   ['z varies jointly with x and y. z = 30 when x = 2 and y = 3', 'variation', 'joint'],
+  ['solve 2 sin^2 x - sin x - 1 = 0', 'trigEq', 'solve'],
+  ['sin(2x) = cos(x)', 'trigEq', 'solve'],
+  ['verify the identity tan x + cot x = sec x csc x', 'trigEq', 'id'],
+  ['sin x = 3/5 in quadrant II, find sin 2x', 'trigEq', 'double'],
+  ['Find the amplitude and period of y = 3 sin(2x - pi) + 1', 'sinusoid', 'read'],
+  ['A Ferris wheel has a diameter of 40 m and turns once every 8 minutes. How high are you after 3 minutes?', 'sinusoid', 'wheel'],
+  ['√(x + 7) = x − 5', 'radicalEq', 'solve'],
+  ['solve x^(2/3) = 16', 'radicalEq', 'solve'],
+  ['f(x) = x + 3 if x < 1, x^2 if x >= 1. Find f(-2)', 'piecewise', 'at'],
+  ['Is f(x) = -x if x < 0; x^2 if 0 <= x < 2; 4 if x >= 2 continuous?', 'piecewise', 'join'],
+  ['Convert (-1, √3) to polar', 'polar', 'pt'],
+  ['Convert the polar point (4, 5π/6) to rectangular', 'polar', 'pt'],
+  ['r = 1 + cos θ', 'polar', 'curve'],
+  ['graph r = 3 sin 2θ', 'polar', 'curve'],
+  ['x = 3cos t, y = 2 sin t', 'polar', 'param'],
+  ['x = t + 1, y = t^2 - 3', 'polar', 'param'],
+  ['Two trains 315 miles apart head toward each other at 60 mph and 45 mph. When do they meet?', 'wordProblems', 'travel'],
+  ['A car leaves at 40 mph. 2 hours later a second car follows at 60 mph. When does it catch up?', 'wordProblems', 'travel'],
+  ['A boat goes 48 miles downstream in 3 hours and 48 miles upstream in 4 hours. Find the current.', 'wordProblems', 'travel'],
+  ['How much 10% acid and 40% acid do you mix to make 60 mL of a 20% solution?', 'wordProblems', 'mix'],
+  ['How much water do you add to 30 L of 20% salt solution to get a 15% solution?', 'wordProblems', 'mix'],
+  ['Ana can paint a room in 6 hours and Ben in 3 hours. How long do they take together?', 'wordProblems', 'work'],
+  ['Mia has 15 coins, all dimes and quarters, worth $2.55. How many of each?', 'wordProblems', 'coins'],
+  ['200 tickets were sold for $1300. Adult tickets cost $8 and child tickets $5. How many of each?', 'wordProblems', 'coins'],
+  ['The sum of three consecutive odd integers is 99', 'wordProblems', 'row'],
+  ['Dana is 24 years older than Lee. In 6 years Dana will be 3 times as old as Lee.', 'wordProblems', 'ages'],
   ['A car worth $24000 depreciates 15% per year. What is it worth after 5 years?', 'expModels', 'growth'],
 ];
 
@@ -263,7 +289,7 @@ describe('typed problems', () => {
     expect(r.ok, `${JSON.stringify(d!.inputs)}: ${r.ok ? '' : r.error}`).toBe(true);
   });
   it('leaves everything else alone', () => {
-    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'this varies a lot', 'triangle of friends', 'confidence is key', 'test tomorrow at 9', 'the ladder to success', 'a shadow of a doubt', 'max volume', 'integral part of the team', 'derivative work', 'the area of a circle', 'left at 5', 'and', 'AND x OR', 'aa', 'carbon-14 beta decay', 'too x too', 'CAT', 'GATTACA is a movie', 'that was a gas', 'buffering... please wait', 'the solution is x = 2', 'drive 5 L of paint to work', 'Hi there, As I said', 'F = ma', 'a mole ate my lawn', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
+    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'polar bear', 'mix it up', 'cosine', 'pieces of cake', 'this varies a lot', 'triangle of friends', 'confidence is key', 'test tomorrow at 9', 'the ladder to success', 'a shadow of a doubt', 'max volume', 'integral part of the team', 'derivative work', 'the area of a circle', 'left at 5', 'and', 'AND x OR', 'aa', 'carbon-14 beta decay', 'too x too', 'CAT', 'GATTACA is a movie', 'that was a gas', 'buffering... please wait', 'the solution is x = 2', 'drive 5 L of paint to work', 'Hi there, As I said', 'F = ma', 'a mole ate my lawn', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
       expect(isKitType(detectProblem(t)?.type ?? ''), t).toBe(false);
   });
 });

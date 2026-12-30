@@ -553,7 +553,7 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['dating', { mode: 'left', c_iso: 'u238', t: '2', tU: 'billion' }, /73\.3\d?% left/],
   ['derivatives', { mode: 'rules', f: 'x^3 - 4x^2 + 5x - 2' }, 'f′(x) = 3x² − 8x + 5'],
   ['derivatives', { mode: 'rules', f: '(3x + 1)^5' }, 'f′(x) = 15(3x + 1)⁴'],
-  ['derivatives', { mode: 'rules', f: 'x^2 sin(x)' }, /x²cos\(x\) \+ 2x sin\(x\)|2x sin\(x\) \+ x² ?cos\(x\)/],
+  ['derivatives', { mode: 'rules', f: 'x^2 sin(x)' }, /x² cos\(x\) \+ 2x sin\(x\)|2x sin\(x\) \+ x² ?cos\(x\)/],
   // (2x(x−3) − (x²+1))/(x−3)² at 2: (−4 − 5)/1
   ['derivatives', { mode: 'rules', f: '(x^2 + 1)/(x - 3)', a: '2' }, /f′\(2\) = −9/],
   ['derivatives', { mode: 'rules', f: '7' }, 'f′(x) = 0'],
@@ -737,6 +737,125 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['variation', { mode: 'table', xs: '1, 2, 4, 8', ys: '24, 12, 6, 3' }, 'Inverse: y = 24/x'],
   ['variation', { mode: 'table', xs: '2, 4, 6', ys: '5, 10, 15' }, 'Direct: y = 5/2x'],
   ['variation', { mode: 'table', xs: '1, 2, 3', ys: '5, 7, 9' }, 'Neither'],
+  // x + 7 = x² − 10x + 25, so (x − 2)(x − 9) = 0, and 2 gives 3 = −3
+  ['radicalEq', { mode: 'solve', eq: '√(x + 7) = x − 5' }, 'x = 9'],
+  ['radicalEq', { mode: 'solve', eq: '√(2x + 3) − 1 = 4' }, 'x = 11'],
+  // 5 = 1 + 2√x
+  ['radicalEq', { mode: 'solve', eq: '√(x + 5) − √x = 1' }, 'x = 4'],
+  ['radicalEq', { mode: 'solve', eq: 'cbrt(x − 1) = 2' }, 'x = 9'],
+  ['radicalEq', { mode: 'solve', eq: 'x^(2/3) = 16' }, 'x = −64, x = 64'],
+  ['radicalEq', { mode: 'solve', eq: '(x − 1)^(3/2) = 27' }, 'x = 10'],
+  ['radicalEq', { mode: 'solve', eq: '√(3x + 1) = √(x + 9)' }, 'x = 4'],
+  ['radicalEq', { mode: 'solve', eq: '√x + 5 = 2' }, 'No solution'],
+  // 4(x + 1) = x² − 4x + 4 → x² − 8x = 0, and 0 fails
+  ['radicalEq', { mode: 'solve', eq: '2√(x + 1) = x − 2' }, 'x = 8'],
+  ['radicalEq', { mode: 'solve', eq: '3x = 6' }, /no x under a root/],
+  ['piecewise', { mode: 'at', f1: 'x + 3', w1: 'x < 1', f2: 'x^2', w2: 'x ≥ 1', x: '-2' }, 'f(−2) = 1'],
+  ['piecewise', { mode: 'at', f1: 'x + 3', w1: 'x < 1', f2: 'x^2', w2: 'x ≥ 1', x: '1' }, 'f(1) = 1'],
+  ['piecewise', { mode: 'join', f1: 'x + 3', w1: 'x < 1', f2: 'x^2', w2: 'x ≥ 1' }, 'Jump at x = 1'],
+  ['piecewise', { mode: 'join', c_n: '3', f1: '-x', w1: 'x < 0', f2: 'x^2', w2: '0 ≤ x < 2', f3: '4', w3: 'x ≥ 2' }, 'Continuous'],
+  ['piecewise', { mode: 'join', f1: 'x + 1', w1: 'x < 2', f2: '5 - x', w2: 'x > 2' }, 'Hole at x = 2'],
+  ['piecewise', { mode: 'join', f1: 'x', w1: 'x < 3', f2: '2x', w2: 'x > 1' }, /both apply/],
+  // 2k + 1 = 1
+  ['piecewise', { mode: 'k', k1: 'kx + 1', k2: 'x^2 − 3', a: '2' }, 'k = 0'],
+  // 3 − k = 1 + k
+  ['piecewise', { mode: 'k', k1: '3x − k', k2: 'x^2 + k', a: '1' }, 'k = 1'],
+  ['sinusoid', { mode: 'read', eq: '3 sin(2x − π) + 1' }, 'amplitude 3, period π'],
+  ['sinusoid', { mode: 'read', eq: '−2 cos(x/3)' }, 'amplitude 2, period 6π'],
+  // 4 sin(π/6(x − 2)) + 10: 2π ÷ π/6
+  ['sinusoid', { mode: 'read', eq: '4 sin(π/6 (x − 2)) + 10' }, 'amplitude 4, period 12'],
+  ['sinusoid', { mode: 'build', hi: '9', lo: '1', T: '12' }, 'y = 4 cos(π/6x) + 5'],
+  // 70 + 12 cos(−6·π/12) = 70
+  ['sinusoid', { mode: 'build', hi: '82', lo: '58', T: '24', t0: '15', x: '9' }, 'y = 70'],
+  // 22 − 20 cos(3π/4) = 22 + 10√2
+  ['sinusoid', { mode: 'wheel', D: '40', low: '2', T: '8', t: '3' }, 'h ≈ 36.14'],
+  // cos = (55 − 80)/50 = −1/2, so t = T/3 and 2T/3
+  ['sinusoid', { mode: 'wheel', D: '100', low: '5', T: '20', H: '80' }, 't = 20/3 and t = 40/3'],
+  ['trigEq', { mode: 'solve', eq: '2 sin x − 1 = 0' }, 'x = π/6, 5π/6'],
+  // sin x = 1 or −1/2
+  ['trigEq', { mode: 'solve', eq: '2 sin^2 x − sin x − 1 = 0' }, 'x = π/2, 7π/6, 11π/6'],
+  // cos x(2 sin x − 1) = 0
+  ['trigEq', { mode: 'solve', eq: 'sin 2x = cos x' }, 'x = π/6, π/2, 5π/6, 3π/2'],
+  // 2 − 2s² + s − 1 = 0 → (2s + 1)(s − 1) = 0
+  ['trigEq', { mode: 'solve', eq: '2 cos^2 x + sin x = 1' }, 'x = π/2, 7π/6, 11π/6'],
+  ['trigEq', { mode: 'solve', eq: '2 cos 3x = √3' }, 'x = π/18, 11π/18, 13π/18, 23π/18, 25π/18, 35π/18'],
+  ['trigEq', { mode: 'solve', eq: 'sin x = cos x' }, 'x = π/4, 5π/4'],
+  ['trigEq', { mode: 'solve', eq: 'tan^2 x − 3 = 0' }, 'x = π/3, 2π/3, 4π/3, 5π/3'],
+  ['trigEq', { mode: 'solve', c_unit: 'deg', eq: '3 sin x − 1 = 0' }, 'x ≈ 19.47°, 160.5°'],
+  ['trigEq', { mode: 'solve', c_unit: 'deg', eq: 'cos(x − 30) = 0' }, 'x = 120°, 300°'],
+  ['trigEq', { mode: 'solve', eq: 'sin x = 2' }, 'No solution'],
+  // √2 sin(x + π/4) = 1
+  ['trigEq', { mode: 'solve', eq: 'sin x + cos x = 1' }, 'x = 0, π/2'],
+  // tan x sin x = 0, and tan never gets thrown out at 0 and π
+  ['trigEq', { mode: 'solve', eq: 'tan x sin x = 0' }, 'x = 0, π'],
+  // 2(1 − s²) = 3s·… written with a tangent: sin x = 1/2 only
+  ['trigEq', { mode: 'solve', eq: '2 cos x = 3 tan x' }, 'x = π/6, 5π/6'],
+  ['trigEq', { mode: 'solve', eq: 'sin^2 x + cos^2 x = 1' }, 'True for every x'],
+  ['trigEq', { mode: 'id', eq: 'tan x + cot x = sec x csc x' }, 'Yes, it’s an identity'],
+  ['trigEq', { mode: 'id', eq: '(sin x + cos x)^2 = 1 + sin 2x' }, 'Yes, it’s an identity'],
+  ['trigEq', { mode: 'id', eq: 'sin x/(1 + cos x) = (1 − cos x)/sin x' }, 'Yes, it’s an identity'],
+  ['trigEq', { mode: 'id', eq: 'sin 2x = 2 sin x' }, 'Not an identity'],
+  // cos = 4/5: 2 · 3/5 · 4/5, 1 − 18/25
+  ['trigEq', { mode: 'double', v: '3/5' }, 'sin(2θ) = 24/25, cos(2θ) = 7/25'],
+  // sin = −12/13: 2 · 60/169, 2·25/169 − 1
+  ['trigEq', { mode: 'double', c_f: 'cos', c_q: '3', v: '−5/13' }, 'sin(2θ) = 120/169, cos(2θ) = −119/169'],
+  ['trigEq', { mode: 'double', c_f: 'sin', c_q: '3', v: '3/5' }, /negative/],
+  // 3/5 · 5/13 + 4/5 · 12/13
+  ['trigEq', { mode: 'sum', v: '3/5', c_fb: 'cos', w: '5/13' }, 'sin(A + B) = 63/65'],
+  // (−3/5)(−12/13) + (4/5)(−5/13)
+  ['trigEq', { mode: 'sum', c_goal: 'cos-', v: '4/5', c_q: '2', c_fb: 'sin', w: '−5/13', c_qb: '3' }, 'cos(A − B) = 16/65'],
+  // (1/2 + 1/3) ÷ (5/6)
+  ['trigEq', { mode: 'sum', c_goal: 'tan+', c_f: 'tan', v: '1/2', c_fb: 'tan', w: '1/3' }, 'tan(A + B) = 1'],
+  // r = √(1 + 3), second quadrant: π − π/3
+  ['polar', { mode: 'pt', x: '−1', y: '√3' }, '(2, 2π/3)'],
+  // 4·(−√3/2), 4·(1/2)
+  ['polar', { mode: 'pt', c_way: 'rt', r: '4', t: '5π/6' }, '(−2√3, 2)'],
+  ['polar', { mode: 'curve', f: '1 + cos θ' }, 'Cardioid'],
+  ['polar', { mode: 'curve', f: '3 sin 2θ' }, 'Rose with 4 petals'],
+  ['polar', { mode: 'curve', f: '2 cos 3θ' }, 'Rose with 3 petals'],
+  ['polar', { mode: 'curve', f: '4 cos θ' }, 'Circle'],
+  ['polar', { mode: 'curve', f: '1 + 2 sin θ' }, 'Limaçon with an inner loop'],
+  // (x − 1)² − 3
+  ['polar', { mode: 'param', x: 't + 1', y: 't^2 − 3' }, 'y = x² − 2x − 2'],
+  ['polar', { mode: 'param', x: '3 cos t', y: '2 sin t' }, 'x²/9 + y²/4 = 1'],
+  // t = (x + 1)/2 → 4t + 3 = 2x + 5
+  ['polar', { mode: 'param', x: '2t − 1', y: '4t + 3' }, 'y = 2x + 5'],
+  ['polar', { mode: 'param', x: '5 cos t', y: '5 sin t' }, 'x² + y² = 25'],
+  // 315 ÷ 105
+  ['wordProblems', { mode: 'travel', a: '60', b: '45', D: '315' }, 't = 3'],
+  // 40(t + 2) = 60t
+  ['wordProblems', { mode: 'travel', c_trip: 'catch', a: '40', b: '60', h: '2' }, 't = 4'],
+  // d/30 + d/60 = 3 → 3d = 180
+  ['wordProblems', { mode: 'travel', c_trip: 'round', a: '30', b: '60', T: '3' }, 'd = 60'],
+  // 16 and 12
+  ['wordProblems', { mode: 'travel', c_trip: 'wind', d1: '48', t1: '3', d2: '48', t2: '4' }, 'r = 14, c = 2'],
+  ['wordProblems', { mode: 'travel', c_trip: 'apart', a: '55', b: '65', D: '300' }, 't = 5/2'],
+  // 0.1x + 0.4(60 − x) = 12 → x = 40
+  ['wordProblems', { mode: 'mix', p: '10', q: '40', w: '20', V: '60' }, '40 of 10%, 20 of 40%'],
+  // 6 = 0.15(30 + x)
+  ['wordProblems', { mode: 'mix', c_mix: 'add', p: '20', q: '0', w: '15', V: '30' }, 'add 10 of 0%'],
+  // 4x + 9(20 − x) = 120
+  ['wordProblems', { mode: 'mix', c_of: 'cost', p: '4', q: '9', w: '6', V: '20' }, '12 at 4, 8 at 9'],
+  ['wordProblems', { mode: 'mix', p: '10', q: '40', w: '50', V: '60' }, /between the two/],
+  ['wordProblems', { mode: 'work', a: '6', b: '3' }, 'x = 2'],
+  // 1/4 − 1/6 = 1/12
+  ['wordProblems', { mode: 'work', a: '6', T: '4' }, 'x = 12'],
+  // 1/4 − 1/12 = 1/6
+  ['wordProblems', { mode: 'work', c_help: 'no', a: '4', b: '12' }, 'x = 6'],
+  ['wordProblems', { mode: 'work', a: '6', T: '8' }, /faster than either/],
+  // 0.8 + 1.75
+  ['wordProblems', { mode: 'coins', c_coin: '10,25', N: '15', V: '2.55' }, '8 dimes, 7 quarters'],
+  // 3x = 300
+  ['wordProblems', { mode: 'coins', c_coin: 'own', p: '8', q: '5', N: '200', V: '1300' }, 'x = 100, y = 100'],
+  ['wordProblems', { mode: 'coins', c_coin: '10,25', N: '15', V: '9' }, /can only be worth/],
+  ['wordProblems', { mode: 'row', c_many: '3', S: '72' }, '23, 24, 25'],
+  ['wordProblems', { mode: 'row', c_step: 'odd', c_many: '3', S: '99' }, '31, 33, 35'],
+  ['wordProblems', { mode: 'row', c_step: 'even', c_many: '4', S: '100' }, '22, 24, 26, 28'],
+  ['wordProblems', { mode: 'row', c_many: '3', S: '73' }, /72 and 75/],
+  // x + 30 = 3(x + 6)
+  ['wordProblems', { mode: 'ages', d: '24', t: '6', k: '3' }, '6 and 30'],
+  // x + 8 = 2(x − 4)
+  ['wordProblems', { mode: 'ages', d: '12', t: '−4', k: '2' }, '16 and 28'],
 ];
 
 describe('worked by hand', () => {

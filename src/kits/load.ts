@@ -79,6 +79,12 @@ const LOADERS: Record<KitType, Loader> = {
   triInequality: () => import('./math/triInequality'),
   quads: () => import('./math/quads'),
   variation: () => import('./math/variation'),
+  radicalEq: () => import('./math/radicalEq'),
+  piecewise: () => import('./math/piecewise'),
+  sinusoid: () => import('./math/sinusoid'),
+  trigEq: () => import('./math/trigEq'),
+  polar: () => import('./math/polar'),
+  wordProblems: () => import('./math/wordProblems'),
 };
 
 const ready = new Map<KitType, KitModule>();

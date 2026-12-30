@@ -726,4 +726,57 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.line(5, 8, 7, 10, 'r');
     c.line(7, 10, 14, 12, 'r');
   },
+  radicalEq: (c) => {
+    // A root sign with an x underneath.
+    c.line(1, 9, 2, 8, 'b');
+    c.line(3, 9, 5, 14, 'b');
+    c.line(4, 9, 5, 13, 'l');
+    c.line(5, 14, 8, 2, 'b');
+    c.line(6, 14, 9, 2, 'b');
+    c.hline(8, 15, 2, 'b');
+    c.hline(9, 15, 3, 'l');
+    c.line(10, 7, 14, 12, 'r');
+    c.line(14, 7, 10, 12, 'r');
+  },
+  piecewise: (c) => {
+    // One piece ends in an open dot, the next starts at a filled one.
+    c.vline(1, 1, 14, 'd');
+    c.hline(1, 15, 14, 'd');
+    c.line(2, 12, 6, 8, 'b');
+    c.line(2, 11, 6, 7, 'l');
+    c.stamp(['.bb.', 'bwwb', 'bwwb', '.bb.'], 6, 4);
+    c.stamp(['.rr.', 'rrrr', 'rrrr', '.rr.'], 6, 10);
+    c.hline(10, 15, 11, 'r');
+    c.hline(10, 15, 12, 'R');
+  },
+  sinusoid: (c) => {
+    // A Ferris wheel.
+    c.stamp(['....ssssss....', '..ss..s..ss..', '.s....s....s.', '.s....s....s.', 's.....s.....s', 'sssssssssssss', 's.....s.....s', '.s....s....s.', '.s....s....s.', '..ss..s..ss..', '....ssssss...'], 1, 1);
+    c.line(7, 7, 3, 14, 'B');
+    c.line(7, 7, 11, 14, 'B');
+    for (const [x, y, k] of [[6, 0, 'r'], [12, 5, 'y'], [0, 5, 'G'], [6, 11, 'b'], [10, 1, 'P'], [2, 9, 'O']] as const) c.rect(x, y, x + 2, y + 2, k);
+    c.hline(1, 13, 15, 'd');
+  },
+  trigEq: (c) => {
+    // A wave crossing a line, with the crossings marked.
+    c.hline(0, 15, 6, 'g');
+    c.stamp(['..bbb...........', '.bl.lb..........', 'bl...lb.........', 'b.....b.......b.', '......lb.....bl.', '.......b....lb..', '.......lb...b...', '........b..bl...', '........lbbb....'], 0, 3);
+    for (const x of [0, 6, 14]) c.rect(x, 5, Math.min(15, x + 1), 7, 'r');
+  },
+  polar: (c) => {
+    // A four-petal rose on a round grid.
+    c.stamp(['....gggggg....', '..gg......gg..', '.g..........g.', '.g..........g.', 'g............g', 'g............g', 'g............g', 'g............g', 'g............g', 'g............g', '.g..........g.', '.g..........g.', '..gg......gg..', '....gggggg....'], 1, 1);
+    c.stamp(['.rr......rr.', 'rppr....rppr', 'rpppr..rpppr', '.rpppr.pppr.', '..rrpprprr..', '....rrrr....', '....rrrr....', '..rrprpprr..', '.rppp.rpppr.', 'rpppr..rpppr', 'rppr....rppr', '.rr......rr.'], 2, 2);
+  },
+  wordProblems: (c) => {
+    // A little steam train.
+    c.rect(1, 5, 6, 11, 'r'); c.hline(1, 6, 5, 'p'); c.hline(1, 6, 11, 'R');
+    c.rect(3, 7, 5, 8, 'W');
+    c.rect(7, 8, 14, 11, 'b');
+    c.hline(7, 14, 8, 'l');
+    c.rect(12, 5, 13, 7, 'B');
+    c.stamp(['.ww', 'www', 'ww.'], 13, 1);
+    c.hline(0, 15, 15, 'd');
+    for (const x of [2, 7, 12]) c.stamp(['.d.', 'dyd', '.d.'], x, 12);
+  },
 };

@@ -194,6 +194,8 @@ const RULES: Rule[] = [
 
   // Functions: f(3), f(g(x)), inverse, domain.
   (s, body) => {
+    // A function in pieces has its own tool.
+    if ((s.match(/\b(?:if|when|for)\s+(?:-?[\d./]+\s*[<>≤≥]=?\s*)?x\s*[<>≤≥]/g) ?? []).length > 1) return null;
     const rule = /(?:f\s*\(\s*x\s*\)|y)\s*=\s*([^,;]+)/i.exec(body);
     const of = (re: RegExp) => re.exec(s)?.[1]?.replace(/^(the\s+)?(function\s+)?/, '').replace(/^(f\s*\(\s*x\s*\)|y)\s*=\s*/, '').trim();
     const inv = of(/inverse\s+(?:function\s+)?of\s+(.+)$/);
@@ -363,6 +365,146 @@ const RULES: Rule[] = [
     return null;
   },
 
+  // Polar and parametric, before anything else with a sine in it.
+  (_s, _b, _v, raw) => {
+    const t = raw.replace(/[−–]/g, '-').trim().replace(/[.?]\s*$/, '');
+    const low = t.toLowerCase();
+    if (/i\b/.test(low) && /complex/.test(low)) return null;
+    const pair = /\(\s*([^(),]+)\s*,\s*([^(),]+)\s*\)/.exec(t);
+    if (/\bpolar\b|rectangular|cartesian/.test(low) && pair) {
+      const toXY = /(?:to|in|into)\s+(?:rectangular|cartesian)|from polar|polar (?:point|coordinates?)\s*\(/.test(low);
+      return hit('polar', toXY ? { mode: 'pt', c_way: 'rt', r: pair[1].trim(), t: pair[2].trim() } : { mode: 'pt', x: pair[1].trim(), y: pair[2].trim() });
+    }
+    const r = /(?:^|[\s:])r\s*=\s*([^=,;]*(?:θ|theta|sin|cos)[^=,;]*)$/i.exec(t);
+    if (r && !/[a-z]{4,}/i.test(r[1].replace(/theta/gi, ''))) return hit('polar', { mode: 'curve', f: r[1].trim() });
+    const xy = /\bx\s*(?:\(\s*t\s*\))?\s*=\s*([^=,;]*\bt\b[^=,;]*|[^=,;]*\dt\b[^=,;]*)\s*(?:,|;|\band\b)\s*(?:and\s+)?y\s*(?:\(\s*t\s*\))?\s*=\s*([^=,;]*?)(?:\s*(?:,|;|\bfor\b).*)?$/i.exec(t);
+    // How fast it's moving is a calculus question.
+    if (xy && /t/i.test(xy[2]) && !/speed|velocity|slope|dy|accel|arc length|tangent/.test(low)) return hit('polar', { mode: 'param', x: xy[1].trim(), y: xy[2].trim() });
+    return null;
+  },
+
+  // Word problems, by the story.
+  (s) => {
+    const all = (re: RegExp) => [...s.matchAll(re)].map((m) => clean(m[1]));
+    const N = '(\\d[\\d,]*(?:\\.\\d+)?)';
+    const COUNT: Record<string, string> = { two: '2', three: '3', four: '4', five: '5' };
+    const row = /\b(two|three|four|five|[2-5])\s+consecutive\s+(?:positive\s+|negative\s+)?(even|odd)?/.exec(s);
+    if (row) {
+      const S = near(s, /\b(?:sum|add(?:s|ed)?(?: up)?|total)\b(?:\s+of\s+[a-z0-9 ]+?(?=\s+is))?/, null) || clean(new RegExp(`(?:is|to|=)\\s*(-?\\d[\\d,]*)`).exec(s)?.[1]);
+      if (S && !/product/.test(s)) return hit('wordProblems', { mode: 'row', c_many: COUNT[row[1]] ?? row[1], c_step: row[2] ?? '1', S });
+    }
+    const older = new RegExp(`${N}\\s*years?\\s+(older|younger)`).exec(s);
+    const times = new RegExp(`(twice|thrice|${N}\\s*times|(?:three|four|five) times)\\s+(?:as old|(?:his|her|their|\\w+[’']s)\\s+age|as)`).exec(s);
+    if (older && times) {
+      const k = /twice/.test(times[1]) ? '2' : /thrice/.test(times[1]) ? '3' : times[2] ?? COUNT[times[1].split(' ')[0]];
+      const then = new RegExp(`in\\s+${N}\\s*years?|${N}\\s*years?\\s+from now`).exec(s);
+      const ago = new RegExp(`${N}\\s*years?\\s+ago`).exec(s);
+      return hit('wordProblems', { mode: 'ages', d: older[1], k, t: ago ? `-${ago[1]}` : then ? then[1] ?? then[2] : '0' });
+    }
+    const two = (['pennies', 'nickels', 'dimes', 'quarters'] as const).filter((c) => s.includes(c));
+    const c_coin = ({ 'nickels,dimes': '5,10', 'dimes,quarters': '10,25', 'nickels,quarters': '5,25', 'pennies,nickels': '1,5' } as Record<string, string>)[two.join(',')];
+    if (c_coin) {
+      const [V] = money(s);
+      const n = new RegExp(`${N}\\s*coins|(?:total of|has|have)\\s+${N}\\s+(?!cents)`).exec(s);
+      if (V && n) return hit('wordProblems', { mode: 'coins', c_coin, N: clean(n[1] ?? n[2]), V });
+    }
+    if (/ticket|sold|admission/.test(s) && /how many/.test(s) && !/each side/.test(s)) {
+      const m = money(s);
+      const n = new RegExp(`${N}\\s*(?:tickets|people|were sold|items|seats)`).exec(s);
+      if (m.length === 3 && n) { const [a, b, c] = m.map(Number); const V = Math.max(a, b, c); const [p, q] = m.filter((v) => Number(v) !== V); if (p && q) return hit('wordProblems', { mode: 'coins', c_coin: 'own', p, q, N: clean(n[1]), V: String(V) }); }
+    }
+    const pcts = all(new RegExp(`${N}\\s*(?:%|percent)`, 'g'));
+    if (/mix|solution|alloy|acid|saline|antifreeze|alcohol|dilut/.test(s) && !/\bmolar|\bm\b.*\bm\b hcl/.test(s) && (pcts.length === 3 || (pcts.length === 2 && /pure|water/.test(s)))) {
+      const goal = new RegExp(`(?:to (?:make|get|create|produce|obtain|form|dilute)|(?:result|end|final)[a-z ]*|that is|so that[a-z ]*|need[s]?)\\s*(?:[^.%]*?\\s)?${N}\\s*(?:%|percent)`).exec(s);
+      const w = goal ? clean(goal[1]) : pcts[pcts.length - 1];
+      const rest = pcts.filter((v) => v !== w);
+      if (rest.length === 1) rest.push(/water/.test(s) ? '0' : '100');
+      const amt = [...s.matchAll(new RegExp(`${N}\\s*(?:ml|l|liters?|litres?|gallons?|gal|ounces?|oz|kg|g|grams?|pounds?|lbs?|quarts?|cups?|millil[a-z]+)\\b`, 'g'))];
+      if (rest.length === 2 && amt.length === 1) {
+        const total = /(?:make|get|create|produce|obtain|form|need[s]?)\s*$/.test(s.slice(0, amt[0].index)) || /(?:make|get|create|produce|obtain|form|need[s]?)\s+(?:a total of\s+)?$/.test(s.slice(0, amt[0].index));
+        const own = new RegExp(`^[^%]*?${N}\\s*(?:%|percent)`).exec(s.slice(amt[0].index! + amt[0][0].length));
+        const [p, q] = !total && own && clean(own[1]) === rest[1] ? [rest[1], rest[0]] : rest;
+        return hit('wordProblems', { mode: 'mix', c_mix: total ? 'total' : 'add', p, q, w, V: clean(amt[0][1]) });
+      }
+    }
+    if (/together/.test(s) && /\b(?:job|paint|mow|fill|clean|build|finish|rake|wash|dig|type|pipe|printer|machine|pump|hose)/.test(s) && !/mph|km\/h/.test(s)) {
+      const hrs = all(new RegExp(`${N}\\s*(?:-\\s*)?(?:hours?|hrs?|h|minutes?|min|days?)\\b`, 'g'));
+      const tog = new RegExp(`(?:together|both)[^.?]*?\\b(?:in|take[s]?|takes them)\\s+${N}`).exec(s);
+      if (hrs.length === 2) return hit('wordProblems', { mode: 'work', ...(tog ? { a: hrs.find((v) => v !== clean(tog[1])) ?? hrs[0], T: clean(tog[1]) } : { a: hrs[0], b: hrs[1] }) });
+    }
+    const v = all(new RegExp(`${N}\\s*(?:mph|km\\/h|kph|miles? (?:per|an) hour|mi\\/h|kilomet(?:er|re)s? (?:per|an) hour|feet per second|ft\\/s|m\\/s)`, 'g'));
+    const miles = all(new RegExp(`${N}\\s*(?:miles?|mi|km|kilomet(?:er|re)s?|feet|m|meters?|metres?)\\b(?!\\s*(?:per|an|\\/)\\b|\\s*\\/)`, 'g'));
+    const hrs = all(new RegExp(`${N}\\s*(?:-\\s*)?(?:hours?|hrs?|h)\\b`, 'g'));
+    if (v.length === 2) {
+      if (/toward|towards|each other|meet/.test(s) && !/opposite|apart after/.test(s) && miles.length === 1) return hit('wordProblems', { mode: 'travel', c_trip: 'toward', a: v[0], b: v[1], D: miles[0] });
+      if (/opposite|away from each other/.test(s) && miles.length === 1) return hit('wordProblems', { mode: 'travel', c_trip: 'apart', a: v[0], b: v[1], D: miles[0] });
+      if (/catch|overtake|caught/.test(s) && hrs.length === 1) { const [a, b] = v.map(Number).sort((x, y) => x - y); return hit('wordProblems', { mode: 'travel', c_trip: 'catch', a: String(a), b: String(b), h: hrs[0] }); }
+      if (/return|back|round trip/.test(s) && hrs.length === 1 && !miles.length) return hit('wordProblems', { mode: 'travel', c_trip: 'round', a: v[0], b: v[1], T: hrs[0] });
+    }
+    if (!v.length && /upstream|against the|headwind/.test(s) && hrs.length === 2 && (miles.length === 1 || miles.length === 2)) {
+      const against = s.search(/upstream|against the|headwind/), along = s.search(/downstream|with the|tailwind/);
+      const flip = along < 0 ? Number(hrs[0]) > Number(hrs[1]) : against < along;
+      const d = miles.length === 2 ? miles : [miles[0], miles[0]];
+      const [x, y] = flip ? [1, 0] : [0, 1];
+      return hit('wordProblems', { mode: 'travel', c_trip: 'wind', d1: d[x], t1: hrs[x], d2: d[y], t2: hrs[y] });
+    }
+    return null;
+  },
+
+  // Trig equations and identities, waves, roots in equations, and functions in pieces.
+  (_s, _b, _v, raw) => {
+    const t = raw.replace(/[−–]/g, '-').replace(/²/g, '^2').replace(/³/g, '^3').replace(/θ/g, 'x').trim();
+    const low = t.toLowerCase();
+    const N = '(-?\\d+(?:\\.\\d+)?)';
+    const got = (...res: string[]) => { for (const r of res) { const m = new RegExp(r).exec(low); if (m) return m[1]; } return ''; };
+    if (/ferris|big wheel/.test(low)) {
+      const rad = got(`radius(?: of| is)?\\s*(?:of\\s*)?${N}`, `${N}\\s*(?:-\\s*)?(?:m|ft|feet|foot|meters?|metres?)?\\s*radius`);
+      const D = rad ? String(Number(rad) * 2) : got(`diameter(?: of| is)?\\s*${N}`, `${N}\\s*(?:-\\s*)?(?:m|ft|feet|foot|meters?|metres?)\\s*(?:in\\s+)?(?:diameter|wide|across|tall)`);
+      const T = got(`(?:every|takes|in|once (?:every|in))\\s*${N}\\s*(?:s|sec|min)`, `${N}\\s*(?:seconds?|minutes?|min|s)\\b`);
+      if (D && T) return hit('sinusoid', { mode: 'wheel', D, T, low: got(`${N}\\s*(?:m|ft|feet|foot|meters?|metres?)\\s*(?:above|off)`), t: got(`after\\s*${N}`, `\\bt\\s*=\\s*${N}`) });
+    }
+    const TRIG = /\b(?:sin|cos|tan|sec|csc|cot)\b|(?:sin|cos|tan|sec|csc|cot)(?=[\^(x])/;
+    if (TRIG.test(low)) {
+      const strip2 = t.replace(/^(?:please\s+)?(?:solve(?: for x)?|verify(?: that)?|prove(?: that)?|show(?: that)?|find(?: all)?(?: solutions?)?(?: (?:to|of))?|is|test)[:\s]+(?:the\s+(?:identity|equation)[:\s]+)?/i, '').replace(/\s*(?:,|\bfor\b|\bon\b|\bfrom\b|\bwhere\b|\bin the interval\b|\bover\b|\ban identity\b|\?).*$/i, '').replace(/\.$/, '').trim();
+      const sides = strip2.split('=');
+      const eqOk = sides.length === 2 && sides.every((p) => p.trim() && !/[a-wyz]{3,}/i.test(p.replace(/sin|cos|tan|sec|csc|cot|sqrt|pi/gi, ' '))) && !/^\s*(?:y|[fgh]\s*\(\s*x\s*\))\s*$/i.test(sides[0]);
+      if (/amplitude|period\b|phase|midline|sinusoid/.test(low)) {
+        const m = /(?:y|f\(x\))\s*=\s*([^,;?]+)|(?:of|for)\s+(?:the\s+(?:graph|function)\s+(?:of\s+)?)?([^,;?]*(?:sin|cos)[^,;?]*)/i.exec(t);
+        const eq = (m?.[1] ?? m?.[2])?.replace(/^\s*y\s*=\s*/, '').replace(/\s+(?:and|find|state).*$/i, '').replace(/\.$/, '').trim();
+        if (eq) return hit('sinusoid', { mode: 'read', eq });
+      }
+      if (eqOk && /x/i.test(strip2)) {
+        if (/verify|prove|show that|identity/.test(low)) return hit('trigEq', { mode: 'id', eq: strip2 });
+        // "sin x = 1/2" on its own belongs to the unit circle.
+        const bare = /^\s*(?:sin|cos|tan)\s*\(?\s*x\s*\)?\s*$/i.test(sides[0]) && !/x/i.test(sides[1]);
+        if (!bare) return hit('trigEq', { mode: 'solve', eq: strip2, c_unit: /°|degree/.test(low) ? 'deg' : 'rad' });
+      }
+      const one = /(sin|cos|tan)\s*(?:x|\(x\)|a)?\s*=\s*(-?\d+\s*\/\s*\d+)/i.exec(t);
+      const q = /quadrant\s*(iv|i{1,3}|[1-4])\b/.exec(low)?.[1];
+      if (one && q && /(sin|cos|tan)\s*\(?\s*(?:2\s*x|x\s*\/\s*2)|double|half/i.test(t)) return hit('trigEq', { mode: 'double', c_f: one[1].toLowerCase(), v: one[2].replace(/\s/g, ''), c_q: ({ i: '1', ii: '2', iii: '3', iv: '4' } as Record<string, string>)[q] ?? q });
+    }
+    if (/(?:sinusoid|sine wave|cosine|sinusoidal|\btides?\b)/.test(low)) {
+      const [hi, lo, T] = [got(`(?:max(?:imum)?|high(?:est)?(?: tide)?)(?:\\s+(?:value|height|point|temperature))?(?:\\s+(?:is|of|at|was))?\\s*${N}`), got(`(?:min(?:imum)?|low(?:est)?(?: tide)?)(?:\\s+(?:value|height|point|temperature))?(?:\\s+(?:is|of|at|was))?\\s*${N}`), got(`period(?:\\s+(?:is|of))?\\s*${N}`, `every\\s*${N}`)];
+      if (hi && lo && T) return hit('sinusoid', { mode: 'build', hi, lo, T });
+    }
+    if (!/simplify|evaluate|integral|deriv|limit|graph|domain|inverse/.test(low)) {
+      const body = t.replace(/^(?:please\s+)?(?:solve(?: for x)?|find x)[:\s]+/i, '').replace(/[.?]\s*$/, '').trim();
+      const sides = body.split('=');
+      const flat = body.replace(/sqrt|cbrt/gi, '');
+      const rooty = /(?:√|∛|sqrt|cbrt)\s*(?:\(?[^()=]*x|\([^=]*x)/i.test(body) || /(?:x|\))\s*\^\s*\(\s*-?\d+\s*\/\s*\d+\s*\)/.test(body);
+      if (sides.length === 2 && rooty && !/[a-wyz]/i.test(flat) && sides.every((p) => p.trim())) return hit('radicalEq', { mode: 'solve', eq: body });
+    }
+    const pw = [...t.matchAll(/([^;,{}\n]*?\S)\s*(?:,\s*)?\b(?:if|when|for)\s+((?:-?[\d./]+\s*(?:<=|>=|<|>|≤|≥)\s*)?x\s*(?:<=|>=|<|>|≤|≥|=)\s*-?[\d./]+)/gi)];
+    if (pw.length >= 2 && pw.length <= 4) {
+      const clean2 = (f: string) => f.replace(/^.*?(?:f\s*\(\s*x\s*\)|y)\s*=\s*/i, '').replace(/^(?:and|,|;|:)\s*/i, '').trim();
+      const boxes = Object.fromEntries(pw.flatMap((m, k) => [[`f${k + 1}`, clean2(m[1])], [`w${k + 1}`, m[2].trim()]]));
+      if (Object.values(boxes).every((v) => v && !/[a-wyz]{4,}/i.test(v.replace(/sqrt|abs/gi, '')))) {
+        const at0 = /f\(\s*(-?[\d.]+)\s*\)/.exec(t)?.[1];
+        return hit('piecewise', { mode: at0 && !/continuous/.test(low) ? 'at' : 'join', c_n: String(pw.length), ...boxes, ...(at0 && !/continuous/.test(low) ? { x: at0 } : {}) });
+      }
+    }
+    return null;
+  },
   // Shapes from corners, congruent triangles, which sides fit, and how things vary.
   (_s, _b, _v, raw) => {
     const t = raw.replace(/[−–]/g, '-').trim();

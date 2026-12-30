@@ -76,7 +76,13 @@ export type KitType =
   | 'congruence'
   | 'triInequality'
   | 'quads'
-  | 'variation';
+  | 'variation'
+  | 'radicalEq'
+  | 'piecewise'
+  | 'sinusoid'
+  | 'trigEq'
+  | 'polar'
+  | 'wordProblems';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -187,6 +193,12 @@ export const KITS: KitMeta[] = [
   kit('triInequality', 'Math', 'Geometry', 'Triangle inequality', 'Can three lengths close up? How long can the third side be? Which side is longest?', 'Some sides just can’t reach.', 'triinequality thirdside', 'triangle inequality, third side, possible triangle, range of third side, longest side, largest angle, order the sides, acute, obtuse', { topic: 'triangles' }),
   kit('quads', 'Math', 'Geometry', 'Shapes on a grid', 'Name a quadrilateral or triangle from its corners. Drag them about, or type them.', 'Connect the dots, then judge them.', 'quads quadrilateral parallelogram', 'quadrilateral, coordinates, classify, square, rectangle, rhombus, parallelogram, trapezoid, kite, vertices, coordinate geometry, slopes, missing vertex, coordinate proof, shoelace, area from points'),
   kit('variation', 'Math', 'Algebra', 'Variation', 'Direct, inverse and joint variation: find k, then the missing number.', 'k is doing all the work here.', 'variation directvariation inversevariation', 'direct variation, inverse variation, joint variation, combined variation, varies directly, varies inversely, varies jointly, constant of variation, proportional, inversely proportional'),
+  kit('radicalEq', 'Math', 'Algebra 2', 'Radical equations', 'Solve for an x stuck under a root, and catch the answers that don’t really work.', 'Trust no root. Check everything.', 'radicaleq', 'radical equation, square root equation, extraneous solution, cube root equation, rational exponent equation, isolate the radical, square both sides'),
+  kit('piecewise', 'Math', 'Algebra 2', 'Piecewise functions', 'Find a value, graph the pieces, check they join up, and find the k that makes them.', 'Several functions in a trench coat.', 'piecewise', 'piecewise function, step function, continuity, continuous, jump, hole, open dot, closed dot, domain, find k'),
+  kit('sinusoid', 'Math', 'Trigonometry', 'Sine waves', 'Read amplitude and period off an equation, build one from highs and lows, or ride a Ferris wheel.', 'What goes up comes down, on schedule.', 'sinusoid ferris amplitude', 'sinusoid, sine wave, cosine, amplitude, period, phase shift, midline, vertical shift, ferris wheel, tides, daylight, temperature model, sinusoidal model, frequency, periodic'),
+  kit('trigEq', 'Math', 'Trigonometry', 'Trig equations & identities', 'Solve trig equations, test identities, and use the double, half and sum formulas.', 'It’s sin² + cos² all the way down.', 'trigeq identity identities', 'trig equation, trigonometric equation, identity, identities, verify, prove, double angle, half angle, sum formula, difference formula, pythagorean identity, general solution, sin 2x, cos 2x, sec, csc, cot'),
+  kit('polar', 'Math', 'Trigonometry', 'Polar & parametric', 'Turn points and curves between x, y and r, θ, see what a polar equation draws, and get rid of the t.', 'Bears not included.', 'polar parametric', 'polar coordinates, polar form, polar curve, rose, cardioid, limaçon, spiral, lemniscate, parametric equations, eliminate the parameter, r and theta'),
+  kit('wordProblems', 'Math', 'Algebra', 'Word problems', 'Two trains, two salt waters, two painters: turn the story into an equation and solve it.', 'A train leaves the station…', 'wordproblems trains mixture coins ages', 'word problem, story problem, distance rate time, travel, trains, catch up, round trip, upstream, downstream, mixture, percent solution, work rate, working together, coins, tickets, consecutive integers, ages'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

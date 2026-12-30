@@ -288,18 +288,19 @@ export function parseMarkup(m: Markup): MathNode[] {
         i = j;
         continue;
       }
-      if (c === '-') {
-        // Unary minus (start, after "(", "=", another operator, an opening bar, or "or") hugs its number.
+      if (c === '-' || c === '±') {
+        // Unary minus or ± (start, after "(", "=", another operator, an opening bar, or "or") hugs its number.
         let j = i - 1;
         while (j >= 0 && m[j] === ' ') j--;
         const before = m.slice(0, j + 1);
         const unary = j < 0 || '(=+-·×÷±≈≠≤≥<>→[,:;{/^'.includes(m[j]) || (m[j] === '|' && (before.match(/\|/g)!.length % 2 === 1)) || /(\b(and|or|at|by|to|is|of|from|min|max)\s*|[{[(]\s*)"?$/.test(before);
-        nodes.push(unary ? { k: 'text', s: '−' } : { k: 'op', s: '−' });
+        const sign = c === '-' ? '−' : c;
+        nodes.push(unary ? { k: 'text', s: sign } : { k: 'op', s: sign });
         i++;
-        if (!unary) while (m[i] === ' ') i++;
+        if (!unary || c === '±') while (m[i] === ' ') i++;
         continue;
       }
-      if (c === '=' || c === '+' || c === '·' || c === '×' || c === '÷' || c === '±' || c === '≈' || c === '≠' || c === '≤' || c === '≥' || c === '<' || c === '>') {
+      if (c === '=' || c === '+' || c === '·' || c === '×' || c === '÷' || c === '≈' || c === '≠' || c === '≤' || c === '≥' || c === '<' || c === '>') {
         // Operators bring their own space, so the one typed after them goes.
         nodes.push({ k: 'op', s: c });
         i++;

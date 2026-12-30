@@ -422,7 +422,7 @@
 
 /* ─── Calculus ─── */
 .kit-note { margin: 0; text-align: center; font-size: 13px; color: var(--ink-3); }
-.kit-mover-row { display: flex; align-items: center; gap: 10px; }
+.kit-mover-row { width: 100%; display: flex; align-items: center; gap: 10px; }
 .kit-mover-row > .kit-wave { flex: 1; }
 .kit-mover-v { fill: none; stroke: var(--coral); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -447,3 +447,14 @@
 .drag-dot { cursor: grab; outline: none; touch-action: none; }
 .drag-dot:active { cursor: grabbing; }
 .drag-dot:hover .cong-hit-dot, .drag-dot:focus-visible .cong-hit-dot { fill: color-mix(in srgb, var(--accent) 22%, transparent); }
+
+/* ─── Polar grids and word problems ─── */
+.polar { max-width: 320px; }
+.polar .fig-grid { stroke: var(--line-strong, var(--line)); }
+.kit-mix { display: grid; justify-items: center; gap: 4px; font: 14px var(--font-math); }
+.kit-row > .kit-mix { flex: none; }
+.kit-coins { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: 320px; }
+.kit-coins i { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--surface) 45%, transparent); animation: kit-cell 0.3s var(--ease) backwards; }
+.kit-coins i[data-tone='coral'] { background: var(--coral); }
+@media (prefers-reduced-motion: reduce) { .kit-coins i { animation: none; } }
+:root[data-motion='reduced'] .kit-coins i { animation: none; }

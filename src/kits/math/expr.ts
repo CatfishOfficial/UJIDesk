@@ -500,7 +500,7 @@ function w(n: Node): { m: Markup; p: number } {
         // 2x, 3(x + 1), x e^x side by side; two numbers (or a number after something) get a dot.
         const startsNum = /^[\d.{]/.test(right);
         const lastNum = /[\d}]$/.test(left);
-        const glue = startsNum ? ' · ' : /[a-z)]$/i.test(left) && /^[a-z]{2}/i.test(right) ? ' ' : lastNum && /^""/.test(right) ? ' ' : '';
+        const glue = startsNum ? ' · ' : /[a-z)\d}]$/i.test(left) && /^[a-z]{2}/i.test(right) ? ' ' : lastNum && /^""/.test(right) ? ' ' : '';
         return { m: `${left}${glue}${right}`, p: P.prod };
       }
       const a = w(n.a);
