@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import type { Ctx, PField, TopicOk } from '../../physics/topic';
 
 /** Shared by the science subjects: boxes, constants, and small pieces of pictures. */
@@ -46,9 +46,18 @@ export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.ma
 /** Changes when the numbers do, so an animation starts again. */
 export const keyOf = (r: TopicOk) => Object.entries(r.si).map(([k, v]) => `${k}${v.toPrecision(5)}`).join('|') + r.mode.id;
 
-export function Scene({ label, w = 300, h = 170, children }: { label: string; w?: number; h?: number; children: ReactNode }) {
+/** The colour of light at a wavelength in nm (a soft grey outside what eyes see). */
+export function lightColor(nm: number): string {
+  const seg = (a: number, b: number) => (nm - a) / (b - a);
+  const [r, g, b] = nm < 380 || nm > 750 ? [0.55, 0.55, 0.6] : nm < 440 ? [1 - seg(380, 440), 0, 1] : nm < 490 ? [0, seg(440, 490), 1] : nm < 510 ? [0, 1, 1 - seg(490, 510)] : nm < 580 ? [seg(510, 580), 1, 0] : nm < 645 ? [1, 1 - seg(580, 645), 0] : [1, 0, 0];
+  const dim = nm >= 380 && nm < 420 ? 0.45 + 0.55 * seg(380, 420) : nm > 700 && nm <= 750 ? 0.45 + 0.55 * (1 - seg(700, 750)) : 1;
+  return `rgb(${[r, g, b].map((c) => Math.round(255 * (c * dim) ** 0.8)).join(' ')})`;
+}
+export const colorName = (nm: number) => (nm < 380 ? 'ultraviolet' : nm < 450 ? 'violet' : nm < 495 ? 'blue' : nm < 570 ? 'green' : nm < 590 ? 'yellow' : nm < 620 ? 'orange' : nm <= 750 ? 'red' : 'infrared');
+
+export function Scene({ label, w = 300, h = 170, children, svg }: { label: string; w?: number; h?: number; children: ReactNode; svg?: RefObject<SVGSVGElement> }) {
   return (
-    <svg className="fig sci" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
+    <svg ref={svg} className="fig sci" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
       {children}
     </svg>
   );

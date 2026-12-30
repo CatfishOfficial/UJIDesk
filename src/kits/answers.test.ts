@@ -315,6 +315,40 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['induction', { mode: 'bar', find: 'Em', B: '0.5', L: '0.4', v: '6' }, '1.20 V'],
   ['induction', { mode: 'trans', find: 'Vs', Vp: '120', Np: '500', Ns: '50' }, '12 V'],
   ['induction', { mode: 'trans', find: 'Ns', Vp: '120', Vs: '3000', Np: '200' }, '5000'],
+  ['waves', { mode: 'wave', find: 'lam', v: '343', f: '440' }, '0.780 m'],
+  ['waves', { mode: 'wave', find: 'f', v: '300000', vU: 'km/s', lam: '600', lamU: 'nm', fU: 'GHz' }, /^(500000|500,000|5(\.00)? × 10⁵) GHz/],
+  // √(80 ÷ (0.005/1.2)) = 138.6
+  ['waves', { mode: 'string', find: 'v', FT: '80', m: '5', L: '1.2' }, '139 m/s'],
+  ['waves', { mode: 'stand', find: 'fn', L: '0.65', n: '3', vs: '290', c_in: 'string' }, '669 Hz'],
+  ['waves', { mode: 'stand', find: 'fn', L: '0.5', c_in: 'open' }, '343 Hz'],
+  ['waves', { mode: 'stand', find: 'fn', L: '0.5', c_in: 'closed', n: '3' }, '515 Hz'],
+  ['waves', { mode: 'stand', find: 'fn', L: '0.5', c_in: 'closed', n: '2' }, /odd/],
+  // 700 × 343 ÷ 313
+  ['sound', { mode: 'doppler', find: 'fo', f0: '700', vs: '30' }, '767 Hz'],
+  ['sound', { mode: 'doppler', find: 'fo', f0: '700', vs: '30', c_src: 'away' }, '644 Hz'],
+  ['sound', { mode: 'doppler', find: 'fo', f0: '700', vs: '400' }, /sonic boom/],
+  ['sound', { mode: 'loud', find: 'β', I: '0.00002' }, '73.0'],
+  ['sound', { mode: 'loud', find: 'β', P: '10', r: '20' }, '93.0'],
+  ['sound', { mode: 'loud', find: 'I', β: '60' }, /1(\.00)? × 10⁻⁶ W\/m²/],
+  ['sound', { mode: 'beats', f1: '440', f2: '443' }, '3 Hz'],
+  ['optics', { mode: 'bend', find: 't2', t1: '40', c_m1: 'air', c_m2: 'water' }, '28.9°'],
+  ['optics', { mode: 'bend', find: 't2', t1: '50', c_m1: 'glass', c_m2: 'air' }, /41\.8°.*total internal/],
+  ['optics', { mode: 'crit', find: 'tc', c_m1: 'glass', c_m2: 'air' }, '41.8°'],
+  ['optics', { mode: 'crit', find: 'tc', c_m1: 'air', c_m2: 'glass' }, /higher index to a lower/],
+  ['optics', { mode: 'lens', find: 'di', do: '30', f: '10', c_kind: 'converging' }, '15 cm'],
+  ['optics', { mode: 'lens', find: 'di', do: '6', f: '10', c_kind: 'converging' }, '−15 cm'],
+  ['optics', { mode: 'lens', find: 'di', do: '20', f: '15', c_kind: 'diverging' }, '−8.57 cm'],
+  ['optics', { mode: 'lens', find: 'di', do: '10', f: '10', c_kind: 'converging' }, /parallel/],
+  ['optics', { mode: 'lens', find: 'f', do: '60', di: '20', c_kind: 'converging' }, '15 cm'],
+  // 2 × 633e-9 × 2 ÷ 0.25e-3
+  ['interference', { mode: 'double', find: 'y', lam: '633', d: '0.25', L: '2', m: '2' }, '10.1 mm'],
+  ['interference', { mode: 'double', find: 'y', lam: '532', d: '0.3', L: '1.5', m: '0', c_dark: 'dark' }, '1.33 mm'],
+  ['interference', { mode: 'grating', find: 'th', lam: '589', N: '500', m: '1' }, '17.1°'],
+  ['interference', { mode: 'grating', find: 'th', lam: '589', N: '500', m: '4' }, /past 90°/],
+  ['interference', { mode: 'single', find: 'y', lam: '650', a: '0.1', L: '2' }, '13 mm'],
+  // 550 ÷ (4 × 1.38)
+  ['interference', { mode: 'film', find: 't', lam: '550', n: '1.38', c_glow: 'dark', c_flip: 'same' }, '99.6 nm'],
+  ['interference', { mode: 'film', find: 't', lam: '600', c_glow: 'dark', c_flip: 'one' }, '226 nm'],
 ];
 
 describe('worked by hand', () => {

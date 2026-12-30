@@ -107,7 +107,7 @@ describe.each(kits)('$meta.title', ({ kit, meta }) => {
           const given = String((r.si[f.name] - (u.offset ?? 0)) / u.factor);
           const back = solveTopic(kit.topic, { ...empty, ...e, find, [find]: '', [f.key]: given, [`${f.key}U`]: unit });
           expect(back.ok, `${meta.type} ${mode.id}: find ${find} from ${JSON.stringify({ ...e, [f.key]: given })}: ${back.ok ? '' : back.error}`).toBe(true);
-          if (back.ok) expect(Math.abs(back.si[g.name] / r.si[g.name]), `${meta.type} ${mode.id}: find ${find}`).toBeCloseTo(1, 2);
+          if (back.ok) expect(r.si[g.name] ? Math.abs(back.si[g.name] / r.si[g.name]) : 1 + back.si[g.name], `${meta.type} ${mode.id}: find ${find}`).toBeCloseTo(1, 2);
         }
       }
     });

@@ -370,4 +370,40 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.hline(5, 9, 9, 'B');
     c.vline(7, 6, 9, 'o');
   },
+  waves: (c) => {
+    // One travelling wave.
+    const y = [8, 6, 4, 3, 3, 4, 6, 8, 9, 11, 12, 12, 11, 9, 8, 6];
+    c.hline(0, 15, 8, 'h');
+    y.forEach((v, k) => {
+      c.px(k, v, 'b');
+      c.px(k, v + 1, 'B');
+      const p = y[k - 1];
+      if (k && Math.abs(v - p) > 1) c.vline(k, Math.min(v, p) + 1, Math.max(v, p), 'b');
+    });
+  },
+  sound: (c) => {
+    // A speaker with two waves.
+    c.rect(1, 6, 3, 9, 'D');
+    c.stamp(['..d', '.dd', 'ddd', 'ddd', 'ddd', 'ddd', 'ddd', 'ddd', '.dd', '..d'], 3, 3);
+    c.vline(5, 3, 12, 'D');
+    c.stamp(['r..', '.r.', '.r.', '.r.', '.r.', 'r..'], 8, 5);
+    c.stamp(['r...', '.r..', '..r.', '..r.', '..r.', '..r.', '..r.', '..r.', '.r..', 'r...'], 11, 3);
+  },
+  optics: (c) => {
+    // A lens with rays coming to a point.
+    c.stamp(['..b..', '.bll.', '.bll.', 'bllll', 'bllll', 'bllll', 'bllll', '.bll.', '.bll.', '..b..'], 5, 3);
+    c.hline(0, 6, 5, 'r');
+    c.hline(0, 6, 10, 'r');
+    c.line(8, 5, 14, 8, 'r');
+    c.line(8, 10, 14, 8, 'r');
+    c.rect(13, 7, 14, 8, 'y');
+  },
+  interference: (c) => {
+    // Light and dark bands with two slits.
+    c.rect(0, 1, 15, 9, 'K');
+    for (const [x, a] of [[7, 'y'], [8, 'y'], [3, 'Y'], [4, 'Y'], [11, 'Y'], [12, 'Y'], [0, 'O'], [15, 'O']] as const) c.vline(x, 1, 9, a);
+    c.rect(0, 12, 15, 13, 'd');
+    c.rect(5, 12, 6, 13, 'y');
+    c.rect(9, 12, 10, 13, 'y');
+  },
 };

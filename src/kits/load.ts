@@ -43,6 +43,10 @@ const LOADERS: Record<KitType, Loader> = {
   rc: () => import('./science/rc'),
   magnetism: () => import('./science/magnetism'),
   induction: () => import('./science/induction'),
+  waves: () => import('./science/waves'),
+  sound: () => import('./science/sound'),
+  optics: () => import('./science/optics'),
+  interference: () => import('./science/interference'),
 };
 
 const ready = new Map<KitType, KitModule>();

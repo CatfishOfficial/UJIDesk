@@ -111,3 +111,18 @@ export function RichText({ text, className }: { text: string; className?: string
     </span>
   );
 }
+
+/** Plain text where names like v_max or θ_c get a real subscript. Anything that isn't such text comes back as it was. */
+export function subs(text: ReactNode): ReactNode {
+  if (typeof text !== 'string' || !text.includes('_')) return text;
+  return text.split(/([A-Za-zΑ-Ωα-ω]_[A-Za-z0-9]+)/).map((p, i) => {
+    if (i % 2 === 0) return p;
+    const [a, b] = p.split('_');
+    return (
+      <span key={i} className="sub-name">
+        {a}
+        <sub>{b}</sub>
+      </span>
+    );
+  });
+}

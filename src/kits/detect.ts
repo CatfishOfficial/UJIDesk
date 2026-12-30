@@ -501,4 +501,69 @@ const RULES: Rule[] = [
     }
     return null;
   },
+
+  // Light as a wave, then rays, then waves and sound.
+  (s, _b, _v, raw) => {
+    const L = ['nm', 'µm'];
+    const m = /(\d)(?:st|nd|rd|th)[\s-]*order/.exec(s)?.[1] ?? /\b(first|second|third|fourth)\b/.exec(s)?.[1];
+    const ord = m ? ({ first: '1', second: '2', third: '3', fourth: '4' }[m] ?? m) : '';
+    const dark = /dark|minim/.test(s) ? 'dark' : 'bright';
+    if (/thin film|soap (?:film|bubble)|oil (?:film|slick)|coating/.test(s)) return hit('interference', { mode: 'film', find: 't', c_glow: /dark|no reflect|anti|destructive|minimi[sz]e/.test(s) ? 'dark' : 'bright', c_flip: /coating|glass/.test(s) ? 'same' : 'one', ...fill(raw, { lam: L }).got, n: /(?:n\s*=|index(?: of refraction)?(?: of| is)?)\s*(\d\.\d+)/.exec(s)?.[1] ?? '' });
+    if (/grating|lines (?:per|\/)\s*(?:mm|cm)/.test(s)) {
+      const cm = /(\d[\d,]*)\s*(?:lines|slits)\s*(?:per|\/)\s*cm/.exec(s);
+      return hit('interference', { mode: 'grating', find: 'th', ...fill(raw, { lam: L }).got, N: cm ? String(Number(clean(cm[1])) / 10) : clean(/(\d[\d,]*)\s*(?:lines|slits)/.exec(s)?.[1]), m: ord });
+    }
+    if (/double[- ]slit|two slits|young.?s|slits/.test(s)) return hit('interference', { mode: 'double', find: 'y', c_dark: dark, ...fill(raw, { lam: L, d: ['mm', 'µm'], L: ['m', 'cm'] }).got, m: dark === 'dark' && ord ? String(Number(ord) - 1) : ord });
+    if (/single[- ]slit/.test(s)) return hit('interference', { mode: 'single', find: 'y', ...fill(raw, { lam: L, a: ['mm', 'µm'], L: ['m', 'cm'] }).got, m: ord });
+    return null;
+  },
+  (s, _b, _v, raw) => {
+    const MAT = /(air|water|glass|diamond)/g;
+    const mats = [...s.matchAll(MAT)].map((m) => m[1]);
+    const LEN = ['cm', 'm', 'mm'];
+    if (/critical angle|total internal/.test(s) && mats.length) return hit('optics', { mode: 'crit', find: 'tc', c_m1: mats[0], c_m2: mats[1] ?? 'air' });
+    if (/refract|snell|bend/.test(s) && /light|ray|laser|snell|refract/.test(s)) {
+      const t = fill(raw, { t1: ['°'] }).got.t1;
+      const ns = [...s.matchAll(/n_?[₁₂12]?\s*=\s*(\d(?:\.\d+)?)/g)].map((m) => m[1]);
+      if (t && mats.length > 1) return hit('optics', { mode: 'bend', find: 't2', t1: t, c_m1: mats[0], c_m2: mats[1] });
+      if (t && ns.length > 1) return hit('optics', { mode: 'bend', find: 't2', t1: t, c_m1: 'other', c_m2: 'other', n1: ns[0], n2: ns[1] });
+    }
+    const kind = /(converging|convex|biconvex|magnifying).{0,12}(lens|glass)/.test(s) ? 'converging' : /(diverging|concave).{0,8}lens/.test(s) ? 'diverging' : /(concave|converging|shaving|makeup).{0,8}mirror/.test(s) ? 'concave' : /(convex|diverging).{0,8}mirror/.test(s) ? 'convex' : /\blens\b/.test(s) && /focal|image/.test(s) ? 'converging' : '';
+    if (!kind) return null;
+    const len = '(-?\\d[\\d.]*)\\s*(cm|mm|m)\\b';
+    const get = (re: string): [string, string] => { const m = new RegExp(re, 'i').exec(raw); return m ? [m[1], m[2]] : ['', 'cm']; };
+    const f = get(`(?:focal length|\\bf\\b)\\D{0,14}${len}`)[0] ? get(`(?:focal length|\\bf\\b)\\D{0,14}${len}`) : get(`${len}[\\s-]*focal`);
+    const tall = get(`${len}[\\s-]*(?:tall|high)`);
+    const rest = amounts(raw).filter((a) => LEN.includes(a.u) && !(a.v === f[0] && a.u === f[1]) && !(a.v === tall[0] && a.u === tall[1]));
+    return hit('optics', { mode: 'lens', find: f[0] || rest.length < 2 ? 'di' : 'f', c_kind: kind, f: f[0].replace('-', ''), fU: f[1], do: rest[0]?.v ?? '', doU: rest[0]?.u ?? 'cm', ho: tall[0], hoU: tall[1], ...(!f[0] && rest[1] ? { di: rest[1].v, diU: rest[1].u } : {}) });
+  },
+  (s, _b, _v, raw) => {
+    const F = ['Hz', 'kHz', 'MHz', 'GHz'];
+    const hz = amounts(raw).filter((a) => F.includes(a.u));
+    if (/beats?\b|beat frequency/.test(s) && hz.length === 2) return hit('sound', { mode: 'beats', f1: hz[0].v, f1U: hz[0].u, f2: hz[1].v, f2U: hz[1].u });
+    if (/decibel|\bdb\b|loudness|intensity level/.test(s)) {
+      const db = /(-?\d[\d.]*)\s*(?:db|decibels)/.exec(s)?.[1];
+      const w = /(\d[\d.]*)\s*(?:[x×*]\s*10\s*\^?\s*\(?([-−⁻]?[\d⁰¹²³⁴⁵⁶⁷⁸⁹]+)\)?|e(-?\d+))?\s*w\/m/i.exec(raw);
+      if (db) return hit('sound', { mode: 'loud', find: 'I', β: db });
+      if (w) return hit('sound', { mode: 'loud', find: 'β', I: `${w[1]}${w[2] || w[3] ? `e${(w[2] ?? w[3]).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String('⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c))).replace(/[−⁻]/, '-')}` : ''}` });
+      const f = fill(raw, { P: ['W', 'mW'], r: ['m', 'cm'] });
+      return f.got.P ? hit('sound', { mode: 'loud', find: 'β', ...f.got }) : null;
+    }
+    if (hz.length && /doppler|siren|horn|ambulance|train|whistle/.test(s) && /toward|away|approach|reced|leav/.test(s)) return hit('sound', { mode: 'doppler', find: 'fo', ...fill(raw, { f0: ['Hz', 'kHz'], vs: ['m/s', 'km/h', 'mph'] }).got, c_src: /away|reced|leav/.test(s) ? 'away' : 'toward' });
+    if (/harmonic|fundamental|standing wave|\bpipe\b|lowest note|resonan/.test(s)) {
+      const kind = /closed|one end|stopped/.test(s) ? 'closed' : /pipe|tube|organ|flute/.test(s) ? 'open' : 'string';
+      const n = /(\d+)(?:st|nd|rd|th)\s+harmonic/.exec(s)?.[1] ?? { second: '2', third: '3', fourth: '4', fifth: '5' }[/(second|third|fourth|fifth)\s+harmonic/.exec(s)?.[1] ?? ''] ?? '';
+      const f = fill(raw, { L: ['m', 'cm'], fn: ['Hz', 'kHz'], [kind === 'string' ? 'vs' : 'va']: ['m/s'] });
+      return f.got.L || f.got.fn ? hit('waves', { mode: 'stand', find: f.got.L ? (f.got.fn && kind === 'string' ? 'vs' : 'fn') : 'L', c_in: kind, n, ...f.got }) : null;
+    }
+    if (/string|rope|wire/.test(s) && /tension/.test(s) && /wave|speed/.test(s)) { const f = fill(raw, { FT: ['N'], m: ['g', 'kg'], L: ['m', 'cm'], v: ['m/s'] }); return hit('waves', { mode: 'string', find: finding(f, ['v', 'FT', 'm']), ...f.got }); }
+    if (/wave|frequency|light|radio|sound/.test(s) && !/photon|energy|electron|circuit|period of|pendulum|spring/.test(s)) {
+      const f = fill(raw, { f: F, v: ['m/s', 'km/s'], lam: ['nm', 'm', 'cm', 'mm', 'km'] });
+      if (f.missing.length > 2 || (!f.got.f && !f.got.lam) || !/wavelength|frequency|speed|wave/.test(s)) return null;
+      // Light's speed doesn't have to be given.
+      if (f.missing.length === 2 && /light|radio|laser|microwave|x-ray|wifi/.test(s)) return hit('waves', { mode: 'wave', find: f.got.f ? 'lam' : 'f', ...f.got, v: '300000', vU: 'km/s' });
+      return f.missing.length === 1 ? hit('waves', { mode: 'wave', find: finding(f, ['v', 'f', 'lam']), ...f.got }) : null;
+    }
+    return null;
+  },
 ];

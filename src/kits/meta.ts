@@ -40,7 +40,11 @@ export type KitType =
   | 'circuits'
   | 'rc'
   | 'magnetism'
-  | 'induction';
+  | 'induction'
+  | 'waves'
+  | 'sound'
+  | 'optics'
+  | 'interference';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -113,6 +117,10 @@ export const KITS: KitMeta[] = [
   kit('rc', 'Physics', 'Electricity & magnetism', 'RC circuits', 'A capacitor filling up or emptying through a resistor, and how long it takes.', 'Patience, in ohms and farads.', 'rc timeconstant', 'rc circuit, time constant, charging, discharging, capacitor, tau, exponential'),
   kit('magnetism', 'Physics', 'Electricity & magnetism', 'Magnetism', 'Pushes on moving charges and wires, circling particles, and fields from wires and coils.', 'Always pushes sideways. Rude.', 'magnetism magnetic lorentz solenoid', 'magnetic field, magnetic force, lorentz force, qvb, bil, tesla, solenoid, right hand rule, cyclotron, radius, wire, coil, electromagnet, parallel wires'),
   kit('induction', 'Physics', 'Electricity & magnetism', 'Induction', 'Voltage from changing magnetism: coils, flux, sliding bars and transformers.', 'Change is good.', 'induction faraday flux transformer', 'electromagnetic induction, faraday’s law, lenz’s law, magnetic flux, emf, motional emf, generator, transformer, turns ratio, induced voltage, induced current, weber'),
+  kit('waves', 'Physics', 'Waves & light', 'Waves', 'Speed, frequency and wavelength, waves on strings, and the notes strings and pipes can play.', 'Hello! Goodbye! Hello again!', 'waves wave harmonics', 'wave, wavelength, frequency, period, wave speed, standing wave, harmonic, fundamental, string, open pipe, closed pipe, resonance, node, tension'),
+  kit('sound', 'Physics', 'Waves & light', 'Sound', 'The Doppler effect, loudness in decibels, and beats between two notes.', 'Eee-ooo, eee-ooo, ooo.', 'sound doppler decibels beats', 'sound, doppler effect, siren, decibel, loudness, intensity, beats, beat frequency, pitch, speed of sound'),
+  kit('optics', 'Physics', 'Waves & light', 'Light rays', 'Snell’s law, trapped light, and ray diagrams for lenses and mirrors you can drag.', 'Bend it like Snell.', 'optics lens mirror snell refraction', 'refraction, snell’s law, index of refraction, critical angle, total internal reflection, lens, mirror, focal length, image distance, object distance, magnification, thin lens, ray diagram, converging, diverging, concave, convex'),
+  kit('interference', 'Physics', 'Waves & light', 'Interference', 'Double slits, gratings, single slits and thin films, with the pattern on the screen.', 'Light plus light equals dark. Sometimes.', 'interference slits grating diffraction', 'interference, diffraction, double slit, young’s experiment, single slit, diffraction grating, thin film, soap bubble, fringe, path difference, bright fringe, dark fringe'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

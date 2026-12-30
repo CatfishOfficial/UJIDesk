@@ -251,6 +251,7 @@ const NAMED: { dim: Dim; label: string }[] = [
   { dim: dim(1, 1, -3, -1), label: 'N/C' },
   // Halfway results in the working, so they don't come out as a pile of base units.
   { dim: dim(3, 1, -2), label: 'N·m²' },
+  { dim: dim(0, 1, -3), label: 'W/m²' },
   { dim: dim(3, 1, -4, -2), label: 'N·m²/C²' },
   { dim: dim(-1, -1, 4, 2), label: 'F·m' },
   { dim: dim(-3, -1, 4, 2), label: 'F/m' },

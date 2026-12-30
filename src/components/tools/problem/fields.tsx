@@ -1,6 +1,6 @@
 import { useId, useState, type ClipboardEvent, type ReactNode, type RefObject } from 'react';
 import { OfferChips, offersFor, useOffers } from '../../../links/offers';
-import { MathView } from '../../ui/MathView';
+import { MathView, subs } from '../../ui/MathView';
 import type { FigEdit, PlotLine } from '../figures';
 import { readNumber } from '../../../math/surd';
 import { parseLinearEquation, toStandard } from '../../../math/linear';
@@ -39,7 +39,7 @@ export function ExprField({
   return (
     <div className="eq-field">
       <label className="field-label" htmlFor={id}>
-        {label}
+        {subs(label)}
       </label>
       <input
         ref={inputRef}
@@ -252,7 +252,7 @@ export function Seg<T extends string>({ value, options, onChange, label, classNa
       <SegThumb pick={value} />
       {options.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={value === o.id} aria-pressed={value === o.id} title={o.title} onClick={() => onChange(o.id)}>
-          {o.label}
+          {subs(o.label)}
         </button>
       ))}
     </div>

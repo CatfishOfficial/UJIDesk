@@ -8069,3 +8069,6 @@ line.fig-tick {
   background: var(--surface);
   box-shadow: var(--shadow-md, 0 6px 20px rgb(0 0 0 / 0.18));
 }
+
+.sub-name { white-space: nowrap; }
+.sub-name sub { font-size: 0.72em; line-height: 0; vertical-align: -0.28em; }
