@@ -31,6 +31,10 @@ const LOADERS: Record<KitType, Loader> = {
   counting: () => import('./math/counting'),
   probability: () => import('./math/probability'),
   distributions: () => import('./math/distributions'),
+  conics: () => import('./math/conics'),
+  rational: () => import('./math/rational'),
+  literal: () => import('./math/literal'),
+  nonlinear: () => import('./math/nonlinear'),
 };
 
 const ready = new Map<KitType, KitModule>();

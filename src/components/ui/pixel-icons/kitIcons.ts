@@ -234,4 +234,48 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     });
     c.hline(0, 15, 14, 'd');
   },
+  conics: (c) => {
+    // An ellipse with its two foci.
+    for (const [x0, x1, y] of [[5, 10, 3], [3, 4, 4], [11, 12, 4], [5, 10, 12], [3, 4, 11], [11, 12, 11]]) c.hline(x0, x1, y, 'B');
+    for (const [x, y0, y1] of [[2, 5, 6], [1, 7, 8], [2, 9, 10], [13, 5, 6], [14, 7, 8], [13, 9, 10]]) c.vline(x, y0, y1, 'B');
+    c.rect(5, 4, 10, 11, 'l');
+    c.rect(3, 5, 12, 10, 'l');
+    c.rect(2, 7, 13, 8, 'l');
+    c.hline(5, 10, 4, 'W');
+    c.rect(4, 7, 5, 8, 'r');
+    c.rect(10, 7, 11, 8, 'r');
+    c.px(5, 8, 'R');
+    c.px(11, 8, 'R');
+  },
+  rational: (c) => {
+    // One over x.
+    c.stamp(['.bb.', 'bbb.', '.bb.', '.bb.', 'bbbb'], 6, 1);
+    c.hline(2, 13, 7, 'd');
+    c.hline(2, 13, 8, 'D');
+    c.stamp(['rr..rr', '.rrrr.', '..rr..', '.rrrr.', 'rr..rr'], 5, 10);
+    c.px(5, 14, 'R');
+    c.px(10, 14, 'R');
+  },
+  literal: (c) => {
+    // Two letter tiles swapping places.
+    c.box(1, 6, 7, 13, YELLOW);
+    c.stamp(['.r.', 'r.r', 'rrr', 'r.r'], 3, 8);
+    c.box(9, 6, 15, 13, BLUE);
+    c.stamp(['WW.', 'WWW', 'W.W', 'WWW'], 11, 8);
+    c.hline(4, 11, 2, 'd');
+    c.vline(3, 3, 4, 'd');
+    c.vline(12, 3, 4, 'd');
+    c.px(11, 3, 'd');
+    c.px(13, 3, 'd');
+  },
+  nonlinear: (c) => {
+    // A parabola and a line crossing.
+    const y = [1, 4, 7, 9, 11, 12, 13, 13, 12, 11, 9, 7, 4, 1];
+    y.forEach((v, k) => { c.px(1 + k, v, 'b'); if (k && Math.abs(v - y[k - 1]) > 1) c.vline(1 + k, Math.min(v, y[k - 1]) + 1, Math.max(v, y[k - 1]), 'b'); });
+    c.line(0, 13, 15, 4, 'r');
+    c.rect(3, 10, 4, 11, 'g');
+    c.rect(11, 6, 12, 7, 'g');
+    c.px(4, 11, 'G');
+    c.px(12, 7, 'G');
+  },
 };

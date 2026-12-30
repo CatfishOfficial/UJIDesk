@@ -5470,6 +5470,9 @@ p.problem-error {
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
+  /* A root sign pokes out a hair above its line: that mustn't bring up a scrollbar. */
+  overflow-y: hidden;
+  padding-block: 2px;
 }
 .result-detail .math {
   font-size: 15.5px;

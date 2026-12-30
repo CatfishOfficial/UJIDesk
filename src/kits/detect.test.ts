@@ -77,6 +77,18 @@ const TYPED: [string, KitType, string?][] = [
   ['mean 70, standard deviation 3, between 67 and 76', 'distributions', 'area'],
   ['binomial with n = 10, p = 0.3, exactly 4', 'distributions', 'bin'],
   ['P(A) = 0.6, P(B) = 0.3, P(A and B) = 0.12', 'probability', 'two'],
+  ['4x^2 + 9y^2 - 16x + 18y - 11 = 0', 'conics', 'eq'],
+  ['foci of x^2/16 - y^2/9 = 1', 'conics', 'eq'],
+  ['simplify (x^2 - 9)/(x^2 + 5x + 6)', 'rational', 'simp'],
+  ['3/(x + 1) + 2/(x - 2)', 'rational', 'simp'],
+  ['6/x + 1 = x', 'rational', 'solve'],
+  ['solve 3/(x - 1) = 2/x', 'rational', 'solve'],
+  ['asymptotes of (2x + 1)/(x - 3)', 'rational', 'graph'],
+  ['solve A = 1/2 h (a + b) for b', 'literal'],
+  ['V = πr²h, solve for h', 'literal'],
+  ['make r the subject of A = πr^2', 'literal'],
+  ['y = x^2 - 2x - 1, y = x + 3', 'nonlinear'],
+  ['x^2 + y^2 = 25 and x + y = 7', 'nonlinear'],
   ['A car worth $24000 depreciates 15% per year. What is it worth after 5 years?', 'expModels', 'growth'],
 ];
 
@@ -90,7 +102,7 @@ describe('typed problems', () => {
     expect(r.ok, `${JSON.stringify(d!.inputs)}: ${r.ok ? '' : r.error}`).toBe(true);
   });
   it('leaves everything else alone', () => {
-    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
+    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
       expect(isKitType(detectProblem(t)?.type ?? ''), t).toBe(false);
   });
 });

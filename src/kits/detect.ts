@@ -164,6 +164,28 @@ const RULES: Rule[] = [
     return ang ? hit('unitCircle', { mode: 'at', ang: ang[1] }) : null;
   },
 
+  // Two curves, a formula to rearrange, and fractions with x underneath.
+  (s, body) => {
+    const sys = body.split(/\s*(?:,|;|\n|\band\b)\s*/i).filter((e) => e.includes('='));
+    const xy = (e: string) => /^[-+\d\s.*/^()²³xy=·−]+$/i.test(e) && /[xy]/i.test(e);
+    if (sys.length === 2 && sys.every(xy) && sys.every((e) => e.split('=').length === 2) && sys.some((e) => /[xy]\s*(\^\s*2|²)|xy|yx/i.test(e)) && /x/i.test(body) && /y/i.test(body)) return hit('nonlinear', { p: sys[0].trim(), q: sys[1].trim() });
+    const want = /^(?:please\s+)?(?:solve|rearrange|make)\s+(.+?=.+?)\s+(?:for|to get|to find)\s+([a-zθ](?:_?\d)?)$/i.exec(body) ?? /^(?:make|get)\s+([a-zθ](?:_?\d)?)\s+(?:the subject of|on its own in|by itself in|alone in)\s+(.+?=.+)$/i.exec(body) ?? /^(.+?=.+?)[,;]?\s+(?:solve\s+)?for\s+([a-zθ](?:_?\d)?)$/i.exec(body) ?? /^solve\s+for\s+([a-zθ](?:_?\d)?)\s*[:,]?\s*(?:in\s+)?(.+?=.+)$/i.exec(s.trim() === body.toLowerCase() ? body : '');
+    if (want) {
+      const [eq, v] = want[1].includes('=') ? [want[1], want[2]] : [want[2], want[1]];
+      if (!/[a-z]{4,}/i.test(eq.replace(/theta|sqrt/gi, '')) && letters(eq).length > 1 && letters(eq).includes(v[0].toLowerCase())) return hit('literal', { eq: eq.trim(), for: v });
+    }
+    return null;
+  },
+  (s, body, vars) => {
+    const under = /\/\s*(\([^()]*[a-z][^()]*\)|\d*\s*[a-z](?![a-z]))/i;
+    const f = body.replace(/^(all\s+)?(the\s+)?(vertical\s+|horizontal\s+|slant\s+)?(asymptotes?|holes?)\s*(and\s+\w+\s*)?(of|for|in)\s+/i, '').replace(/^(f\s*\(x\)|y)\s*=\s*/i, '');
+    if (/asymptote|\bholes?\b/.test(s) && under.test(f) && !WORDS.test(f)) return hit('rational', { mode: 'graph', f });
+    if (!under.test(body) || vars.length !== 1 || WORDS.test(body) || REL.test(body)) return null;
+    if (!/^[-+\d\s.*/^()²³a-z=·÷−]+$/i.test(body)) return null;
+    if (/=/.test(body)) return /^\s*(y|f\s*\(x\))\s*=/i.test(body) ? null : hit('rational', { mode: 'solve', eq: body });
+    const many = /\)\s*[-+]|[a-z]\s*[-+]\s*\d*\s*[\d(]*\//i.test(body.replace(/\([^()]*\)/g, '()'));
+    return /simplif|reduce|combine|\badd\b|subtract/.test(s) || many ? hit('rational', { mode: 'simp', e: body }) : null;
+  },
   // Polynomials: multiplying out, dividing, and roots of a cubic or more.
   (s, body, vars) => {
     if (vars.length !== 1) return null;
@@ -214,6 +236,16 @@ const RULES: Rule[] = [
       if (m[1] === m[3]) return hit('circles', { mode: 'eq', c_from: 'eq', eq: c });
     }
     return null;
+  },
+
+  // A conic: x² and y² with something that isn't a circle.
+  (s, body) => {
+    const c = body.replace(/\s|\*/g, '').replace(/²/g, '^2');
+    if (!/=/.test(c) || /xy|yx/.test(c) || /[a-wz]/i.test(c.replace(/^.*?(?=[-\d(xy])/i, ''))) return null;
+    // Ready-made ones like x²/9 + y²/4 = 1 are for the graph, unless a part of it is asked for.
+    const asks = /ellipse|hyperbola|conic|foci|focus|vertices|standard form|eccentric|complete the square/.test(s) || /(?:^|[-+\d])[xy](?![\^\-+\d]*\)|\^)/.test(c);
+    if (asks && /x\^2|x[-+][\d.]+\)\^2/.test(c) && /y\^2|y[-+][\d.]+\)\^2/.test(c)) return hit('conics', { mode: 'eq', eq: body.replace(/^[^-\d(xy]*/i, '') });
+    return /focus|foci|directrix/.test(s) && /\^2/.test(c) ? hit('conics', { mode: 'eq', eq: body.replace(/^.*?\bof\s+/i, '') }) : null;
   },
 
   // Slices of circles, solids and polygons, in words.

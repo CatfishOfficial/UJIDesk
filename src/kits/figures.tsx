@@ -193,6 +193,23 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
     }
     return `M${[...top, ...bottom].join('L')}Z`;
   };
+  // Labels go up and to the right of their point, or wherever else they don't land on another one.
+  const dots = points.filter((p) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1);
+  const taken: [number, number, number, number][] = dots.map((p) => [X(p.x) - 5, Y(p.y) - 5, X(p.x) + 5, Y(p.y) + 5]);
+  const placed = dots.map((p, i) => {
+    const [px, py] = [X(p.x), Y(p.y)];
+    const wide = (p.label?.length ?? 0) * 6.4;
+    const spots = ([[8, -8, 'start'], [-8, -8, 'end'], [8, 16, 'start'], [-8, 16, 'end'], [0, -10, 'middle'], [0, 19, 'middle']] as const).map(([dx, dy, anchor]) => {
+      const left = px + dx - (anchor === 'end' ? wide : anchor === 'middle' ? wide / 2 : 0);
+      const box: [number, number, number, number] = [left, py + dy - 11, left + wide, py + dy + 2];
+      const off = Math.max(0, 4 - box[0]) + Math.max(0, box[2] - w + 4) + Math.max(0, 4 - box[1]) + Math.max(0, box[3] - h + 2);
+      const hits = taken.filter((t, j) => j !== i && box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]).length;
+      return { tx: px + dx, ty: py + dy, anchor, box, bad: off * 3 + hits * 40 };
+    });
+    const best = spots.reduce((a, b) => (b.bad < a.bad ? b : a));
+    if (p.label) taken.push(best.box);
+    return { p, ...best };
+  });
   return (
     <svg className="fig kit-plot" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
       <defs>
@@ -263,21 +280,16 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
           {yName}
         </text>
       )}
-      {points
-        .filter((p) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1)
-        .map((p, i) => {
-          const right = X(p.x) > w - 78;
-          return (
-            <g key={`pt${i}`} className="kit-pop">
-              <circle cx={X(p.x)} cy={Y(p.y)} r={4} className={`kit-dot ${p.open ? 'is-open' : ''}`} data-tone={p.tone ?? 'accent'} />
-              {p.label && (
-                <text x={X(p.x) + (right ? -8 : 8)} y={Y(p.y) + (Y(p.y) < 26 ? 15 : -8)} textAnchor={right ? 'end' : 'start'} className="fig-label kit-point-label">
-                  {p.label}
-                </text>
-              )}
-            </g>
-          );
-        })}
+      {placed.map(({ p, tx, ty, anchor }, i) => (
+        <g key={`pt${i}`} className="kit-pop">
+          <circle cx={X(p.x)} cy={Y(p.y)} r={4} className={`kit-dot ${p.open ? 'is-open' : ''}`} data-tone={p.tone ?? 'accent'} />
+          {p.label && (
+            <text x={tx} y={ty} textAnchor={anchor} className="fig-label kit-point-label">
+              {p.label}
+            </text>
+          )}
+        </g>
+      ))}
     </svg>
   );
 }

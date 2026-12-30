@@ -28,7 +28,11 @@ export type KitType =
   | 'spread'
   | 'counting'
   | 'probability'
-  | 'distributions';
+  | 'distributions'
+  | 'conics'
+  | 'rational'
+  | 'literal'
+  | 'nonlinear';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -87,6 +91,11 @@ export const KITS: KitMeta[] = [
   kit('counting', 'Math', 'Statistics', 'Counting', 'Permutations, combinations, arranging letters, and the binomial theorem.', 'How many ways? This many ways.', 'counting permutations combinations binomialtheorem', 'permutation, combination, npr, ncr, choose, factorial, counting principle, arrangements, pascal’s triangle, binomial theorem, binomial expansion, order matters'),
   kit('probability', 'Math', 'Statistics', 'Probability', 'And, or, given: tables, trees and drawing from a bag.', 'Probably useful.', 'probability chance bayes', 'probability, chance, odds, independent, mutually exclusive, conditional probability, two-way table, venn diagram, tree diagram, bayes, without replacement, at least one, dice, cards, marbles'),
   kit('distributions', 'Math', 'Statistics', 'Distributions', 'The bell curve both ways, the binomial, and expected value.', 'For whom the bell curves.', 'normal binomial zscore expectedvalue', 'normal distribution, bell curve, z-score, percentile, normalcdf, invnorm, empirical rule, 68 95 99.7, binomial distribution, binompdf, binomcdf, expected value, random variable, fair game'),
+  // More algebra 2
+  kit('conics', 'Math', 'Algebra 2', 'Conics', 'Circles, ellipses, parabolas and hyperbolas: complete the square, find every part.', 'Four ways to slice a cone.', 'conics ellipse hyperbola foci', 'conic sections, ellipse, hyperbola, parabola, focus, foci, directrix, vertex, asymptotes, eccentricity, complete the square, standard form'),
+  kit('rational', 'Math', 'Algebra 2', 'Rational expressions', 'Simplify, add and divide fractions with x in them, solve them, and find asymptotes.', 'Fractions, but with opinions.', 'rational asymptotes extraneous', 'rational expression, rational equation, algebraic fraction, common denominator, lcd, extraneous solution, asymptote, hole, slant asymptote, excluded values, simplify fraction', { topic: 'equations' }),
+  kit('literal', 'Math', 'Algebra', 'Rearrange a formula', 'Get any letter of any formula on its own, one move at a time.', 'Alphabet soup, sorted.', 'rearrange literal makesubject', 'literal equation, rearrange, solve for a variable, make the subject, change the subject, isolate, formula, transpose', { topic: 'equations' }),
+  kit('nonlinear', 'Math', 'Algebra 2', 'Curves meeting', 'Where a line crosses a parabola or circle, or two curves cross.', 'It takes two to intersect.', 'nonlinear curves', 'nonlinear system, quadratic system, line and parabola, line and circle, intersection, points of intersection, substitution, elimination', { topic: 'equations' }),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

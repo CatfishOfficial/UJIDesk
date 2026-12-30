@@ -27,12 +27,15 @@ export const MATH_TOPICS: MathTopic[] = [
     id: 'equations',
     title: 'Equations',
     modes: [
-      { type: 'linearEq', label: 'Solve for x', title: 'One-variable equations, step by step' },
+      { type: 'linearEq', label: 'Linear', title: 'Solve for x: one-variable equations, step by step' },
       { type: 'systems', label: 'Systems', title: 'Two equations, two unknowns' },
       { type: 'quadratic', label: 'Quadratics', title: 'ax² + bx + c = 0: roots, vertex and discriminant' },
       { type: 'factoring', label: 'Factoring', title: 'Factor a polynomial' },
       { type: 'inequality', label: 'Inequalities', title: 'Linear, compound and quadratic inequalities' },
       { type: 'absValue', label: '|x|', title: 'Absolute value: equations and inequalities with |bars|' },
+      { type: 'rational', label: 'Fractions', title: 'Rational expressions: x on the bottom' },
+      { type: 'nonlinear', label: 'Curves', title: 'Where a line, parabola, circle or other curve meet' },
+      { type: 'literal', label: 'Rearrange', title: 'Get any letter of a formula on its own' },
     ],
   },
   {
