@@ -935,6 +935,39 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['nuclear', { mode: 'react', rx: 'Ra-226 -> Rn-222 + He-4' }, 'Q ≈ 4.871 MeV'],
   ['nuclear', { mode: 'react', rx: 'C-14 -> N-14 + e-' }, 'Q ≈ 0.1565 MeV'],
   ['nuclear', { mode: 'react', rx: 'U-235 + n -> Ba-141 + Kr-92 + n' }, /2 more neutrons/],
+  // 4.5 mm · 4/40, five cells across
+  ['microscope', { mode: 'view', eye: '10', lo: '4', fov: '4.5', hi: '40', k: '5' }, 'each cell = 90 µm'],
+  ['microscope', { mode: 'view', lo: '10', fov: '1.8', hi: '40' }, 'field of view = 450 µm'],
+  ['microscope', { mode: 'real', im: '40', ac: '50' }, '800×'],
+  ['microscope', { mode: 'real', im: '3', imU: 'cm', M: '1200' }, '25 µm'],
+  ['microscope', { mode: 'real', ac: '80', acU: 'nm', M: '50000' }, '4 mm'],
+  ['microscope', { mode: 'real', im: '40' }, /Fill in two/],
+  ['microscope', { mode: 'bar', bar: '20', says: '10', obj: '65' }, '32.5 µm'],
+  ['microscope', { mode: 'bar', bar: '15', says: '500', saysU: 'nm', obj: '48' }, '1.6 µm'],
+  ['energyPyramid', { mode: 'levels', E: '20000', c_n: '4' }, '20 at the top'],
+  ['energyPyramid', { mode: 'levels', E: '15', c_at: '3' }, '15000 at the bottom'],
+  ['energyPyramid', { mode: 'levels', E: '8500', c_at: '1', p: '12', c_n: '3' }, /70833|70830/],
+  ['energyPyramid', { mode: 'eff', a: '8000', b: '1000' }, '12.5%'],
+  ['energyPyramid', { mode: 'eff', a: '1000', b: '8000' }, /can’t have more/],
+  ['energyPyramid', { mode: 'npp', G: '20810', R: '11977' }, 'NPP = 8833'],
+  ['energyPyramid', { mode: 'npp', Np: '8000', R: '12000' }, 'GPP = 20000'],
+  // 0.3 · 0.0831 · 300
+  ['waterPotential', { mode: 'solute', C: '0.3', T: '27' }, 'Ψs = −7.479 bar'],
+  // −2 · 0.15 · 0.0831 · 293 = −7.30449, plus 3
+  ['waterPotential', { mode: 'solute', C: '0.15', c_i: '2', T: '20', P: '3' }, 'Ψ = −4.304 bar'],
+  ['waterPotential', { mode: 'flow', s: '-8', p: '3', o: '-2' }, 'water moves in'],
+  ['waterPotential', { mode: 'flow', s: '-7.5', o: '-12', c_c: 'animal' }, 'water moves out'],
+  ['waterPotential', { mode: 'flow', s: '-6', p: '2', o: '-4' }, 'no net movement'],
+  // zero at 0.2 + 6/50
+  ['waterPotential', { mode: 'iso', c1: '0.2', m1: '6', c2: '0.4', m2: '-4', T: '21' }, '0.32 M'],
+  ['dilution', { mode: 'serial', a: '1', w: '9', k: '4' }, '1:10,000'],
+  ['dilution', { mode: 'serial', a: '1', w: '9', k: '5', C: '3e8' }, '3000'],
+  ['dilution', { mode: 'serial', a: '0.5', w: '1.5', k: '3', C: '64' }, '1'],
+  // 156/(0.1 · 10⁻⁵)
+  ['dilution', { mode: 'cfu', c: '156', V: '0.1', e: '5' }, /1\.56 × 10⁸ CFU/],
+  ['dilution', { mode: 'cfu', c: '42', V: '1', e: '-6' }, /4\.2 × 10⁷ CFU/],
+  // 148/4 · 2 · 10⁴
+  ['dilution', { mode: 'chamber', c: '148', d: '2' }, /7\.4 × 10⁵ cells|740[, ]?000 cells/],
 ];
 
 describe('worked by hand', () => {

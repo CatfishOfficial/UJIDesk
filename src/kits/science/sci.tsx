@@ -1,4 +1,5 @@
 import type { ReactNode, RefObject } from 'react';
+import { grouped } from '../../components/ui/MathView';
 import type { Ctx, PField, TopicOk } from '../../physics/topic';
 
 /** Shared by the science subjects: boxes, constants, and small pieces of pictures. */
@@ -66,7 +67,7 @@ export function Scene({ label, w = 300, h = 170, children, svg, cls = '' }: { la
 export function T({ x, y, children, anchor = 'middle', small, found }: { x: number; y: number; children: ReactNode; anchor?: 'start' | 'middle' | 'end'; small?: boolean; found?: boolean }) {
   return (
     <text x={x} y={y} textAnchor={anchor} className={small ? 'fig-tick-label' : `fig-label kit-point-label ${found ? 'is-found' : ''}`}>
-      {children}
+      {typeof children === 'string' ? grouped(children) : children}
     </text>
   );
 }

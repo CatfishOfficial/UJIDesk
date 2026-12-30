@@ -3,7 +3,7 @@ import { Camera, Copy, ClipboardList, History, LineChart, RotateCcw, ArrowRight,
 import { useWorkspace, useWindowData, uid, usePracticeLock } from '../../../state/store';
 import { PixelIcon } from '../../ui/pixel-icons/PixelIcon';
 import { stepsToPlain } from '../../../math/steps';
-import { MathView } from '../../ui/MathView';
+import { MathView, grouped } from '../../ui/MathView';
 import { HandArrow } from '../../ui/HandDrawn';
 import { StepsList } from './StepsList';
 import { LessonPanel } from './LessonPanel';
@@ -378,7 +378,7 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
                   </div>
                   <ResultTools winId={winId} view={solvedView} />
                 </div>
-                {solvedView.caption && <p className="result-caption">{solvedView.caption}</p>}
+                {solvedView.caption && <p className="result-caption">{grouped(solvedView.caption)}</p>}
                 {solvedView.details && solvedView.details.length > 0 && (
                   <dl className="result-details">
                     {solvedView.details.map((d) => (

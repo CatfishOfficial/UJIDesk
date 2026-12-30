@@ -294,6 +294,15 @@ const TYPED: [string, KitType, string?][] = [
   ['How much energy is in 1 g using E = mc^2?', 'nuclear', 'emc'],
   ['Find the binding energy of Fe-56', 'nuclear', 'bind'],
   ['U-235 + n -> Ba-141 + Kr-92 + 3n', 'nuclear', 'react'],
+  ['The scale bar is 20 mm long and stands for 10 µm. The cell is 65 mm long.', 'microscope', 'bar'],
+  ['The field of view is 4.5 mm with the 4x objective. What is it with the 40x objective?', 'microscope', 'view'],
+  ['A cell in a photo is 40 mm wide at a magnification of 800x. What is its actual size?', 'microscope', 'real'],
+  ['Find the solute potential of 0.3 M sucrose at 27 °C', 'waterPotential', 'solute'],
+  ['A plant cell has a solute potential of -8 and a pressure potential of 3. The solution outside is -2 bars. What is its water potential?', 'waterPotential', 'flow'],
+  ['156 colonies grew from 0.1 mL of a 10^-5 dilution. Find the CFU/mL.', 'dilution', 'cfu'],
+  ['Serial dilution: 1 mL into 9 mL, repeated in 4 tubes', 'dilution', 'serial'],
+  ['The producers have 20,000 kcal. How much reaches the tertiary consumers?', 'energyPyramid', 'levels'],
+  ['GPP is 20810 and respiration is 11977. Find NPP.', 'energyPyramid', 'npp'],
   ['A car worth $24000 depreciates 15% per year. What is it worth after 5 years?', 'expModels', 'growth'],
 ];
 
@@ -307,7 +316,7 @@ describe('typed problems', () => {
     expect(r.ok, `${JSON.stringify(d!.inputs)}: ${r.ok ? '' : r.error}`).toBe(true);
   });
   it('leaves everything else alone', () => {
-    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'nuclear', 'expand', 'redox', 'oxidation', 'battery', 'polar bear', 'mix it up', 'cosine', 'pieces of cake', 'this varies a lot', 'triangle of friends', 'confidence is key', 'test tomorrow at 9', 'the ladder to success', 'a shadow of a doubt', 'max volume', 'integral part of the team', 'derivative work', 'the area of a circle', 'left at 5', 'and', 'AND x OR', 'aa', 'carbon-14 beta decay', 'too x too', 'CAT', 'GATTACA is a movie', 'that was a gas', 'buffering... please wait', 'the solution is x = 2', 'drive 5 L of paint to work', 'Hi there, As I said', 'F = ma', 'a mole ate my lawn', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
+    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'consumer', 'water', 'cells', 'nuclear', 'expand', 'redox', 'oxidation', 'battery', 'polar bear', 'mix it up', 'cosine', 'pieces of cake', 'this varies a lot', 'triangle of friends', 'confidence is key', 'test tomorrow at 9', 'the ladder to success', 'a shadow of a doubt', 'max volume', 'integral part of the team', 'derivative work', 'the area of a circle', 'left at 5', 'and', 'AND x OR', 'aa', 'carbon-14 beta decay', 'too x too', 'CAT', 'GATTACA is a movie', 'that was a gas', 'buffering... please wait', 'the solution is x = 2', 'drive 5 L of paint to work', 'Hi there, As I said', 'F = ma', 'a mole ate my lawn', 'the heat is on', 'work hard, play hard', 'a gas station 5 km away', 'sound familiar?', 'a wave of 5 people', '60 km/h for 2 h', 'a 5 kg box pushed with 20 N', '12 V', '5 m to the left', '3 in 4', 'a 2 kg ball falls 5 m', 'y = 1/(x - 2)', 'x/2 = 5', 'y = 2x + 1, y = -x + 4', 'x^2 + y^2 = 25', '(x-1)^2/4 + (y+2)^2/9 = 1', '1/2 + 1/3', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
       expect(isKitType(detectProblem(t)?.type ?? ''), t).toBe(false);
   });
 });

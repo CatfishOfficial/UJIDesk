@@ -117,7 +117,7 @@ export function Scrub({ label, value, min, max, step = 1, suffix, onChange }: { 
         {suffix}
       </label>
     );
-  return <ScrubField className="kit-scrub" label={label} suffix={suffix} value={value} min={min} max={max} step={step} size="sm" accent="var(--accent)" chipColor="var(--surface-3)" onChange={onChange} />;
+  return <ScrubField className="kit-scrub" label={label} suffix={suffix ?? ''} value={value} min={min} max={max} step={step} size="sm" accent="var(--accent)" chipColor="var(--surface-3)" onChange={onChange} />;
 }
 
 /** Letters that flip over one by one, like a departures board. */

@@ -835,4 +835,40 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.px(14, 0, 'Y');
     c.px(14, 15, 'Y');
   },
+  microscope: (c) => {
+    c.stamp(['.bbb......', '.blb......', '..bbb.....', '..blbb....', '...blbb...', '...bblb...', '....bbb...', '....ddd...'], 1, 0);
+    c.line(8, 4, 12, 7, 'd');
+    c.vline(12, 7, 11, 'd');
+    c.vline(13, 7, 11, 'd');
+    c.rect(3, 10, 9, 10, 'g');
+    c.line(12, 12, 10, 13, 'd');
+    c.rect(2, 14, 14, 15, 'd');
+  },
+  energyPyramid: (c) => {
+    // Four levels, wide at the bottom.
+    c.rect(7, 1, 8, 3, 'r');
+    c.rect(5, 5, 10, 7, 'y');
+    c.rect(3, 9, 12, 11, 'g');
+    c.rect(1, 13, 14, 15, 'G');
+    c.hline(5, 10, 5, 'Y');
+  },
+  waterPotential: (c) => {
+    // A drop, with water going in.
+    c.stamp(['...l....', '..lbb...', '..lbb...', '.lbbbb..', '.lbbbbb.', 'lwbbbbb.', 'lwbbbbb.', '.lbbbb..', '..bbb...'], 4, 3);
+    c.hline(0, 2, 8, 'r');
+    c.px(1, 7, 'r');
+    c.px(1, 9, 'r');
+    c.hline(13, 15, 8, 'r');
+    c.px(14, 7, 'r');
+    c.px(14, 9, 'r');
+  },
+  dilution: (c) => {
+    // Three tubes, paler each time.
+    for (const [x, top, col] of [[1, 5, 'r'], [6, 5, 'p'], [11, 5, 'l']] as const) {
+      c.vline(x, 2, 13, 'd');
+      c.vline(x + 3, 2, 13, 'd');
+      c.rect(x + 1, top, x + 2, 13, col);
+      c.hline(x + 1, x + 2, 14, 'd');
+    }
+  },
 };

@@ -1,12 +1,12 @@
 import { useId, useMemo, type ReactNode } from 'react';
 import { niceStep } from '../components/tools/figures';
-import { MathView } from '../components/ui/MathView';
+import { MathView, grouped } from '../components/ui/MathView';
 import { np } from './kit';
 
 /** Pictures shared by the kits. Colours come from the theme, so light, dark and every look work. */
 
 export type Tone = 'accent' | 'coral' | 'green' | 'ink';
-const tick = (v: number) => np(Number(v.toPrecision(10)));
+const tick = (v: number) => grouped(np(Number(v.toPrecision(10))));
 
 // ─── Number line ───────────────────────────────────────────────────────
 
@@ -354,7 +354,7 @@ export function Bars({ items, label, unit = '' }: { items: { label: string; valu
           <span className="kit-bars-track">
             <i data-tone={b.tone ?? 'accent'} style={{ width: `${(Math.abs(b.value) / max) * 100}%`, animationDelay: `${i * 40}ms` }} />
           </span>
-          <span className="kit-bars-value">{b.note ?? `${np(b.value)}${unit}`}</span>
+          <span className="kit-bars-value">{b.note ?? grouped(`${np(b.value)}${unit}`)}</span>
         </div>
       ))}
     </div>

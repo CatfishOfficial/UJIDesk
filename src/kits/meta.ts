@@ -88,7 +88,11 @@ export type KitType =
   | 'electrochem'
   | 'gibbs'
   | 'expansion'
-  | 'nuclear';
+  | 'nuclear'
+  | 'microscope'
+  | 'waterPotential'
+  | 'dilution'
+  | 'energyPyramid';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -181,6 +185,10 @@ export const KITS: KitMeta[] = [
   kit('hardyWeinberg', 'Biology & Earth', 'Genetics', 'Hardy–Weinberg', 'Allele and genotype frequencies, carriers, and whether a population fits.', 'p² + 2pq + q² = everybody.', 'hardyweinberg alleles', 'hardy weinberg, allele frequency, genotype frequency, carriers, p and q, population genetics, evolution, chi-square'),
   kit('dna', 'Biology & Earth', 'Genetics', 'DNA to protein', 'Transcribe and translate a strand, see what a mutation does, and count base pairs.', 'The original source code.', 'dna codon translate_dna', 'dna, rna, mrna, codon, amino acid, protein, transcription, translation, mutation, frameshift, missense, nonsense, silent, chargaff, base pairing, template strand, coding strand, genetic code'),
   kit('popGrowth', 'Biology & Earth', 'Ecology', 'Population growth', 'Exponential and logistic growth, carrying capacity, and mark and recapture.', 'It starts with two rabbits.', 'population logistic', 'population growth, logistic growth, carrying capacity, exponential growth, dn/dt, per capita, birth rate, death rate, mark and recapture, lincoln index, ecology'),
+  kit('energyPyramid', 'Biology & Earth', 'Ecology', 'Energy pyramids', 'The 10% rule up a food chain, how efficient each step is, and what plants keep.', 'Why there aren’t many sharks.', 'pyramid foodchain trophic', 'energy pyramid, food chain, food web, trophic level, 10% rule, ten percent, biomass, producer, consumer, ecological efficiency, gpp, npp, primary productivity, respiration'),
+  kit('microscope', 'Biology & Earth', 'Cells', 'Microscopes', 'Magnification, field of view, real sizes, and reading a scale bar.', 'Small world.', 'microscope magnification', 'microscope, magnification, field of view, eyepiece, ocular, objective, scale bar, actual size, micrometer, micron, cell size'),
+  kit('waterPotential', 'Biology & Earth', 'Cells', 'Water potential', 'Solute and pressure potential, which way water moves, and the potato lab.', 'Ψ is said “sigh”.', 'waterpotential osmosis tonicity', 'water potential, osmosis, solute potential, pressure potential, turgor, hypotonic, hypertonic, isotonic, plasmolysis, icrt, bars, potato lab, tonicity'),
+  kit('dilution', 'Biology & Earth', 'Cells', 'Dilutions & counts', 'Serial dilutions, colonies on a plate, and cells in a counting chamber.', 'One germ, two germs…', 'serial cfu hemocytometer', 'serial dilution, dilution factor, cfu, colony forming units, plate count, colonies, bacteria, hemocytometer, cell count, microbiology'),
   kit('dating', 'Biology & Earth', 'Earth', 'Radiometric dating', 'How old a rock or a bone is, from what’s left of a radioactive element.', 'It’s not that kind of dating.', 'dating carbondating radiocarbon', 'radiometric dating, carbon dating, radiocarbon, carbon-14, half-life, age of a rock, parent, daughter, potassium-argon, uranium-lead, fossils, geology'),
   kit('derivatives', 'Calculus', 'Derivatives', 'Derivatives', 'Every rule with steps, tangent and normal lines, the limit definition, and implicit.', 'It’s all downhill from here. Or uphill.', 'derivative differentiate tangent implicit', 'derivative, differentiate, f prime, dy/dx, power rule, product rule, quotient rule, chain rule, tangent line, normal line, limit definition, first principles, implicit differentiation, slope of a curve, second derivative'),
   kit('integrals', 'Calculus', 'Integrals', 'Integrals', 'Antiderivatives with steps, areas, and the fundamental theorem.', 'Don’t forget the + C.', 'integral integrate antiderivative', 'integral, integrate, antiderivative, indefinite integral, definite integral, area under a curve, u-substitution, integration by parts, partial fractions, fundamental theorem of calculus, average value, initial condition'),

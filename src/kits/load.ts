@@ -91,6 +91,10 @@ const LOADERS: Record<KitType, Loader> = {
   gibbs: () => import('./science/gibbs'),
   expansion: () => import('./science/expansion'),
   nuclear: () => import('./science/nuclear'),
+  microscope: () => import('./science/microscope'),
+  waterPotential: () => import('./science/waterPotential'),
+  dilution: () => import('./science/dilution'),
+  energyPyramid: () => import('./science/energyPyramid'),
 };
 
 const ready = new Map<KitType, KitModule>();

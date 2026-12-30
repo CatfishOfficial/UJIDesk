@@ -365,6 +365,65 @@ const RULES: Rule[] = [
     return null;
   },
 
+  // Microscopes, water in and out of cells, dilutions and food chains.
+  (s, _b, _v, raw) => {
+    const LEN = ['mm', 'cm', 'µm', 'nm'];
+    const t = raw.replace(/μ/g, 'µ').replace(/\bum\b/g, 'µm').replace(/\b(?:micrometers?|micrometres?|microns?)\b/gi, 'µm').replace(/\bmillimet(?:er|re)s?\b/gi, 'mm');
+    if (/scale bar/.test(s)) {
+      const f = fill(t, { says: ['µm', 'nm'], bar: ['mm'], obj: ['mm'] });
+      if (f.got.says && f.got.obj) {
+        const first = /bar[^.,;]*?(\d[\d.]*)\s*mm/i.exec(t)?.[1];
+        const [bar, obj] = first === f.got.obj ? [f.got.obj, f.got.bar] : [f.got.bar, f.got.obj];
+        return hit('microscope', { mode: 'bar', says: f.got.says, saysU: f.got.saysU, bar, obj });
+      }
+    }
+    if (/field of view|\bfov\b|objective|eyepiece/.test(s) && !/telescope|maximi|minimi/.test(s)) {
+      const xs = [...t.matchAll(/(\d+(?:\.\d+)?)\s*[x×]/gi)].map((m) => m[1]);
+      const f = fill(t, { fov: LEN });
+      const eye = /(\d+)\s*[x×]\s*(?:eyepiece|ocular)|(?:eyepiece|ocular)[^\d.]*(\d+)\s*[x×]/i.exec(t);
+      const e = eye?.[1] ?? eye?.[2];
+      const obj = e ? xs.filter((_x, j) => j !== xs.indexOf(e)) : xs;
+      if (f.got.fov && obj.length >= 2) return hit('microscope', { mode: 'view', ...f.got, ...(e ? { eye: e } : {}), lo: obj[0], hi: obj[1], k: near(s, null, /cells/) });
+    }
+    if (/magnif|actual size|real size/.test(s) && !/lens|mirror|focal|telescope|earthquake|richter/.test(s)) {
+      const M = /(\d[\d,]*)\s*(?:[x×]|times)/i.exec(t)?.[1]?.replace(/,/g, '') ?? near(s, /magnification/, null);
+      const f = fill(t, { a: LEN, b: LEN });
+      if (M && f.got.a && !f.got.b) return hit('microscope', /actual(?:ly)?\s+(?:\w+\s+){0,3}\d|real(?:ly)?\s+(?:\w+\s+){0,2}\d/.test(s) ? { mode: 'real', ac: f.got.a, acU: f.got.aU, M } : { mode: 'real', im: f.got.a, imU: f.got.aU, M });
+      if (f.got.a && f.got.b) { const um: Record<string, number> = { mm: 1000, cm: 1e4, 'µm': 1, nm: 0.001 }; const flip = Number(f.got.a) * um[f.got.aU] < Number(f.got.b) * um[f.got.bU]; const [p, q] = flip ? ['b', 'a'] : ['a', 'b']; return hit('microscope', { mode: 'real', im: f.got[p], imU: f.got[`${p}U`], ac: f.got[q], acU: f.got[`${q}U`] }); }
+    }
+    if (/water potential|solute potential|osmotic potential|\bicrt\b/.test(s)) {
+      const c = /(\d*\.?\d+)\s*(?:M\b|molar)/.exec(raw)?.[1];
+      const deg = /(-?\d+(?:\.\d+)?)\s*°?\s*C\b/.exec(raw)?.[1] ?? '';
+      const p = near(s, /pressure(?: potential)?/, null);
+      if (c) return hit('waterPotential', { mode: 'solute', C: c, T: deg, P: p, c_i: /cacl2|calcium chloride/.test(s) ? '3' : /nacl|salt/.test(s) ? '2' : '1' });
+      const [so, out] = [near(s.replace(/−/g, '-'), /solute potential/, null), near(s.replace(/−/g, '-'), /(?:outside|solution|beaker|surroundings)[^\d-]*/, null)];
+      if (so && out) return hit('waterPotential', { mode: 'flow', s: so, p, o: out, c_c: /animal|blood/.test(s) ? 'animal' : 'plant' });
+    }
+    if (/colon(?:y|ies)|\bcfu\b/.test(s)) {
+      const c = near(s, null, /colon(?:y|ies)/); const V = /(\d*\.?\d+)\s*m[lL]\b/.exec(raw)?.[1];
+      const e = /10\s*\^?\s*[-−⁻]\s*([\d⁰¹²³⁴⁵⁶⁷⁸⁹]+)/.exec(raw)?.[1]?.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (d) => String('⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(d))) ?? /1\s*:\s*(10+)\b/.exec(raw.replace(/,/g, ''))?.[1].slice(1).length.toString();
+      if (c && V && e) return hit('dilution', { mode: 'cfu', c, V, e });
+    }
+    if (/serial(?:ly)? dilut|dilution factor/.test(s)) {
+      const v = [...raw.matchAll(/(\d*\.?\d+)\s*m[lL]\b/g)].map((m) => m[1]);
+      const word = /\b(two|three|four|five|six)\b/.exec(s)?.[1];
+      const k = near(s, null, /(?:\w+\s+)?(?:tubes?|times|steps)/) || (word ? String(['two', 'three', 'four', 'five', 'six'].indexOf(word) + 2) : '1');
+      if (v.length >= 2) return hit('dilution', { mode: 'serial', a: v[0], w: v[1], k });
+    }
+    if (/hemocytometer|haemocytometer|counting chamber/.test(s)) { const c = near(s, null, /(?:\w+\s+)?cells/); const q = near(s, null, /(?:\w+\s+){0,2}squares?/); if (c) return hit('dilution', { mode: 'chamber', c, c_sq: ['1', '4', '5'].includes(q) ? q : '4', d: near(s, /dilution(?: factor)?/, null) }); }
+    if (/\b(?:gpp|npp)\b|(?:gross|net) primary prod/.test(s)) {
+      const g = near(s, /gpp|gross primary prod\w*/, null), p = near(s, /npp|net primary prod\w*/, null), r = near(s, /respiration/, null);
+      if ([g, p, r].filter(Boolean).length === 2) return hit('energyPyramid', { mode: 'npp', G: g, Np: p, R: r });
+    }
+    if (/trophic|producers?\b|consumers?\b|food (?:chain|web)|energy pyramid|10% rule/.test(s) && !/surplus|price|demand|supply|gas producers/.test(s)) {
+      const levels = ['producer|plant|grass|algae', 'primary consumer|herbivore', 'secondary consumer', 'tertiary consumer', 'quaternary consumer'];
+      const E = [...s.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(?:kcal|cal|kj|j|kg|g|joules|kilocalories|units)\b/g)].map((m) => clean(m[1]));
+      if (/efficien/.test(s) && E.length === 2) return hit('energyPyramid', { mode: 'eff', a: E[0], b: E[1] });
+      if (E.length === 1) { const at = levels.map((w) => s.search(new RegExp(w))); const where = s.replace(/,/g, '').indexOf(E[0]); const best = at.map((x, j) => [x < 0 ? 1e9 : Math.abs(x - Math.max(0, where)), j]).sort((x, y) => x[0] - y[0])[0]; return hit('energyPyramid', { mode: 'levels', E: E[0], c_at: String(best[0] < 1e9 ? best[1] : 0), c_n: /quaternary/.test(s) ? '5' : '4' }); }
+    }
+    return null;
+  },
+
   // Things growing as they warm up, heat through walls, glowing, and nuclear energy.
   (s, _b, _v, raw) => {
     const TT = ['°C', '°F', 'K'];
