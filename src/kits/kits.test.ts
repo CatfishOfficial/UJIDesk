@@ -16,7 +16,7 @@ const kits = await Promise.all(KITS.map(async (meta) => ({ meta, kit: await load
 /** Anything the markup reader should have eaten. */
 /** Plain text of some markup, without the words and set brackets it means to show. */
 const bare = (m: string) => toPlain(m.replace(/"(\{|\}|undefined)"/g, ''));
-const LEFTOVER = /[{}]|\bundefined\b|\bNaN\b|Infinity|\$|\*\*/;
+const LEFTOVER = /[{}]|\bundefined\b|\bNaN\b|Infinity|\$(?!\d)|\*\*/;
 
 function checkAsks(asks: LessonDecision[], where: string) {
   const ids = asks.map((a) => a.id);
@@ -46,7 +46,7 @@ function checkSolved(kit: KitDef, i: Inputs, where: string) {
   expect(r.steps.length, `${at}: no steps`).toBeGreaterThan(0);
   expect(r.asks.length, `${at}: no lesson`).toBeGreaterThan(0);
   expect(r.answerPlain, at).not.toMatch(LEFTOVER);
-  expect(r.label, at).not.toMatch(LEFTOVER);
+  for (const t of [r.label, r.caption ?? '', ...r.steps.flatMap((s) => [s.title, s.note ?? ''])]) expect(t.replace(/is undefined/g, ''), at).not.toMatch(LEFTOVER);
   for (const s of r.steps) {
     expect(bare(s.eq), `${at}: ${s.title}: ${s.eq}`).not.toMatch(LEFTOVER);
     if (s.lesson) expect(r.asks.map((a) => a.id), `${at}: step "${s.title}" points at a question that isn’t there`).toContain(s.lesson);

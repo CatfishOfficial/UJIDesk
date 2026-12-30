@@ -87,6 +87,8 @@ export interface PlotProps {
   bars?: { x0: number; x1: number; y: number; base?: number; tone?: Tone }[];
   vlines?: { x: number; label?: string; tone?: Tone }[];
   hlines?: { y: number; label?: string; tone?: Tone }[];
+  /** False for a distribution, where the heights aren't read off. */
+  yAxis?: boolean;
   /** Same scale both ways, so circles look round. */
   square?: boolean;
   w?: number;
@@ -100,7 +102,7 @@ export interface PlotProps {
 const SAMPLES = 220;
 
 /** A graph of curves, points, shaded areas and bars. */
-export function Plot({ label, x, y, curves = [], paths = [], points = [], shade = [], bars = [], vlines = [], hlines = [], square, w = 320, h = 200, xName, yName, children }: PlotProps) {
+export function Plot({ label, x, y, curves = [], paths = [], points = [], shade = [], bars = [], vlines = [], hlines = [], yAxis = true, square, w = 320, h = 200, xName, yName, children }: PlotProps) {
   const clip = `kp${useId().replace(/[^\w-]/g, '')}`;
   const P = 10;
   let [x0, x1] = x;
@@ -212,7 +214,7 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
           <path key={`s${i}`} d={area(s)} className="kit-area" data-tone={s.tone ?? 'accent'} />
         ))}
         <line x1={P} y1={axisY} x2={w - P} y2={axisY} className="fig-axis" />
-        <line x1={axisX} y1={P} x2={axisX} y2={h - P} className="fig-axis" />
+        {yAxis && <line x1={axisX} y1={P} x2={axisX} y2={h - P} className="fig-axis" />}
         {vlines.map((l, i) => (
           <line key={`v${i}`} x1={X(l.x)} y1={P} x2={X(l.x)} y2={h - P} className="kit-guide" data-tone={l.tone ?? 'ink'} />
         ))}
@@ -228,14 +230,14 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
         {children?.(X, Y)}
       </g>
       {tx
-        .filter((t, i) => t !== 0 && (i % 2 === 0 || tx.length < 7) && X(t) > 16 && X(t) < w - 12)
+        .filter((t, i) => (t !== 0 || !yAxis) && (i % 2 === 0 || tx.length < 7) && X(t) > 16 && X(t) < w - 12 && !points.some((p) => p.label && Math.abs(X(p.x) - X(t)) < 14 && Math.abs(Y(p.y) - axisY) < 3))
         .map((t) => (
           <text key={`tx${t}`} x={X(t)} y={Math.min(axisY + 10, h - 1)} textAnchor="middle" className="fig-tick-label">
             {tick(t)}
           </text>
         ))}
       {ty
-        .filter((t) => t !== 0 && Y(t) > 12 && Y(t) < h - 8 && !points.some((p) => p.label && Math.abs(X(p.x) - axisX) < 44 && Math.abs(Y(p.y) - Y(t)) < 15))
+        .filter((t) => yAxis && t !== 0 && Y(t) > 12 && Y(t) < h - 8 && !points.some((p) => p.label && Math.abs(X(p.x) - axisX) < 44 && Math.abs(Y(p.y) - Y(t)) < 15))
         .map((t) => (
           <text key={`ty${t}`} x={axisX < 34 ? axisX + 4 : axisX - 3} y={Y(t) + 3} textAnchor={axisX < 34 ? 'start' : 'end'} className="fig-tick-label">
             {tick(t)}

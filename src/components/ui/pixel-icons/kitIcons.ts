@@ -180,4 +180,58 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.px(4, 7, 'q');
     c.px(7, 6, 'q');
   },
+  percent: (c) => {
+    // A price tag with a percent sign.
+    c.stamp(['....yyyyyy', '...yyyyyyy', '..yyyyyyyy', '.yyyyyyyyy', '.yyyyyyyyy', '..yyyyyyyy', '...yyyyyyy', '....yyyyyy'], 3, 4);
+    c.hline(7, 12, 4, 'u');
+    c.hline(7, 12, 11, 'Y');
+    c.vline(12, 5, 11, 'Y');
+    c.rect(4, 7, 5, 8, 'w');
+    c.rect(7, 6, 8, 7, 'r');
+    c.rect(10, 9, 11, 10, 'r');
+    c.line(8, 10, 11, 6, 'R');
+  },
+  spread: (c) => {
+    // A box plot.
+    c.hline(1, 14, 7, 'd');
+    c.vline(1, 5, 9, 'd');
+    c.vline(14, 5, 9, 'd');
+    c.box(4, 3, 11, 11, BLUE);
+    c.vline(7, 3, 11, 'g');
+    c.vline(8, 3, 11, 'G');
+    c.px(13, 13, 'r');
+    c.px(14, 13, 'R');
+  },
+  counting: (c) => {
+    // Three slots with a number dial in each.
+    c.box(0, 3, 15, 12, ['m', 'd', 'D']);
+    for (const x of [2, 6, 10]) {
+      c.rect(x, 4, x + 3, 11, 'w');
+      c.hline(x, x + 3, 4, 's');
+      c.hline(x, x + 3, 11, 's');
+    }
+    c.stamp(['.r', 'rr', '.r', '.r'], 2, 6);
+    c.stamp(['bbb', '..b', 'bb.', 'bbb'], 6, 6);
+    c.stamp(['ggg', '.gg', '..g', 'ggg'], 10, 6);
+    c.vline(5, 4, 11, 'x');
+    c.vline(9, 4, 11, 'x');
+  },
+  probability: (c) => {
+    // A die.
+    c.box(2, 2, 13, 13, ['W', 'w', 's']);
+    c.vline(13, 3, 13, 's');
+    for (const [x, y] of [[4, 4], [10, 4], [7, 7], [4, 10], [10, 10]]) {
+      c.rect(x, y, x + 1, y + 1, 'r');
+      c.px(x + 1, y + 1, 'R');
+    }
+  },
+  distributions: (c) => {
+    // A bell curve, filled in.
+    const h = [1, 1, 2, 4, 7, 10, 12, 12, 10, 7, 4, 2, 1, 1];
+    h.forEach((v, k) => {
+      c.vline(1 + k, 14 - v, 14, k > 8 ? 'r' : 'l');
+      c.px(1 + k, 14 - v, k > 8 ? 'R' : 'b');
+    });
+    c.hline(0, 15, 14, 'd');
+  },
 };

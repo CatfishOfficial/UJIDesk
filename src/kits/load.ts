@@ -26,6 +26,11 @@ const LOADERS: Record<KitType, Loader> = {
   solids: () => import('./math/solids'),
   distance: () => import('./math/distance'),
   angles: () => import('./math/angles'),
+  percent: () => import('./math/percent'),
+  spread: () => import('./math/spread'),
+  counting: () => import('./math/counting'),
+  probability: () => import('./math/probability'),
+  distributions: () => import('./math/distributions'),
 };
 
 const ready = new Map<KitType, KitModule>();

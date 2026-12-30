@@ -245,4 +245,66 @@ const RULES: Rule[] = [
     }
     return null;
   },
+
+  // Percents, in the usual phrasings.
+  (s) => {
+    const t = s.replace(/percent/g, '%').replace(/\s+%/g, '%').replace(/(\d),(?=\d{3})/g, '$1');
+    const N = '\\$?(-?\\d+(?:\\.\\d+)?)';
+    const m = (re: string) => new RegExp(re).exec(t);
+    let g = m(`${N}%\\s+of\\s+${N}\\s*\\??$`);
+    if (g && !/ is /.test(t.replace(/^\s*what is /, ''))) return hit('percent', { mode: 'of', pct: g[1], whole: g[2] });
+    g = m(`${N}\\s+is\\s+what\\s*%\\s+of\\s+${N}`) ?? m(`what\\s*%\\s+of\\s+${N}\\s+is\\s+${N}`);
+    if (g) return hit('percent', /is what/.test(t.replace(/\s+/g, ' ')) ? { mode: 'of', part: g[1], whole: g[2] } : { mode: 'of', part: g[2], whole: g[1] });
+    g = m(`${N}\\s+is\\s+${N}%\\s+of\\s+what`);
+    if (g) return hit('percent', { mode: 'of', part: g[1], pct: g[2] });
+    g = m(`(?:%\\s*)?(?:change|increase|decrease).*?from\\s+${N}\\s+to\\s+${N}`);
+    if (g && /%/.test(t)) return hit('percent', { mode: 'chg', old: g[1], new: g[2] });
+    if (/%\s*off|discount|sale/.test(t) && money(t)[0]) {
+      const off = /(\d+(?:\.\d+)?)%\s*(?:off|discount)|discount (?:of|is) (\d+(?:\.\d+)?)%/.exec(t);
+      const tax = /(\d+(?:\.\d+)?)%\s*(?:sales\s*)?tax|tax (?:of|is) (\d+(?:\.\d+)?)%/.exec(t);
+      if (off) return hit('percent', { mode: 'price', price: money(t)[0], off: off[1] ?? off[2], tax: tax?.[1] ?? tax?.[2] ?? '' });
+    }
+    return null;
+  },
+
+  // Counting, spread and distributions.
+  (s, body) => {
+    const np1 = /^(?:what is\s+)?(\d+)\s*([pc])\s*(\d+)\??$/.exec(s.trim()) ?? /^(?:what is\s+)?n?([pc])\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)\??$/.exec(s.trim());
+    if (np1) {
+      const [order, n, r] = /[pc]/.test(np1[1]) ? [np1[1], np1[2], np1[3]] : [np1[2], np1[1], np1[3]];
+      return hit('counting', { mode: 'pick', c_order: order === 'p' ? 'yes' : 'no', c_again: 'no', n, r });
+    }
+    const ch = /(\d+)\s+choose\s+(\d+)/.exec(s);
+    if (ch) return hit('counting', { mode: 'pick', c_order: 'no', c_again: 'no', n: ch[1], r: ch[2] });
+    const word = /(?:letters|arrange(?:ments)?)\b.*?\b(?:in|of)\s+(?:the\s+word\s+)?["“']?([A-Z]{3,})["”']?\??$/.exec(body);
+    if (word) return hit('counting', { mode: 'word', word: word[1] });
+    const bin = /^(?:expand\s+)?\(([^()]+)\)\s*\^\s*([3-9]|1\d)$/i.exec(body);
+    if (bin && /expand|binomial/.test(s) && /[a-z]/i.test(bin[1])) return hit('counting', { mode: 'binom', base: bin[1], pow: bin[2] });
+
+    const nums = body.match(/-?\d+(?:\.\d+)?/g) ?? [];
+    if (/box (and whisker )?plot|five[- ]number|quartile|\biqr\b|interquartile|outlier/.test(s) && nums.length >= 4) return hit('spread', { mode: 'box', list: nums.join(', ') });
+    if (/standard deviation|variance/.test(s) && !/(?:mean|average)\s*(?:is|of|=)?\s*-?\d+(?:\.\d+)?(?!\d|\.\d|\s*,\s*-?\d)|normal|z-?score/.test(s) && nums.length >= 3) return hit('spread', { mode: 'sd', c_sd: /population|\beveryone\b/.test(s) ? 'p' : 's', list: nums.join(', ') });
+    const m = near(s, /mean|average|μ/, null);
+    const sd = near(s, /standard deviation|std\.? ?dev\.?|\bsd\b|σ/, null);
+    if (m && sd && /normal|z-?score|above|below|between|more than|less than|over|under|top|percentile|bell/.test(s)) {
+      const rest = s.replace(/(mean|average|μ)[^\d-]*-?[\d.,]+/, '').replace(/(standard deviation|std\.? ?dev\.?|\bsd\b|σ)[^\d-]*[\d.]+/, '');
+      const top = /top\s+(\d[\d.]*)\s*(?:%|percent)/.exec(rest);
+      if (top) return hit('distributions', { mode: 'inv', c_tail: 'top', m, s: sd, p: top[1] });
+      const bt = /between\s+(-?[\d.]+)\s+and\s+(-?[\d.]+)/.exec(rest);
+      if (bt) return hit('distributions', { mode: 'area', c_side: 'between', m, s: sd, x: bt[1], y: bt[2] });
+      const x = /-?\d+(?:\.\d+)?/.exec(rest)?.[0] ?? '';
+      return hit('distributions', { mode: 'area', c_side: /above|more|over|greater|at least/.test(rest) ? 'above' : 'below', m, s: sd, x });
+    }
+    if (/binomial/.test(s) && !/theorem|expan/.test(s)) {
+      const [n, p, k] = [near(s, /\bn/, /trials|tries/), near(s, /\bp/, null), near(s, /exactly|at least|at most|\bk|\bx/, /success/)];
+      if (n && p) return hit('distributions', { mode: 'bin', c_how: /at least/.test(s) ? 'ge' : /at most/.test(s) ? 'le' : 'eq', n, p, k });
+    }
+    const pa = /p\(a\)\s*=\s*([\d./]+%?)/.exec(s);
+    const pb = /p\(b\)\s*=\s*([\d./]+%?)/.exec(s);
+    if (pa && pb) {
+      const both = /p\(a\s*(?:and|∩|&)\s*b\)\s*=\s*([\d./]+%?)/.exec(s);
+      return hit('probability', { mode: 'two', c_rel: both ? 'and' : /exclusive|disjoint/.test(s) ? 'ex' : 'ind', a: pa[1], b: pb[1], ...(both ? { ab: both[1] } : {}) });
+    }
+    return null;
+  },
 ];

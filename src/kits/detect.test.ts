@@ -61,6 +61,22 @@ const TYPED: [string, KitType, string?][] = [
   ['volume of a 4 by 5 by 6 box', 'solids', 'vol'],
   ['sum of the interior angles of an octagon', 'angles', 'poly'],
   ['supplement of a 65° angle', 'angles', 'pair'],
+  ['what is 35% of 80', 'percent', 'of'],
+  ['18 is what percent of 24?', 'percent', 'of'],
+  ['45 is 60% of what?', 'percent', 'of'],
+  ['percent change from 80 to 92', 'percent', 'chg'],
+  ['$60 jacket, 25% off, plus 8% tax', 'percent', 'price'],
+  ['10P3', 'counting', 'pick'],
+  ['52 choose 5', 'counting', 'pick'],
+  ['C(10, 3)', 'counting', 'pick'],
+  ['How many ways to arrange the letters in BANANA?', 'counting', 'word'],
+  ['expand (2x - 3)^4', 'counting', 'binom'],
+  ['box plot of 12, 15, 11, 20, 18, 14, 35', 'spread', 'box'],
+  ['standard deviation of 4, 8, 6, 5, 3, 7', 'spread', 'sd'],
+  ['normal distribution with mean 100 and standard deviation 15, below 130', 'distributions', 'area'],
+  ['mean 70, standard deviation 3, between 67 and 76', 'distributions', 'area'],
+  ['binomial with n = 10, p = 0.3, exactly 4', 'distributions', 'bin'],
+  ['P(A) = 0.6, P(B) = 0.3, P(A and B) = 0.12', 'probability', 'two'],
   ['A car worth $24000 depreciates 15% per year. What is it worth after 5 years?', 'expModels', 'growth'],
 ];
 
@@ -74,7 +90,7 @@ describe('typed problems', () => {
     expect(r.ok, `${JSON.stringify(d!.inputs)}: ${r.ok ? '' : r.error}`).toBe(true);
   });
   it('leaves everything else alone', () => {
-    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
+    for (const t of ['y > 2x + 1', 'x > 3', 'y = |x - 2|', 'x^2 - 5x + 6 = 0', 'x^2 - 9', '3x + 4y = 12', '(2, 3) and (4, 7)', 'what is love', '5 + 5', 'sqrt(16)', 'y = x^3 - x', 'F = m*a', 'p*v = n*R*T', 'x^2/9 + y^2/4 = 1', 'hello there', 'y = log(x)', 'y = 2^x', 'E = m*c^2', 'y = sin(x)', 'inverse of love', 'y = e^(-x)', 'A = P*e^(r*t)', 'c = a*b/(d*g)', 'mean of 3, 5, 7', 'C = 5', 'average of 4, 8, 6', 'P = 2l + 2w', 'x^2 + y^2 = 25', 'a = 3, b = 4, c = 5', 'solid ground', 'x^2 + y^2 = 4x*y'])
       expect(isKitType(detectProblem(t)?.type ?? ''), t).toBe(false);
   });
 });

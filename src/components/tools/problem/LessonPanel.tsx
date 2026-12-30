@@ -307,7 +307,9 @@ function LessonIntro({ guide, open, onToggle }: { guide: LessonGuide; open: bool
               <div className="lesson-label">Watch out for</div>
               <ul className="lesson-watch">
                 {guide.watch.map((w, i) => (
-                  <li key={i}>{w}</li>
+                  <li key={i}>
+                    <RichText text={w} />
+                  </li>
                 ))}
               </ul>
             </>

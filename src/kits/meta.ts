@@ -23,7 +23,12 @@ export type KitType =
   | 'circles'
   | 'solids'
   | 'distance'
-  | 'angles';
+  | 'angles'
+  | 'percent'
+  | 'spread'
+  | 'counting'
+  | 'probability'
+  | 'distributions';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -76,6 +81,12 @@ export const KITS: KitMeta[] = [
   kit('solids', 'Math', 'Geometry', 'Volume & surface area', 'Boxes, cylinders, cones, pyramids and spheres you can turn, with missing sizes and joined solids.', 'How much fits in, how much wraps round.', 'volume solids surfacearea', 'volume, surface area, box, rectangular prism, cylinder, cone, pyramid, sphere, triangular prism, composite solid, hemisphere, slant height, 3d'),
   kit('distance', 'Math', 'Geometry', 'Distance & midpoint', 'How far apart two points are, the point halfway, and splitting a line in a ratio.', 'Pythagoras, on a grid.', 'distance midpoint', 'distance formula, midpoint, endpoint, partition, ratio, segment, coordinates, two points', { topic: 'lines' }),
   kit('angles', 'Math', 'Geometry', 'Angles', 'Parallel lines, complementary and supplementary pairs, and the angles of any polygon.', 'Either they match or they add up.', 'angles polygons parallel', 'angle, parallel lines, transversal, corresponding, alternate interior, alternate exterior, same-side interior, vertical angles, supplementary, complementary, polygon, interior angle, exterior angle, regular polygon, hexagon, octagon'),
+  // Numbers, statistics and probability
+  kit('percent', 'Math', 'Algebra', 'Ratios & percent', 'Percents, percent change, discounts and tax, proportions and unit rates.', '100% of the time, it works.', 'percent ratio proportion unitrate', 'percent, percentage, percent change, increase, decrease, discount, sale, tax, tip, markup, proportion, ratio, cross multiply, unit rate, better buy, per one'),
+  kit('spread', 'Math', 'Statistics', 'Spread & box plots', 'Quartiles, IQR, outliers and standard deviation, with a box plot.', 'The average doesn’t tell the whole story.', 'spread boxplot stdev iqr', 'standard deviation, variance, box plot, box and whisker, five number summary, quartile, iqr, interquartile range, outlier, spread, sample, population', { topic: 'data' }),
+  kit('counting', 'Math', 'Statistics', 'Counting', 'Permutations, combinations, arranging letters, and the binomial theorem.', 'How many ways? This many ways.', 'counting permutations combinations binomialtheorem', 'permutation, combination, npr, ncr, choose, factorial, counting principle, arrangements, pascal’s triangle, binomial theorem, binomial expansion, order matters'),
+  kit('probability', 'Math', 'Statistics', 'Probability', 'And, or, given: tables, trees and drawing from a bag.', 'Probably useful.', 'probability chance bayes', 'probability, chance, odds, independent, mutually exclusive, conditional probability, two-way table, venn diagram, tree diagram, bayes, without replacement, at least one, dice, cards, marbles'),
+  kit('distributions', 'Math', 'Statistics', 'Distributions', 'The bell curve both ways, the binomial, and expected value.', 'For whom the bell curves.', 'normal binomial zscore expectedvalue', 'normal distribution, bell curve, z-score, percentile, normalcdf, invnorm, empirical rule, 68 95 99.7, binomial distribution, binompdf, binomcdf, expected value, random variable, fair game'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));

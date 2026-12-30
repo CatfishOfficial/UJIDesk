@@ -6687,7 +6687,7 @@ p.problem-error {
 .fig-iso {
   max-width: 320px;
 }
-.fig-tick {
+line.fig-tick {
   stroke: var(--ink-2);
   stroke-width: 1.6;
   stroke-linecap: round;
@@ -7743,7 +7743,14 @@ p.problem-error {
 }
 .seg.kin-modes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
+}
+/* A long mode name takes two lines instead of being cut off. */
+.seg.kin-modes > button {
+  height: auto;
+  min-height: 28px;
+  padding-block: 4px;
+  line-height: 1.15;
 }
 
 /* ─── Physics stage: figures that move (tools/physics/PhysicsStage.tsx) ─── */
