@@ -663,6 +663,32 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['diffEq', { mode: 'cool', T0: '90', M: '20', t1: '5', T1: '15', t: '15' }, /can’t reach it/],
   // 500/(1 + 24e⁻⁴)
   ['diffEq', { mode: 'logistic', k: '0.4', L: '500', P0: '20', t: '10' }, 'P(10) ≈ 347.3'],
+  // 0.6 ± 1.96·√(0.24/200)
+  ['confidence', { mode: 'prop', x: '120', n: '200', C: '95' }, '0.5321 to 0.6679'],
+  ['confidence', { mode: 'prop', x: '0', n: '20', C: '95' }, /breaks down/],
+  // t* = 2.0639 with 24 degrees of freedom, SE = 1.6
+  ['confidence', { mode: 'mean', m: '72', s: '8', n: '25', C: '95' }, '68.6978 to 75.3022'],
+  // 1.64485 · 12.5
+  ['confidence', { mode: 'mean', m: '500', s: '100', n: '64', C: '90', c_sd: 'o' }, /479\.43\d* to 520\.56/],
+  // 0.1 ± 1.96·√(0.0016 + 0.0017857)
+  ['confidence', { mode: 'two', x1: '90', n1: '150', x2: '70', n2: '140', C: '95' }, '−0.014 to 0.214'],
+  ['confidence', { mode: 'size', E: '0.03', C: '95' }, 'n = 1068'],
+  ['confidence', { mode: 'size', E: '5%', g: '0.2', C: '90' }, 'n = 174'],
+  // (1.96·15/2)² = 216.08
+  ['confidence', { mode: 'size', E: '2', s: '15', C: '95', c_for: 'm' }, 'n = 217'],
+  ['hypothesis', { mode: 'prop', p0: '0.5', x: '60', n: '100' }, 'z ≈ 2, p ≈ 0.0455'],
+  // SE = 2, t = 2 with 35 degrees of freedom
+  ['hypothesis', { mode: 'mean', m0: '100', m: '104', s: '12', n: '36' }, 't ≈ 2, p ≈ 0.0533'],
+  ['hypothesis', { mode: 'mean', m0: '500', m: '520', s: '100', n: '100', c_sd: 'o', c_tail: 'gt' }, 'z ≈ 2, p ≈ 0.0228'],
+  // Pooled 160/290
+  ['hypothesis', { mode: 'two', x1: '90', n1: '150', x2: '70', n2: '140' }, 'z ≈ 1.711, p ≈ 0.0871'],
+  // Mendel's peas: 312.75, 104.25, 104.25, 34.75 expected
+  ['chiSquare', { mode: 'cross', o1: '315', o2: '108', o3: '101', o4: '32' }, 'χ² ≈ 0.47, p ≈ 0.9254'],
+  // (4 + 4 + 25 + 25)/20
+  ['chiSquare', { mode: 'fit', o: '18, 22, 15, 25, 20, 20' }, /χ² ≈ 2\.9, p ≈ 0\.71/],
+  ['chiSquare', { mode: 'fit', o: '45, 30, 25', e: '50, 30' }, /match up/],
+  // 2·56.25/22.5 + 2·56.25/27.5
+  ['chiSquare', { mode: 'table', t: '30 20; 15 35', c_r: '2', c_c: '2' }, 'χ² ≈ 9.091, p ≈ 0.0026'],
 ];
 
 describe('worked by hand', () => {

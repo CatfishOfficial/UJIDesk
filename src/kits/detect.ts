@@ -363,6 +363,41 @@ const RULES: Rule[] = [
     return null;
   },
 
+  // Intervals, tests and chi-square.
+  (s, _b, _v, raw) => {
+    const t = raw.toLowerCase().replace(/[−–]/g, '-').replace(/,(?=\d{3}\b)/g, '');
+    const N = '(\\d+(?:\\.\\d+)?)';
+    const got = (...res: string[]) => { for (const r of res) { const m = new RegExp(r).exec(t); if (m) return m[1]; } return ''; };
+    if (/chi-?\s?squared?|χ²|goodness of fit/.test(t)) {
+      const ratio = /(\d+(?:\s*:\s*\d+){1,5})/.exec(t)?.[1].replace(/\s/g, '') ?? '';
+      const lists = [...t.replace(/\d+(?:\s*:\s*\d+)+/g, ' ').matchAll(/(\d+(?:\.\d+)?(?:\s*(?:,|and)+\s*\d+(?:\.\d+)?)+)/g)].map((m) => m[1].replace(/\s*(?:,\s*and|and)\s*/g, ', '));
+      if (!lists[0]) return null;
+      return hit('chiSquare', { mode: 'fit', o: lists[0], e: ratio || (lists[1] ?? '') });
+    }
+    const conf = got(`${N}\\s*%\\s*(?:confidence|sure|confident|ci\\b)`, `confidence(?: level)?(?: of)?\\s*${N}\\s*%`);
+    const of = /(\d+)\s*(?:out of|of(?: the)?)\s*(\d+)/.exec(t);
+    const [m, sd, n] = [got(`(?:mean|average)(?:\\s+(?:is|of|was))?\\s*=?\\s*${N}`, `x̄\\s*=\\s*${N}`), got(`(?:standard deviation|\\bsd|\\bs\\b|sigma|σ)(?:\\s+(?:is|of|was))?\\s*=?\\s*${N}`), got(`\\bn\\s*=\\s*${N}`, `sample(?: size)?(?: of)?\\s*${N}`, `${N}\\s+(?:people|students|samples?|patients|adults|voters|items)`)];
+    if (/sample size|how many (?:people|should|do i|do you|need)/.test(t) && /margin|within/.test(t)) {
+      const E = /(?:margin of error|margin|within)(?:\s+(?:is|of|to))?\s*(\d+(?:\.\d+)?\s*%?)/.exec(t)?.[1].replace(/\s/g, '') ?? '';
+      if (E) return hit('confidence', { mode: 'size', C: conf || '95', E, s: sd, c_for: sd ? 'm' : 'p' });
+    }
+    if (/confidence interval|\bci\b|confident/.test(t)) {
+      if (of && Number(of[1]) <= Number(of[2])) return hit('confidence', { mode: 'prop', x: of[1], n: of[2], C: conf || '95' });
+      if (m && sd && n) return hit('confidence', { mode: 'mean', m, s: sd, n, C: conf || '95', c_sd: /σ|sigma|population (?:sd|standard deviation)|known/.test(t) ? 'o' : 's' });
+      return null;
+    }
+    if (/hypothesis|\btest(?:ing)?\s+(?:if|whether|the claim|h0|h₀)|significan(?:t|ce)|p-?value/.test(t)) {
+      const c_tail = /more than|greater|higher|increase|over|above|>/.test(t) ? 'gt' : /less than|lower|decrease|fewer|below|</.test(t) ? 'lt' : 'ne';
+      const al = got(`(?:α|alpha|significance(?: level)?|level)(?:\\s+(?:is|of))?\\s*=?\\s*(0?\\.\\d+)`);
+      const p0 = got(`(?:claims?|claimed|p\\s*=|p0\\s*=|p₀\\s*=|proportion (?:is|of)|against|than)\\s*(?:that\\s*)?(\\d*\\.?\\d+\\s*%?)`).replace(/\s/g, '');
+      const m0 = got(`(?:μ|mu|claimed mean|claims? (?:the )?(?:mean|average))(?:\\s+(?:is|of))?\\s*=?\\s*${N}`, `(?:against|than|from)\\s*(?:a mean of\\s*)?${N}`);
+      if (of && p0) return hit('hypothesis', { mode: 'prop', x: of[1], n: of[2], p0, c_tail, al });
+      const mean = got(`(?:sample mean|x̄)(?:\\s+(?:is|of|was))?\\s*=?\\s*${N}`) || m;
+      if (mean && sd && n && m0) return hit('hypothesis', { mode: 'mean', m: mean, s: sd, n, m0, c_tail, al, c_sd: /σ|sigma|population (?:sd|standard deviation)|known/.test(t) ? 'o' : 's' });
+    }
+    void s;
+    return null;
+  },
   // Counting, spread and distributions.
   (s, body) => {
     const np1 = /^(?:what is\s+)?(\d+)\s*([pc])\s*(\d+)\??$/.exec(s.trim()) ?? /^(?:what is\s+)?n?([pc])\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)\??$/.exec(s.trim());

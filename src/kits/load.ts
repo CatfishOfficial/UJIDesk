@@ -72,6 +72,9 @@ const LOADERS: Record<KitType, Loader> = {
   optimization: () => import('./calculus/optimization'),
   areaVolume: () => import('./calculus/areaVolume'),
   diffEq: () => import('./calculus/diffEq'),
+  confidence: () => import('./math/confidence'),
+  hypothesis: () => import('./math/hypothesis'),
+  chiSquare: () => import('./math/chiSquare'),
 };
 
 const ready = new Map<KitType, KitModule>();

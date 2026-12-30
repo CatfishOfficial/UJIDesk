@@ -75,6 +75,8 @@ export function NumberLine({ spans, dots, label }: NumberLineProps) {
 
 export interface PlotProps {
   label: string;
+  /** Off: no numbers along the bottom, for pictures that label their own. */
+  numbers?: boolean;
   x: [number, number];
   /** Left out: fitted to the curves and points. */
   y?: [number, number];
@@ -103,7 +105,7 @@ export interface PlotProps {
 const SAMPLES = 220;
 
 /** A graph of curves, points, shaded areas and bars. */
-export function Plot({ label, x, y, curves = [], paths = [], points = [], shade = [], bars = [], vlines = [], hlines = [], arrows = [], yAxis = true, square, w = 320, h = 200, xName, yName, children }: PlotProps) {
+export function Plot({ label, x, y, curves = [], paths = [], points = [], shade = [], bars = [], vlines = [], hlines = [], arrows = [], yAxis = true, numbers = true, square, w = 320, h = 200, xName, yName, children }: PlotProps) {
   const clip = `kp${useId().replace(/[^\w-]/g, '')}`;
   const P = 10;
   let [x0, x1] = x;
@@ -253,7 +255,7 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
         {children?.(X, Y)}
       </g>
       {tx
-        .filter((t) => (t !== 0 || !yAxis) && (tx.length < 7 || Math.round(t / stepX) % 2 === 0) && X(t) > 16 && X(t) < w - 12 && !covered(X(t) - 9, axisY + 2, 18) && !points.some((p) => p.label && Math.abs(X(p.x) - X(t)) < 14 && Math.abs(Y(p.y) - axisY) < 3))
+        .filter((t) => numbers && (t !== 0 || !yAxis) && (tx.length < 7 || Math.round(t / stepX) % 2 === 0) && X(t) > 16 && X(t) < w - 12 && !covered(X(t) - 9, axisY + 2, 18) && !points.some((p) => p.label && Math.abs(X(p.x) - X(t)) < 14 && Math.abs(Y(p.y) - axisY) < 3))
         .map((t) => (
           <text key={`tx${t}`} x={X(t)} y={Math.min(axisY + 10, h - 1)} textAnchor="middle" className="fig-tick-label">
             {tick(t)}

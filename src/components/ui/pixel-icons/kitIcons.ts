@@ -652,4 +652,34 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.line(9, 7, 15, 0, 'r');
     c.ball(7, 9, RED);
   },
+  confidence: (c) => {
+    // A bell curve with its middle filled, and the interval marked under it.
+    c.stamp(['......bb......', '.....bllb.....', '....bllllb....', '....bllllb....', '...bllllllb...', '...bllllllb...', '..bbllllllbb..', 'bbbblllllllbbb'], 1, 1);
+    c.hline(3, 12, 12, 'r');
+    c.vline(3, 10, 14, 'r');
+    c.vline(12, 10, 14, 'r');
+    c.rect(7, 11, 8, 13, 'P');
+  },
+  hypothesis: (c) => {
+    // The scales of justice, one side heavier.
+    c.vline(7, 1, 13, 'y');
+    c.vline(8, 1, 13, 'Y');
+    c.rect(5, 14, 10, 15, 'u');
+    c.line(1, 5, 14, 2, 'Y');
+    c.line(1, 5, 0, 9, 's');
+    c.line(1, 5, 4, 9, 's');
+    c.line(14, 2, 12, 6, 's');
+    c.line(14, 2, 15, 6, 's');
+    c.stamp(['bbbbb', '.BBB.'], 0, 10);
+    c.stamp(['rrrr', '.PP.'], 12, 7);
+  },
+  chiSquare: (c) => {
+    // Pairs of bars, counted and expected, with a tick.
+    for (const [x, a, b] of [[1, 5, 7], [6, 9, 8], [11, 7, 10]] as const) { c.rect(x, a, x + 1, 14, 'b'); c.rect(x + 2, b, x + 3, 14, 's'); c.vline(x, a, 14, 'l'); }
+    c.hline(0, 15, 15, 'd');
+    c.line(6, 3, 8, 5, 'G');
+    c.line(8, 5, 12, 0, 'G');
+    c.line(6, 4, 8, 6, 'g');
+    c.line(8, 6, 12, 1, 'g');
+  },
 };

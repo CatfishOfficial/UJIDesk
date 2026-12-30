@@ -69,7 +69,10 @@ export type KitType =
   | 'relatedRates'
   | 'optimization'
   | 'areaVolume'
-  | 'diffEq';
+  | 'diffEq'
+  | 'confidence'
+  | 'hypothesis'
+  | 'chiSquare';
 
 export type KitShelf = 'Math' | 'Calculus' | 'Physics' | 'Chemistry' | 'Biology & Earth';
 
@@ -171,6 +174,10 @@ export const KITS: KitMeta[] = [
   kit('optimization', 'Calculus', 'Derivatives', 'Optimization', 'Highest and lowest points, the shape of a graph, and fence, box and can problems.', 'Finding the best of all possible boxes.', 'optimize optimization extrema', 'optimization, maximum, minimum, max, min, extrema, critical point, local maximum, absolute maximum, closed interval method, extreme value theorem, first derivative test, second derivative test, inflection point, concavity, increasing, decreasing, curve sketching, fence problem, open box, can'),
   kit('areaVolume', 'Calculus', 'Integrals', 'Area & volume', 'Area between curves, disks, washers, shells, slices and curve length, with a solid you spin.', 'Pottery class, but with integrals.', 'revolve washers shells arclength_calc', 'area between curves, volume of revolution, solid of revolution, disk method, washer method, shell method, cylindrical shells, cross sections, known cross section, arc length of a curve'),
   kit('diffEq', 'Calculus', 'Integrals', 'Differential equations', 'Separable equations, slope fields, Euler’s method, cooling and logistic growth.', 'It knows its slope. It just doesn’t know who it is.', 'diffeq slopefield euler cooling', 'differential equation, separable, separation of variables, slope field, direction field, euler’s method, newton’s law of cooling, logistic, initial value problem, particular solution, general solution'),
+  // Statistics: from a sample to everyone
+  kit('confidence', 'Math', 'Statistics', 'Confidence intervals', 'Estimate a proportion or mean with a margin of error, compare two groups, and plan a sample.', 'Give or take. Mostly take.', 'confidence margin samplesize', 'confidence interval, margin of error, standard error, critical value, t interval, z interval, proportion, sample size, poll, two sample, difference of means, difference of proportions, p-hat'),
+  kit('hypothesis', 'Math', 'Statistics', 'Hypothesis tests', 'One and two sample z and t tests, with the p-value shaded and the conclusion in words.', 'Innocent until proven significant.', 'hypothesis ttest ztest pvalue', 'hypothesis test, significance test, null hypothesis, alternative hypothesis, p-value, t test, z test, two sample t test, significance level, alpha, reject, test statistic'),
+  kit('chiSquare', 'Math', 'Statistics', 'Chi-square', 'Do your counts fit? Goodness of fit, genetics crosses and two-way tables.', 'Expected the unexpected.', 'chisquare chi', 'chi square, chi-square, χ², goodness of fit, test of independence, homogeneity, observed, expected, contingency table, genetics, mendel, 9:3:3:1, degrees of freedom, critical value'),
 ];
 
 const TYPES = new Set<string>(KITS.map((k) => k.type));
