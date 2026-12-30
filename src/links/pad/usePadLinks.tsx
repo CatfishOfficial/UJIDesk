@@ -8,13 +8,13 @@ import { useLinksOf } from '../links';
 import { isNameChar, isOnce, linkedNames, suggestNames, type NamedOffer, type Suggestion } from '../linkedNames';
 import { useNameSuggest } from '../NameSuggest';
 import { useLinkOffers } from '../offers';
-import { replaceAt, shiftTokens, type PadLink, type PadPiece, type PadToken } from '../padTokens';
+import { replaceAt, shiftTokens, type PadPiece, type PadToken } from '../padTokens';
 import { listsFromNotes, quantitiesFromNotes } from '../quantities';
 import type { Quantity } from '../types';
 import { writeName, type Around, type PadOffer } from './names';
-import { comesFrom, flip, forSharing, letGo, open, ownNames, peek, putAll, putIn, putOffer, readyIn, rejoin, rejoins, settle, shut, spanAt, srcOf, upgrade, type Page, type Peek, type Picked, type Span } from './page';
-import { PadPreview, refText } from './PadPreview';
-import { written, type Ref } from './work';
+import { attach, clipOf, comesFrom, defAs, defineAbove, flip, forSharing, fresh as isFresh, howOf, letGo, lineOf, open, ownNames, peek, putAll, putIn, putOffer, readyIn, redefine, rejoin, rejoins, settle, shut, spanAt, srcOf, typedAs, upgrade, type Clip, type Page, type Peek, type Picked, type Span } from './page';
+import { alsoOf, PadPreview, questionOf, refText } from './PadPreview';
+import { isNumber, written, type Ref } from './work';
 
 /**
  * A scratchpad's brackets, on the screen: what's under the caret, the keys
@@ -38,6 +38,9 @@ function formulasOf(lines: string): Map<string, string> {
   }
   return out;
 }
+
+/** What was last cut or copied on any pad, so pasting it brings its results along. */
+let clip: Clip | null = null;
 
 const RUNAWAY = { changes: 60, ms: 500 };
 
@@ -80,7 +83,9 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
     let at = want.current;
     want.current = null;
     // Undo put this text here: the caret goes to what changed, not to the end of the page.
-    if (!at && old !== text && typed.current !== text) at = endOfChange(old, text);
+    // Unless it brought back something being edited: the caret goes in there, so it stays open.
+    const opened = tokens.find((t) => t.mode === 'draft');
+    if (!at && old !== text && typed.current !== text) at = opened ? [opened.at + opened.text.length, opened.at + opened.text.length] : endOfChange(old, text);
     typed.current = text;
     if (at && el && document.activeElement === el) el.setSelectionRange(at[0], at[1]);
   });
@@ -122,9 +127,11 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
   // ─── Names as they're typed ───
   const spanFor = (caret: number | null): Span | null => (typing && caret !== null ? spanAt(text, tokens, Math.min(caret, text.length)) : null);
   const find = useCallback((word: string, start: number): Suggestion[] => {
+    // "<v" is a name being made, not one being used.
+    if (text[start - 1] === '<') return [];
     const inside = !!spanAt(text, tokens, start + word.length) && !tokens.some((t) => t.mode === 'link' && start > t.at && start < t.at + t.text.length);
     if (tokens.some((t) => t.mode === 'link' && start >= t.at && start < t.at + t.text.length)) return [];
-    const mine: PadOffer[] = [...around.own].map(([name, h]) => ({ key: name, symbol: name, label: name, from: 'note', title: 'this note', value: written(h).n, unit: written(h).unit || undefined }));
+    const mine: PadOffer[] = around.own.flatMap((d) => (d.held && isNumber(d.held) ? [{ key: d.id, symbol: d.name, label: d.name, from: 'note', title: 'this note', value: written(d.held).n, unit: written(d.held).unit || undefined }] : []));
     const all = [...mine, ...offers];
     const out: Suggestion[] = [];
     for (const from of [...new Set(all.map((o) => o.from))]) {
@@ -154,21 +161,25 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
   const span = spanFor(caret);
   const src = span ? srcOf(text, span) : '';
   const draft = span ? tokens.find((t) => t.mode === 'draft' && t.at === span.start) : undefined;
-  const spot = span ? `${span.start}:${span.live}:${src}` : '';
+  const spot = span ? `${span.start}:${howOf(span)}:${src}` : '';
+  const here = useMemo<Around>(() => ({ ...around, at: span?.start }), [around, span?.start]);
   const [picked, setPicked] = useState<{ spot: number; picks: Picked } | null>(null);
   const picks = picked && span && picked.spot === span.start ? picked.picks : undefined;
   const [dismissed, setDismissed] = useState('');
   const [index, setIndex] = useState(0);
   useEffect(() => setIndex(0), [spot]);
-  const look = useMemo<Peek | null>(() => (span && src ? peek(src, span.live, page, around, Date.now(), draft?.link, picks) : null), [spot, around, draft?.link, picks]); // eslint-disable-line react-hooks/exhaustive-deps
+  const look = useMemo<Peek | null>(() => (span && src ? peek(src, howOf(span), page, here, Date.now(), draft?.link, picks) : null), [spot, here, draft?.link, picks]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = !!look && look.is !== 'prose' && dismissed !== spot && !suggest.open && (span!.closed || (look.is === 'ok' && look.linked));
 
+  const question = shown && look ? questionOf(look, page, around) : null;
+  const also = shown && look && !question ? alsoOf(look, here) : [];
+
   /** Puts the expression in. `after` is typed right behind it. */
-  const put = (after = '', live = span!.live, over: Peek | null = look, was: PadLink | null = draft?.link ?? null) => {
+  const put = (after = '', over: Peek | null = look, again = false) => {
     if (!span || over?.is !== 'ok') return false;
     const now = Date.now();
     const trail = span.closed && caret! > span.end ? caret! - span.end : 0;
-    const done = putIn(page, { ...span, live }, over, now, was ?? undefined);
+    const done = putIn(page, span, over, now, draft?.link, again);
     const at = done.end + trail;
     go(after ? replaceAt(done.page.text, done.page.tokens, at, 0, after) : done.page, at + after.length);
     setPicked(null);
@@ -177,16 +188,58 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
   };
   const choose = (i: number) => {
     if (!span || !look) return;
-    const next: Picked | null = look.is === 'which' ? { ...picks, refs: { ...picks?.refs, [look.key]: look.choices[i] } } : look.is === 'replace' ? { ...picks, replace: look.name } : null;
-    if (!next) return;
-    const then = peek(src, span.live, page, around, Date.now(), draft?.link, next);
-    if (then.is === 'ok') put('', span.live, then);
-    else setPicked({ spot: span.start, picks: next });
+    const now = Date.now();
+    const key = question?.rows[i]?.key;
+    /** Goes on with an answer: puts it in, or asks the next thing. */
+    const answer = (next: Picked) => {
+      const then = peek(src, howOf(span), page, here, now, draft?.link, next);
+      setIndex(0);
+      if (then.is === 'ok' && !then.def?.slot) put('', then);
+      else setPicked({ spot: span.start, picks: next });
+    };
+    /** Types something else between the brackets. */
+    const retype = (to: string, at = to.length) => {
+      want.current = [span.start + 1 + at, span.start + 1 + at];
+      const next = replaceInside(page, span.start + 1, span.closed ? span.end - 1 : span.end, to);
+      typed.current = next.text;
+      setPage(next, 'step');
+    };
+    if (!question) {
+      const r = also[i - 1]?.ref;
+      if (!r) return put();
+      return put('', peek(src, howOf(span), page, here, now, draft?.link, { refs: { [src]: r } }));
+    }
+    if (look.is === 'which') return answer({ ...picks, refs: { ...picks?.refs, [look.key]: look.choices[i] } });
+    if (look.is === 'loose') return put('', key === 'keep' ? look.keep : look.once);
+    if (look.is === 'unknown') {
+      const { page: next, at } = defineAbove(page, span, look.names, around, now);
+      const slot = next.tokens.find((t) => t.at === at)!;
+      // <x=|>, ready for the value.
+      const t = replaceInside(open(next, slot), at + 1, at + 1 + slot.link!.src.length, `${slot.name}=`);
+      return go(t, at + slot.name.length + 2);
+    }
+    if (look.is === 'owned' || look.is === 'taken') {
+      const rest = src.slice(src.indexOf(look.name) + look.name.length);
+      if (key === 'new') return answer({ ...picks, name: look.name });
+      if (key === 'rename') return retype(`${look.free}${rest}`, look.free.length);
+      if (key === 'use' && look.is === 'owned') return retype(`${look.name}={${look.choices[0].title}.${look.choices[0].symbol}}`);
+      if (look.is === 'taken') {
+        const done = redefine(page, span, look.was[0].id, around, now);
+        if (done) go(done.page, done.end);
+      }
+      return;
+    }
+    if (look.is === 'ok' && look.def) {
+      if (key === 'later') return put();
+      if (key === 'enter') return retype(`${look.def.name}=`);
+      const o = offers.find((x) => `${x.from}:${x.key}` === key);
+      if (o) return retype(`${look.def.name}={${writeName(o, around)}}`);
+    }
   };
-  const goLive = (live: boolean) => put('', live, live === span?.live ? look : peek(src, live, page, around, Date.now(), draft?.link, picks));
+  const goLive = (live: boolean) => put('', span?.def ? peek(defAs(src, live), 'def', page, here, Date.now(), draft?.link, picks) : peek(src, live, page, here, Date.now(), draft?.link, picks));
   const again = () => {
     if (!span || !draft?.link) return;
-    put('', span.live, peek(src, span.live, page, around, Date.now(), { ...draft.link, snaps: undefined }, picks), null);
+    put('', peek(src, howOf(span), page, here, Date.now(), { ...draft.link, snaps: undefined }, picks), true);
   };
 
   // ─── A pasted line, all at once ───
@@ -205,7 +258,7 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
   const editing = tokens.find((t) => t.mode === 'draft');
   const closeDraft = (t: PadToken) => {
     const s = spanAt(text, tokens, t.at + t.text.length);
-    const l = s?.closed && s.start === t.at ? peek(srcOf(text, s), s.live, page, around, Date.now(), t.link) : null;
+    const l = s?.closed && s.start === t.at ? peek(srcOf(text, s), howOf(s), page, { ...around, at: s.start }, Date.now(), t.link) : null;
     if (l?.is !== 'ok') return;
     const el = field.current;
     const done = putIn(page, s!, l, Date.now(), t.link);
@@ -225,6 +278,8 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
   const edit = (t: PadToken) => {
     const next = open(page, t);
     const link = t.link!;
+    // An empty one is ready for its value.
+    if (link.def?.slot) return go(replaceInside(next, t.at + 1, t.at + 1 + link.src.length, `${link.def.name}=`), t.at + link.def.name.length + 2);
     go(next, t.at + link.src.length + 1);
     setDismissed('');
   };
@@ -248,12 +303,19 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
         } else setDismissed(spot);
         return used();
       }
-      if (look.is === 'which' || look.is === 'replace') {
-        const n = look.is === 'which' ? look.choices.length : 1;
-        if (e.key === 'ArrowDown') return setIndex((i) => (i + 1) % n), used();
-        if (e.key === 'ArrowUp') return setIndex((i) => (i - 1 + n) % n), used();
+      const n = question ? question.rows.length : also.length ? also.length + 1 : 0;
+      if (n > 1 && e.key === 'ArrowDown') return setIndex((i) => (i + 1) % n), used();
+      if (n > 1 && e.key === 'ArrowUp') return setIndex((i) => (i - 1 + n) % n), used();
+      if (question) {
         if (e.key === 'Enter' || e.key === 'Tab') return choose(Math.min(index, n - 1)), used();
+        // Making a new one is safe to do on the way past. Anything else waits for Enter.
+        if (e.key === ' ' && index === 0 && span.closed && caret! >= span.end && (look.is === 'owned' || look.is === 'taken')) {
+          const then = peek(src, 'def', page, here, Date.now(), draft?.link, { ...picks, name: look.name });
+          if (then.is === 'ok') return put(' ', then), used();
+        }
+        return false;
       }
+      if (index > 0 && index < n && (e.key === 'Enter' || e.key === 'Tab')) return choose(index), used();
       if (look.is === 'ok') {
         const past = span.closed && caret! > span.end;
         if (e.key === 'Tab') return put(), used();
@@ -284,6 +346,8 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
     if (first) return edit(first), true;
     const t = p?.kind === 'link' ? tokens.find((k) => k.at === p.at) : undefined;
     if (!t) return false;
+    // A definition has nothing to flip to: a click is for changing it.
+    if (t.link!.def && !t.link!.def.quiet) return edit(t), true;
     last.current = { at: t.at, when: now, x, y };
     const next = flip(page, t);
     go(next, t.at + t.text.length + next.text.length - text.length);
@@ -301,6 +365,19 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
     if (put) go(put.page, put.end);
   };
   const dropping = useRef<PadOffer | null>(null);
+  const pasting = useRef(false);
+  const clipboard = {
+    onCopy: () => remember(),
+    onCut: () => remember(),
+    onPaste: () => {
+      pasting.current = true;
+      window.setTimeout(() => (pasting.current = false));
+    },
+  };
+  const remember = () => {
+    const el = field.current;
+    if (el) clip = clipOf(page, el.selectionStart, el.selectionEnd);
+  };
   /** Every change to the box comes through here. */
   const change = (next: string, at: number) => {
     setStuck(false);
@@ -317,6 +394,11 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
       if (put) return go(put.page, put.end);
     }
     typed.current = next;
+    const from = at - (clip?.text.length ?? 0);
+    if (pasting.current && clip?.tokens.length && from >= 0 && next.slice(from, at) === clip.text) {
+      pasting.current = false;
+      return setPage(attach({ text: next, tokens: shiftTokens(text, next, tokens, at) }, from, clip), 'step');
+    }
     if (next.length - text.length > 2) setPasted({ from: Math.max(0, at - (next.length - text.length)), to: at, text: next });
     setPage({ text: next, tokens: shiftTokens(text, next, tokens, at) });
   };
@@ -327,16 +409,19 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
     const out = new Map<string, Quantity>();
     let from = 0;
     for (const line of lines) {
+      const start = from;
       const here = tokens.filter((t) => t.at >= from && t.at < from + line.length + 1).map((t) => ({ ...t, at: t.at - from }));
       from += line.length + 1;
       const via = [...new Set(here.flatMap((t) => (t.link ? comesFrom(t.link, tokens) : [])))];
       const reach = [...new Set(via.flatMap((id) => [id, ...(feeds[id]?.quantities.flatMap((q) => q.via ?? []) ?? [])]))];
       for (const q of quantitiesFromNotes(here.length ? forSharing({ text: line, tokens: here }) : line)) out.set(q.key, reach.length ? { ...q, via: reach } : q);
       for (const t of here) {
-        const name = t.mode === 'link' ? /^\s*([^\s:=]+)\s*:=/u.exec(t.link!.src)?.[1] : undefined;
-        if (!name || !t.link!.held) continue;
-        const w = written(t.link!.held);
-        out.set(name, { key: name, label: name, symbol: name, value: w.n, unit: w.unit || undefined, ...(reach.length ? { via: reach } : {}) });
+        const d = t.link?.def;
+        if (!d || t.mode !== 'link' || !isFresh(t.link!)) continue;
+        const w = written(t.link!.held!);
+        const twin = tokens.some((x) => x.link?.def?.name === d.name && x.link.def.id !== d.id);
+        // By id, so whoever uses it keeps this one when there are two of the same name.
+        out.set(d.id, { key: d.id, label: twin ? `${d.name}, line ${lineOf(text, start + t.at)}` : d.name, symbol: d.name, value: w.n, unit: w.unit || undefined, ...(reach.length ? { via: reach } : {}) });
       }
     }
     return [...out.values()];
@@ -360,11 +445,11 @@ export function usePadLinks({ winId, page, setPage, field, typing, fresh, onUpgr
       </button>
     </div>
   ) : shown && look ? (
-    <PadPreview look={look} closed={span!.closed} draft={draft?.link} kept={!!draft?.link && !draft.link.live && !span!.live && draft.link.src === src} index={index} onPut={() => put()} onPick={choose} onHover={setIndex} onLive={goLive} onRecapture={again} />
+    <PadPreview look={look} question={question} also={also} closed={span!.closed} draft={draft?.link} kept={!!draft?.link && !draft.link.live && !(span!.live && !span!.def) && draft.link.src === src && !draft.link.def?.slot} index={index} onPut={() => put()} onPick={choose} onHover={setIndex} onLive={goLive} onRecapture={again} />
   ) : null;
 
   return {
-    offers, around, suggest, caret, change, keyDown, click, onBlur, insert, preview, ask, answer, shares, lists, stuck,
+    offers, around, suggest, caret, change, keyDown, click, onBlur, clipboard, insert, preview, ask, answer, shares, lists, stuck,
     popup: suggest.list ?? preview,
     onDropOffer: (o: PadOffer | null) => (dropping.current = o),
     /** Which linked values the page uses, for the tray. */
@@ -395,7 +480,7 @@ export function describe(p: PadPiece): string | undefined {
   const l = p.link;
   if (!l || p.kind !== 'link') return undefined;
   const from = [...new Set(Object.values(l.refs).map((r) => r.title))].join(', ');
-  const say = l.live ? `{${l.src}}` : `[${l.src}]`;
-  const state = l.bad !== undefined ? l.bad : l.off ? `${from} isn’t linked any more, so this is the last value it had.` : !l.live ? `Saved at ${time(l.at)}${from ? `, from ${from}` : ''}.` : `${from ? `From ${from}` : 'Live'}${l.snaps ? `, with ${Object.keys(l.snaps).map((s) => `[${s}]`).join(' and ')} saved at ${time(Math.min(...Object.values(l.snaps).map((s) => s.at)))}` : ''}.`;
-  return `${say}  ${state}\nClick for the ${l.flip ? 'result' : 'symbols'}, double-click to edit.`;
+  const say = typedAs(l);
+  const state = l.def?.slot ? 'No value yet.' : l.bad !== undefined ? `${l.bad}${l.held ? ' This is the last value it had.' : ''}` : l.off?.includes('note') ? 'Something it uses was deleted from this page, so this is the last value it had.' : l.off ? `${from} isn’t linked any more, so this is the last value it had.` : !l.live ? `Saved at ${time(l.at)}${from ? `, from ${from}` : ''}.` : `${from ? `From ${from}` : 'Live'}${l.snaps ? `, with ${Object.keys(l.snaps).map((s) => `[${s}]`).join(' and ')} saved at ${time(Math.min(...Object.values(l.snaps).map((s) => s.at)))}` : ''}.`;
+  return `${say}  ${state}\n${l.def && !l.def.quiet ? 'Click to change it.' : `Click for the ${l.flip ? 'result' : 'symbols'}, double-click to edit.`}`;
 }

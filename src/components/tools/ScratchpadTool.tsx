@@ -298,11 +298,11 @@ export function ScratchpadTool({ winId }: { winId: string }) {
       {pad.ask && mode !== 'code' && (
         <div className="pad-ask" role="alert">
           <span>
-            <span className="linked-name">{pad.ask.gone.symbol}</span> came from {pad.ask.gone.title}, which isn’t linked any more. Use {pad.ask.choices.length === 1 ? `${refText(pad.ask.choices[0])} from ${pad.ask.choices[0].title}` : 'another one'} instead?
+            <span className="linked-name">{pad.ask.gone.symbol}</span> {pad.ask.gone.from === 'note' ? 'was deleted from this page.' : `came from ${pad.ask.gone.title}, which isn’t linked any more.`} Use {pad.ask.choices.length === 1 ? `${refText(pad.ask.choices[0])} from ${pad.ask.choices[0].title}` : 'another one'} instead?
           </span>
           <span className="pad-ask-buttons">
             {pad.ask.choices.slice(0, 3).map((c) => (
-              <button key={c.from} type="button" className="btn btn-primary btn-sm" onClick={() => pad.answer(c)}>
+              <button key={`${c.from}:${c.key}`} type="button" className="btn btn-primary btn-sm" onClick={() => pad.answer(c)}>
                 {pad.ask!.choices.length === 1 ? 'Use it' : `${refText(c)}, ${c.title}`}
               </button>
             ))}
@@ -378,6 +378,7 @@ export function ScratchpadTool({ winId }: { winId: string }) {
             onMouseLeave={() => over && setOver(undefined)}
             title={over}
             onKeyDown={(e) => pad.keyDown(e)}
+            {...pad.clipboard}
             placeholder="Work it out here…"
             aria-label="Scratchpad text"
             spellCheck={false}

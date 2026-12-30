@@ -1,18 +1,33 @@
 import type { NamedOffer } from '../linkedNames';
 import type { Known } from './expr';
-import type { Held, Ref } from './work';
+import type { Held, PadFn, Ref } from './work';
 
 /**
  * Which linked value a name on the page means. "v" is a letter some window
  * shares, "Waves.v" says which window, "frequency" goes by its label, and
- * "start" can be a name this note gave something ([start:=v]).
+ * "start" can be a name this note gave something (<start=[v]>).
  */
+
+/** A name defined on the page. Two can share a name, never an id. */
+export interface Def {
+  id: string;
+  name: string;
+  /** Where it is in the text. */
+  at: number;
+  held?: Held;
+  /** Its value as the page shows it. */
+  say: string;
+  slot?: boolean;
+  fn?: PadFn;
+}
 
 /** What a page can use: linked values, and the names it defines itself. */
 export interface Around {
   offers: PadOffer[];
-  /** Names defined on the page, with what they're worth now. */
-  own: Map<string, Held>;
+  /** Names defined on the page, top to bottom. */
+  own: Def[];
+  /** Where the asking is done from: a name means the closest definition above. */
+  at?: number;
 }
 
 export interface PadOffer extends NamedOffer {
@@ -36,12 +51,27 @@ export const refOf = (o: PadOffer): Ref => ({ from: o.from, key: o.key, title: o
 /** One value per window: a letter it lists twice means the first. */
 const perWindow = (list: PadOffer[]) => list.filter((o, i) => list.findIndex((p) => p.from === o.from) === i);
 
+export const refOfDef = (d: Def): Ref => ({ from: 'note', key: d.id, title: 'this note', symbol: d.name, label: d.name, value: d.held?.v ?? NaN, ...(d.held ? { held: d.held } : {}), ...(d.slot ? { slot: true } : {}), ...(d.fn ? { fn: d.fn } : {}) });
+/** The page's own definitions of a name, closest above first, then the ones below. */
+export function defsOf(name: string, around: Around): Def[] {
+  const all = around.own.filter((d) => d.name === name);
+  const mine = all.length ? all : around.own.filter((d) => typed(d.name) === typed(name));
+  const above = mine.filter((d) => around.at === undefined || d.at < around.at);
+  return [...above].reverse().concat(mine.filter((d) => !above.includes(d)));
+}
+/** Everything else a name could have meant, for changing it: the page's own, then the windows'. */
+export const allFor = (name: string, around: Around): Ref[] => [...defsOf(name, around).map(refOfDef), ...linkedFor(name, undefined, around)];
+
 /** Every value a name could mean. More than one means asking. */
 export function choicesFor(name: string, from: string | undefined, around: Around): Ref[] {
-  if (!from) {
-    const held = around.own.get(name);
-    if (held) return [{ from: 'note', key: name, title: 'this note', symbol: name, label: name, value: held.v, held }];
-  }
+  const own = from ? [] : defsOf(name, around);
+  if (own.length && (around.at === undefined || own[0].at < around.at)) return [refOfDef(own[0])];
+  const linked = linkedFor(name, from, around);
+  return linked.length ? linked : own.slice(0, 1).map(refOfDef);
+}
+
+/** The linked values a name could mean. */
+export function linkedFor(name: string, from: string | undefined, around: Pick<Around, 'offers'>): Ref[] {
   const offers = around.offers.filter((o) => Number.isFinite(o.value) && (!from || o.title.toLowerCase() === from.toLowerCase()));
   const word = name.toLowerCase();
   const tries: ((o: PadOffer) => boolean)[] = [
@@ -60,7 +90,8 @@ export function choicesFor(name: string, from: string | undefined, around: Aroun
 }
 
 export const knownFrom = (around: Around, refs: Record<string, Ref> = {}): Known => ({
-  isName: (w) => w in refs || choicesFor(w, undefined, around).length > 0,
+  isName: (w) => (w in refs && !refs[w].fn) || choicesFor(w, undefined, around).some((r) => !r.fn),
+  isFn: (w) => (w in refs ? !!refs[w].fn : choicesFor(w, undefined, around).some((r) => !!r.fn)),
   sources: [...new Set([...around.offers.map((o) => o.title), ...Object.values(refs).map((r) => r.title)])].filter(Boolean),
 });
 
@@ -76,8 +107,8 @@ export function writeName(o: PadOffer, around: Around): string {
 /** The value a remembered link has now, from the same window. Null when the window isn't sharing it. */
 export function refNow(r: Ref, around: Around): Ref | null {
   if (r.from === 'note') {
-    const held = around.own.get(r.key);
-    return held ? { ...r, value: held.v, held } : null;
+    const d = around.own.find((x) => x.id === r.key);
+    return d ? refOfDef(d) : null;
   }
   const mine = around.offers.filter((o) => o.from === r.from && Number.isFinite(o.value));
   const o = mine.find((x) => x.key === r.key && (x.symbol ?? x.label) === r.symbol) ?? mine.find((x) => x.symbol && x.symbol === r.symbol);

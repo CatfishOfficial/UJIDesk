@@ -65,6 +65,9 @@ describe('what goes in the brackets', () => {
     ['unit(a)', 'm/s'], ['symbol(a)', 'a'], ['source(a)', 'Waves'],
     ['θ+15', '45°'], ['T', '20 °C'], ['T+5 °C', '25 °C'], ['T-15 °C', '5 °C'], ['(T+T)/2', '293.1 K'], ['T->K:2', '293.15 K'], ['T>18 °C', '20 °C ✓'],
     ['x:=a+b', '15 m/s'],
+    ['0<n<100', '7 ✓'], ['0<n<7', '7 ='], ['0<n<=7', '7 ✓'], ['10 m/s<a<11 m/s', '12 m/s ✗'], ['n==7', '7 ✓'], ['n!=7', '7 ✗'], ['a~12.1 m/s', '12 m/s ✓'], ['a~13 m/s', '12 m/s ✗'],
+    ['near(k,0.76,0.01)', 'true ✓'], ['near(k,0.77,0.01)', 'false ✗'], ['near(a, 12 m/s, 1 cm/s)', 'true ✓'], ['a>0 and b>0', 'true ✓'], ['a<0 or b<0', 'false ✗'], ['not(a==b)', 'true ✓'],
+    ['if(n>10,"High","Low")', 'Low'], ['if(n==0,"none",a/n)', '1.714 m/s'], ['if(n==7,1,1/(n-7))', '1'], ['if(n>7,"Yes","No")', 'No'], ['(n>1) and (n<9)', 'true ✓'],
   ])('{%s} is %s', (src, text) => expect(says(src, v)).toBe(text));
 
   it('says what’s wrong, and never makes it a zero', () => {
@@ -76,13 +79,18 @@ describe('what goes in the brackets', () => {
     expect(says('n->kg', v)).toBe('! n has no unit, so it can’t be turned into kg.');
     expect(says('a->blorps', v)).toBe('! “blorps” isn’t a unit I know.');
     expect(says('a+', v)).toMatch(/missing at the end/);
-    expect(says('a+zz', v)).toBe('! Nothing linked is called zz.');
+    expect(says('a+zz', v)).toBe('unknown');
     expect(says('Motion.a', v)).toBe('! No linked window is called Motion.');
     expect(says('formula(a)', v)).toBe('! Waves has no formula for a.');
     expect(says('formula(v)', waves(1))).toBe('v = f·λ');
-    expect(says('a:=3', v)).toBe('3');
+    expect(says('z:=3', v)).toBe('3');
     expect(says('sqrt:=a', v)).toMatch(/already means something/);
-    expect(says('a>1 m/s>b', v)).toMatch(/two things at a time/);
+    expect(says('a>1 m/s<b', v)).toMatch(/two things at a time/);
+    expect(says('a and b', v)).toMatch(/isn’t true or false/);
+    expect(says('(a>b)+1', v)).toMatch(/true or false, so it can’t/);
+    expect(says('if(n>1,"x",2)*2', v)).toMatch(/is words, so/);
+    expect(says('a=3', v)).toMatch(/use ==/);
+    expect(says('foo(a)', v)).toBe('! Nothing here is called foo().');
   });
 
   it('leaves writing alone', () => {
@@ -131,16 +139,21 @@ describe('names for this note', () => {
   it('refuse circles, and ask before taking a name over', () => {
     const page = type('{p:=v} {q:=p+p}', waves(490));
     const c = peek('p:=q', true, page, around(waves(490), page), 1);
-    expect(c.is).toBe('error');
+    expect(c.is).toBe('taken');
+    // The same p, changed to be made from q.
+    const p0 = page.tokens[0].link;
+    expect(peek('p={q}', 'def', page, around(waves(490), page), 1, p0)).toMatchObject({ is: 'error' });
     const again = peek('q:=v', true, page, around(waves(490), page), 1);
-    expect(again).toEqual({ is: 'replace', name: 'q' });
+    expect(again).toMatchObject({ is: 'taken', name: 'q', free: 'q2' });
     expect(peek('r:=r+1', true, page, around(waves(490), page), 1).is).toBe('error');
     const text = `${page.text} {q:=v}`;
     const s = spanAt(text, page.tokens, text.length)!;
-    const p = peek('q:=v', true, page, around(waves(490), page), 1, undefined, { replace: 'q' });
+    const p = peek('q:=v', true, page, around(waves(490), page), 1, undefined, { name: 'q' });
     const next = putIn({ text, tokens: page.tokens }, s, p as never, 1).page;
-    expect([...ownNames(next.tokens).keys()].sort()).toEqual(['p', 'q']);
-    expect(next.tokens.map((t) => t.link!.src)).toEqual(['p:=v', 'p+p', 'q:=v']);
+    // Two of them now, each its own.
+    expect(ownNames(next.tokens).map((d) => d.name)).toEqual(['p', 'q', 'q']);
+    expect(new Set(ownNames(next.tokens).map((d) => d.id)).size).toBe(3);
+    expect(next.tokens.map((t) => t.link!.src)).toEqual(['p={v}', 'q={p+p}', 'q={v}']);
   });
   it('keep what they had when the name is deleted', () => {
     const page = type('[start:=v] {v-start}', waves(490));
@@ -201,12 +214,14 @@ describe('a result on the page', () => {
   it('breaks out loud when it can’t be worked out, and comes back', () => {
     const p0 = type('{v/f}', waves(490));
     const bad = settle(p0, around([o('v', 3, 'm/s'), o('f', 0, '1/s', { shown: 'Hz' })]), linked)!;
-    expect(bad.text).toBe('⚠ divided by 0');
-    expect(bad.tokens[0].link!.held).toBeUndefined();
+    // The last value that worked, marked, and never passed on.
+    expect(bad.text).toBe('2 m ⚠');
+    expect(bad.tokens[0].link!.bad).toMatch(/^Division by zero/);
+    expect(forSharing(bad)).toBe('');
     expect(settle(bad, around(waves(490)), linked)!.text).toBe('2 m');
     const q = type('{v>1 m/s}', waves(490));
     const odd = settle(q, around([o('v', 3, 'kg')]), linked)!;
-    expect(odd.text).toBe('⚠ units don’t match');
+    expect(odd.text).toBe('980 m/s ⚠');
     expect(odd.tokens[0].link!.mark).toBeUndefined();
   });
 });

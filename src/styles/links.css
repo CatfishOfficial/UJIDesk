@@ -676,10 +676,16 @@ html.is-linking * {
   background: color-mix(in srgb, var(--coral) 18%, transparent);
 }
 .linked-name.is-bad {
-  color: var(--pad-no);
+  color: color-mix(in srgb, var(--pad-no) 60%, var(--ink-3));
   background: none;
   text-decoration: underline wavy color-mix(in srgb, var(--coral) 70%, transparent);
   text-underline-offset: 3px;
+}
+/* <x>, waiting for a value. */
+.linked-name.is-slot {
+  background: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
 }
 .linked-name.is-off {
   color: color-mix(in srgb, var(--accent) 45%, var(--ink-3));

@@ -1,5 +1,5 @@
 import { splitLinked, type NamedOffer, type Piece } from './linkedNames';
-import type { Held, Mark, Ref, Snap } from './pad/work';
+import type { Held, Mark, PadFn, Ref, Snap } from './pad/work';
 
 /**
  * Spots on a scratchpad that stand for something worked out: [v] frozen, {v}
@@ -13,10 +13,15 @@ import type { Held, Mark, Ref, Snap } from './pad/work';
  * left from an unlinked window). pad/page.ts turns them into links on opening.
  */
 export interface PadLink {
-  /** What was typed between the brackets. */
+  /** What was typed between the brackets: "v" for {v}, "start=[v]" for <start=[v]>. */
   src: string;
-  /** { } or [ ]. */
+  /** { } or [ ]. For a definition, whether it follows anything. */
   live: boolean;
+  /**
+   * It defines a name. The id is what everything using it holds on to: two
+   * definitions can share a name, and a name can change.
+   */
+  def?: PadDefined;
   /** The result, as it's written. */
   say: string;
   /** Showing the symbols instead of the result. */
@@ -27,12 +32,25 @@ export interface PadLink {
   refs: Record<string, Ref>;
   /** What each [ ] inside it was worth when it was taken. */
   snaps?: Record<string, Snap>;
+  /** What it came to. When it can't be worked out any more, the last thing it did. */
   held?: Held;
   mark?: Mark;
   /** Windows it needs that aren't linked any more. It keeps its last value. */
   off?: string[];
   /** Why it can't be worked out right now. */
   bad?: string;
+}
+
+export interface PadDefined {
+  id: string;
+  name: string;
+  /** <x>: no value yet. */
+  slot?: boolean;
+  fn?: PadFn;
+  /** A slider's ends and step, in base units like `held`. */
+  range?: { min: number; max: number; step: number };
+  /** From the old spelling, [start:=v], which shows only its value. */
+  quiet?: boolean;
 }
 
 export interface PadToken {

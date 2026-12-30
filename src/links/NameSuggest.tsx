@@ -122,7 +122,7 @@ function SuggestList({ items, index, onPick, onHover, show, hint }: { items: Sug
 }
 
 /** Live or frozen, how a comparison came out, and whether anything's wrong. */
-const linkLook = (l: PadLink) => [l.live ? 'is-live' : 'is-frozen', l.mark && `is-${l.mark}`, l.off && 'is-off', l.bad !== undefined && 'is-bad'].filter(Boolean).join(' ');
+const linkLook = (l: PadLink) => [l.live ? 'is-live' : 'is-frozen', l.mark && `is-${l.mark}`, l.off && 'is-off', l.bad !== undefined && 'is-bad', l.def?.slot && 'is-slot'].filter(Boolean).join(' ');
 
 /**
  * A copy of the text drawn over a field whose own text is see-through, so
