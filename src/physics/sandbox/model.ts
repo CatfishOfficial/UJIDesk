@@ -240,7 +240,6 @@ export interface Setup {
 export const SETTLE = 0.0005;
 export const restHeight = (b: Pick<BodyEl, 'kind' | 'r' | 'h'>) => (isRound(b) ? b.r : b.h / 2) - SETTLE;
 
-export const MAX_ELS = 60;
 export const GRAVITY = { earth: 9.8, moon: 1.62, mars: 3.71, none: 0 } as const;
 export const EMPTY_SETUP: Setup = { v: 1, world: { g: 9.8, air: 0, ground: true, groundMu: 0.3 }, els: [] };
 
@@ -552,7 +551,7 @@ export function normalizeSetup(raw: unknown): Setup {
   if (!o || typeof o !== 'object') return structuredClone(EMPTY_SETUP);
   const w = (o.world ?? {}) as Partial<WorldSettings>;
   const world: WorldSettings = { g: num(w.g, 9.8, 0, 50), air: num(w.air, 0, 0, 1), ground: w.ground !== false, groundMu: num(w.groundMu, 0.3, 0, 2), ...(MAPS.some((m) => m.id === w.map) ? { map: w.map } : {}) };
-  const list = Array.isArray(o.els) ? o.els.slice(0, MAX_ELS) : [];
+  const list = Array.isArray(o.els) ? o.els : [];
   // Bodies first, so connectors and probes can check what they're attached to.
   const seen = new Set<string>();
   const bodies = new Set<string>();

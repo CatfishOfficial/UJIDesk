@@ -15,7 +15,6 @@ import {
   keptIn,
   toLocal,
   toWorld,
-  MAX_ELS,
   type BodyEl,
   type El,
   type End,
@@ -239,7 +238,6 @@ export function changeOf(before: Setup, after: Setup, id: string): Partial<El> {
 
 /** Joins two ends with a new spring, rope or rod, at its natural length. */
 export function addJoin(s: Setup, kind: 'spring' | 'rope' | 'rod', a: End, b: End): { setup: Setup; id: string } | null {
-  if (s.els.length >= MAX_ELS) return null;
   const pa = 'world' in a ? a.world : toWorld(s.els.find((e) => e.id === a.body) as BodyEl, a.at);
   const pb = 'world' in b ? b.world : toWorld(s.els.find((e) => e.id === b.body) as BodyEl, b.at);
   const len = tidy(Math.max(0.05, Math.hypot(pb.x - pa.x, pb.y - pa.y)));
@@ -250,7 +248,6 @@ export function addJoin(s: Setup, kind: 'spring' | 'rope' | 'rod', a: End, b: En
 
 /** A pin, push, probe, thruster or motor on a body (at the clicked spot, or its middle if that's close). */
 export function addOnBody(s: Setup, kind: 'pin' | 'push' | 'probe' | 'thruster' | 'motor', body: BodyEl, p: Vec): { setup: Setup; id: string } | null {
-  if (s.els.length >= MAX_ELS) return null;
   const base = makeEl(kind, p, s.els);
   const q = bodyAt(s, p) === body ? toLocal(body, p) : { x: 0, y: 0 };
   const near = Math.hypot(q.x, q.y) < Math.max(0.05, (isRound(body) ? body.r : Math.min(body.w, body.h) / 2) * 0.35);
@@ -263,7 +260,7 @@ export function addOnBody(s: Setup, kind: 'pin' | 'push' | 'probe' | 'thruster' 
 
 /** A pulley at `c` whose rope holds bodies a and b. */
 export function addPulley(s: Setup, c: Vec, a: BodyEl, b: BodyEl): { setup: Setup; id: string } | null {
-  if (s.els.length >= MAX_ELS || a.id === b.id) return null;
+  if (a.id === b.id) return null;
   const base = makeEl('pulley', c, s.els);
   if (base.kind !== 'pulley') return null;
   const top = (x: BodyEl): End => ({ body: x.id, at: { x: 0, y: isRound(x) ? x.r : x.h / 2 } });

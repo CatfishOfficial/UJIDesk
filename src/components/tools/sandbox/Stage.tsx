@@ -242,7 +242,7 @@ export function Stage(p: Props) {
   const putOnBody = (kind: 'pin' | 'push' | 'probe', body: BodyEl, q: Vec, more: Partial<El> = {}) => {
     const r = addOnBody(session.setup, kind, body, q);
     const made = r && ({ ...r.setup.els.find((x) => x.id === r.id)!, ...more } as El);
-    if (!made || !session.add([made], `Added a ${kind}`)) return p.onHint('That’s as many things as the sandbox holds.');
+    if (!made || !session.add([made], `Added a ${kind}`)) return;
     p.onSelect([made.id]);
   };
 
@@ -333,7 +333,7 @@ export function Stage(p: Props) {
       const now = session.setup;
       const made = (r: { setup: Setup; id: string } | null) => {
         const x = r?.setup.els.find((v) => v.id === r.id);
-        if (!x || !session.add([x], `Added a ${x.kind}`)) return p.onHint('That’s as many things as the sandbox holds.');
+        if (!x || !session.add([x], `Added a ${x.kind}`)) return;
         p.onSelect([x.id]);
       };
       if (p.tool === 'pulley') {

@@ -9,7 +9,7 @@
  * - `save()` is this moment as plain data; a session opened from it carries on.
  */
 import { lastId, record, type Lane } from '../../state/history';
-import { ROOM, isBody, keptIn, mapOf, isConnector, newId, onBody, MAPS, MAX_ELS, type El, type End, type MapId, type Setup, type Vec, type WorldSettings } from './model';
+import { ROOM, isBody, keptIn, mapOf, isConnector, newId, onBody, MAPS, type El, type End, type MapId, type Setup, type Vec, type WorldSettings } from './model';
 import { SAMPLE, gateHits, read, type ChannelKey } from './probes';
 import { DT_PLAY, SandboxWorld, attachedTo, type Planck } from './world';
 
@@ -176,9 +176,9 @@ export class SandboxSession {
 
   // ─── Changes ───
 
-  /** Puts elements in. Returns false when the stage is full. */
+  /** Puts elements in. Returns false when there was nothing to put in. */
   add(els: El[], label: string): boolean {
-    if (!els.length || this.world.setup.els.length + els.length > MAX_ELS) return false;
+    if (!els.length) return false;
     const w = this.world.setup.world;
     this.run(this.adding(els.map((e) => ({ ...e, ...keptIn(w, e) }))), label);
     return true;

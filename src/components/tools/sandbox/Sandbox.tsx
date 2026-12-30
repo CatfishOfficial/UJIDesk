@@ -29,7 +29,6 @@ import { TimePill } from './TimePill';
 import { ToolStrip } from './ToolStrip';
 import { useSandbox } from './useSandbox';
 
-const FULL = 'That’s as many things as the sandbox holds.';
 const INSETS = { top: 64, right: 64, bottom: 90, left: 24 };
 
 const KEYS: [string, string][] = [
@@ -112,7 +111,7 @@ export function Sandbox({ winId }: { winId: string }) {
   const spawn = (kind: Kind, flip = false, at?: Vec) => {
     const el = ghost(kind, flip, at);
     last.current = kind;
-    if (!session!.add([el], `Added ${labelOf(el)}`)) return setHint(FULL);
+    if (!session!.add([el], `Added ${labelOf(el)}`)) return;
     setPicked([el.id]);
   };
 
@@ -149,7 +148,7 @@ export function Sandbox({ winId }: { winId: string }) {
     if (!body) return setHint(`Put the ${infoOf(kind).name.toLowerCase()} on a body.`);
     const r = addOnBody(session.setup, kind, body, at);
     const el = r?.setup.els.find((e) => e.id === r.id);
-    if (!el || !session.add([el.kind === 'push' ? { ...el, start: session.world.t } : el], `Added ${labelOf(el)}`)) return setHint(FULL);
+    if (!el || !session.add([el.kind === 'push' ? { ...el, start: session.world.t } : el], `Added ${labelOf(el)}`)) return;
     setPicked([el.id]);
   };
 
@@ -199,7 +198,7 @@ export function Sandbox({ winId }: { winId: string }) {
   const paste = (at = pointAt()) => {
     if (!clip.current.length) return;
     const ids = session!.paste(clip.current, inside(session!.setup.world, at));
-    if (!ids.length) return setHint(FULL);
+    if (!ids.length) return;
     const made = session!.setup.els;
     setPicked(ids.filter((id) => 'x' in made.find((e) => e.id === id)!));
   };
