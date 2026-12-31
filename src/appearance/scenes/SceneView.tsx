@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { NOWHERE, seeded, type SceneColors } from './kit';
+import { NOWHERE, seeded, type Pointer, type SceneColors } from './kit';
 import { SCENES, type SceneId } from './index';
 import { reefFish } from './fish';
 import { useWorkspace } from '../../state/store';
@@ -26,7 +26,7 @@ export default function SceneView({ id, colors, still = false }: { id: SceneId; 
     let raf = 0;
     let last = 0;
     let shown = still ? 0 : (played.get(id) ?? 0);
-    const pointer = { ...NOWHERE };
+    const pointer: Pointer = { ...NOWHERE };
     const at = scene.still ?? 6;
     const make = () => {
       const { clientWidth: w, clientHeight: h } = host;
@@ -56,6 +56,7 @@ export default function SceneView({ id, colors, still = false }: { id: SceneId; 
       const r = canvas.getBoundingClientRect();
       // Only over the open desk: a window in front hides it anyway.
       const open = !(e.target as Element | null)?.closest?.('.win, .bare, .backpack-panel');
+      pointer.held = e.buttons > 0;
       pointer.x = open ? (e.clientX - r.left) / scene.unit : NOWHERE.x;
       pointer.y = open ? (e.clientY - r.top) / scene.unit : NOWHERE.y;
     };

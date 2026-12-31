@@ -11,6 +11,8 @@ export { mix, rgb, type SceneColors };
 export interface Pointer {
   x: number;
   y: number;
+  /** A button is down: something is being dragged. */
+  held?: boolean;
 }
 
 export type Frame = (g: CanvasRenderingContext2D, t: number, p: Pointer) => void;

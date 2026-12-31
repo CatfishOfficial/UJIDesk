@@ -1,117 +1,146 @@
 import { alpha, layer, mix, type Scene } from './kit';
 import { fbm, noiseOf } from './paint';
-import { SQUARE } from '../effects/square';
+import { sheetOf } from '../effects/sheet';
 
-/* ─── Blueprint: blue paper, white lines, the sheet's frame and title block. The lines glow a little under the mouse. ─── */
+/* ─── Blueprint: blue paper, white lines, the sheet's frame and title block. The lines bend a little round the mouse. ─── */
+
+/** How far round the mouse the lines bend, and by how much at most, in screen pixels. */
+const REACH = 150;
+const BEND = 8;
 
 export const drafting: Scene = {
   unit: 1,
-  fps: 30,
+  fps: 60,
   still: 0,
   setup(w, h, c, rand) {
     const n = noiseOf(rand);
     const white = '#eaf3ff';
-    // The paper: blue that took unevenly, paler along the folds.
+    // The paper: blue that took a little unevenly.
     const [sw, sh] = [Math.ceil(w / 3), Math.ceil(h / 3)];
     const img = new ImageData(sw, sh);
     const [lo, hi] = c.dark ? [mix('#041635', c.board, 0.5), mix('#2a5fa8', c.board, 0.3)] : [mix('#1d4c93', c.board, 0.6), mix('#5f94dc', c.board, 0.6)];
     const [a, b] = [lo, hi].map((x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)));
-    const folds = [w / 3, (w * 2) / 3];
     for (let y = 0; y < sh; y++)
       for (let x = 0; x < sw; x++) {
         const far = Math.hypot(x / sw - 0.5, (y / sh - 0.45) * 0.8);
-        let k = 0.72 - far * 0.85 + (fbm(n, x * 0.012, y * 0.012, 4) - 0.5) * 0.42 + (n(x * 0.9, y * 0.9) - 0.5) * 0.05;
-        for (const f of folds) k += Math.max(0, 1 - Math.abs(x * 3 - f) / 26) * (x * 3 < f ? 0.05 : -0.07);
-        k += Math.max(0, 1 - Math.abs(y * 3 - h / 2) / 26) * (y * 3 < h / 2 ? 0.05 : -0.07);
-        k = Math.max(0, Math.min(1, k));
+        const k = Math.max(0, Math.min(1, 0.72 - far * 0.85 + (fbm(n, x * 0.012, y * 0.012, 4) - 0.5) * 0.42 + (n(x * 0.9, y * 0.9) - 0.5) * 0.05));
         const o = (y * sw + x) * 4;
         for (let i = 0; i < 3; i++) img.data[o + i] = a[i] + (b[i] - a[i]) * k;
         img.data[o + 3] = 255;
       }
     const [small, sg] = layer(sw, sh);
     sg.putImageData(img, 0, 0);
-    const [paper, g] = layer(w, h);
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(small, 0, 0, sw * 3, sh * 3);
-    g.fillStyle = alpha(white, 0.07);
-    for (const f of folds) g.fillRect(Math.round(f), 0, 1, h);
-    g.fillRect(0, Math.round(h / 2), w, 1);
+    const [plain, pg] = layer(w, h);
+    pg.imageSmoothingQuality = 'high';
+    pg.drawImage(small, 0, 0, sw * 3, sh * 3);
 
-    // The printed lines, once quietly on the paper and once brighter for under the mouse.
-    const print = (q: CanvasRenderingContext2D, k: number) => {
-      for (let i = 0; i * SQUARE <= Math.max(w, h); i++) {
-        q.fillStyle = alpha(white, (i % 5 ? 0.085 : 0.2) * k);
-        q.fillRect(i * SQUARE, 0, 1, h);
-        q.fillRect(0, i * SQUARE, w, 1);
-      }
-      // The sheet's frame, on the grid, with its zones numbered along the edge.
-      const m = SQUARE;
-      const [r, d] = [Math.floor((w - m) / SQUARE) * SQUARE, Math.floor((h - m) / SQUARE) * SQUARE];
-      q.strokeStyle = q.fillStyle = alpha(white, 0.5 * k);
-      q.lineWidth = 2;
-      q.strokeRect(m, m, r - m, d - m);
-      q.lineWidth = 1;
-      q.strokeRect(m - 9.5, m - 9.5, r - m + 19, d - m + 19);
-      q.font = "600 9px 'JetBrains Mono Variable', ui-monospace, monospace";
-      q.textAlign = 'center';
-      q.textBaseline = 'middle';
-      const zone = SQUARE * 10;
-      for (let x = m, i = 1; x < r; x += zone, i++) { q.fillRect(x, m - 9, 1, 9); q.fillRect(x, d, 1, 9); if (r - x > 60) for (const y of [m - 4, d + 5]) q.fillText(String(i), x + Math.min(zone, r - x) / 2, y); }
-      for (let y = m, i = 0; y < d; y += zone, i++) { q.fillRect(m - 9, y, 9, 1); q.fillRect(r, y, 9, 1); if (d - y > 60) for (const x of [m - 4, r + 5]) q.fillText('ABCDEFGHJK'[i] ?? '', x, y + Math.min(zone, d - y) / 2); }
-      if (w < 760) return;
-      // The title block.
-      const [bw, bh] = [SQUARE * 11, SQUARE * 4];
-      const [x, y] = [r - bw, d - bh];
-      q.strokeStyle = alpha(white, 0.42 * k);
-      q.lineWidth = 1.5;
-      q.strokeRect(x, y, bw, bh);
-      q.lineWidth = 1;
+    const { s, x: left, y: top, cols, rows } = sheetOf(w, h);
+    const [right, foot] = [left + cols * s, top + rows * s];
+    // The title block takes ten squares by five in the corner, and no grid runs through it.
+    const titled = w >= 760 && rows >= 20;
+    const [bx, by] = [right - s * 10, foot - s * 5];
+    const thin = 0.1, heavy = 0.23;
+
+    const [paper, g] = layer(w, h);
+    g.drawImage(plain, 0, 0);
+    /** Everything inside the frame except the title block: where the grid is. */
+    const grid = (q: CanvasRenderingContext2D) => {
       q.beginPath();
-      for (const [x1, y1, x2, y2] of [[x, y + SQUARE * 2, x + bw, y + SQUARE * 2], [x, y + SQUARE * 3, x + bw, y + SQUARE * 3], [x + SQUARE * 6, y + SQUARE * 2, x + SQUARE * 6, y + bh]]) { q.moveTo(x1 + 0.5, y1 + 0.5); q.lineTo(x2 + 0.5, y2 + 0.5); }
-      q.stroke();
-      q.textAlign = 'left';
-      q.fillStyle = alpha(white, 0.6 * k);
-      q.font = "600 17px 'JetBrains Mono Variable', ui-monospace, monospace";
-      q.fillText('UJI DESK', x + 10, y + SQUARE + 1);
-      q.font = "500 10px 'JetBrains Mono Variable', ui-monospace, monospace";
-      q.fillStyle = alpha(white, 0.46 * k);
-      [['GENERAL ARRANGEMENT', 0, 2], ['SCALE 1:1', 6, 2], ['ALL UNITS IN SQUARES', 0, 3], ['SHEET 1 OF 1', 6, 3]].forEach(([s, u, v]) => q.fillText(String(s), x + 10 + Number(u) * SQUARE, y + Number(v) * SQUARE + 13));
+      q.rect(left + 1, top + 1, right - left - 1, foot - top - 1);
+      if (titled) q.rect(bx, by, right - bx, foot - by);
+      q.clip('evenodd');
     };
-    print(g, 1);
-    const [bright, bg] = layer(w, h);
-    print(bg, 2.1);
-    const R = 185;
-    const [spot, s] = layer(R * 2, R * 2);
-    const soft = s.createRadialGradient(R, R, 0, R, R, R);
-    soft.addColorStop(0, 'rgba(0,0,0,0.95)');
-    soft.addColorStop(0.5, 'rgba(0,0,0,0.42)');
-    soft.addColorStop(1, 'rgba(0,0,0,0)');
+    g.save();
+    grid(g);
+    for (let i = 1; i < cols; i++) { g.fillStyle = alpha(white, i % 5 ? thin : heavy); g.fillRect(left + i * s, top, 1, foot - top); }
+    for (let i = 1; i < rows; i++) { g.fillStyle = alpha(white, i % 5 ? thin : heavy); g.fillRect(left, top + i * s, right - left, 1); }
+    g.restore();
+
+    // The frame, with its zones marked along the edge: one every ten squares.
+    g.strokeStyle = g.fillStyle = alpha(white, 0.5);
+    g.lineWidth = 1;
+    g.strokeRect(left + 0.5, top + 0.5, right - left, foot - top);
+    g.font = "600 9px 'JetBrains Mono Variable', ui-monospace, monospace";
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (let i = 0; i < cols; i += 10) for (const y of [top - 9, foot + 10]) {
+      if (i) g.fillRect(left + i * s, y < top ? top - 6 : foot + 1, 1, 6);
+      if (cols - i >= 5) g.fillText(String(i / 10 + 1), left + (i + Math.min(10, cols - i) / 2) * s, y);
+    }
+    for (let i = 0; i < rows; i += 10) for (const x of [left - 9, right + 10]) {
+      if (i) g.fillRect(x < left ? left - 6 : right + 1, top + i * s, 6, 1);
+      if (rows - i >= 5) g.fillText('ABCDEFGHJK'[i / 10] ?? '', x, top + (i + Math.min(10, rows - i) / 2) * s);
+    }
+    if (titled) {
+      g.fillStyle = alpha(white, 0.42);
+      g.fillRect(bx, by, right - bx, 1);
+      g.fillRect(bx, by, 1, foot - by);
+      for (const k of [3, 4]) g.fillRect(bx, by + s * k, right - bx, 1);
+      g.fillRect(bx + s * 6, by + s * 3, 1, s * 2);
+      g.textAlign = 'left';
+      g.fillStyle = alpha(white, 0.62);
+      g.font = "600 18px 'JetBrains Mono Variable', ui-monospace, monospace";
+      g.fillText('UJI DESK', bx + 12, by + s * 1.5 + 1);
+      g.font = "500 10px 'JetBrains Mono Variable', ui-monospace, monospace";
+      g.fillStyle = alpha(white, 0.48);
+      for (const [text, u, v] of [['PLAN VIEW', 0, 3], ['SCALE 1:1', 6, 3], ['UNITS: SQUARES', 0, 4], ['SHEET 1', 6, 4]] as const) g.fillText(text, bx + 12 + u * s, by + (v + 0.5) * s + 1);
+    }
+
     const at = { x: 0, y: 0, k: 0 };
     let drawn = '';
+    /** Lines near the mouse lean away from it, most at a third of the way out, and not at all at the edge. */
+    const bent = (o: CanvasRenderingContext2D, across: boolean, many: number, from: number, k: number, weight: (i: number) => boolean) => {
+      const [mx, my] = across ? [at.y, at.x] : [at.x, at.y];
+      o.beginPath();
+      for (let i = Math.max(1, Math.ceil((mx - REACH - from) / s)); i < many && from + i * s < mx + REACH; i++) {
+        if (!weight(i)) continue;
+        const p = from + i * s + 0.5;
+        const half = Math.sqrt(Math.max(0, REACH * REACH - (p - mx) ** 2));
+        for (let j = 0; j <= 40; j++) {
+          const q = my - half + (half * j) / 20;
+          const [dx, dy] = [p - mx, q - my];
+          const u = Math.hypot(dx, dy) / REACH;
+          const f = ((BEND * k) / REACH) * 4.2 * Math.max(0, 1 - u * u) ** 2;
+          const [x, y] = [p + dx * f, q + dy * f];
+          if (across) { if (j) o.lineTo(y, x); else o.moveTo(y, x); } else if (j) o.lineTo(x, y); else o.moveTo(x, y);
+        }
+      }
+      o.stroke();
+    };
     return (o, _t, m) => {
-      const over = m.x > -99 && m.y > -99;
+      // Flat while something is being measured, so the ruler sits on the lines.
+      const over = m.x > -99 && m.y > -99 && !m.held;
       if (over && at.k < 0.02) { at.x = m.x; at.y = m.y; }
       if (over) { at.x += (m.x - at.x) * 0.2; at.y += (m.y - at.y) * 0.2; }
-      at.k += ((over ? 1 : 0) - at.k) * 0.08;
+      at.k += ((over ? 1 : 0) - at.k) * 0.09;
       const now = at.k < 0.02 ? 'off' : `${at.x.toFixed(1)} ${at.y.toFixed(1)} ${at.k.toFixed(2)}`;
       // Nothing moved: the picture that's there is right.
       if (now === drawn) return;
       drawn = now;
       o.drawImage(paper, 0, 0);
       if (now === 'off') return;
-      const [x, y] = [Math.round(at.x) - R, Math.round(at.y) - R];
-      s.globalCompositeOperation = 'source-over';
-      s.clearRect(0, 0, R * 2, R * 2);
-      // A faint pool of light on the paper, and the lines standing out in it.
-      s.fillStyle = alpha(white, 0.1);
-      s.fillRect(0, 0, R * 2, R * 2);
-      s.drawImage(bright, -x, -y);
-      s.globalCompositeOperation = 'destination-in';
-      s.fillStyle = soft;
-      s.fillRect(0, 0, R * 2, R * 2);
-      o.globalAlpha = at.k;
-      o.drawImage(spot, x, y);
-      o.globalAlpha = 1;
+      o.save();
+      grid(o);
+      o.beginPath();
+      o.arc(at.x, at.y, REACH, 0, 7);
+      o.clip();
+      o.drawImage(plain, 0, 0);
+      const light = (edge: number, mid: number) => {
+        const l = o.createRadialGradient(at.x, at.y, 0, at.x, at.y, REACH);
+        l.addColorStop(0, alpha(white, edge + (mid - edge) * at.k));
+        l.addColorStop(1, alpha(white, edge));
+        return l;
+      };
+      o.fillStyle = light(0, 0.06);
+      o.fillRect(at.x - REACH, at.y - REACH, REACH * 2, REACH * 2);
+      // A hair over 1: at exactly 1 the browser draws each short piece on its own, and they show as specks where they meet.
+      o.lineWidth = 1.05;
+      for (const [five, edge, mid] of [[false, thin, 0.26], [true, heavy, 0.5]] as const) {
+        o.strokeStyle = light(edge, mid);
+        bent(o, false, cols, left, at.k, (i) => (i % 5 === 0) === five);
+        bent(o, true, rows, top, at.k, (i) => (i % 5 === 0) === five);
+      }
+      o.restore();
     };
   },
 };

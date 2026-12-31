@@ -15,11 +15,11 @@ import './lookReview.css';
  * Opens from the backpack's Settings → Developer, or at /?looks. The desk's own
  * look comes back at the end. Kept in this browser, so a refresh carries on.
  */
-/** Round 4: the ones reworked from the notes. These were a yes. */
-const DONE = ['primary', 'desktop', 'sand', 'deep'];
+/** Round 5: the ones reworked from the notes. These were a yes. */
+const DONE = ['primary', 'desktop', 'sand', 'deep', 'rain', 'snow', 'meadow'];
 const NEW_LOOKS = LOOKS.filter((l) => l.group !== 'first' && !DONE.includes(l.id));
-const KEY = 'uji-dev-look-review-4';
-const BEFORE = 'uji-dev-look-review-3';
+const KEY = 'uji-dev-look-review-5';
+const BEFORE = 'uji-dev-look-review-4';
 
 interface Saved {
   open: boolean;

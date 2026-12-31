@@ -181,7 +181,7 @@ vectors, conics, rational functions and the unit circle.
 | **The Feedback card moved** from the top of the backpack to a small row under the type box, next to What's new. | |
 | **"Fits these too"** under an answer lists every tool that can use it, and solves it there if nothing is left to type. | |
 | Right-click the desk to put a tool there. Double-click it to type a problem. | |
-| **8 new looks** in Customize. 15 were made; 7 were scrapped on 2026-12-31 and 7 redrawn from Solomon’s notes (Sand Garden, Rainy Day, Snow Day, Blueprint, Meadow, Deep End, Desktop ’98). Primary, Desktop ’98, Sand Garden and Deep End are a yes. Round 4, with the last four, is at `/?looks`. | |
+| **8 new looks** in Customize. 15 were made; 7 were scrapped on 2026-12-31 and 7 redrawn from Solomon’s notes (Sand Garden, Rainy Day, Snow Day, Blueprint, Meadow, Deep End, Desktop ’98). All but Blueprint are a yes. Round 5, with just that one, is at `/?looks`. | |
 | **A separate redesign demo** is in `~/Projects/uji-sheet`: homework as one page instead of windows. Its plan is in `docs/PLAN.md` there. Nothing from it is in UJI. | |
 
 ## 10. Checks run

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { SQUARE } from './square';
+import { sheetOf } from './sheet';
 
 /**
  * Blueprint paper's quiet extra: drag across a bare bit of desk and it draws a dimension line, marked
@@ -15,6 +15,7 @@ export default function DragRuler({ paper, still }: { paper: string; still: bool
     if (!canvas || !g) return;
     let from: [number, number] | null = null;
     let to: [number, number] = [0, 0];
+    let sheet = sheetOf(canvas.clientWidth, canvas.clientHeight);
     let raf = 0;
     let timer = 0;
     const clear = () => g.clearRect(0, 0, canvas.width, canvas.height);
@@ -23,6 +24,7 @@ export default function DragRuler({ paper, still }: { paper: string; still: bool
       canvas.width = canvas.clientWidth * k;
       canvas.height = canvas.clientHeight * k;
       g.setTransform(k, 0, 0, k, 0, 0);
+      sheet = sheetOf(canvas.clientWidth, canvas.clientHeight);
     };
     size();
     const ro = new ResizeObserver(size);
@@ -37,8 +39,9 @@ export default function DragRuler({ paper, still }: { paper: string; still: bool
     };
     const draw = (a: [number, number], alpha: number) => {
       clear();
-      const [x, y] = a.map((v) => v * SQUARE);
-      const [x2, y2] = to.map((v) => v * SQUARE);
+      const spot = (v: [number, number]) => [sheet.x + v[0] * sheet.s + 0.5, sheet.y + v[1] * sheet.s + 0.5];
+      const [x, y] = spot(a);
+      const [x2, y2] = spot(to);
       const [dx, dy] = [to[0] - a[0], to[1] - a[1]];
       if (!dx && !dy) return;
       g.globalAlpha = alpha * 0.85;
@@ -52,12 +55,10 @@ export default function DragRuler({ paper, still }: { paper: string; still: bool
       g.beginPath();
       g.moveTo(x, y);
       g.lineTo(x2, y2);
-      // Ends the way a drawing marks them: a short line across, and a slash.
+      // A short line across each end.
       for (const [px, py] of [[x, y], [x2, y2]]) {
-        g.moveTo(px - uy * 8, py + ux * 8);
-        g.lineTo(px + uy * 8, py - ux * 8);
-        g.moveTo(px - (ux - uy) * 4, py - (uy + ux) * 4);
-        g.lineTo(px + (ux - uy) * 4, py + (uy + ux) * 4);
+        g.moveTo(px - uy * 7, py + ux * 7);
+        g.lineTo(px + uy * 7, py - ux * 7);
       }
       g.stroke();
       label(say(Math.hypot(dx, dy)), (x + x2) / 2, (y + y2) / 2);
@@ -67,7 +68,7 @@ export default function DragRuler({ paper, still }: { paper: string; still: bool
     const at = (e: PointerEvent): [number, number] => {
       const r = canvas.getBoundingClientRect();
       const k = canvas.clientWidth / (r.width || 1);
-      return [Math.round(((e.clientX - r.left) * k) / SQUARE), Math.round(((e.clientY - r.top) * k) / SQUARE)];
+      return [Math.round(((e.clientX - r.left) * k - sheet.x) / sheet.s), Math.round(((e.clientY - r.top) * k - sheet.y) / sheet.s)];
     };
     const down = (e: PointerEvent) => {
       if (e.button !== 0 || e.pointerType !== 'mouse' || !(e.target as Element | null)?.classList?.contains('board')) return;
