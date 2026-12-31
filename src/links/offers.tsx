@@ -48,6 +48,8 @@ interface ThingFrom {
   title: string;
 }
 const ThingsContext = createContext<ThingFrom[]>([]);
+/** The windows this one gets values from. */
+const PartnersContext = createContext<string[]>([]);
 
 export function LinkOffers({ winId, children }: { winId: string; children: ReactNode }) {
   const offers = useLinkOffers(winId);
@@ -56,7 +58,9 @@ export function LinkOffers({ winId, children }: { winId: string; children: React
   const things = useMemo(() => partners.flatMap((p) => (feeds[p] ? thingsIn(feeds[p]).map((thing) => ({ thing, from: p, title: feeds[p].title })) : [])), [partners, feeds]);
   return (
     <OffersContext.Provider value={offers}>
-      <ThingsContext.Provider value={things}>{children}</ThingsContext.Provider>
+      <ThingsContext.Provider value={things}>
+        <PartnersContext.Provider value={partners}>{children}</PartnersContext.Provider>
+      </ThingsContext.Provider>
     </OffersContext.Provider>
   );
 }
@@ -94,6 +98,7 @@ export function useFill(name: string | undefined, current: string, box: BoxKind)
   const { fills, reads } = useContext(FillContext);
   const offers = useContext(OffersContext);
   const things = useContext(ThingsContext);
+  const partners = useContext(PartnersContext);
   const giver = useFeed((s) => (name && fills[name]?.live ? s.feeds[fills[name].from] : undefined));
   const f = name ? fills[name] : undefined;
   const unit = box.unit || null;
@@ -103,7 +108,7 @@ export function useFill(name: string | undefined, current: string, box: BoxKind)
     ? things.filter((t) => t.from === f.from).flatMap((t) => asText(t.thing, box.wants!, (text) => reads(name!, text))).find((t) => t.key === f.key && t.label === f.label)?.text
     : (box.figure ? figureOffers(from, unit === '°', '', 1) : offersFor(from, unit, '', 1))[0]?.text;
   // A solver between problems, or a name that can't be worked out right now, comes back by itself.
-  const lost = !f.live || now !== undefined ? undefined : !giver ? `${f.name ?? f.label} isn’t linked any more, so this is the last value it had.` : from.length ? `${f.name ?? f.label} is a different kind of value now.` : giver.hidden?.some((q) => q.key === f.key) ? `${giver.title} doesn’t share ${f.name ?? f.label} any more.` : giver.empty ? undefined : `${f.name ?? f.label} has no value right now, so this is the last one it had.`;
+  const lost = !f.live || now !== undefined ? undefined : !giver || !partners.includes(f.from) ? `${f.name ?? f.label} isn’t linked any more, so this is the last value it had.` : from.length ? `${f.name ?? f.label} is a different kind of value now.` : giver.hidden?.some((q) => q.key === f.key) ? `${giver.title} doesn’t share ${f.name ?? f.label} any more.` : giver.empty ? undefined : `${f.name ?? f.label} has no value right now, so this is the last one it had.`;
   const changed = now !== undefined && (now !== f.text || (f.live && (now !== current.trim() || (f.unit ?? null) !== unit)));
   const { unit: _, ...rest } = f;
   return { fill: f, now: changed ? { ...rest, text: now, ...(unit ? { unit } : {}) } : null, ...(lost ? { lost } : {}) };
@@ -192,6 +197,13 @@ export interface FieldOffer {
 /** A percent is a plain number too: 25% is 0.25 anywhere that isn't asking for a percent. */
 const percent = (unit: string | null | undefined) => unit === '%';
 
+/** In a box, 1500000 is easier to read and to change than 1.5e6. Past that it's better short. */
+const written = (text: string) => {
+  const v = Number(text);
+  if (!text.includes('e') || !Number.isInteger(v) || Math.abs(v) >= 1e10) return text;
+  return String(v);
+};
+
 /**
  * The offers that fit a field. With a unit, only quantities of the same kind
  * (converted to that unit) and plain numbers; without one, plain numbers only.
@@ -212,7 +224,7 @@ export function offersFor(offers: Offer[], unit: string | null, label: string, m
     if (value === null || !Number.isFinite(value)) continue;
     // A zero (nothing typed yet, often) goes last.
     const rank = (fu && o.unit ? 0 : 2) + (o.symbol && label.includes(o.symbol) ? 0 : 1) + (value === 0 ? 4 : 0);
-    out.push({ offer: o, text: isOnce(o) || o.exact ? ansText(value) : fieldNumber(value, canBeTiny(o.unit)), unit: o.unit && unit ? unit : undefined, rank });
+    out.push({ offer: o, text: written(isOnce(o) || o.exact ? ansText(value) : fieldNumber(value, canBeTiny(o.unit))), unit: o.unit && unit ? unit : undefined, rank });
   }
   return out.sort((a, b) => a.rank - b.rank).slice(0, max);
 }

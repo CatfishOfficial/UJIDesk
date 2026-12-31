@@ -27,6 +27,8 @@ export function PadSliders({ tokens, text, surface, still, onSlide }: { tokens: 
     const s = surface.current;
     if (!s || !any) return;
     const o = s.getBoundingClientRect();
+    // Minimized, there's nothing to measure. Coming back changes the width, and this runs again.
+    if (!o.width) return;
     const zoom = o.width / (s.offsetWidth || 1);
     const next: typeof spots = {};
     for (const t of all) {

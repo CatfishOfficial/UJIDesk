@@ -457,14 +457,12 @@ export function DotPlot({ values, mean, median }: { values: Rational[]; mean?: n
   const axisY = H - (marked ? 34 : 22);
   const stacks = new Map<string, number>();
   const dots = nums.map((v) => {
-    const k = round(v, 6);
+    const k = String(v);
     const i = stacks.get(k) ?? 0;
     stacks.set(k, i + 1);
     return { x: X(v), y: axisY - r - 2 - i * (r * 2 + 1.5) };
   });
-  const tickStep = niceStep((hi - lo) / 5);
-  const ticks: number[] = [];
-  for (let t = Math.ceil(lo / tickStep) * tickStep; t <= hi && ticks.length < 200; t += tickStep) ticks.push(+t.toFixed(10));
+  const ticks = ticksOver(lo, hi, 5);
   return (
     <svg className="fig fig-dotplot" viewBox={`0 0 ${W} ${marked ? H : H - 12}`} role="img" aria-label={marked ? 'Dot plot with mean and median' : 'Dot plot of the data'}>
       <line x1={10} y1={axisY} x2={W - 10} y2={axisY} className="fig-axis" />
@@ -472,7 +470,7 @@ export function DotPlot({ values, mean, median }: { values: Rational[]; mean?: n
         <g key={t}>
           <line x1={X(t)} y1={axisY} x2={X(t)} y2={axisY + 4} className="fig-axis" />
           <text x={X(t)} y={axisY + 14} textAnchor="middle" className="fig-tick">
-            {round(t, 3)}
+            {tickText(t, ticks)}
           </text>
         </g>
       ))}
@@ -499,6 +497,23 @@ export function niceStep(raw: number): number {
   const p = 10 ** Math.floor(Math.log10(raw || 1));
   const m = raw / p;
   return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
+}
+
+/** Round numbers from `lo` to `hi`, in about `n` steps, however small or large they are. */
+export function ticksOver(lo: number, hi: number, n: number): number[] {
+  const step = niceStep((hi - lo || 1) / n);
+  const out: number[] = [];
+  for (let k = Math.ceil(lo / step - 1e-9); k <= hi / step + 1e-9 && out.length < 60; k++) out.push(Number((k * step).toPrecision(12)) || 0);
+  return out;
+}
+
+/** A tick's number, with enough places to tell it from the next one. */
+export function tickText(v: number, ticks: number[]): string {
+  const step = ticks.length > 1 ? Math.abs(ticks[1] - ticks[0]) : Math.abs(v);
+  if (!v || step >= 0.001 || !step) return round(v, 3);
+  if (step >= 1e-5) return round(v, Math.ceil(-Math.log10(step) - 1e-9));
+  const [m, e] = Number(v.toPrecision(6)).toExponential().split('e');
+  return `${m.replace('-', '−')}×10${[...String(Number(e))].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)] ?? '⁻').join('')}`;
 }
 
 /**

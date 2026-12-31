@@ -415,6 +415,8 @@
 .kit-note { margin: 0; text-align: center; font-size: 13px; color: var(--ink-3); }
 .kit-mover-row { width: 100%; display: flex; align-items: center; gap: 10px; }
 .kit-mover-row > .kit-wave { flex: 1; }
+/* A row of only buttons goes onto a second line in a narrow window. */
+.kit-mover-row:not(:has(> .kit-wave)) { flex-wrap: wrap; justify-content: center; }
 .kit-mover-v { fill: none; stroke: var(--coral); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ─── Slope fields ─── */

@@ -1,6 +1,5 @@
 import { useId, useRef, type ReactNode } from 'react';
-import { niceStep } from '../figures';
-import { round } from '../../../math/surd';
+import { tickText, ticksOver } from '../figures';
 import { ArrowDefs, DragHandle, PhysicsStage, Vec, fmtTime } from './PhysicsStage';
 import { useSolver } from '../problem/solverContext';
 import { suvatAll } from '../../../physics/kinematicsFeed';
@@ -21,12 +20,7 @@ export interface Fmt {
   toUnit: (si: number) => number;
 }
 
-const ticksFor = (lo: number, hi: number) => {
-  const step = niceStep((hi - lo || 1) / 4);
-  const out: number[] = [];
-  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9 && out.length < 60; t += step) out.push(+t.toFixed(10));
-  return out;
-};
+const ticksFor = (lo: number, hi: number) => ticksOver(lo, hi, 4);
 
 const finite = (...n: number[]) => n.every(Number.isFinite);
 const key = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${k}${Number(v.toPrecision(6))}`).join('|');
@@ -118,13 +112,13 @@ export function ProjectileStage({ si, fmt, range, top }: { si: Record<string, nu
               <g key={`x${v}`}>
                 <line x1={left + v * s} y1={Y(0)} x2={left + v * s} y2={Y(0) + 4} className="fig-axis" />
                 <text x={left + v * s} y={Y(0) + 14} textAnchor="middle" className="fig-tick">
-                  {round(v, 3)}
+                  {tickText(v, xt)}
                 </text>
               </g>
             ))}
             {yt.map((v) => (
               <text key={`y${v}`} x={left - 5} y={top0 + plotH - v * s + 3} textAnchor="end" className="fig-tick">
-                {round(v, 3)}
+                {tickText(v, yt)}
               </text>
             ))}
             <text x={W - right + 4} y={H - 4} textAnchor="end" className="fig-tick">
@@ -218,7 +212,7 @@ export function LineStage({ si, fmt }: { si: Record<string, number>; fmt: Fmt })
               <g key={v2}>
                 <line x1={pad + (v2 - fmt.toUnit(lo)) * s} y1={trackY + 9} x2={pad + (v2 - fmt.toUnit(lo)) * s} y2={trackY + 13} className="fig-axis" />
                 <text x={pad + (v2 - fmt.toUnit(lo)) * s} y={trackY + 24} textAnchor="middle" className="fig-tick">
-                  {round(v2, 3)}
+                  {tickText(v2, ticks)}
                 </text>
               </g>
             ))}
@@ -282,7 +276,7 @@ export function FallStage({ si, fmt }: { si: Record<string, number>; fmt: Fmt })
             <g key={v2}>
               <line x1={54} y1={Y(0) - v2 * s} x2={58} y2={Y(0) - v2 * s} className="fig-axis" />
               <text x={50} y={Y(0) - v2 * s + 3} textAnchor="end" className="fig-tick">
-                {round(v2, 3)}
+                {tickText(v2, ticks)}
               </text>
             </g>
           ))}

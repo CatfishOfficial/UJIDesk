@@ -36,7 +36,7 @@ const tidy = (t: string): Markup => t.replace(/°|deg(rees)?/gi, '').replace(/[�
 export const wrap = (e: Expr): Markup => (/ [+-] /.test(e.text) ? `(${e.text})` : e.text);
 
 /** Whether any part has a letter in it. */
-export const hasLetter = (i: Inputs, keys = SIDES.flatMap((s) => [s, `${s}A`])) => keys.some((k) => /[a-z]/i.test((i[k] ?? '').replace(/sqrt|pi|deg(rees)?/gi, '')));
+export const hasLetter = (i: Inputs, keys = SIDES.flatMap((s) => [s, `${s}A`])) => keys.some((k) => /[a-z]/i.test((i[k] ?? '').replace(/sqrt|pi|deg(rees)?|(?<=\d)e(?=[-+−]?\d)/gi, '')));
 
 /** One box as m·x + c. Null when it's empty; throws for anything else. */
 export function readExpr(raw: string, key: string, what: string): { e: Expr; v?: string } | null {

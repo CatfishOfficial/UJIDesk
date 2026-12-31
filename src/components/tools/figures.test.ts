@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { crossing, figPlace, lineThrough, plotWindow } from './figures';
 import { plotLineOf, plotNum, plotPoint } from './problem/fields';
+import { tickText, ticksOver } from './figures';
 
 describe('the live graph', () => {
   it('reads what has been typed so far', () => {
@@ -44,5 +45,26 @@ describe('inputs typed on a figure', () => {
     expect(figPlace(65, 0, 260, 150, 'end')).toMatchObject({ left: '25%', transform: 'translate(-100%, -50%)' });
     // Rounded to hundredths of a percent.
     expect(figPlace(100, 50, 270, 180, 'middle')).toMatchObject({ left: '37.04%', top: '27.78%' });
+  });
+});
+
+describe('ticks on a picture', () => {
+  it('are round numbers', () => {
+    expect(ticksOver(0, 10, 5)).toEqual([0, 2, 4, 6, 8, 10]);
+    expect(ticksOver(-0.3, 0.32, 5)).toEqual([-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3]);
+  });
+  it('are different from each other at any size', () => {
+    for (const size of [1e-30, 7e-20, 1e-6, 4e-4, 0.0031, 0.07, 1, 25, 981, 1e6, 1e12, 1e25])
+      for (const [lo, hi] of [[0, size], [-size, size], [size, 2 * size]]) {
+        const ticks = ticksOver(lo, hi, 4);
+        expect(ticks.length, `${lo} to ${hi}`).toBeGreaterThan(2);
+        expect(new Set(ticks).size).toBe(ticks.length);
+        expect(new Set(ticks.map((t) => tickText(t, ticks))).size, `${lo} to ${hi}`).toBe(ticks.length);
+      }
+  });
+  it('are written the way a student would', () => {
+    expect(ticksOver(0, 0.0004, 4).map((t, _, all) => tickText(t, all))).toEqual(['0', '0.0001', '0.0002', '0.0003', '0.0004']);
+    expect(tickText(-2e-20, [-2e-20, 0])).toBe('−2×10⁻²⁰');
+    expect(tickText(2.5, [2, 2.5])).toBe('2.5');
   });
 });

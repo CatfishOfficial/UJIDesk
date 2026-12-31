@@ -37,6 +37,12 @@ export class Rational {
       if (!num || !den || den.isZero()) return null;
       return num.div(den);
     }
+    // 1.5e6, the way a calculator writes it.
+    const sci = /^([+-]?(?:\d+\.?\d*|\.\d+))e([+-]?\d{1,2})$/i.exec(s);
+    if (sci) {
+      const p = 10n ** BigInt(Math.abs(Number(sci[2])));
+      return Rational.parse(sci[1])!.mul(Number(sci[2]) < 0 ? Rational.of(1n, p) : Rational.of(p));
+    }
     const dec = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(s);
     if (!dec || (dec[2] === '' && (dec[3] ?? '') === '')) return null;
     const sign = dec[1] === '-' ? -1n : 1n;

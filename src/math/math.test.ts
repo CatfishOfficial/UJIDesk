@@ -305,3 +305,12 @@ describe('problem detection', () => {
     expect(detectProblem('Write the equation of the line through (1, 2) and (3, 8).')).toEqual({ type: 'pointSlope', inputs: { mode: 'points', x1: '1', y1: '2', m: '', x2: '3', y2: '8' } });
   });
 });
+
+describe('powers of ten typed the calculator way', () => {
+  it('reads 1.5e6 exactly', () => {
+    expect(Rational.parse('1.5e6')?.toNumber()).toBe(1500000);
+    expect(Rational.parse('-2E-3')?.toNumber()).toBe(-0.002);
+    expect(Rational.parse('3e0')?.toNumber()).toBe(3);
+  });
+  it('leaves out ones too large to work with', () => expect(Rational.parse('1e300')).toBeNull());
+});
