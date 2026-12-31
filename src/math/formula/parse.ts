@@ -10,6 +10,7 @@
  * into the longest names the procedure uses, so "KE" stays one name when it's
  * defined, and "ad" is a·d.
  */
+import { FROM_SMALL, SMALL } from '../smallLetters.js';
 import { plainMath } from '../rational';
 import { wordTable } from '../../state/wordTable';
 
@@ -37,7 +38,7 @@ const GREEK = wordTable<string>({
   alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', epsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', omega: 'ω', Omega: 'Ω',
 });
 const SUPERS: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
-const SUBS: Record<string, string> = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ₓ': 'x', 'ᵢ': 'i', 'ₙ': 'n', 'ₖ': 'k' };
+const SMALLS = new RegExp(`[${SMALL}]+`, 'g');
 const LETTER = /[A-Za-zα-ωΑ-Ω]/;
 
 /** Unicode and typing variants folded to one spelling. */
@@ -49,7 +50,7 @@ export function normalize(src: string): string {
     .replace(/(sqrt|cbrt)(?=\d)/gi, '$1 ')
     .replace(/½/g, '(1/2)')
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (m) => `^(${[...m].map((c) => SUPERS[c]).join('')})`)
-    .replace(/[₀₁₂₃₄₅₆₇₈₉ₓᵢₙₖ]+/g, (m) => `_${[...m].map((c) => SUBS[c]).join('')}`)
+    .replace(SMALLS, (m) => `_${[...m].map((c) => FROM_SMALL[c]).join('')}`)
     .replace(/≥|=>/g, '>=')
     .replace(/≤|=</g, '<=');
 }

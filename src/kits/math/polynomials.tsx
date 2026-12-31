@@ -101,6 +101,9 @@ function multiply(i: Inputs): KitOk {
   };
 }
 
+/** Where the two ends of the graph go: only the first term decides. */
+const ends = (minus: boolean, deg: number): string => (deg % 2 ? (minus ? 'left end up, right end down' : 'left end down, right end up') : minus ? 'both ends down' : 'both ends up');
+
 // ─── Divide ────────────────────────────────────────────────────────────
 
 const HOW: Extract<KitField, { kind: 'choice' }> = { kind: 'choice', key: 'c_how', label: 'Method', options: [{ id: 'long', label: 'Long division' }, { id: 'syn', label: 'Synthetic', title: 'Quicker, when you divide by x − a' }] };
@@ -293,7 +296,7 @@ function roots(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label,
     caption: `Degree ${deg}, so ${deg} root${deg > 1 ? 's' : ''} counting repeats and complex ones.${bounce ? ` At ${v} = ${plain(bounce.m)} the curve touches the axis and turns back, because that root repeats an even number of times.` : ''}`,
-    details: factored ? [{ label: 'Factored form', value: factored }] : undefined,
+    details: [...(factored ? [{ label: 'Factored form', value: factored }] : []), { label: 'End behavior', value: `"${ends(lead.isNegative(), deg)}"` }],
     graph: { text: graphOf(p0), points: found.map((f) => [f.v, 0] as [number, number]) },
     figure: <Plot label="The polynomial and its roots" x={[mid - span * 0.85, mid + span * 0.85]} curves={[{ f: (x) => evalPoly(p0, x) }]} points={found.map((f) => ({ x: f.v, y: 0, label: plain(f.m) }))} h={180} />,
     asks: [

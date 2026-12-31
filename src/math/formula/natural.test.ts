@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_SHEET, runSheet } from './sheet';
+import { namePlain } from './format';
+import { normalize } from './parse';
 
 const answer = (lines: string) => {
   const r = runSheet({ ...EMPTY_SHEET, lines });
@@ -42,5 +44,12 @@ describe('undust', () => {
     expect(undust(8.062257748298549)).toBe(8.062257748298549);
     expect(undust(0.1 + 0.2)).toBe(0.3);
     expect(undust(1 / 3)).toBe(1 / 3);
+  });
+});
+
+describe('names with small letters, pasted back in', () => {
+  it.each([['vₘₐₓ = 5\nK = 2 vₘₐₓ', 'K = 10'], ['Wₒᵤₜ = 80\nWᵢₙ = 100\nE = Wₒᵤₜ / Wᵢₙ', 'E = 0.800'], ['aₜ = 3\ny = aₜ^2', 'y = 9']])('%s', (lines, want) => expect(answer(lines)).toBe(want));
+  it('reads back every name it writes', () => {
+    for (const name of ['v_max', 'W_out', 'W_in', 'T_hot', 'a_t', 'F_1', 'x_ps']) expect(normalize(namePlain(name)).replace(/[{}]/g, '')).toBe(name);
   });
 });

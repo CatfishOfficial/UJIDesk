@@ -33,6 +33,22 @@ export function moreMath(raw: string): DetectedProblem | null {
     if (new Set(e.match(/[a-z]/gi)).size > 1 && !/[a-z]{5,}|\d\s+[a-z]{2,}|[a-z]{2,}\s+[a-z]{2,}|sin|cos|tan|log|sqrt/i.test(e)) try { if (readParts(e).flatMap((p) => p.list).length > 1) return hit('polynomials', { mode: 'factor', f: e.trim() }); } catch { /* not this kind */ }
   }
 
+  if ((m = line(String.raw`end\s+behaviou?r\s+(?:of|for)\s+(?:the\s+(?:function|polynomial|graph(?:\s+of)?)\s+)?${F}`).exec(s)) && new RegExp(`^${POLY}$`).test(bare(m[1]))) return hit('polynomials', { mode: 'roots', f: bare(m[1]) });
+  // Genes on the X, written out: XHXh × XHY.
+  if ((m = /\bX\^?\{?([A-Za-z])\}?X\^?\{?([A-Za-z])\}?\s*(?:x|×|and|with|crossed with)\s*X\^?\{?([A-Za-z])\}?Y\b/.exec(t)) && new Set([m[1], m[2], m[3]].map((l) => l.toLowerCase())).size === 1) {
+    const small = [m[1], m[2]].filter((l) => l === l.toLowerCase()).length;
+    return hit('punnett', { mode: 'sex', c_tr: { b: 'color', h: 'hemo', r: 'eye' }[m[1].toLowerCase()] ?? 'color', c_mum: small === 2 ? 'has' : small ? 'carrier' : 'none', c_dad: m[3] === m[3].toLowerCase() ? 'has' : 'no' });
+  }
+  if (/\bcarrying capacity\b/.test(s) && (s.match(/\d*\.?\d+/g) ?? []).length === 3) {
+    const [K, r, N] = [labelled(s, 'carrying capacity|k'), labelled(s, 'r|growth rate|rate'), labelled(s, 'n|population|n0')];
+    if (K && r && N) return hit('popGrowth', { mode: 'now', find: 'G', c_lim: 'k', N, K, r, rU: '' });
+  }
+  if (/\b(?:population|exponential) growth\b/.test(s) && !/carrying|limit|logistic|doubl/.test(s) && (m = /\br\s*=\s*(\d*\.?\d+)/.exec(s)) && (s.match(/\d*\.?\d+/g) ?? []).length === 3) {
+    const time = /(\d+(?:\.\d+)?)\s*(?:years?|days?|hours?|weeks?|months?|generations)\b|\bt\s*=\s*(\d+(?:\.\d+)?)/.exec(s);
+    const start = s.replace(m[0], ' ').replace(time?.[0] ?? '#', ' ').match(/\d+(?:\.\d+)?/)?.[0];
+    if (time && start) return hit('popGrowth', { mode: 'exp', find: 'N', N0: start, r: m[1], rU: '', t: time[1] ?? time[2] });
+  }
+
   // Polynomials: zeros, remainders, and building one from its zeros.
   if ((m = line(String.raw`(?:all\s+)?(?:the\s+)?(?:real\s+|rational\s+)?(?:zeroe?s|roots|x[- ]intercepts)\s+(?:of|for)\s+(?:the\s+(?:function|polynomial|equation)\s+)?${F}`).exec(s)) && math(m[1])) {
     const f = bare(m[1]);

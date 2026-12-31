@@ -105,6 +105,28 @@ export function unitFormula(raw: string): string | null {
 
   let m: RegExpExecArray | null;
   const LEAD = String.raw`^(?:what(?:'s| is| are)\s+|find\s+|calculate\s+)?(?:the\s+)?(?:how\s+many\s+)?(?:number\s+of\s+)?`;
+  // Percents, backwards: how much came out, or had to go in.
+  const share = /(\d+(?:\.\d+)?)\s*%/.exec(s)?.[1];
+  const near = (words: string) => new RegExp(String.raw`\b(?:${words})\b(?:\s+(?:yield|work|energy|is|was|of|=))*\s*(\d+(?:\.\d+)?)\s*(k?j|k?w|g|kg|mol|grams?)?\b|(\d+(?:\.\d+)?)\s*(k?j|k?w|g|kg|mol|grams?)\s+(?:of\s+)?(?:${words})\b`).exec(s);
+  const read = (x: RegExpExecArray | null) => x && { v: x[1] ?? x[3], u: { j: ' J', kj: ' kJ', w: ' W', kw: ' kW', g: ' g', gram: ' g', grams: ' g', kg: ' kg', mol: ' mol' }[x[2] ?? x[4] ?? ''] ?? '' };
+  if (/\befficien/.test(s) && !/engine|carnot/.test(s)) {
+    const [came, went, lost] = [read(near('output|puts out|useful|out')), read(near('input|puts? in|uses?|used|supplied|in')), read(near('wastes?|wasted|loses|lost'))];
+    if (share && got.length === 2 && went && !came) return `W_out = e / 100 * W_in\ne = ${share}\nW_in = ${went.v}${went.u}`;
+    if (share && got.length === 2 && came && !went) return `W_in = W_out * 100 / e\ne = ${share}\nW_out = ${came.v}${came.u}`;
+    if (!share && got.length === 2 && came && lost && !went) return `e = W_out / (W_out + W_lost) * 100\nW_out = ${came.v}${came.u}\nW_lost = ${lost.v}${lost.u}`;
+  }
+  if (share && /\bpercent yield|% yield|yield (?:is|was|of)\b/.test(s) && got.length === 2) {
+    const [real, most] = [read(near('actual')), read(near('theoretical|expected|maximum'))];
+    if (most && !real) return `A = Y / 100 * T\nY = ${share}\nT = ${most.v}${most.u}`;
+    if (real && !most) return `T = A * 100 / Y\nY = ${share}\nA = ${real.v}${real.u}`;
+  }
+  if ((m = /\bmechanical advantage\b.*?\b(\d+|two|three|four|five|six)\s+(?:supporting\s+)?(?:ropes?|strands?|rope segments|cables|strings)\b/.exec(s)) && got.length <= 1) return `MA = n\nn = ${{ two: 2, three: 3, four: 4, five: 5, six: 6 }[m[1]] ?? m[1]}`;
+  // A first-order reaction only has one half-life.
+  if (/\bfirst[- ]order\b/.test(s) && /\bhalf[- ]life\b/.test(s) && got.length === 1) {
+    if (got[0].k === 'time' && /\brate constant\b|\bk\b/.test(s)) return `k = ln(2) / T\nT = ${got[0].q}`;
+    const k = /\bk\s*(?:=|is|of)\s*(\d*\.?\d+(?:e-?\d+)?)\s*(?:\/\s*s|s\^?-1|1\/s)?/.exec(s)?.[1] ?? /rate constant\s*(?:=|is|of)?\s*(\d*\.?\d+(?:e-?\d+)?)/.exec(s)?.[1];
+    if (k) return `T = ln(2) / k\nk = ${k}`;
+  }
   // Counting what's in an atom.
   if ((m = new RegExp(String.raw`${LEAD}neutrons\s+(?:are\s+(?:there\s+)?)?(?:in|does|of)\s+(?:an?\s+(?:atom\s+of\s+)?)?([a-z]+)[- ]?(\d{1,3})(?:\s+(?:have|atom))?$`).exec(s))) {
     const el = findElement(m[1]);

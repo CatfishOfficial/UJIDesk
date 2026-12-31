@@ -1,3 +1,4 @@
+import { TO_SMALL } from '../smallLetters.js';
 import type { Node } from './parse.js';
 import type { Value } from './evaluate.js';
 import { formatDim, fromSI, isNone, type Unit } from './units.js';
@@ -19,7 +20,6 @@ export interface Rounding {
   trim?: boolean;
 }
 
-const SUB_CHARS: Record<string, string> = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', a: 'ₐ', e: 'ₑ', h: 'ₕ', i: 'ᵢ', k: 'ₖ', l: 'ₗ', m: 'ₘ', n: 'ₙ', o: 'ₒ', p: 'ₚ', r: 'ᵣ', s: 'ₛ', t: 'ₜ', x: 'ₓ' };
 
 /** A variable's name as markup: v_0 stays v_0; v_max becomes v_{max}. */
 export function nameMarkup(name: string): Markup {
@@ -32,7 +32,7 @@ export function nameMarkup(name: string): Markup {
 export function namePlain(name: string): string {
   const m = /^(.+?)_(.+)$/.exec(name);
   if (!m) return name;
-  const subs = [...m[2]].map((c) => SUB_CHARS[c]);
+  const subs = [...m[2]].map((c) => TO_SMALL[c]);
   return subs.every(Boolean) ? `${m[1]}${subs.join('')}` : name;
 }
 

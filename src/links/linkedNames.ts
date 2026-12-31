@@ -1,3 +1,4 @@
+import { FROM_SMALL, SMALL } from '../math/smallLetters';
 import type { Quantity } from './types';
 
 /**
@@ -43,7 +44,8 @@ export function linkedNames(offers: NamedOffer[], once = false): Map<string, Nam
   return out;
 }
 
-const SUBSCRIPT: Record<string, string> = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ₓ': 'x', 'ᵢ': 'i', 'ₙ': 'n', 'ₖ': 'k' };
+const SMALLS = new RegExp(`[${SMALL}]+`, 'g');
+const NAMED = new RegExp(`^([A-Za-zα-ω]+)([${SMALL}]+)$`);
 /** Letters the graph keeps for itself: what it plots against, and its own constants. */
 const GRAPH_OWN = new Set(['x', 'y', 'r', 'θ', 't', 'π', 'τ', 'e']);
 
@@ -57,7 +59,7 @@ export function graphNames(offers: NamedOffer[]): Map<string, NamedOffer> {
   for (const o of offers) {
     const raw = o.symbol?.trim();
     if (!raw || !Number.isFinite(o.value)) continue;
-    const name = raw.replace(/[₀₁₂₃₄₅₆₇₈₉ₓᵢₙₖ]+/g, (m) => `_${[...m].map((c) => SUBSCRIPT[c]).join('')}`);
+    const name = raw.replace(SMALLS, (m) => `_${[...m].map((c) => FROM_SMALL[c]).join('')}`);
     if (!/^[A-Za-zα-ωΑ-Ω](?:_[A-Za-z0-9]+)?$/.test(name) || GRAPH_OWN.has(name)) continue;
     if (!out.has(name)) out.set(name, o);
   }
@@ -68,9 +70,9 @@ export function graphNames(offers: NamedOffer[]): Map<string, NamedOffer> {
 export function typedNames(expr: string, names: Map<string, NamedOffer>): string {
   let out = expr;
   for (const n of names.keys()) {
-    const m = /^([A-Za-zα-ω]+)([₀₁₂₃₄₅₆₇₈₉ₓᵢₙₖ]+)$/.exec(n);
+    const m = NAMED.exec(n);
     if (!m) continue;
-    const sub = [...m[2]].map((c) => SUBSCRIPT[c]).join('');
+    const sub = [...m[2]].map((c) => FROM_SMALL[c]).join('');
     out = out.replace(new RegExp(`(?<![A-Za-zα-ω])${m[1]}_?${sub}(?![A-Za-z0-9])`, 'g'), n);
   }
   return out;
