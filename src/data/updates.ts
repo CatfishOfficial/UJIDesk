@@ -26,6 +26,8 @@ export const UPDATES: Update[] = [
     items: [
       'Fractions & factors has a Binary tab. It goes between binary, octal, decimal and hex, and shows the dividing. Or just type “25 to binary”.',
       'Rational expressions has a Split up tab for partial fractions, like (3x + 5)/((x + 1)(x + 2)).',
+      'Arcs and sectors take radians: type 2 rad or π/3 for the angle.',
+      'Type “monthly payment 20000 loan 6% 5 years”. Interest and payments go to the cent.',
       'Ask for a perpendicular bisector, the vertex of y = |x − 3| + 2, or 0.1666… as a fraction.',
     ],
   },

@@ -52,6 +52,9 @@ const ROWS: Row[] = [
   ['time', /\becho\b/, ([t]) => `d = v t / 2\nv = 343 m/s\nt = ${t.q}`],
   ['freq', /(?=.*\bwavelength\b)(?=.*\b(?:sound|in air|note|tone)\b)/, ([f]) => `λ = v / f\nv = 343 m/s\nf = ${f.q}`],
   ['len', /(?=.*\bfrequency\b)(?=.*\b(?:sound|in air|note|tone)\b)/, ([l]) => `f = v / λ\nv = 343 m/s\nλ = ${l.q}`],
+  // Megahertz and up is radio or light, unless it says otherwise.
+  ['freq', /^(?!.*\b(?:sound|ultrasound|water|string|rope|tone|speed)\b).*\bwavelength\b/, ([f]) => (/^[MGTP]Hz$/.test(f.u) ? `λ = c / f\nc = 299792458 m/s\nf = ${f.q}` : null)],
+  ['force len', /^(?:what(?:'s| is)\s+|find\s+|calculate\s+)?(?:the\s+)?work\b(?!.*\b(?:spring|stretch\w*|compress\w*)\b)/, ([F, d]) => `W = F d\nF = ${F.q}\nd = ${d.q}`],
   ['amp time', /\bcharge\b/, ([i, t]) => `Q = I t\nI = ${i.q}\nt = ${t.q}`],
   ['len', /\b(?:electric |electrostatic |coulomb )?(?:force|repulsion|attraction)\b.*\bbetween\s+(?:two\s+)?(?:electrons|protons|an?\s+(?:electron|proton)\s+and\s+an?\s+(?:electron|proton))/, ([r]) => `F = k e^2 / r^2\nk = 8.988e9 N*m^2/C^2\ne = 1.602e-19 C\nr = ${r.q}`],
   ['mass', /\bvolume\b.*\bof\b/, ([m], s) => { const d = stuff(s); return d ? `V = m / ρ\nm = ${m.q}\nρ = ${d} g/mL\nV in ${/^k|^lb/.test(m.u) ? 'L' : 'mL'}` : null; }],

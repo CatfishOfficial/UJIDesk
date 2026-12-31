@@ -53,6 +53,8 @@ export function askedFor(question: string, rows: { label: string; value: Markup 
   const q = question.toLowerCase().replace(/[−–]/g, '-').trim();
   if (/\bas a decimal\b/.test(q)) { const d = rows.find((r) => r.label === 'As a decimal'); if (d) return toPlain(d.value); }
   if (/\bas an? percent(?:age)?\b/.test(q)) { const d = rows.find((r) => r.label === 'As a percent'); if (d) return toPlain(d.value); }
+  // The slope itself sits in the parallel row.
+  if (/\b(?:slope|gradient) of\b/.test(q) && !/parallel|perpendicular/.test(q)) { const d = rows.find((r) => r.label === 'Parallel lines have slope'); if (d) return `Slope: ${toPlain(d.value).replace(/-/g, '−')}`; }
   let best: { at: number; long: number; row: { label: string; value: Markup } } | null = null;
   for (const row of rows) {
     const label = row.label.toLowerCase();

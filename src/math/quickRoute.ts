@@ -3,6 +3,9 @@ import { parseUnit } from './formula/units';
 import { EMPTY_SHEET, runSheet, type FormulaSheet } from './formula/sheet';
 import { namePlain } from './formula/format';
 
+/** Interest and loan payments, which are worth writing to the cent. */
+const MONEY = /^(?:I = P r t|A = P \+ P r t|M = P r \/ \(1 - )/;
+
 /**
  * What the backpack's "Type a problem" box does when no tool recognises the text.
  * It runs after the graph and tool checks, so these only see what they passed on:
@@ -48,10 +51,16 @@ export function typedFormula(text: string): TypedFormula | null {
     values[m[1]] = { value: '', unit: m[2] };
     return false;
   });
-  const sheet: FormulaSheet = { ...EMPTY_SHEET, lines: lines.join('\n'), values, find: Object.keys(values) };
+  let sheet: FormulaSheet = { ...EMPTY_SHEET, lines: lines.join('\n'), values, find: Object.keys(values) };
   let run: ReturnType<typeof runSheet>;
   try {
     run = runSheet(sheet);
+    // Money goes to the cent: a payment of 1663.26 isn't "1660".
+    const paid = MONEY.test(lines[0] ?? '') && run.result?.ok ? Math.abs(Number(run.result.answers[0]?.text.replace(/,/g, ''))) : 0;
+    if (paid >= 1) {
+      sheet = { ...sheet, sigFigs: Math.min(12, Math.floor(Math.log10(paid)) + 3) };
+      run = runSheet(sheet);
+    }
   } catch {
     return null;
   }

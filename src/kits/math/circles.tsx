@@ -1,5 +1,5 @@
 import { fmtR, type Markup } from '../../math/markup';
-import type { Rational } from '../../math/rational';
+import { Rational } from '../../math/rational';
 import { fmtSurd, sqrtRational, surdValue } from '../../math/surd';
 import { askNum, askPick, choiceOf, eqn, fail, has, int, khan, n, np, num, pick, rat, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Plot } from '../figures';
@@ -49,7 +49,52 @@ function Sector({ deg, r, arc, found }: { deg: number; r: string; arc: string; f
   );
 }
 
-function arcs(i: Inputs): KitOk {
+/** "2 rad" as 2. Anything with a π in it, or no "rad", is null: those turn into degrees exactly. */
+const radOf = (t: string | undefined): Rational | null => { const m = /^\s*([\d./]+)\s*rad(?:ian)?s?\.?\s*$/i.exec(t ?? ''); if (!m) return null; try { return Rational.parse(m[1]); } catch { return null; } };
+/** π/3 → 60, and 60° → 60. */
+function toDegrees(t: string): string {
+  const m = /^\s*(\d*(?:\.\d+)?)\s*\*?\s*(?:π|pi)\s*(?:\/\s*(\d+(?:\.\d+)?))?\s*(?:rad(?:ian)?s?)?\s*$/i.exec(t);
+  try { if (m) return Rational.parse(m[1] || '1')!.mul(R(180)).div(Rational.parse(m[2] ?? '1')!).toString(); } catch { /* π/0 */ }
+  return t.replace(/\s*(?:°|deg(?:ree)?s?)\s*$/i, '');
+}
+
+/** An angle in plain radians, where both formulas are one step. */
+function radianArc(i: Inputs, th: Rational, find: string): KitOk {
+  const { steps, add } = stepList();
+  const pos = (key: string, what: string) => { const v = rat(i, key, what); if (v.toNumber() <= 0) fail(`${what[0].toUpperCase()}${what.slice(1)} has to be more than 0.`, key); return v; };
+  const t = th.toNumber();
+  if (t <= 0) fail('The angle has to be more than 0.', 't');
+  if (t > 2 * Math.PI) fail('Once around is only 2π, about 6.28 radians.', 't');
+  const back = find === 'radius';
+  const s0 = back ? pos('s', 'the arc length') : null;
+  const r = s0 ? s0.div(th) : pos('r', 'the radius');
+  const s = r.mul(th);
+  const A = r.mul(r).mul(th).div(R(2));
+  const sq = (v: Rational) => (v.isInteger() ? `${fmtR(v)}^2` : `(${fmtR(v)})^2`);
+  if (back) add('In radians, s = rθ. Divide by the angle', `r = {${fmtR(s)}/${fmtR(th)}} ${eqn(r.toNumber())}`, 'A radian is the angle where the arc is exactly as long as the radius.', 'arc');
+  else add('Arc: s = rθ', `s = ${fmtR(r)} · ${fmtR(th)} = ${fmtR(s)}`, 'A radian is the angle where the arc is exactly as long as the radius.', 'arc');
+  add('Sector: A = ½r²θ', `A = {1/2} · ${sq(r)} · ${fmtR(th)} = ${fmtR(A)}`, undefined, 'area');
+  const answer = back ? `r = ${fmtR(r)}` : `"arc" = ${fmtR(s)},  "sector" = ${fmtR(A)}`;
+  const deg = t * DEG;
+  return {
+    ok: true, answer, answerPlain: plain(answer).replace(/\s+/g, ' '), answerSize: 'lg', steps, label: back ? `Radius for an arc of ${np(s.toNumber())} at ${np(t)} radians` : `Arc and sector: radius ${np(r.toNumber())}, ${np(t)} radians`,
+    details: [{ label: 'Angle in degrees', value: `≈ ${n(deg)}°` }, ...(back ? [{ label: 'Sector area', value: fmtR(A) }] : [{ label: 'Chord', value: `≈ ${n(2 * r.toNumber() * Math.sin(t / 2))}` }])],
+    figure: <Sector deg={Number(deg.toPrecision(4))} r={np(Number(r.toNumber().toPrecision(4)))} arc={np(Number(s.toNumber().toPrecision(4)))} found={back ? 'radius' : 'arc'} />,
+    quantities: [back ? { key: 'r', label: 'Radius', symbol: 'r', value: r.toNumber() } : { key: 's', label: 'Arc length', symbol: 's', value: s.toNumber() }, { key: 'A', label: 'Sector area', symbol: 'A', value: A.toNumber() }],
+    asks: [
+      back
+        ? askNum({ id: 'arc', teach: 'With radians the arc is just **r times θ**. So the radius is the arc divided by the angle.', prompt: 'What’s the radius?', answer: r.toNumber(), calc: `${np(s.toNumber())} ÷ ${np(t)}`, why: 's = rθ, turned around.', after: `r = ${fmtR(r)}` })
+        : askNum({ id: 'arc', teach: 'One radian is the angle where the arc is as long as the radius. So with radians, the arc is just **r times θ**.', prompt: 'How long is the arc?', answer: s.toNumber(), calc: `${np(r.toNumber())} × ${np(t)}`, why: 's = rθ. No π needed.', after: `s = ${fmtR(s)}` }),
+      askNum({ id: 'area', teach: 'The slice is half of **r² times θ**.', prompt: 'What’s the area of the sector?', answer: A.toNumber(), calc: `${np(r.toNumber())}² × ${np(t)} ÷ 2`, slip: [[A.toNumber() * 2, 'Don’t forget the half.']], why: 'A = ½r²θ.', after: `A = ${fmtR(A)}` }),
+    ],
+    guide: { goal: back ? 'Work back to the radius.' : 'Find the length of the arc and the area of the slice.', idea: 'Radians are made for circles. The angle in radians **is** the arc divided by the radius, so $s = rθ$.', plan: ['Arc: r × θ.', 'Sector: ½ × r² × θ.'], watch: ['These only work in radians. In degrees, take θ/360 of the circle.'], check: 'Once around is 2π, about 6.28 radians. Yours should be the same part of the circle.' },
+  };
+}
+
+function arcs(i0: Inputs): KitOk {
+  const rad = ['arc', 'radius'].includes(choiceOf(FIND, i0)) ? radOf(i0.t) : null;
+  if (rad) return radianArc(i0, rad, choiceOf(FIND, i0));
+  const i: Inputs = { ...i0, t: toDegrees(i0.t ?? '') };
   const find = choiceOf(FIND, i);
   const { steps, add } = stepList();
   const asks: KitOk['asks'] = [];
@@ -418,7 +463,7 @@ const term = (v: Rational, letter = ''): string => (v.isZero() ? '' : `${v.isNeg
 
 const kit: KitDef = {
   modes: [
-    { id: 'arc', label: 'Arcs', title: 'Arcs, sectors and whole circles', fields: (i) => { const f = choiceOf(FIND, i); return [FIND, ...(f !== 'radius' ? [{ kind: 'num', key: 'r', label: 'Radius', placeholder: '6' } as KitField] : []), ...(f === 'arc' || f === 'radius' ? [{ kind: 'num', key: 't', label: 'Angle', placeholder: '60', suffix: '°' } as KitField] : []), ...(f === 'angle' || f === 'radius' ? [{ kind: 'num', key: 's', label: 'Arc length', placeholder: '10' } as KitField] : [])]; }, solve: arcs, examples: [{ c_find: 'arc', r: '6', t: '60' }, { c_find: 'area', r: '5' }, { c_find: 'angle', r: '8', s: '10' }, { c_find: 'radius', t: '45', s: '12' }], make: (r, cur) => ({ c_find: cur.c_find || 'arc', r: String(int(r, 3, 18)), t: String(int(r, 2, 22) * 15), s: String(int(r, 4, 16)) }) },
+    { id: 'arc', label: 'Arcs', title: 'Arcs, sectors and whole circles', fields: (i) => { const f = choiceOf(FIND, i); return [FIND, ...(f !== 'radius' ? [{ kind: 'num', key: 'r', label: 'Radius', placeholder: '6' } as KitField] : []), ...(f === 'arc' || f === 'radius' ? [{ kind: 'num', key: 't', label: 'Angle', placeholder: '60', suffix: /π|pi|rad/i.test(i.t ?? '') ? undefined : '°' } as KitField] : []), ...(f === 'angle' || f === 'radius' ? [{ kind: 'num', key: 's', label: 'Arc length', placeholder: '10' } as KitField] : [])]; }, solve: arcs, examples: [{ c_find: 'arc', r: '6', t: '60' }, { c_find: 'area', r: '5' }, { c_find: 'angle', r: '8', s: '10' }, { c_find: 'radius', t: '45', s: '12' }, { c_find: 'arc', r: '5', t: '2 rad' }], make: (r, cur) => ({ c_find: cur.c_find || 'arc', r: String(int(r, 3, 18)), t: String(int(r, 2, 22) * 15), s: String(int(r, 4, 16)) }) },
     { id: 'ang', label: 'Angles', title: 'Central, inscribed, inside and outside', fields: (i) => { const two = ['in', 'out'].includes(choiceOf(WHERE, i)); const far = choiceOf(WHERE, i) === 'out'; return [WHERE, { kind: 'num', key: 'g', label: 'Angle', suffix: '°', placeholder: 'or empty' }, { kind: 'num', key: 'p', label: far ? 'Far arc' : two ? 'One arc' : 'Arc', suffix: '°', placeholder: 'or empty' }, ...(two ? [{ kind: 'num', key: 'q', label: far ? 'Near arc' : 'Other arc', suffix: '°', placeholder: 'or empty' } as KitField] : [])]; }, solve: angles, examples: [{ c_at: 'on', p: '110' }, { c_at: 'in', p: '80', q: '46' }, { c_at: 'out', p: '140', q: '52' }, { c_at: 'in', g: '65', p: '90' }], make: (r, cur): Inputs => { const at = cur.c_at || 'on'; const p = int(r, 40, 80) * 2; const q = int(r, 10, 38) * 2; return at === 'in' || at === 'out' ? (r() < 0.6 ? { c_at: at, p: String(p), q: String(q) } : { c_at: at, p: String(p), g: String(at === 'in' ? (p + q) / 2 : (p - q) / 2) }) : r() < 0.5 ? { c_at: at, p: String(p) } : { c_at: at, g: String(p / 2) }; } },
     { id: 'len', label: 'Lengths', title: 'Chords, secants and tangents', fields: (i) => [LEN, ...PIECES[choiceOf(LEN, i)].keys.map(([key, label]): KitField => ({ kind: 'num', key, label, placeholder: 'or empty' }))], solve: lengths, examples: [{ c_len: 'cross', w: '6', x: '4', y: '3' }, { c_len: 'sec', w: '4', x: '8', y: '6' }, { c_len: 'tan', y: '4', z: '5' }, { c_len: 'chord', w: '13', y: '5' }], make: (r, cur): Inputs => { const k = cur.c_len || 'cross'; if (k === 'cross') return { c_len: k, w: String(int(r, 2, 12)), x: String(int(r, 2, 12)), y: String(int(r, 2, 12)) }; if (k === 'sec') { const w = int(r, 4, 9); return { c_len: k, w: String(w), x: String(int(r, 5, 12)), y: String(int(r, 3, w)) }; } if (k === 'tan') return { c_len: k, y: String(int(r, 2, 9)), z: String(int(r, 3, 15)) }; const [a, c] = pick(r, [[3, 5], [5, 13], [8, 17], [6, 10], [7, 25], [4, 9]]); return { c_len: k, w: String(c), y: String(a) }; } },
     { id: 'eq', label: 'Equation', title: '(x − h)² + (y − k)² = r²', fields: (i) => { const f = choiceOf(FROM, i); return [FROM, ...(f === 'eq' ? [{ kind: 'expr', key: 'eq', label: 'Equation', wants: 'curve', placeholder: 'x² + y² − 6x + 4y − 12 = 0' } as KitField] : f === 'dia' ? [{ kind: 'expr', key: 'p', label: 'One end', placeholder: '(−2, 1)' }, { kind: 'expr', key: 'q', label: 'Other end', placeholder: '(6, 7)' }] as KitField[] : [{ kind: 'expr', key: 'c', label: 'Center', placeholder: '(3, −2)' }, ...(f === 'cr' ? [{ kind: 'num', key: 'r', label: 'Radius', placeholder: '5' }] : [{ kind: 'expr', key: 'q', label: 'Point on it', placeholder: '(6, 2)' }])] as KitField[])]; }, solve: equation, examples: [{ c_from: 'cr', c: '(3, −2)', r: '5' }, { c_from: 'eq', eq: 'x^2 + y^2 - 6x + 4y - 12 = 0' }, { c_from: 'dia', p: '(−2, 1)', q: '(6, 7)' }, { c_from: 'pt', c: '(1, 2)', q: '(4, 4)' }], make: (r, cur): Inputs => { const f = cur.c_from || 'cr'; const [h, k, a, b] = [int(r, -6, 6), int(r, -6, 6), int(r, 1, 6), int(r, 1, 6)]; const P = (x: number, y: number) => `(${x}, ${y})`.replace(/-/g, '−'); return f === 'cr' ? { c_from: f, c: P(h, k), r: String(a) } : f === 'pt' ? { c_from: f, c: P(h, k), q: P(h + a, k + b) } : f === 'dia' ? { c_from: f, p: P(h - a, k - b), q: P(h + a, k + b) } : { c_from: f, eq: `x^2 + y^2 ${h ? `${h > 0 ? '-' : '+'} ${2 * Math.abs(h)}x` : ''} ${k ? `${k > 0 ? '-' : '+'} ${2 * Math.abs(k)}y` : ''} ${h * h + k * k - a * a ? `${h * h + k * k - a * a < 0 ? '-' : '+'} ${Math.abs(h * h + k * k - a * a)}` : ''} = 0`.replace(/\s+/g, ' ') }; } },

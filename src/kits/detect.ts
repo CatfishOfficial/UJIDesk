@@ -392,14 +392,16 @@ const RULES: Rule[] = [
   // Slices of circles, solids and polygons, in words.
   (s) => {
     if (/arc length|length of (?:an|the) arc|\barc\b[^.?]*\blong\b|sector/.test(s) && !/economy|private|public/.test(s)) {
-      const r = near(s, /radius/, null) || (near(s, /diameter/, null) && String(Number(near(s, /diameter/, null)) / 2));
-      const t = near(s, /(?:central )?angle/, /°|deg/);
+      const r = near(s, /radius/, null) || (near(s, /diameter/, null) && String(Number(near(s, /diameter/, null)) / 2)) || (/\br\s*=\s*(\d+(?:\.\d+)?)/.exec(s)?.[1] ?? '');
+      const pi = /(\d*(?:\.\d+)?)\s*\*?\s*(?:π|\bpi\b|(?<=\d)pi\b)\s*(?:\/\s*(\d+))?/.exec(s);
+      const rad = /(\d*\.?\d+)\s*rad(?:ian)?s?\b/.exec(s);
+      const t = pi ? `${pi[1]}π${pi[2] ? `/${pi[2]}` : ''}` : rad ? `${rad[1]} rad` : near(s, /(?:central )?angle|theta|θ/, /°|deg/);
       if (r && t) return hit('circles', { mode: 'arc', c_find: 'arc', r, t });
     }
     const shape = /\b(cylinder|cone|sphere|ball|pyramid|triangular prism|rectangular prism|box|cube)\b/.exec(s)?.[1];
     if (shape && /volume|surface area/.test(s) && !/\b(?:least|smallest|biggest|largest|maxim\w*|minimi\w*|corners?|how fast|rate|expand\w*|melt\w*)\b/.test(s)) {
-      const r = near(s, /radius/, null) || (near(s, /diameter/, null) && String(Number(near(s, /diameter/, null)) / 2)) || (/\br\s*=\s*(\d+(?:\.\d+)?)/.exec(s)?.[1] ?? '');
-      const h = near(s, /height|tall|high/, /(?:cm|m|in|ft)?\s*(?:tall|high)/) || (/\bh\s*=\s*(\d+(?:\.\d+)?)/.exec(s)?.[1] ?? '');
+      const r = near(s, /radius/, null) || (near(s, /diameter/, null) && String(Number(near(s, /diameter/, null)) / 2)) || (/\br\s*=?\s*(\d+(?:\.\d+)?)/.exec(s)?.[1] ?? '');
+      const h = near(s, /height|tall|high/, /(?:cm|m|in|ft)?\s*(?:tall|high)/) || (/\bh\s*=?\s*(\d+(?:\.\d+)?)/.exec(s)?.[1] ?? '');
       if (shape === 'cylinder' || shape === 'cone') return hit('solids', { mode: 'vol', c_shape: shape === 'cone' ? 'cone' : 'cyl', r, h });
       if (shape === 'sphere' || shape === 'ball') return hit('solids', { mode: 'vol', c_shape: 'sph', r });
       if (shape === 'cube') { const e = near(s, /side|edge/, null) || (/\d[\d.]*/.exec(s)?.[0] ?? ''); return hit('solids', { mode: 'vol', c_shape: 'box', l: e, w: e, h: e }); }
@@ -408,10 +410,10 @@ const RULES: Rule[] = [
       const w = by?.[2] ?? near(s, /width|wide/, null);
       return hit('solids', { mode: 'vol', c_shape: shape === 'pyramid' ? 'pyr' : shape === 'triangular prism' ? 'tri' : 'box', l, w, h: (by?.[3] as string | undefined) ?? h });
     }
-    if (/angle/.test(s)) {
+    if (/angle|how many degrees/.test(s)) {
       const name = Object.entries({ triangle: 3, quadrilateral: 4, pentagon: 5, hexagon: 6, heptagon: 7, octagon: 8, nonagon: 9, decagon: 10, dodecagon: 12 }).find(([k]) => new RegExp(`\\b${k}`).test(s));
       const N = name && name[1] > 4 ? String(name[1]) : /(\d+)\s*-?\s*(?:gon|sided|sides)/.exec(s)?.[1];
-      if (N && /interior|exterior|inside|outside|sum|each/.test(s)) return hit('angles', { mode: 'poly', c_know: 'n', n: N });
+      if (N && /interior|exterior|inside|outside|sum|each|how many degrees/.test(s)) return hit('angles', { mode: 'poly', c_know: 'n', n: N });
       const each = /(?:each|every|one|an?) (interior|exterior|inside|outside) angle\D*(\d+(?:\.\d+)?)|(interior|exterior|inside|outside) angles? (?:that |which )?(?:of|is|are|measures?|each measures?)\D{0,14}(\d+(?:\.\d+)?)/.exec(s);
       if (each && /polygon/.test(s) && /how many sides|number of sides/.test(s) && !/\bsum\b/.test(s)) return hit('angles', { mode: 'poly', c_know: /^in/.test(each[1] ?? each[3]) ? 'in' : 'ex', [/^in/.test(each[1] ?? each[3]) ? 'a' : 'e']: each[2] ?? each[4] });
       const adds = /(?:sum|add up|total)\D*(\d{3,})/.exec(s);

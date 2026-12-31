@@ -181,6 +181,14 @@ export function moreFormula(raw: string): string | null {
   if (m) return `P = (1/6)^n\nn = ${{ two: 2, three: 3, four: 4 }[m[1]] ?? m[1]}`;
   m = one(String.raw`perimeter\s+of\s+(?:a\s+|the\s+)?triangle\s+(?:with\s+)?(?:sides?\s+)?(?:of\s+|lengths\s+)?${P}\s*,?\s*(?:and\s+)?${P}\s*,?\s*(?:and\s+)?${P}`);
   if (m) return `P = a + b + c\na = ${m[1]}\nb = ${m[2]}\nc = ${m[3]}`;
+  m = one(String.raw`(?:net\s+)?force\s+(?:of|on|for|if|when|with|needed\s+for)?\s*(?:a\s+)?mass\s*(?:of|=|is)?\s*${P}\s*(k?g)?\s*,?\s*(?:and\s+)?accel(?:eration)?\s*(?:of|=|is)?\s*${P}\s*(?:m\/s(?:\^2|²|\/s))?`);
+  if (m) return `F = m a\nm = ${m[1]} ${m[2] ?? 'kg'}\na = ${m[3]} m/s^2`;
+  // Paying a loan back, the same amount each month.
+  const pay = /\bmonthly\s+payments?\b/.test(s) && !/down payment|\bdown\b|how (?:long|many)|total|extra|balloon|fee/.test(s) && [/(\d+(?:\.\d+)?)\s*(?:%|percent)/.exec(s), /(\d+(?:\.\d+)?)[- ]*(years?|yrs?|months?|mos?)\b/.exec(s)];
+  if (pay && pay[0] && pay[1]) {
+    const left = s.replace(pay[0][0], ' ').replace(pay[1][0], ' ').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').match(/\d+(?:\.\d+)?k?/g);
+    if (left?.length === 1) return `M = P r / (1 - (1 + r)^(-n))\nP = ${left[0].endsWith('k') ? Number(left[0].slice(0, -1)) * 1000 : left[0]}\nr = ${Number((Number(pay[0][1]) / 1200).toPrecision(12))}\nn = ${/^y/.test(pay[1][2]) ? Number(pay[1][1]) * 12 : pay[1][1]}`;
+  }
   m = one(String.raw`(?:poisson)\s+(?:distribution\s+)?(?:with\s+)?(?:lambda|λ|mean)\s*(?:=|is|of)?\s*${P}\s*,?\s*(?:and\s+)?(?:find\s+)?(?:p\s*\(\s*)?[xk]\s*(?:=|is)?\s*(\d{1,2})\s*\)?`);
   if (m && Number(m[2]) < 19) return `P = λ^k * e^(-λ) / f\nλ = ${m[1]}\nk = ${m[2]}\nf = ${Array.from({ length: Number(m[2]) }, (_, j) => j + 1).reduce((a, b) => a * b, 1)}`;
   m = one(String.raw`(?:probability\s+(?:of|if|from|for)\s+)?odds\s+(?:of\s+|are\s+|in favou?r\s+(?:of\s+|are\s+)?)?(\d+)\s*(?:to|:)\s*(\d+)\s*(?:as\s+(?:a\s+)?probability|to\s+probability|probability)?`);

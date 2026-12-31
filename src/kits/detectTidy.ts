@@ -41,6 +41,8 @@ export function tidy(raw: string): string {
   if (!raw || raw.length > 1200) return raw;
   let t = reaction(raw);
   for (const [re, to] of CASED) t = t.replace(re, to);
+  // "Work 50 n 10 m": newtons, when the question is about pushing.
+  if (/\b(?:work|force|push\w*|pull\w*|torque|friction|newtons?|weight|impulse|spring)\b/i.test(t) && !/[=^]/.test(t)) t = t.replace(/(?<=\d\s*)n\b(?!\s*[-+*\/(])/g, 'N');
   if (CIRCUIT.test(t) && !/=/.test(t)) t = t.replace(/(?<=\d\s?)v\b/g, 'V').replace(/(?<=\d\s?)a\b(?!\s+[a-z]{3})/g, 'A').replace(/(?<=\d\s?)w\b/g, 'W').replace(/(?<=\d\s?)ma\b/g, 'mA');
 
   // "0 to 60 mph": the unit belongs to both.
