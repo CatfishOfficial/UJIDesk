@@ -1,4 +1,4 @@
-import { Rational, normalizeMinus } from './rational';
+import { Rational, normalizeMinus, noCommas, plainMath } from './rational';
 import { fmtR, toPlain, type Markup } from './markup';
 import { evaluate, parseExpression } from './expression';
 
@@ -65,7 +65,8 @@ export interface ReadNumber {
 /** Reads "3", "−2/5", "7.07", "5√2", "√50", "25π", "2.5e3". Null when it isn't a number. */
 export function readNumber(raw: string): ReadNumber | null {
   let s = normalizeMinus(raw).trim().toLowerCase();
-  s = s.replace(/^[a-z]\s*(_?\d)?\s*=\s*/, '').replace(/,/g, '').replace(/°$/, '').trim();
+  s = s.replace(/^[a-z]\s*(_?\d)?\s*=\s*/, '').replace(/°$/, '').trim();
+  s = noCommas(plainMath(s));
   if (!s) return null;
   const exact = Rational.parse(s);
   const dec = /^-?\d*\.(\d+)$/.exec(s);

@@ -1,3 +1,4 @@
+import { mixedNumbers } from '../rational';
 /**
  * The graph's language: one line of the expression list in, a syntax tree out.
  *
@@ -84,7 +85,7 @@ type Tok =
 
 /** Unicode and typing variants, folded to one spelling. */
 export function normalizeGraphText(src: string): string {
-  return src
+  return mixedNumbers(src)
     .replace(/[−–—]/g, '-')
     .replace(/[×·∙⋅]/g, '*')
     .replace(/÷/g, '/')

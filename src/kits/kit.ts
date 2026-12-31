@@ -8,7 +8,8 @@ import type { KhanLink } from '../data/khan';
 import { solveTopic, topicEmpty, type TopicDef, type TopicOk } from '../physics/topic';
 import type { Quantity, Series } from '../links/types';
 import type { Kind, Thing } from '../links/things';
-import { Rational } from '../math/rational';
+import { Rational, plainMath } from '../math/rational';
+import { plainNumber } from '../math/typed';
 import { checkNumber, readNumber } from '../math/surd';
 import { rng } from '../math/challenge';
 import { parseUnit } from '../math/formula/units';
@@ -75,6 +76,8 @@ export interface KitMode {
 
 export interface KitDef {
   modes: KitMode[];
+  /** How a number is written is the question here (significant figures), so boxes go to the solver exactly as typed. */
+  asTyped?: true;
   khan: KhanLink[];
 }
 
@@ -136,7 +139,14 @@ export function runKit(k: KitDef, i: Inputs): KitResult {
   const m = kitMode(k, i);
   // Settings that were never touched stand for their first option.
   const full: Inputs = { ...i, mode: m.id };
-  for (const f of fieldsOf(m, i)) if (f.kind === 'choice') full[f.key] = choiceOf(f, i);
+  for (const f of fieldsOf(m, i)) {
+    const v = i[f.key];
+    if (f.kind === 'choice') full[f.key] = choiceOf(f, i);
+    else if (!v?.trim() || k.asTyped) continue;
+    else if (f.kind === 'unit') full[f.key] = plainNumber(v, f.units.includes(i[`${f.key}U`]) ? i[`${f.key}U`] : f.units[0]);
+    else if (f.kind === 'num') full[f.key] = plainNumber(f.suffix === '%' ? v.replace(/\s*%\s*$/, '') : v, f.suffix);
+    else if (f.kind === 'expr' && !v.includes(';')) full[f.key] = plainMath(v);
+  }
   try {
     const r = m.solve(full);
     // A step can only point at a question this particular problem asks.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Camera, Copy, ClipboardList, History, LineChart, RotateCcw, ArrowRight, ChevronDown, CornerDownLeft, Sparkles } from 'lucide-react';
 import { useWorkspace, useWindowData, uid, usePracticeLock } from '../../../state/store';
 import { PixelIcon } from '../../ui/pixel-icons/PixelIcon';
@@ -16,6 +16,7 @@ import { canDraw, graphIt } from '../../../links/sync';
 import { freshLesson, type Inputs, type LessonState, type ProblemData, type SolvedView } from './types';
 import type { WindowType } from '../../../state/types';
 import { PRACTICE_TOPIC, similarProblem } from '../../../math/similar';
+import { plainInputs } from '../../../math/typed';
 import { detectProblem, type ProblemType } from '../../../math/detect';
 import { KhanLinks } from './KhanLinks';
 import { dropPhoto, keepPhoto, useImportedPhoto } from '../../../state/importPhoto';
@@ -85,8 +86,10 @@ const sameInputs = (a: Inputs | null, b: Inputs) => !!a && Object.keys(b).every(
  * Shared shell for reusable problem instruments: input, solve, result, work,
  * lesson, next problem and history. A single window handles problem after problem.
  */
-export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, examples, recognition, fromRecognized, keepOnNew = [], exampleFor, placesSets }: Props) {
+export function ProblemShell({ winId, type, solve: solveRead, renderInputs, emptyInputs, examples, recognition, fromRecognized, keepOnNew = [], exampleFor, placesSets }: Props) {
   const [data, update] = useWindowData<ProblemData>(winId);
+  // Mixed numbers, "$20", "a = 5" and the like, said the way the solver reads them.
+  const solve = useCallback((i: Inputs) => solveRead(plainInputs(type, i)), [solveRead, type]);
   const mode = useWorkspace((s) => s.mode);
   const setMode = useWorkspace((s) => s.setMode);
   const pushRecent = useWorkspace((s) => s.pushRecent);
@@ -374,7 +377,8 @@ export function ProblemShell({ winId, type, solve, renderInputs, emptyInputs, ex
           {renderInputs({
             inputs,
             setInputs,
-            setInput: (k, v) => setInputs({ ...inputs, [k]: v }),
+            // From the store, so two in a row (a number, then its unit) both count.
+            setInput: (k, v) => setInputs({ ...inputs, ...(useWorkspace.getState().windows[winId]?.data as Partial<ProblemData> | undefined)?.inputs, [k]: v }),
             invalidField: error?.field,
             firstRef,
             sets,

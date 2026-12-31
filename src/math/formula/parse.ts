@@ -10,6 +10,7 @@
  * into the longest names the procedure uses, so "KE" stays one name when it's
  * defined, and "ad" is a·d.
  */
+import { plainMath } from '../rational';
 
 export type Fn = 'sqrt' | 'cbrt' | 'abs' | 'sin' | 'cos' | 'tan' | 'asin' | 'acos' | 'atan' | 'ln' | 'log' | 'exp';
 
@@ -72,7 +73,7 @@ type Tok = { k: 'num'; v: number; raw: string } | { k: 'name'; v: string } | { k
  * (canonical), used to split runs of letters: longest first.
  */
 function lex(src: string, names: ReadonlySet<string>): { toks: Tok[]; notes: string[] } {
-  const s = normalize(src);
+  const s = normalize(plainMath(src));
   const toks: Tok[] = [];
   const notes: string[] = [];
   // Every spelling of every known name, longest first: "v_0", "v0", "KE", "π"…

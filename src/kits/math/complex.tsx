@@ -1,4 +1,4 @@
-import { Rational } from '../../math/rational';
+import { Rational, squash } from '../../math/rational';
 import { fmtR, toPlain, type Markup } from '../../math/markup';
 import { fmtSurd, sqrtRational } from '../../math/surd';
 import { circleText } from './geo';
@@ -21,7 +21,7 @@ export function cm({ a, b }: C): Markup {
 }
 /** Reads "3 − 2i", "i", "-4i + 1", "2(1 + i)" and sums of those. */
 export function readC(src: string, key: string): C {
-  const s = src.replace(/[−–]/g, '-').replace(/\s|\*|·/g, '').replace(/^z\d?=/i, '');
+  const s = squash(src.replace(/[−–]/g, '-')).replace(/^z\d?=/i, '');
   if (!s) return fail('Type a complex number, like 3 + 2i.', key);
   let [a, b] = [Z0, Z0];
   let rest = s;

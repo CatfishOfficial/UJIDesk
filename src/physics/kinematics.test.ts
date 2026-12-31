@@ -47,7 +47,9 @@ describe('constant acceleration', () => {
 
   it('explains what’s missing or impossible', () => {
     expect(solve({ mode: 'suvat', find: 'v', v0: '5', a: '2' })).toMatchObject({ ok: false, field: 't' });
-    expect(solve({ mode: 'suvat', find: 'v', v0: '5 m/s', a: '2', d: '10' })).toMatchObject({ ok: false, field: 'v0', error: expect.stringMatching(/Just the number/) });
+    expect(solve({ mode: 'suvat', find: 'v', v0: '5 kg', a: '2', d: '10' })).toMatchObject({ ok: false, field: 'v0', error: expect.stringMatching(/Just the number/) });
+    // With its own unit typed, the number still means one thing.
+    expect(solve({ mode: 'suvat', find: 'v', v0: '18 km/h', a: '2', t: '10' })).toEqual(solve({ mode: 'suvat', find: 'v', v0: '5', a: '2', t: '10' }));
     // Slowing at 2 m/s² from 5 m/s stops after 6.25 m, so it never covers 10 m.
     expect(solve({ mode: 'suvat', find: 'v', v0: '5', a: '-2', d: '10' })).toMatchObject({ ok: false, error: expect.stringMatching(/never reaches/) });
   });

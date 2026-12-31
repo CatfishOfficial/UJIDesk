@@ -1,3 +1,4 @@
+import { convertAmount, readAmount } from '../../../math/typed';
 import { useContext, useId, useRef, useState, type ClipboardEvent, type MutableRefObject, type ReactNode, type RefObject } from 'react';
 import { FillContext, NowChip, OfferChips, ThingChips, fillOf, fillOfThing, offersFor, useNow, useOffers, useThingOffers } from '../../../links/offers';
 import { BoxLinks, useBox } from '../../../links/BoxLinks';
@@ -155,9 +156,11 @@ export function NumField({
         />
         {suffix && <span className="num-field-suffix">{suffix}</span>}
       </span>
-      <BoxLinks box={box} focus={focus}>
-        {focus && <OfferChips items={offers} onPick={(_, i) => box.put(fillOf(i, unit))} />}
-      </BoxLinks>
+      <span className="num-field-under">
+        <BoxLinks box={box} focus={focus}>
+          {focus && <OfferChips items={offers} onPick={(_, i) => box.put(fillOf(i, unit))} />}
+        </BoxLinks>
+      </span>
     </label>
   );
 }
@@ -366,6 +369,14 @@ export function UnitField({
   const show = showUnit;
   const [focus, setFocus] = useState(false);
   const { offers, box } = useNumberLinks({ name, value, unit: unit || units[0] || null, label, onChange });
+  /** "500 g" typed with its unit: the menu goes to g and the box keeps the 500. (Other units still work, converted by the solver.) */
+  const ownUnit = () => {
+    const a = finding || box.live ? null : readAmount(value);
+    const u = a && units.find((o) => o === a.unit || convertAmount('1', a.unit, o) === '1');
+    if (!a || !u) return;
+    onChange(a.number);
+    if (u !== unit) onUnit(u);
+  };
   return (
     <div className={`num-field unit-field ${box.live ? 'is-linked' : ''}`} onFocus={() => setFocus(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocus(false)}>
       <label className="field-label" htmlFor={id}>
@@ -380,6 +391,8 @@ export function UnitField({
           disabled={finding}
           readOnly={box.live}
           onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && ownUnit()}
+          onBlur={ownUnit}
           placeholder={finding ? 'to find' : placeholder}
           autoComplete="off"
           spellCheck={false}
@@ -393,9 +406,11 @@ export function UnitField({
         )}
       </span>
       {!finding && (
-        <BoxLinks box={box} focus={focus}>
-          {focus && <OfferChips items={offers} onPick={(_, i) => box.put(fillOf(i, unit || units[0]))} />}
-        </BoxLinks>
+        <span className="num-field-under">
+          <BoxLinks box={box} focus={focus}>
+            {focus && <OfferChips items={offers} onPick={(_, i) => box.put(fillOf(i, unit || units[0]))} />}
+          </BoxLinks>
+        </span>
       )}
     </div>
   );

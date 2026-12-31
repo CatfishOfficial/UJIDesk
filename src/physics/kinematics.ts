@@ -1,3 +1,4 @@
+import { plainDecimal } from '../math/typed';
 import { runProcedure, type Answer, type RunResult } from '../math/formula/procedure';
 import { equationMarkup } from '../math/formula/sheet';
 import type { RanProcedure } from '../links/sheet';
@@ -148,7 +149,7 @@ const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
 
 /** One box's text, checked: a plain number (the unit has its own menu). */
 function readBox(inputs: Record<string, string>, f: KinField): { value: string; unit: string } | null | { error: string } {
-  let raw = (inputs[f.key] ?? '').trim().replace(/[−–]/g, '-').replace(/,/g, '');
+  let raw = plainDecimal((inputs[f.key] ?? '').trim(), f.units.includes(inputs[`${f.key}U`]) ? inputs[`${f.key}U`] : f.units[0]);
   if (!raw && f.blankMeans !== undefined) raw = f.blankMeans;
   if (!raw) return null;
   if (!NUMBER.test(raw)) return { error: /[a-z°/]/i.test(raw) ? `Just the number in ${f.label}: pick its unit in the menu next to it.` : `${f.label} should be a number, like 12 or 3.5.` };

@@ -28,7 +28,10 @@ export class Rational {
 
   /** Parses "3", "-2.75", "4/6", "-1/2", ".5", "1e3"-free decimal strings. */
   static parse(raw: string): Rational | null {
-    const s = normalizeMinus(raw).replace(/\s+/g, '');
+    const said = plainMath(normalizeMinus(raw)).trim().replace(/^([+-]?)\((\d+\/\d+)\)$/, '$1$2');
+    // "3 4" is two numbers, not 34. (10 000 is one.)
+    if (/[\d.]\s+[\d.]/.test(said) && !/^[+-]?\s*\d{1,3}(?:\s\d{3})+(?:\.\d+)?$/.test(said)) return null;
+    const s = said.replace(/\s+/g, '');
     if (!s) return null;
     const frac = /^([+-]?)(\d*\.?\d+)\/([+-]?)(\d*\.?\d+)$/.exec(s);
     if (frac) {
@@ -38,7 +41,7 @@ export class Rational {
       return num.div(den);
     }
     // 1.5e6, the way a calculator writes it.
-    const sci = /^([+-]?(?:\d+\.?\d*|\.\d+))e([+-]?\d{1,2})$/i.exec(s);
+    const sci = /^([+-]?(?:\d+\.?\d*|\.\d+))(?:e|\*10\^\()([+-]?\d{1,2})\)?$/i.exec(s);
     if (sci) {
       const p = 10n ** BigInt(Math.abs(Number(sci[2])));
       return Rational.parse(sci[1])!.mul(Number(sci[2]) < 0 ? Rational.of(1n, p) : Rational.of(p));
@@ -127,6 +130,40 @@ function terminates(d: bigint): boolean {
   while (d % 5n === 0n) d /= 5n;
   return d === 1n;
 }
+
+const VULGAR: Record<string, string> = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
+const RAISED = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+
+/**
+ * Numbers the way people write them, as something a parser reads the same way:
+ * 1 1/2 and 1½ are 3/2 (not 11/2, and not 1 times a half), and in 6.02x10^23 the x
+ * is a times sign. Safe on whole expressions.
+ */
+export const plainMath = (s: string) => timesTen(mixedNumbers(s));
+/** Only the 1 1/2 and 1½ part, for the graph, where 2x10^3 may well have an x in it. */
+export function mixedNumbers(s: string): string {
+  return s
+    .replace(/(\d)?\s*([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/g, (_, whole: string | undefined, c: string) => (whole ? `${whole} ${VULGAR[c]}` : `(${VULGAR[c]})`))
+    .replace(/(?<![\d.^/_\p{L}])(\d+)\s+(\d+)\s*\/\s*(\d+)(?![\d.])/gu, (m, w: string, n: string, d: string) => (/^0+$/.test(d) ? m : `(${BigInt(w) * BigInt(d) + BigInt(n)}/${d})`));
+}
+function timesTen(s: string): string {
+  return s
+    .replace(/([\d.])\s*[xX×·*]\s*10\s*(?:\^|\*\*)\s*(?:\(\s*([-+−–]?\d+)\s*\)|\{\s*([-+−–]?\d+)\s*\}|([-+−–]?\d+))/g, (_, a: string, p?: string, q?: string, r?: string) => `${a}*10^(${(p ?? q ?? r)!.replace(/[−–]/, '-')})`)
+    .replace(/([\d.])\s*[xX×·*]\s*10([⁻⁺]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, a: string, sign: string, up: string) => `${a}*10^(${sign === '⁻' ? '-' : ''}${[...up].map((c) => RAISED.indexOf(c)).join('')})`);
+}
+
+/**
+ * No spaces and no times signs, for readers that work letter by letter. 5*2 becomes 10
+ * (dropping the sign would make it 52), and "5 2" keeps its space, so it isn't read as 52 either.
+ */
+export const squash = (s: string) =>
+  s
+    .replace(/(?<![\d.^/])(\d+)(?:\s*[*·×]\s*(\d+)(?![\d.]))+/g, (m) => m.split(/[*·×]/).reduce((p, v) => p * BigInt(v.trim()), 1n).toString())
+    .replace(/([\d.])\s+(?=[\d.])/g, '$1\u2423')
+    .replace(/\s|\*|·/g, '');
+
+/** 1,000,000 (or 10,00,000) without its commas. "3,5" could mean two things, so its comma stays and nothing reads it as 35. */
+export const noCommas = (s: string) => s.replace(/(?<![\d.,])\d{1,3}(?:,\d{2,3})*,\d{3}(?![\d,])/g, (m) => m.replace(/,/g, ''));
 
 export function normalizeMinus(s: string): string {
   return s.replace(/[−–—]/g, '-');

@@ -1,4 +1,4 @@
-import { Rational, normalizeMinus } from './rational';
+import { Rational, normalizeMinus, plainMath } from './rational';
 
 /** A linear expression ax + by + c with exact coefficients. */
 export interface Lin {
@@ -23,11 +23,8 @@ type Tok =
 
 class LinError extends Error {}
 
-const VULGAR: Record<string, string> = { '½': '(1/2)', '⅓': '(1/3)', '⅔': '(2/3)', '¼': '(1/4)', '¾': '(3/4)', '⅕': '(1/5)', '⅛': '(1/8)' };
-
 function tokenize(src: string): Tok[] {
-  const s = normalizeMinus(src)
-    .replace(/[½⅓⅔¼¾⅕⅛]/g, (c) => VULGAR[c])
+  const s = plainMath(normalizeMinus(src))
     .replace(/[×·]/g, '*')
     .replace(/÷/g, '/')
     .replace(/[\[{]/g, '(')

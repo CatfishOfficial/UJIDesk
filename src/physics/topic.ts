@@ -1,3 +1,4 @@
+import { plainDecimal } from '../math/typed';
 import { runProcedure, type Answer, type RunResult } from '../math/formula/procedure';
 import { equationMarkup } from '../math/formula/sheet';
 import { formatDim, parseUnit, type Dim } from '../math/formula/units';
@@ -139,7 +140,7 @@ const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
 export const unitOf = (inputs: Inputs, f: PField) => (f.units.includes(inputs[`${f.key}U`]) ? inputs[`${f.key}U`] : f.units[0]);
 
 function readBox(inputs: Inputs, f: PField): { value: string; unit: string } | null | { error: string } {
-  let raw = (inputs[f.key] ?? '').trim().replace(/[−–]/g, '-').replace(/,/g, '');
+  let raw = plainDecimal((inputs[f.key] ?? '').trim(), unitOf(inputs, f) || undefined);
   if (!raw && f.blankMeans !== undefined) raw = f.blankMeans;
   if (!raw) return null;
   const short = f.label.replace(/\s+\S+$/, '');

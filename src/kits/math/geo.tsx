@@ -1,4 +1,4 @@
-import { Rational } from '../../math/rational';
+import { Rational, squash } from '../../math/rational';
 import { fmtR, toPlain, type Markup } from '../../math/markup';
 import { fmtSurd, sqrtRational, surdValue, type Surd } from '../../math/surd';
 import { fail, n, frac } from '../kit';
@@ -33,7 +33,7 @@ export { fmtSurd, surdValue };
 
 /** Reads 5, 2.5, 3/4, √3, 5√2 or 5√2/2. */
 export function readSurd(raw: string, key: string, what: string): Surd {
-  const s = raw.replace(/[−–]/g, '-').replace(/\s|\*|·/g, '').replace(/sqrt/gi, '√');
+  const s = squash(raw.replace(/[−–]/g, '-')).replace(/sqrt/gi, '√');
   const plainNumber = Rational.parse(s);
   if (plainNumber) return surd(plainNumber);
   // 1/√2, 3/2√5

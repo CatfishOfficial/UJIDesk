@@ -1,3 +1,4 @@
+import { plainNumber } from '../../math/typed';
 import { Rational } from '../../math/rational';
 import { fmtR, toPlain, type Markup } from '../../math/markup';
 import { readNumber } from '../../math/surd';
@@ -59,7 +60,7 @@ function readAngle(raw: string, key: string, inRad: boolean): { d: Rational | nu
     return { d: v, deg: v.toNumber(), fromRad: true };
   }
   const explicit = /rad(ians?)?$/i.test(s);
-  const body = s.replace(/(°|deg(rees?)?|rad(ians?)?)$/i, '');
+  const body = plainNumber(s.replace(/(°|deg(rees?)?|rad(ians?)?)$/i, ''));
   const v = readNumber(body)?.value;
   if (v === undefined || !Number.isFinite(v)) return fail('Type an angle, like 150 or 5π/6.', key);
   if (explicit || (inRad && !/°|deg/i.test(s))) return { d: null, deg: (v * 180) / Math.PI, fromRad: true };

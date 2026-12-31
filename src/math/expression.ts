@@ -1,4 +1,4 @@
-import { normalizeMinus } from './rational';
+import { normalizeMinus, plainMath } from './rational';
 import { parseLinearEquation, toStandard } from './linear';
 
 /**
@@ -51,7 +51,7 @@ type Tok = { k: 'num'; v: number } | { k: 'id'; v: string } | { k: 'op'; v: stri
 export class ExprError extends Error {}
 
 function tokenize(src: string): Tok[] {
-  const s = normalizeMinus(src).replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi').replace(/√/g, 'sqrt');
+  const s = plainMath(normalizeMinus(src)).replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi').replace(/√/g, 'sqrt');
   const out: Tok[] = [];
   let i = 0;
   while (i < s.length) {

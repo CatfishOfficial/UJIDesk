@@ -1,4 +1,4 @@
-import { Rational, normalizeMinus } from './rational';
+import { Rational, normalizeMinus, plainMath } from './rational';
 import { fmtTerms, type Markup } from './markup';
 import type { ParseResult } from './linear';
 
@@ -79,12 +79,10 @@ type Tok = { t: 'num'; v: Rational } | { t: 'var'; v: string } | { t: 'op'; v: s
 
 class PolyError extends Error {}
 
-const VULGAR: Record<string, string> = { '½': '(1/2)', '⅓': '(1/3)', '⅔': '(2/3)', '¼': '(1/4)', '¾': '(3/4)', '⅕': '(1/5)', '⅛': '(1/8)' };
 const SUPER: Record<string, string> = { '²': '^2', '³': '^3', '⁴': '^4', '⁵': '^5', '⁶': '^6' };
 
 function tokenize(src: string): Tok[] {
-  const s = normalizeMinus(src)
-    .replace(/[½⅓⅔¼¾⅕⅛]/g, (c) => VULGAR[c])
+  const s = plainMath(normalizeMinus(src))
     .replace(/[²³⁴⁵⁶]/g, (c) => SUPER[c])
     .replace(/\*\*/g, '^')
     .replace(/[×·]/g, '*')

@@ -1,3 +1,4 @@
+import { plainInputs } from '../math/typed';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import type { Inputs, SolvedView } from '../components/tools/problem/types';
@@ -11,6 +12,7 @@ export interface Solved {
   view: Extract<SolvedView, { ok: true }>;
 }
 interface Shell {
+  type: string;
   solve: (i: Inputs) => SolvedView;
   emptyInputs: Inputs;
   examples: Inputs[];
@@ -21,7 +23,7 @@ let shell: Shell | null = null;
 export const catchShell = async (real: () => Promise<unknown>) => ({
   ...((await real()) as object),
   ProblemShell: (p: Shell) => {
-    shell = p;
+    shell = { ...p, solve: (i) => p.solve(plainInputs(p.type, i)) };
     return null;
   },
 });

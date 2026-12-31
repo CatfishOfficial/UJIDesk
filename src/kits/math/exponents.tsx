@@ -1,4 +1,4 @@
-import { Rational } from '../../math/rational';
+import { Rational, squash } from '../../math/rational';
 import { fmtR, toPlain, type Markup } from '../../math/markup';
 import { squareFree } from '../../math/surd';
 import { askNum, askPick, choiceOf, eqn, fail, has, int, khan, n, pick, rat, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, frac } from '../kit';
@@ -50,10 +50,8 @@ function pull(n0: bigint, k: number): { out: bigint; left: bigint } {
 
 /** Reads "72x^3y" (one term, whole powers). */
 function readMono(src: string, field: string): Mono {
-  const s = src
-    .replace(/[−–]/g, '-')
-    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (m) => `^${[...m].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).map((d) => (d < 0 ? '-' : d)).join('')}`)
-    .replace(/\s|\*|·/g, '');
+  const s = squash(src.replace(/[−–]/g, '-'))
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (m) => `^${[...m].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).map((d) => (d < 0 ? '-' : d)).join('')}`);
   const head = /^-?\d*(?:\.\d+)?(?:\/\d+)?/.exec(s)?.[0] ?? '';
   let c = Rational.ONE;
   if (head && head !== '-') c = Rational.parse(head) ?? fail(`I can’t read the number in “${src}”.`, field);
@@ -135,7 +133,7 @@ function FlipPair({ a, b }: { a: Markup; b: Markup }) {
 
 function addRoots(i: Inputs): KitOk {
   const src = text(i, 'sum', 'Type roots to add, like 3√8 + 5√2 − √18.');
-  const s = src.replace(/[−–]/g, '-').replace(/sqrt/gi, '√').replace(/\s|\*|·/g, '').replace(/√\((\d+)\)/g, '√$1');
+  const s = squash(src.replace(/[−–]/g, '-').replace(/sqrt/gi, '√')).replace(/√\((\d+)\)/g, '√$1');
   const terms: { c: Rational; r: bigint }[] = [];
   let rest = s;
   while (rest) {
