@@ -946,6 +946,8 @@ p.problem-error {
 /* ─── Calculator ────────────────────────────────────── */
 
 .calc {
+  /* Keys shrink with a short window, so = is never below the edge. */
+  container: calc / size;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -1110,7 +1112,7 @@ p.problem-error {
   gap: 6px;
 }
 .calc-key {
-  height: 42px;
+  height: clamp(28px, calc((100cqh - 172px) / 6), 42px);
   border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--surface);
@@ -2637,6 +2639,14 @@ p.problem-error {
   display: inline-flex;
   align-self: center;
   align-items: center;
+  max-width: 100%;
+}
+@container (max-width: 250px) {
+  .timer { gap: 6px; padding: 8px; }
+  .timer-digits { font-size: 34px; }
+  .timer .timer-presets button { padding-inline: 5px; }
+  .timer .timer-custom { width: 34px; }
+  .timer .timer-face { padding-top: 0; }
 }
 .timer-presets form {
   display: flex;
@@ -4787,8 +4797,11 @@ p.problem-error {
 .calc-sci {
   margin-bottom: -2px;
 }
+.calc-sci ~ .calc-keys .calc-key {
+  height: clamp(27px, calc((100cqh - 202px) / 9.6), 42px);
+}
 .calc-key.key-sci {
-  height: 32px;
+  height: clamp(23px, calc((100cqh - 202px) / 12.5), 32px);
   font-size: 12.5px;
   font-weight: 600;
   background: var(--surface-2);
