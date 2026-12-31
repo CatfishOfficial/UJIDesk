@@ -53,7 +53,7 @@ function build(s: Seed, dark: boolean): Record<string, string> {
 const seeds = {
   blueprint: [
     'Blueprint',
-    { board: '#ecf3fb', surface: '#ffffff', ink: '#12305a', accent: '#1f5fbf', pop: '#dd5a32', tints: ['#dbe9fa', '#fdeedd', '#e6e4fa', '#d9f1ee'] },
+    { board: '#3a70bd', surface: '#ffffff', ink: '#12305a', accent: '#1f5fbf', pop: '#dd5a32', tints: ['#dbe9fa', '#fdeedd', '#e6e4fa', '#d9f1ee'] },
     { board: '#0e356b', surface: '#0c2347', ink: '#e8f1ff', accent: '#8fc4ff', pop: '#ffb27a', tints: ['#173a70', '#4a3a3a', '#2e2f6b', '#134a5a'] },
   ],
   rain: [

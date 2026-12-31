@@ -2021,7 +2021,9 @@ fonts, and not Python. Try it with `npm run build && npx vite preview`.
   the Stars sky does: 3-pixel dots, noise, real light, and dithered color steps.
   The Reef is the exception: flat pixel art with dark outlines, to match the
   fish, which are the ones the student has caught (`fish.ts`). Pixel scenes are
-  painted small and scaled up. `SceneView` plays one, keeps it still on Lite or with
+  painted small and scaled up. Rainy city keeps every window as its own light,
+  Raked sand remembers where it was pushed, Meadow is a height map walked into the
+  distance, and Snowfall's lights are in `aurora.ts`. `SceneView` plays one, keeps it still on Lite or with
   reduced motion, and stops it when the page is hidden. `SceneThumb` draws the
   small pictures on the Customize cards.
 - **Tests** (`model.test.ts`) check that every look only uses things that

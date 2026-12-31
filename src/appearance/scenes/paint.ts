@@ -153,23 +153,6 @@ export function cumulus(w: number, c: Ramp, n: Noise, rand: () => number, sun: [
   return puffs(w, h, list, c, n, { sun, floor: h * 0.82, grain: 9 / w + 0.05, rough: 0.55, seed: rand() * 200 });
 }
 
-/** A broadleaf tree: a crown of lumps on a trunk. Its foot is at the bottom centre. */
-export function tree(size: number, c: Ramp, bark: string, n: Noise, rand: () => number, sun: [number, number]): HTMLCanvasElement {
-  const w = Math.round(size * 1.15);
-  const list: Puff[] = Array.from({ length: 9 }, (_, i) => {
-    const a = rand() * 6.28;
-    const d = i ? rand() * 0.26 : 0;
-    return { x: w / 2 + Math.cos(a) * d * w, y: size * 0.4 + Math.sin(a) * d * size * 0.85, r: size * (0.17 + rand() * 0.1) };
-  });
-  const crown = puffs(w, size, list, c, n, { sun, rough: 0.7, grain: 0.34, floor: size * 0.86, dark: 0.42, seed: rand() * 200 });
-  const [k, g] = layer(w, size);
-  g.fillStyle = bark;
-  const t = Math.max(1, Math.round(size / 14));
-  g.fillRect(Math.round(w / 2 - t / 2), Math.round(size * 0.6), t, size);
-  g.drawImage(crown, 0, 0);
-  return k;
-}
-
 /** Rolling ground: how high it stands at each x, smooth, from a few slow waves [length, height, start]. */
 export const rolling = (w: number, base: number, waves: [number, number, number][]): Float32Array =>
   Float32Array.from({ length: w }, (_, x) => base + waves.reduce((s, [len, up, at]) => s + Math.sin((x / len) * Math.PI * 2 + at) * up, 0));
@@ -207,4 +190,39 @@ export function moon(p: Painting, cx: number, cy: number, r: number, n: Noise, k
       const d = Math.hypot(x, y) / (r + 0.3);
       if (d <= 1) p.put(Math.round(cx) + x, Math.round(cy) + y, c, 0.95 - d * d * 0.25 - smooth(0.5, 0.72, fbm(n, x / r + 40, y / r + 7, 3)) * 0.6);
     }
+}
+
+/**
+ * A bank of haze to slide across a scene. Its two ends meet, so it can go round for ever.
+ * `core` is where it's thickest, from 0 (top) to 1 (bottom).
+ */
+export function haze(w: number, h: number, color: string, n: Noise, o: { seed?: number; size?: number; core?: number; strength?: number } = {}): HTMLCanvasElement {
+  const { seed = 0, size = 0.011, core = 0.65, strength = 0.7 } = o;
+  const p = new Painting(w, h);
+  const c = ramp([color, color], 2);
+  const seam = w * 0.3;
+  const at = (x: number, y: number) => fbm(n, x * size + seed, y * size * 3.2 + seed, 4);
+  for (let y = 0; y < h; y++) {
+    const v = y / h;
+    const thick = smooth(0, core, v) * smooth(1, core, v) * strength;
+    for (let x = 0; x < w; x++) {
+      const k = smooth(0.28, 0.72, x < seam ? at(x + w, y) + (at(x, y) - at(x + w, y)) * (x / seam) : at(x, y)) * thick;
+      const q = Math.floor(k * 8 + (Painting.dot(x, y, (k * 8) % 1) ? 1 : 0)) / 8;
+      if (q > 0) p.put(x, y, c, 1, q);
+    }
+  }
+  return p.canvas();
+}
+
+/** Draws a bank of haze moved along by `by` dots. */
+export function slide(g: CanvasRenderingContext2D, img: HTMLCanvasElement, by: number, y: number) {
+  const x = Math.round(((by % img.width) + img.width) % img.width) - img.width;
+  for (let i = x; i < g.canvas.width; i += img.width) g.drawImage(img, i, Math.round(y));
+}
+
+/** A round light as a picture, to be laid over a scene with 'lighter'. */
+export function lamp(r: number, color: string, strength = 1): HTMLCanvasElement {
+  const p = new Painting(r * 2 + 1, r * 2 + 1);
+  glow(p, r, r, r, color, strength);
+  return p.canvas();
 }

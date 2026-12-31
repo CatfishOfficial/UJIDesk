@@ -15,14 +15,6 @@
   position: absolute;
   inset: 0;
 }
-/* The lit squares count from the middle of their box: a whole number of squares wide, set half a square out, lands them on the paper's own lines. */
-.cz-squares {
-  position: absolute;
-  left: -12px;
-  top: -12px;
-  width: round(up, 100% + 24px, 24px);
-  height: round(up, 100% + 24px, 24px);
-}
 
 /* ═══ Finishes ═══ */
 
@@ -48,9 +40,13 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.18s;
-  --l: linear-gradient(var(--accent), var(--accent));
+  --l: linear-gradient(var(--cross, var(--accent)), var(--cross, var(--accent)));
   background: var(--l) 0 9px / 19px 1px, var(--l) 9px 0 / 1px 19px, var(--l) 100% 9px / 19px 1px, var(--l) calc(100% - 9px) 0 / 1px 19px, var(--l) 0 calc(100% - 9px) / 19px 1px, var(--l) 9px 100% / 1px 19px, var(--l) 100% calc(100% - 9px) / 19px 1px, var(--l) calc(100% - 9px) 100% / 1px 19px;
   background-repeat: no-repeat;
+}
+/* On blue paper the marks are white, like everything else drawn on it. */
+:root[data-finish='draft'][data-bg='drafting'] {
+  --cross: #eaf3ff;
 }
 :root[data-finish='draft'] :is(.win.chrome-default.is-focused, .cz-spec)::before {
   opacity: 0.9;

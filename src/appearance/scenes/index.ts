@@ -1,5 +1,8 @@
-import { drafting, sand, shapes } from './flat';
-import { hills, meadow, pines } from './land';
+import { drafting } from './blueprint';
+import { shapes } from './flat';
+import { sand } from './garden';
+import { hills, pines } from './land';
+import { meadow } from './meadow';
 import { reef } from './reef';
 import { city } from './city';
 import type { Scene } from './kit';

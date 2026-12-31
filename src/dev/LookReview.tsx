@@ -15,10 +15,11 @@ import './lookReview.css';
  * Opens from the backpack's Settings → Developer, or at /?looks. The desk's own
  * look comes back at the end. Kept in this browser, so a refresh carries on.
  */
-/** Round 2: the ones reworked from the notes. Primary was a yes as it was. */
-const NEW_LOOKS = LOOKS.filter((l) => l.group !== 'first' && l.id !== 'primary');
-const KEY = 'uji-dev-look-review-2';
-const ROUND_1 = 'uji-dev-look-review';
+/** Round 3: the ones reworked from the notes. These two were a yes. */
+const DONE = ['primary', 'desktop'];
+const NEW_LOOKS = LOOKS.filter((l) => l.group !== 'first' && !DONE.includes(l.id));
+const KEY = 'uji-dev-look-review-3';
+const BEFORE = 'uji-dev-look-review-2';
 
 interface Saved {
   open: boolean;
@@ -40,7 +41,7 @@ const startOver = ({ open, before, samples }: Saved): Saved => ({ ...FRESH, open
 function load(): Saved {
   try {
     const now = localStorage.getItem(KEY);
-    const s: Saved = { ...FRESH, ...JSON.parse(now ?? localStorage.getItem(ROUND_1) ?? '{}') };
+    const s: Saved = { ...FRESH, ...JSON.parse(now ?? localStorage.getItem(BEFORE) ?? '{}') };
     return !now || lastRound(s) ? startOver(s) : s;
   } catch {
     return FRESH;

@@ -1,5 +1,5 @@
 import { box, flipped, layer, mix, sprite, type Scene } from './kit';
-import { clamp, noiseOf, rolling } from './paint';
+import { clamp, haze, noiseOf, Painting, ramp, rolling, slide, smooth } from './paint';
 
 /**
  * Reef: pixel art in the same hand as the fish, since the fish are the ones this student has caught.
@@ -88,7 +88,6 @@ const anemone = (s: number, [dark, mid, light]: Shades, line: string) =>
   );
 
 const STAR = ['....o....', '...oao...', '...oao...', 'ooooaoooo', 'oabaaabao', '.oabbbao.', '.oaabaao.', 'oaaoooaao', 'ooo...ooo'];
-const SHELL = ['..ooo..', '.oabao.', 'oabcbao', 'oabcbao', '.oabao.', '..ooo..'];
 
 export const reef: Scene = {
   unit: 4,
@@ -98,14 +97,18 @@ export const reef: Scene = {
     const n = noiseOf(rand);
     const line = night ? '#04101f' : '#2a2932';
     const [back, g] = layer(w, h);
-    // Water in flat bands, each with a stepped, wavy edge.
+    // Water in flat bands that melt into each other through a checker of dots.
     const bands = night ? ['#1b5c86', '#154e78', '#104069', '#0c3459', '#09294a', '#07203c', '#051930'] : ['#c4f4ee', '#9ee9e8', '#78dbe2', '#57cbdb', '#3fb8d1', '#2fa4c4', '#2590b4'];
-    bands.forEach((color, i) => {
-      for (let x = 0; x < w; x += 2) {
-        const y = i ? Math.round((h * (0.06 + (i - 1) * 0.125) + Math.sin(x / 19 + i * 1.7) * 2.6 + Math.sin(x / 7.3 + i * 4) * 1.3) / 2) * 2 : 0;
-        box(g, color, x, y, 2, h - y);
+    const water = new Painting(w, h);
+    const blue = ramp(bands, bands.length);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const v = ((y / h + (Math.sin(x / 26 + y / 40) * 0.6 + Math.sin(x / 11 + 2)) * 0.008) / 0.86) * (bands.length - 1);
+        // Flat for most of a band, dots only near its end.
+        const i = Math.floor(v);
+        water.put(x, y, blue, (i + smooth(0.45, 1, v - i)) / (bands.length - 1));
       }
-    });
+    g.drawImage(water.canvas(), 0, 0);
     // Rocks far off, as plain shapes with a lit edge.
     const cliff = (base: number, size: number, seed: number, color: string, edge: string) => {
       for (let x = 0; x < w; x += 2) {
@@ -113,11 +116,16 @@ export const reef: Scene = {
         const y = Math.round((base - size * Math.max(0, v - 0.3) * 1.5) / 2) * 2;
         box(g, color, x, y, 2, h - y);
         box(g, edge, x, y, 2, 2);
-        if (n(x / 5 + seed, 20) > 0.62) box(g, edge, x, y + 6 + Math.floor(n(x, 3) * 12) * 2, 4, 1);
       }
+      // Its foot is lost in the haze.
+      const p = new Painting(w, h);
+      const veil = ramp([fog, fog], 2);
+      for (let y = Math.round(base - size); y < h; y++) for (let x = 0; x < w; x++) if (Painting.dot(x, y, smooth(base - size * 0.75, base + size * 0.1, y) * 0.8)) p.put(x, y, veil, 1);
+      g.drawImage(p.canvas(), 0, 0);
     };
-    cliff(h * 0.82, h * 0.42, 3.3, night ? '#0b3052' : '#3aa6c6', night ? '#13426a' : '#58bdd6');
-    cliff(h * 0.9, h * 0.36, 31.7, night ? '#0a2743' : '#2b8fb0', night ? '#123a5c' : '#46a9c6');
+    const fog = night ? '#12456a' : '#5cc3d4';
+    cliff(h * 0.84, h * 0.4, 3.3, night ? '#0e385c' : '#4bb4cd', night ? '#14466e' : '#62c4d8');
+    cliff(h * 0.92, h * 0.3, 31.7, night ? '#0b2c4a' : '#349dbb', night ? '#123c60' : '#4cb0ca');
 
     // The sea floor: sand in three shades, with ripples and pebbles.
     const [land, k] = layer(w, h);
@@ -137,25 +145,20 @@ export const reef: Scene = {
       ? { pink: ['#8a2f66', '#c4548c', '#f08ab4'], orange: ['#93452c', '#cf6f42', '#f7a46c'], violet: ['#4b3c96', '#7b69cf', '#b0a2f4'], teal: ['#17615f', '#2c958c', '#68cdba'], yellow: ['#8f7426', '#cfaa40', '#f5da7c'] }
       : { pink: ['#c94377', '#f76f9c', '#ffb0c6'], orange: ['#d0602c', '#fb9150', '#ffc78d'], violet: ['#7b57c6', '#a886ee', '#d5c3ff'], teal: ['#138077', '#33b8a5', '#8ee5cd'], yellow: ['#cf9a1c', '#f7cb45', '#ffeb9a'] };
     const S = Math.max(12, Math.round(Math.min(h * 0.13, w * 0.12)));
-    // Gathered toward the two sides; the middle stays open.
-    put(antlers(Math.round(S * 1.75), paint.pink, line), 0.055);
-    put(brain(Math.round(S * 0.62), paint.violet, line), 0.135, 5);
-    put(pipes(Math.round(S * 1.05), paint.orange, line), 0.2, 2);
-    put(brain(Math.round(S * 0.34), paint.teal, line), 0.255, 7);
-    put(pipes(Math.round(S * 1.5), paint.teal, line), 0.955);
-    put(antlers(Math.round(S * 1.25), paint.yellow, line), 0.875, 2);
-    put(brain(Math.round(S * 0.5), paint.pink, line), 0.81, 6);
-    put(antlers(Math.round(S * 0.7), paint.violet, line), 0.62, 1);
-    const waving = [{ img: anemone(Math.round(S * 0.5), paint.violet, line), x: 0.745 }, { img: anemone(Math.round(S * 0.42), paint.pink, line), x: 0.42 }];
-    k.drawImage(sprite(STAR, { o: line, a: paint.orange[1], b: paint.orange[2] }), Math.round(w * 0.33), at(0.33) + 7);
-    k.drawImage(sprite(SHELL, { o: line, a: paint.pink[1], b: paint.pink[2], c: '#ffffff' }), Math.round(w * 0.54), at(0.54) + 9);
+    // One small group on each side, and the rest is open water.
+    put(brain(Math.round(S * 0.62), paint.violet, line), 0.06, 5);
+    put(antlers(Math.round(S * 1.5), paint.pink, line), 0.145);
+    put(pipes(Math.round(S * 1.25), paint.orange, line), 0.93, 1);
+    put(brain(Math.round(S * 0.42), paint.teal, line), 0.855, 6);
+    const waving = [{ img: anemone(Math.round(S * 0.42), paint.pink, line), x: 0.7 }];
+    k.drawImage(sprite(STAR, { o: line, a: paint.orange[1], b: paint.orange[2] }), Math.round(w * 0.36), at(0.36) + 7);
 
-    const kelp = [[0.012, 0.6], [0.095, 0.4], [0.285, 0.2], [0.695, 0.24], [0.79, 0.42], [0.915, 0.5], [0.99, 0.66]].filter((_, i) => w > 200 || i % 2 === 0).map(([x, tall], i) => ({ x: Math.round(x * w), y: at(x) + 3, n: Math.round((h * tall) / 2) * 2, o: i * 1.9 }));
+    const kelp = [[0.015, 0.52], [0.985, 0.6], [0.905, 0.34]].map(([x, tall], i) => ({ x: Math.round(x * w), y: at(x) + 3, n: Math.round((h * tall) / 2) * 2, o: i * 1.9 }));
     const weed = night ? ['#10504a', '#1d7a66', '#3fa888'] : ['#1d8264', '#33ad7c', '#83dc9b'];
 
     const mine = ((extra?.fish ?? []) as ReefFish[]).map((f) => { const make = (rows: string[]) => { const img = sprite(rows, f.colors); return { right: img, left: flipped(img) }; }; return { ...f, frames: [make(f.a), make(f.b)] }; });
     // Everyone caught gets a turn: a fish that swims off comes back as the next one along.
-    const many = Math.min(mine.length, Math.max(3, Math.round(w / 54)), 12);
+    const many = Math.min(mine.length, Math.max(3, Math.round(w / 68)), 7);
     const start = Math.floor(rand() * Math.max(1, mine.length));
     let next = start + many;
     // Rows to swim in, so they don't pile up.
@@ -163,16 +166,27 @@ export const reef: Scene = {
     const swimmers = Array.from({ length: many }, (_, i) => ({ who: (start + i) % mine.length, x: ((i + 0.3 + rand() * 0.5) / many) * w, y: lane(i) + rand() * 6, v: 7 + rand() * 7, dir: rand() < 0.5 ? 1 : -1, o: rand() * 9, dx: 0, dy: 0 }));
     // Far away, only shapes.
     const far = mix(bands[4], night ? '#5fa0c8' : '#1d7a9c', 0.72);
-    const school = Array.from({ length: 11 }, () => ({ x: rand() * 58, y: rand() * 22, o: rand() * 9 }));
-    const bubbles = Array.from({ length: Math.round(w / 24) }, (_, i) => ({ x: [0.13, 0.62, 0.88][i % 3] * w + (rand() - 0.5) * 12, o: rand(), v: 0.05 + rand() * 0.05, r: Math.floor(rand() * 3) }));
+    const school = Array.from({ length: 7 }, () => ({ x: rand() * 58, y: rand() * 22, o: rand() * 9 }));
+    const bubbles = Array.from({ length: Math.round(w / 48) }, (_, i) => ({ x: [0.145, 0.93][i % 2] * w + (rand() - 0.5) * 12, o: rand(), v: 0.05 + rand() * 0.05, r: Math.floor(rand() * 3) }));
     const BUBBLE = [sprite(['a'], { a: '#ffffff' }), sprite(['.a.', 'a.a', '.a.'], { a: '#ffffff' }), sprite(['.aaa.', 'ab..a', 'a...a', 'a...a', '.aaa.'], { a: '#ffffff', b: '#ffffff' })];
+    // Haze that hangs in the water: a thick bank low down, a thin one higher up, drifting past each other.
+    const banks = [
+      { img: haze(Math.round(w * 1.3), Math.round(h * 0.5), night ? '#2c7396' : '#d4f7f3', n, { seed: 21, size: 0.016, core: 0.72, strength: night ? 0.62 : 0.8 }), y: h * 0.42, v: 2.2 },
+      { img: haze(Math.round(w * 1.5), Math.round(h * 0.44), night ? '#256488' : '#e6fbf6', n, { seed: 77, size: 0.013, core: 0.5, strength: night ? 0.4 : 0.52 }), y: h * 0.08, v: -1.5 },
+    ];
+    const front = haze(Math.round(w * 1.2), Math.round(h * 0.3), night ? '#2f7a9a' : '#dcf8f2', n, { seed: 130, size: 0.02, core: 0.6, strength: night ? 0.36 : 0.44 });
+    const motes = Array.from({ length: Math.round(w / 9) }, () => ({ x: rand() * w, y: rand() * h * 0.85, o: rand() * 9, v: 1 + rand() * 2 }));
     let was = -1;
     return (o, t, m) => {
       const dt = was < 0 ? 0 : clamp(t - was, 0, 0.1);
       was = t;
       // Things that sway do it in steps, like a drawn animation.
       const beat = Math.floor(t * 5) / 5;
-      o.drawImage(back, 0, 0);
+      // Everything far off wavers, a row at a time, the way things do through moving water.
+      for (let y = 0; y < h; y += 2) {
+        const k2 = Math.round(Math.sin(y * 0.11 + t * 0.9) * 1.1 + Math.sin(y * 0.043 - t * 0.6) * 1.3);
+        o.drawImage(back, 0, y, w, 2, k2 - 3, y, w + 6, 2);
+      }
       // Shafts of light: flat, slanted, coming and going.
       o.fillStyle = night ? '#8fd0ff' : '#ffffff';
       for (let i = 0; i < 5; i++) {
@@ -185,6 +199,11 @@ export const reef: Scene = {
       const lead = ((t * 5) % (w + 160)) - 80;
       o.fillStyle = far;
       for (const q of school) { const [x, y] = [Math.round(lead + q.x), Math.round(h * 0.42 + q.y + Math.sin(beat + q.o) * 2)]; o.fillRect(x, y, 5, 3); o.fillRect(x + 1, y - 1, 3, 1); o.fillRect(x - 2, y - 1 + (Math.floor(t * 3 + q.o) % 2), 2, 3); }
+      for (const b of banks) slide(o, b.img, t * b.v, b.y);
+      // Specks hanging in the light.
+      o.fillStyle = night ? '#a9e4ee' : '#ffffff';
+      for (const q of motes) { o.globalAlpha = 0.16 + 0.3 * Math.max(0, Math.sin(t * 0.8 + q.o * 3)); o.fillRect(Math.round((q.x + t * q.v) % w), Math.round(q.y + Math.sin(t * 0.4 + q.o) * 4), 1, 1); }
+      o.globalAlpha = 1;
       for (const q of kelp) {
         const bend = (i: number) => Math.round((q.x + Math.sin(beat * 0.8 + q.o + i / 17) * (i / q.n) * 6) / 1);
         // Outline first, then the stalk and its leaves over it.
@@ -236,6 +255,7 @@ export const reef: Scene = {
       }
       for (const q of waving) { const img = q.img[Math.floor(t * 1.6 + q.x * 9) % 2]; o.drawImage(img, Math.round(q.x * w - img.width / 2), at(q.x) + 4 - img.height); }
       o.drawImage(land, 0, 0);
+      slide(o, front, t * 3.4, h * 0.7);
       o.globalAlpha = night ? 0.6 : 0.9;
       for (const b of bubbles) {
         const q = (t * b.v + b.o) % 1;

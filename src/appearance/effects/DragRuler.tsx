@@ -2,10 +2,12 @@ import { useEffect, useRef } from 'react';
 import { SQUARE } from './square';
 
 /**
- * Blueprint paper's quiet extra: drag across a bare bit of desk and it measures the drag in squares,
- * with the two straight sides drawn in as a right triangle. It fades a moment after you let go.
+ * Blueprint paper's quiet extra: drag across a bare bit of desk and it draws a dimension line, marked
+ * with its length in squares. It fades a moment after you let go.
  */
-export default function DragRuler({ color, paper, still }: { color: string; paper: string; still: boolean }) {
+const WHITE = '#eaf3ff';
+
+export default function DragRuler({ paper, still }: { paper: string; still: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -30,7 +32,7 @@ export default function DragRuler({ color, paper, still }: { color: string; pape
       const w = g.measureText(text).width + 10;
       g.fillStyle = paper;
       g.fillRect(x - w / 2, y - 9, w, 18);
-      g.fillStyle = color;
+      g.fillStyle = WHITE;
       g.fillText(text, x, y + 0.5);
     };
     const draw = (a: [number, number], alpha: number) => {
@@ -39,40 +41,25 @@ export default function DragRuler({ color, paper, still }: { color: string; pape
       const [x2, y2] = to.map((v) => v * SQUARE);
       const [dx, dy] = [to[0] - a[0], to[1] - a[1]];
       if (!dx && !dy) return;
-      g.globalAlpha = alpha;
-      g.strokeStyle = g.fillStyle = color;
-      g.font = "600 12px 'JetBrains Mono Variable', ui-monospace, monospace";
+      g.globalAlpha = alpha * 0.85;
+      g.strokeStyle = WHITE;
+      g.font = "600 11px 'JetBrains Mono Variable', ui-monospace, monospace";
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      if (dx && dy) {
-        g.lineWidth = 1;
-        g.setLineDash([4, 4]);
-        g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x2, y);
-        g.lineTo(x2, y2);
-        g.stroke();
-        g.setLineDash([]);
-        // The right angle.
-        const [sx, sy] = [-Math.sign(dx) * 8, Math.sign(dy) * 8];
-        g.strokeRect(Math.min(x2, x2 + sx), Math.min(y, y + sy), 8, 8);
-      }
-      g.lineWidth = 2;
+      g.lineWidth = 1;
+      const d = Math.atan2(y2 - y, x2 - x);
+      const [ux, uy] = [Math.cos(d), Math.sin(d)];
       g.beginPath();
       g.moveTo(x, y);
       g.lineTo(x2, y2);
-      g.stroke();
-      const d = Math.atan2(y2 - y, x2 - x);
+      // Ends the way a drawing marks them: a short line across, and a slash.
       for (const [px, py] of [[x, y], [x2, y2]]) {
-        g.beginPath();
-        g.moveTo(px - Math.sin(d) * 7, py + Math.cos(d) * 7);
-        g.lineTo(px + Math.sin(d) * 7, py - Math.cos(d) * 7);
-        g.stroke();
+        g.moveTo(px - uy * 8, py + ux * 8);
+        g.lineTo(px + uy * 8, py - ux * 8);
+        g.moveTo(px - (ux - uy) * 4, py - (uy + ux) * 4);
+        g.lineTo(px + (ux - uy) * 4, py + (uy + ux) * 4);
       }
-      if (dx && dy) {
-        label(say(Math.abs(dx)), (x + x2) / 2, y - Math.sign(dy) * 13);
-        label(say(Math.abs(dy)), x2 + Math.sign(dx) * 16, (y + y2) / 2);
-      }
+      g.stroke();
       label(say(Math.hypot(dx, dy)), (x + x2) / 2, (y + y2) / 2);
       g.globalAlpha = 1;
     };
@@ -124,6 +111,6 @@ export default function DragRuler({ color, paper, still }: { color: string; pape
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
     };
-  }, [color, paper, still]);
+  }, [paper, still]);
   return <canvas ref={ref} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />;
 }
