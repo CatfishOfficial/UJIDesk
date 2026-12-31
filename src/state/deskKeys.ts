@@ -39,7 +39,7 @@ export const oneLine = (text: string) =>
     .reduce((a, b) => (a && !/[,;:.?]$/.test(a) && /=/.test(a) && /=/.test(b) ? `${a}, ${b}` : a ? `${a} ${b}` : b), '')
     .slice(0, 600);
 
-const imageIn = (files: FileList | undefined | null) => [...(files ?? [])].find((f) => f.type.startsWith('image/'));
+export const imageIn = (files: FileList | undefined | null) => [...(files ?? [])].find((f) => f.type.startsWith('image/'));
 
 function onPaste(e: ClipboardEvent) {
   if (e.defaultPrevented || !deskIsFree()) return;

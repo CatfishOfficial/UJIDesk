@@ -686,6 +686,19 @@ in this order:
    does the arithmetic. A word problem a tool recognizes ("a ball is dropped
    from 20 m") still goes to the tool, with no AI call.
 
+**How word problems are read** (no AI). `detectProblem` in `math/detect.ts`
+tries `kits/detectStory.ts` first. Each story in it (motion, collisions,
+chemistry, dice and cards, two numbers…) needs its own words *and* every
+number the story calls for. One missing, or a twist it can't count ("given
+that…", "and then a blue one"), and it stays out of the way, so the question
+goes on to the AI instead of getting the wrong answer. Next come the tools'
+own rules (`kits/detect.ts`), then one-line formulas (`kits/detectEveryday.ts`,
+`shapesBack.ts` for shapes asked backwards, `algebraStory.ts` for ages and
+shared work). `kits/odds.ts` counts dice and cards. "On the moon" and "use
+g = 10" are read once, in `kits/units.ts`, for every tool where things fall.
+`links/homework.test.ts` has over 500 questions with their answers: add the
+question there whenever one goes wrong.
+
 You can also pick a tool yourself. `launchProblem(type, inputs)` in
 `state/problems.ts` puts it in the front-most window of that type (restoring
 it if tucked away) or opens one, and solves it. The Terminal's `solve` uses

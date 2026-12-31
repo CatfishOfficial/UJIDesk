@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { CornerDownLeft, LayoutGrid } from 'lucide-react';
 import { launchProblem } from '../../state/problems';
 import { quickRoute, runQuick } from '../../state/quickAnswer';
+import { imageIn, oneLine } from '../../state/deskKeys';
 import { peekAnswer } from '../../state/peek';
 import { SOLVER_TYPES, useWorkspace } from '../../state/store';
 import { useUI } from '../../state/ui';
@@ -67,12 +68,33 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
   const recent = useWorkspace((s) => s.recent);
   const [text, setText] = useState(() => useUI.getState().typed ?? draft);
   const [unsure, setUnsure] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const route = useMemo(() => quickRoute(text), [text]);
   const detected = route?.kind === 'tool' ? route.detected : null;
   /** Tools the words are the name of, when they aren't a problem. */
   const found = useMemo(() => (route || !/[a-z]{3}/i.test(text) || /=/.test(text) ? [] : searchItems(MATH_CATALOG, text).filter((c) => c.opens).slice(0, 3)), [route, text]);
   useEffect(() => void (draft = text), [text]);
+
+  // One line for an equation. A whole word problem gets the room to be read.
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.height = '';
+      const lines = el.scrollHeight > el.clientHeight + 4;
+      el.classList.toggle('is-long', lines);
+      if (lines) el.style.height = `${Math.min(el.scrollHeight + 2, 148)}px`;
+    };
+    fit();
+    const watch = new ResizeObserver(([e]) => {
+      if (Math.abs(e.contentRect.width - width) < 1) return;
+      width = e.contentRect.width;
+      fit();
+    });
+    let width = el.clientWidth - 20;
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [text]);
 
   // What was typed or pasted on the desk lands here, with the caret after it. An old draft is selected instead, so typing replaces it.
   useLayoutEffect(() => {
@@ -238,14 +260,34 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
           else inputRef.current?.focus();
         }}
       >
-        <input
+        <textarea
           ref={inputRef}
+          rows={1}
           className="field field-math quick-input"
           value={text}
           onChange={(e) => {
-            setText(e.target.value);
+            setText(e.target.value.replace(/\s*\n\s*/g, ' '));
             setUnsure(false);
           }}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            e.currentTarget.form?.requestSubmit();
+          }}
+          onPaste={(e) => {
+            const image = imageIn(e.clipboardData.files);
+            if (image) {
+              e.preventDefault();
+              useUI.getState().importImage(URL.createObjectURL(image));
+              return;
+            }
+            // Two equations on two lines stay two equations.
+            const t = e.clipboardData.getData('text/plain');
+            if (!/\n/.test(t.trim())) return;
+            e.preventDefault();
+            document.execCommand('insertText', false, oneLine(t));
+          }}
+          enterKeyHint="go"
           placeholder={paused ? 'Paused while you practice' : 'Type a problem…'}
           disabled={paused}
           aria-label="Type a problem, like 3x + 4y = 12, x² − 5x + 6 = 0, or (2, 3) and (4, 7), or the name of a tool"

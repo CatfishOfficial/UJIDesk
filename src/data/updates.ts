@@ -20,6 +20,19 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-31-b',
+    date: '2026-12-31',
+    title: 'Paste the whole question',
+    items: [
+      'The type box reads a lot more word problems the way homework words them, and shows the answer while you type. It grows to fit a long one.',
+      'Word problems has a new tab, Two numbers: “the sum is 31 and one is 5 less than 3 times the other”. It does rectangles too.',
+      '“On the moon” and “use g = 10” count now.',
+      'Ask it backwards: the radius from the area, or the price before the discount.',
+      'Dice and cards: “a sum of 7 or 11”, “an ace or a heart”.',
+      'Integrals finds the average height of a curve.',
+    ],
+  },
+  {
     id: '2026-12-31-a',
     date: '2026-12-31',
     title: 'Type math the way you write it',

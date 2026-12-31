@@ -910,11 +910,22 @@
 }
 .quick-form {
   display: flex;
+  align-items: flex-start;
   gap: 6px;
 }
 .quick-input {
   height: 42px;
+  padding-block: 8px;
   font-size: 18px;
+  line-height: 24px;
+  resize: none;
+  overflow: hidden;
+}
+/* A whole word problem: smaller, and as many lines as it needs. */
+.quick-input.is-long {
+  overflow: auto;
+  font-size: 16px;
+  line-height: 21px;
 }
 .quick-import {
   display: grid;

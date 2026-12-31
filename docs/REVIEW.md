@@ -148,6 +148,9 @@ vectors, conics, rational functions and the unit circle.
 | **Bugs:** every tool was fed odd input at many window sizes. The biggest find: "1 1/2" was read as 11/2 in about 800 boxes. It's 1.5 now. | |
 | **Right answers marked wrong:** practice refused "36 ft²", and physics lessons read "8.95 × 10²" as 8.95 and "7/2" as 7. Very small wrong answers could pass. Every lesson question (about 5,700) is now tested with its answer written a dozen ways. | |
 | **Math typed without brackets:** "sin 2x", "3 tan 2x" and "ln 2x" were quietly read as sin(2) times x and so on, so the answer was wrong. "2cos²x" and "log₂x = 5" were misread or refused. They're read like a textbook now, everywhere. | |
+| **Word problems in the type box:** 600 homework questions were typed in the way they're worded. Some used to get a wrong answer: 6 heads in 10 flips, a triangle from its three sides, anything on the moon, the price before a discount. 512 now get an answer that was read over one by one, and they're a permanent test. The rest go to Ask UJI. | |
+| **New tab in Word problems:** Two numbers, for a sum and a comparison, or a rectangle's sides from its perimeter. | |
+| **The type box grows** to show a long problem, and you can paste a screenshot right into it. | |
 | **Copied answers:** 1/(2√5) lost its brackets as plain text, so it meant something else when dragged into another box. | |
 | **Equation solvers:** about 500,000 random equations were solved and each answer put back in. Absolute values with bars anywhere, logs with e left in the answer, and quartics that factor work now. √(−x) no longer turns into √x. | |
 | Labels in pictures stay off each other, long box names wrap, and the calculator and timer fit small windows. | |
@@ -161,7 +164,7 @@ vectors, conics, rational functions and the unit circle.
 
 ## 10. Checks run
 
-- All 4,135 unit tests pass (they include odd input for every solver, and
+- All 4,239 unit tests pass (they include odd input for every solver, and
   checks that steps read tidily and calculator lines work out), and
   the 8 solver-consistency checks. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.
