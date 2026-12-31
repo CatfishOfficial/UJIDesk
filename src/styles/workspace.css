@@ -57,45 +57,6 @@
   background-position: -1px -1px;
 }
 
-/* A few pencilled words on an empty desk (components/DeskHint.tsx). */
-.desk-hint {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 2px;
-  text-align: center;
-  color: var(--ink-3);
-  pointer-events: none;
-  user-select: none;
-  animation: desk-hint-in 0.6s 0.5s both ease-out;
-}
-.desk-hint p {
-  margin: 0;
-}
-.desk-hint .hand {
-  font-size: 30px;
-  line-height: 1.1;
-}
-.desk-hint-small {
-  font-size: 13px;
-}
-@keyframes desk-hint-in {
-  from {
-    opacity: 0;
-  }
-}
-@media (max-width: 720px) {
-  .desk-hint .hand {
-    font-size: 24px;
-  }
-}
-[data-motion='reduced'] .desk-hint {
-  animation: none;
-}
-
 .ink-layer,
 .ink-live {
   position: absolute;

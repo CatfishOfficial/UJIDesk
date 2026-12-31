@@ -19,7 +19,6 @@ import { StickerLayer } from './components/StickerLayer';
 import { InkLayer, DrawingSurface } from './components/drawing/DrawingLayer';
 import { GuideLayer } from './components/windows/GuideLayer';
 import { BoardMenu } from './components/BoardMenu';
-import { DeskHint } from './components/DeskHint';
 import { AuthDialog } from './components/account/AuthDialog';
 import { startAccount } from './state/account';
 import { startSync } from './state/sync';
@@ -186,7 +185,6 @@ export default function App() {
             setBoardMenu({ x: e.clientX, y: e.clientY });
           }}
         />
-        <DeskHint compact={compact} />
         <InkLayer />
         <StickerLayer />
         <main className="desk" aria-label="Whiteboard">

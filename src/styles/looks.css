@@ -26,14 +26,6 @@
 :root:not([data-theme='dark']) .cz-bg-silk > * {
   opacity: 0.42;
 }
-/* The words on an empty desk sit on a little label when there's a picture behind them. */
-:root:not([data-bg='board']) .desk-hint p {
-  padding: 3px 14px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  color: var(--ink-2);
-}
-
 /* ═══ Finishes ═══ */
 
 /* Drafted: thin double lines with crosshairs at the corners, like a drawing's frame. */
