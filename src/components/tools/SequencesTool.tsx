@@ -22,7 +22,7 @@ export function solve(inputs: Inputs): SolvedView {
     { label: 'Next term', value: fmtR(r.next) },
     ...(hasN ? [{ label: `Term ${r.n}`, value: `${aSub(r.n)} = ${bigR(r.an)}` }] : []),
     { label: `Sum of ${r.n} terms`, value: `${aSub(r.n, 'S')} = ${bigR(r.sum)}` },
-    ...(r.infinite ? [{ label: 'Sum to infinity', value: `S = ${fmtR(r.infinite)}` }] : []),
+    ...(r.infinite ? [{ label: 'Sum to infinity', value: `S = ${fmtR(r.infinite)}` }] : !arith && !hasN ? [{ label: 'Sum to infinity', value: '"none, it never settles"' }] : []),
   ];
   return {
     ok: true,

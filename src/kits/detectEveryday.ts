@@ -1,6 +1,10 @@
 import type { DetectedProblem } from '../math/detect';
+import { findElement } from '../science/elements';
 import { parseLinearEquation, toStandard, type LinearEquation } from '../math/linear';
-import { amounts, near, type Amount } from './detect';
+import { amounts, GIVEN_Z, near, wantsZ, type Amount } from './detect';
+import { algebraStory } from './algebraStory';
+import { shapeBack } from './shapesBack';
+import { easier } from './units';
 import type { KitType } from './meta';
 
 /**
@@ -21,18 +25,6 @@ const FORCE = ['N', 'kN', 'lbf'];
 const LENGTH = ['m', 'cm', 'km', 'ft', 'mm', 'mi', 'in'];
 const TIME = ['s', 'min', 'h', 'ms'];
 const ENERGY = ['J', 'kJ', 'kWh'];
-
-/** Words the unit reader doesn't fold on its own ("m/s/s", "kg*m/s", "meters per second", "feet"). */
-const easier = (raw: string) =>
-  raw
-    .replace(/\bmet(?:er|re)s? per second (?:squared|per second)\b|\bm\/s\/s\b|\bm\/s²|\bm\/s\s?\^\s?2/gi, 'm/s^2')
-    .replace(/\bmet(?:er|re)s? per second\b/gi, 'm/s')
-    .replace(/\bkilomet(?:er|re)s? per hour\b|\bkph\b|\bkmh\b|\bkm\/hr\b/gi, 'km/h')
-    .replace(/\bmiles? per hour\b|\bmi\/hr?\b/gi, 'mph')
-    .replace(/\bfeet\b|\bfoot\b/gi, 'ft')
-    .replace(/\bmiles?\b/gi, 'mi')
-    .replace(/\binch(?:es)?\b/gi, 'in')
-    .replace(/(\d)-(?=(?:kg|g|m|cm|km|ft|N|J|s|lb)\b)/g, '$1 ');
 
 /** The amounts measured in some units, in order. */
 const of = (list: Amount[], units: string[]) => list.filter((a) => units.includes(a.u));
@@ -65,14 +57,15 @@ const MECHANICS: Rule = (s, raw) => {
   if (/\bwork\b/.test(s) && F.length === 1 && d.length === 1 && !m.length) return hit('energy', { mode: 'work', find: 'W', ...box('F', F[0]), ...box('d', d[0]), ...(deg ? { angle: deg } : {}) });
   if (deg || /friction|incline|ramp|pulley|elevator|lift\b|tension|circular|radius|spring|orbit|satellite/.test(s)) return null;
   // Weight: the force gravity puts on a mass.
-  if (/\bweight\b|how much (?:does|do|would)\b.*\bweigh/.test(s) && m[0] && !F.length && !a.length && !/moon|mars|jupiter|planet|percent|grams? of/.test(s)) return hit('forces', { mode: 'newton', find: 'F', ...box('m', m[0]), a: '9.8' });
+  if (/\bweight\b|(?:how much|what) (?:does|do|would|will)\b.*\bweigh/.test(s) && m[0] && !F.length && !a.length && !/planet|percent|grams? of|apparent|water|buoy/.test(s)) return hit('forces', { mode: 'newton', find: 'F', ...box('m', m[0]), a: '9.8' });
   if ((F.length === 1 || /\bforce\b/.test(s)) && !d.length && !t.length && !v.length) {
     const got = { ...box('F', F[0]), ...box('m', m[0]), ...box('a', a[0]) };
     if (count(got) === 2) return hit('forces', { mode: 'newton', find: !('F' in got) ? 'F' : 'm' in got ? 'a' : 'm', ...got });
   }
+  if (/\bforce\b/.test(s) && m.length) return null;
   // Speeding up or slowing down in a straight line: any three of v₀, v, a, t and d.
   if (F.length || E.length || !/accelerat|speeds? up|slows?|brak|\bstops?\b|from rest|to rest|decelerat|skid/.test(s)) return null;
-  const rest0 = /from rest|starts? (?:at|from) rest|initially at rest|from a stop/.test(s);
+  const rest0 = /from rest|starts? (?:at|from) rest|initially at rest|from a stop|\brunway\b|(?:needs? to|must) reach/.test(s);
   const rest1 = /to rest|to a (?:complete )?stop|\bstops?\b|until it stops/.test(s) && !rest0;
   const got: Inputs = {};
   if (rest0) { got.v0 = '0'; got.v0U = 'm/s'; Object.assign(got, box('v', v[0])); }
@@ -83,7 +76,7 @@ const MECHANICS: Rule = (s, raw) => {
   Object.assign(got, box('t', t[0]), box('d', d[0]));
   if (count(got) !== 3 || v.length > 2 || a.length > 1 || t.length > 1 || d.length > 1) return null;
   const free = ['a', 'd', 't', 'v', 'v0'].filter((k) => !(k in got));
-  const asked = /how far|distance|displacement/.test(s) ? 'd' : /how long|(?:what|find|how much)[^.?]*\btime\b|when/.test(s) ? 't' : /how fast|(?:final|its|the) (?:speed|velocity)/.test(s) ? 'v' : /(?:find|what|calculate|determine)[^.?]*accelerat/.test(s) ? 'a' : '';
+  const asked = /how far|distance|displacement|how long (?:an? |is|must|should|does)[^.?]*(?:runway|track|road|driveway|ramp)/.test(s) ? 'd' : /how long|(?:what|find|how much)[^.?]*\btime\b|when/.test(s) ? 't' : /how fast|(?:final|its|the) (?:speed|velocity)/.test(s) ? 'v' : /(?:find|what|calculate|determine)[^.?]*accelerat/.test(s) ? 'a' : '';
   return hit('kinematics', { mode: 'suvat', find: free.includes(asked) ? asked : free[0], ...got });
 };
 
@@ -94,6 +87,8 @@ const PERCENT: Rule = (s) => {
   if (m) return hit('percent', { mode: 'chg', old: m[2], chg: `${/^(?:inc|rai|gro)/.test(m[1]) ? '' : '-'}${m[3]}` });
   m = new RegExp(`${N}\\s+(increased|decreased|reduced|raised)\\s+by\\s+${N}%`).exec(t);
   if (m) return hit('percent', { mode: 'chg', old: m[1], chg: `${/^(?:inc|rai)/.test(m[2]) ? '' : '-'}${m[3]}` });
+  m = new RegExp(`mark(?:s|ed)?\\s+up\\s+(?:an?\\s+|the\\s+)?(?:\\w+\\s+){0,3}?${N}\\D*?\\bby\\s+${N}%`).exec(t) ?? new RegExp(`${N}\\D*?\\bmarked\\s+up\\s+(?:by\\s+)?${N}%`).exec(t);
+  if (m) return hit('percent', { mode: 'price', price: m[1], up: m[2] });
   const [cost, tip, tax] = [/\$\s?(\d+(?:\.\d+)?)/.exec(t)?.[1], /(\d+(?:\.\d+)?)%\s*(?:tip|gratuity)|(?:tip|gratuity)[^.?\d$]*(\d+(?:\.\d+)?)%/.exec(t), /(\d+(?:\.\d+)?)%\s*(?:sales\s*)?tax|tax[^.?\d$]*(\d+(?:\.\d+)?)%/.exec(t)];
   if (cost && (tip || tax) && [...t.matchAll(/\$/g)].length === 1) return hit('percent', { mode: 'price', price: cost, tip: tip?.[1] ?? tip?.[2] ?? '', tax: tax?.[1] ?? tax?.[2] ?? '' });
   // "3 apples cost $2.40, how much do 5 apples cost": the same thing twice, one price.
@@ -241,6 +236,8 @@ export function detectEveryday(raw: string): DetectedProblem | null {
   return null;
 }
 
+const UNIT_WORD = /^(?:mm|cm|km|in|ft|yd|mi|m)$/;
+
 /** Everyday problems with no tool of their own, as lines for the Formula window. */
 export function everydayFormula(raw: string): string | null {
   const s = raw.toLowerCase().replace(/(\d),(?=\d{3})/g, '$1');
@@ -251,11 +248,89 @@ export function everydayFormula(raw: string): string | null {
     const t = near(s, null, /years?|yrs?/) || (months && String(Number((Number(months) / 12).toPrecision(10))));
     return P && r && t ? `I = P r t\nP = ${P}\nr = ${Number((Number(r) / 100).toPrecision(10))}\nt = ${t}` : null;
   }
+  // "How many neutrons are in carbon-14": the mass number, less the protons.
+  const iso = /how many neutrons/.test(s) && /\b([A-Za-z]{1,13})\s?-\s?(\d{1,3})\b/.exec(raw);
+  const el = iso && findElement(iso[1]);
+  if (iso && el && Number(iso[2]) >= el.z && !/fission|releas|react|decay|→|->/.test(s)) return `N = A - Z\nA = ${iso[2]}\nZ = ${el.z}`;
+  const back = shapeBack(s) ?? algebraStory(raw);
+  if (back) return back;
+  // Two or three angles that share 90° or 180° in a ratio.
+  const parts = /\bratio\s*(?:of\s+)?(\d+)\s*(?::|to)\s*(\d+)(?:\s*(?::|to)\s*(\d+))?/.exec(s);
+  const total = /complementary/.test(s) ? 90 : /supplementary|angles of a triangle|triangle[^.?]*angles/.test(s) ? 180 : 0;
+  if (parts && total && /angle/.test(s) && (total === 90 || /supplementary/.test(s)) === !parts[3]) return `x = ${total} / (${parts.slice(1).filter(Boolean).join(' + ')})\nA = ${parts[1]} x\nB = ${parts[2]} x${parts[3] ? `\nC = ${parts[3]} x` : ''}`;
+  // Around the outside of a triangle with three known sides.
+  const sides = /triangle[^.?]*\bsides\b[^\d]*(\d+(?:\.\d+)?)\s*([a-z]+)?\s*(?:,\s*(?:and\s+)?|\s+and\s+)(\d+(?:\.\d+)?)\s*([a-z]+)?\s*(?:,\s*(?:and\s+)?|\s+and\s+)(\d+(?:\.\d+)?)\s*([a-z]+)?/.exec(s);
+  if (/perimeter/.test(s) && !/\barea\b|find the (?:third|missing)/.test(s) && sides) {
+    const u = UNIT_WORD.exec(sides[6] ?? '') ? ` ${sides[6]}` : '';
+    return `P = a + b + c\na = ${sides[1]}${u}\nb = ${sides[3]}${u}\nc = ${sides[5]}${u}`;
+  }
+  const even = /\barea\b/.test(s) && /equilateral triangle/.test(s) && !/perimeter|height/.test(s) && /\bsides?\D{0,18}?(\d+(?:\.\d+)?)\s*(mm|cm|km|in|ft|yd|mi|m)?\b/.exec(s);
+  if (even) return `A = sqrt(3) / 4 * s^2\ns = ${even[1]}${even[2] ? ` ${even[2]}` : ''}`;
+  const across = /\barea\b/.test(s) && /square/.test(s) && /diagonals?\D{0,12}?(\d+(?:\.\d+)?)\s*(mm|cm|km|in|ft|yd|mi|m)?\b/.exec(s);
+  if (across && !/rectangle|rhombus|perimeter/.test(s)) return `A = d^2 / 2\nd = ${across[1]}${across[2] ? ` ${across[2]}` : ''}`;
+  // A z-score turned back into a value.
+  const z = GIVEN_Z.exec(s);
+  const [mid, spread] = [near(s, /mean|average/, null), near(s, /standard deviation|std\.? ?dev\.?|\bsd\b/, null)];
+  if (wantsZ(s) && mid && spread) {
+    const left = s.replace(/(?:mean|average)[^\d-]*-?[\d.,]*\d/, ' ').replace(/(?:standard deviation|std\.? ?dev\.?|\bsd\b)[^\d-]*[\d.]*\d/, ' ').match(/-?\d+(?:\.\d+)?/g);
+    if (left?.length === 1) return `z = (x - m) / s\nx = ${left[0]}\nm = ${mid}\ns = ${spread}`;
+  }
+  if (z && mid && spread) return `x = m + z s\nm = ${mid}\nz = ${z[1] ?? z[2]}\ns = ${spread}`;
   const l = amounts(easier(raw));
+  // The notes above the lowest one are whole multiples of it.
+  const nth = /(\d+)(?:st|nd|rd|th)\s+harmonic/.exec(s)?.[1] ?? { second: '2', third: '3', fourth: '4', fifth: '5' }[/(second|third|fourth|fifth)\s+harmonic/.exec(s)?.[1] ?? ''];
+  if (nth && /fundamental|first harmonic/.test(s) && /string|open/.test(s) && l.length === 1 && l[0].u === 'Hz') return `f_n = n f_1\nn = ${nth}\nf_1 = ${l[0].v} Hz`;
+  // Light slows down in glass and water.
+  const slow = /speed of light in/.test(s) && !/angle|°|wavelength|\bhz\b/.test(s) && /(?:\bn\s*(?:=|is|of)|index of refraction\D{0,8}|refractive index\D{0,8})\s*(\d\.\d+|\d)/.exec(s);
+  if (slow) return `v = c / n\nc = 299792458 m/s\nn = ${slow[1]}`;
+  const [bend, about] = [of(l, SPEED), of(l, LENGTH)];
+  const [mass, sec] = [of(l, MASS), of(l, TIME)];
+  // Climbing stairs: the work against gravity, over the time it took.
+  if (/\bpower\b/.test(s) && /climb|stairs|lift|rais|hoist|run(?:s|ning)? up/.test(s) && l.length === 3 && mass[0] && about[0] && sec[0]) return `P = m g h / t\nm = ${mass[0].v} ${mass[0].u}\ng = 9.8 m/s^2\nh = ${about[0].v} ${about[0].u}\nt = ${sec[0].v} ${sec[0].u}`;
+  if (/efficien/.test(s) && /engine|carnot/.test(s) && l.length === 2 && l.every((x) => x.u === 'K')) { const [a, b] = l.map((x) => Number(x.v)); return `e = 1 - T_c / T_h\nT_h = ${Math.max(a, b)} K\nT_c = ${Math.min(a, b)} K`; }
+  // A heater, a bulb, a kettle: energy is power times time.
+  // Pulled along the floor by a rope at an angle: only the level part of the pull counts.
+  const tug = of(l, ['N', 'kN']);
+  const lean = /(\d+(?:\.\d+)?)\s*(?:°|-?\s*deg)/.exec(s)?.[1];
+  if (lean && tug.length === 1 && mass.length === 1 && /accelerat/.test(s) && /pull|drag|push|rope/.test(s) && /frictionless|no friction|without friction/.test(s) && !/ramp|incline|slope|hill/.test(s) && !about.length && !sec.length) return `a = F cos(θ) / m\nF = ${tug[0].v} ${tug[0].u}\nm = ${mass[0].v} ${mass[0].u}\nθ = ${lean} deg`;
+  // The force that stops something in so many meters: its motion energy, over the distance.
+  if (/\bforce\b/.test(s) && /\bstop|to rest|\bbrak/.test(s) && l.length === 3 && mass[0] && bend[0] && about[0] && !/friction|spring|coefficient/.test(s)) return `F = m v^2 / (2 d)\nm = ${mass[0].v} ${mass[0].u}\nv = ${bend[0].v} ${bend[0].u}\nd = ${about[0].v} ${about[0].u}`;
+  const [farad, volt] = [of(l, ['F', 'mF', 'µF', 'nF', 'pF']), of(l, ['V', 'kV', 'mV'])];
+  if (/energy/.test(s) && /capacitor/.test(s) && l.length === 2 && farad[0] && volt[0]) return `U = C V^2 / 2\nC = ${farad[0].v} ${farad[0].u}\nV = ${volt[0].v} ${volt[0].u}`;
+  // Hanging under water, it feels lighter by the weight of the water it pushes aside.
+  const room = of(l, ['m^3', 'cm^3', 'L', 'mL']);
+  if (/apparent weight|weigh[^.?]*(?:under ?water|in (?:the )?water|submerged)/.test(s) && /water|submerged/.test(s) && l.length === 2 && mass[0] && room[0]) return `W = m g - ρ V g\nm = ${mass[0].v} ${mass[0].u}\nV = ${room[0].v} ${room[0].u}\nρ = 1000 kg/m^3\ng = 9.8 m/s^2`;
+  // Heat going into something, and how much warmer it gets.
+  const c = /\bc\s*(?:=|is)\s*(\d*\.?\d+)\s*j\s*\/\s*\(?\s*g\b/.exec(s)?.[1] ?? /(\d*\.?\d+)\s*j\s*\/\s*\(?\s*g\b/.exec(s)?.[1];
+  const heat = l.filter((x) => x.u === 'J' || x.u === 'kJ');
+  if (c && heat.length === 1 && mass.length === 1 && /temperature\s+(?:rise|change|increase|go)|how much (?:hotter|warmer)|(?:rise|change|increase) in temperature/.test(s) && !/final temp|\bfrom\b/.test(s) && !/(\d)\s*°\s*c\b/.test(s)) return `T = Q / (m c)\nQ = ${heat[0].v} ${heat[0].u}\nm = ${mass[0].v} ${mass[0].u}\nc = ${c} J/(g K)`;
+  const kwh = /kwh|kilowatt.?hour/.test(s);
+  const watts = of(l, ['W', 'kW']);
+  if (/energy|kwh|joules/.test(s) && l.length === 2 && watts[0] && sec[0]) return `E = P t${kwh ? ' / k' : ''}\nP = ${watts[0].v} ${watts[0].u}\nt = ${sec[0].v} ${sec[0].u}${kwh ? '\nk = 1 kWh' : ''}`;
+  // The strong acid and base that cancel out: C₁V₁ = C₂V₂.
+  const [conc, vols] = [of(l, ['M']), of(l, ['mL', 'L'])];
+  if (/neutrali[sz]|titrat/.test(s) && l.length === 3 && conc.length === 1 && vols.length === 2 && !/h2so4|\(oh\)2|ca\(|acetic|weak/.test(s)) {
+    const [a, b] = Math.abs(vols[0].end - conc[0].at) + Math.abs(vols[0].at - conc[0].end) < Math.abs(vols[1].end - conc[0].at) + Math.abs(vols[1].at - conc[0].end) ? vols : [vols[1], vols[0]];
+    return `C_2 = C_1 V_1 / V_2\nC_1 = ${conc[0].v} mol/L\nV_1 = ${a.v} ${a.u}\nV_2 = ${b.v} ${b.u}`;
+  }
+  // Doubling (or tripling) every so often.
+  const dbl = /(doubl|tripl)\w*\s+(?:in (?:size|number)\s+)?every\s+(\d+(?:\.\d+)?)?\s*(second|minute|hour|day|week|month|year)s?/.exec(s);
+  if (dbl) {
+    const t = new RegExp(`(?:after|in|for)\\s+(\\d+(?:\\.\\d+)?)\\s*${dbl[3]}`).exec(s.replace(dbl[0], ' '))?.[1];
+    const n0 = /(?:there (?:are|is|were)|start\w*(?: (?:with|at|out with))?|initial\w*(?: (?:is|of|population(?: of)?))?|begin\w*(?: with)?|have|has)\s+(\d+(?:\.\d+)?)/.exec(s)?.[1];
+    if (t && n0) return `N = N_0 * ${dbl[1] === 'doubl' ? 2 : 3}^(t / T)\nN_0 = ${n0}\nt = ${t}\nT = ${dbl[2] ?? '1'}`;
+  }
+  if (/centripetal acceleration|acceleration[^.?]*(?:circle|curve|circular)|(?:circle|curve|circular)[^.?]*acceleration/.test(s) && l.length === 2 && bend[0] && about[0]) return `a = v^2 / r\nv = ${bend[0].v} ${bend[0].u}\nr = ${/diameter/.test(s) ? Number(about[0].v) / 2 : about[0].v} ${about[0].u}`;
+  const [pull, stretch, k] = [of(l, FORCE), of(l, LENGTH), l.filter((x) => x.u === 'N/m')];
+  if (/spring/.test(s) && l.length === 2 && !/energy|work|period|oscill/.test(s)) {
+    if (k[0] && stretch[0]) return `F = k x\nk = ${k[0].v} N/m\nx = ${stretch[0].v} ${stretch[0].u}`;
+    if (pull[0] && stretch[0]) return `k = F / x\nF = ${pull[0].v} ${pull[0].u}\nx = ${stretch[0].v} ${stretch[0].u}`;
+    if (pull[0] && k[0]) return `x = F / k\nF = ${pull[0].v} ${pull[0].u}\nk = ${k[0].v} N/m`;
+  }
   if (/impulse/.test(s) && l.length === 2 && of(l, FORCE)[0] && of(l, TIME)[0]) return `J = F t\nF = ${of(l, FORCE)[0].v} ${of(l, FORCE)[0].u}\nt = ${of(l, TIME)[0].v} ${of(l, TIME)[0].u}`;
   // Distance, speed and time, with two of the three.
   const [d, t, v] = [of(l, LENGTH), of(l, TIME), of(l, SPEED)];
-  if (l.length !== 2 || /accelerat|rest|momentum|energy|force|drop|fall|wave|sound|light|river|current|radius|°/.test(s) || !/\b(speed|fast|far|long|distance|time|travel|goes|drive|walk|run|ride|fl(?:y|ies))/.test(s)) return null;
+  if (l.length !== 2 || /accelerat|rest|momentum|energy|force|drop|fall|thrown|throw|jump|wave|sound|light|river|current|radius|°/.test(s) || !/\b(speed|fast|far|long|distance|time|travel|goes|drive|walk|run|ride|fl(?:y|ies))/.test(s)) return null;
   if (d[0] && t[0]) return `v = d / t\nd = ${d[0].v} ${d[0].u}\nt = ${t[0].v} ${t[0].u}`;
   if (v[0] && t[0]) return `d = v t\nv = ${v[0].v} ${v[0].u}\nt = ${t[0].v} ${t[0].u}`;
   if (d[0] && v[0]) return `t = d / v\nd = ${d[0].v} ${d[0].u}\nv = ${v[0].v} ${v[0].u}`;

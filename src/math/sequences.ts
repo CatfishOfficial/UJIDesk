@@ -142,7 +142,7 @@ export function solveSequence(rawTerms: string, rawN: string): SeqResult {
       formula,
       steps,
       answer: `${formula}${nText ? `,  ${aSub(n)} = ${bigR(an)}` : `,  next ${fmtR(next)}`}`,
-      answerPlain: `Geometric, r = ${plainR(r)}. aₙ = ${plainSimple(formula.replace('a_n = ', ''))}. ${nText ? `a${n} = ${plainR(an)}` : `Next: ${plainR(next)}`}. Sum of ${n}: ${plainR(sum)}`,
+      answerPlain: `Geometric, r = ${plainR(r)}. aₙ = ${plainSimple(formula.replace('a_n = ', ''))}. ${nText ? `a${n} = ${plainR(an)}` : `Next: ${plainR(next)}`}. ${infinite && !nText ? `Sum forever: ${plainR(infinite)}` : `Sum of ${n}: ${plainR(sum)}`}`,
     };
   }
 

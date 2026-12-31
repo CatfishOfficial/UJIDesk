@@ -8,6 +8,9 @@ import { readLinearEq } from './linearEq';
 import type { KitType } from '../kits/meta';
 import { detectKit } from '../kits/detect';
 import { detectEveryday } from '../kits/detectEveryday';
+import { gravityIn } from '../kits/units';
+import { knowsArea } from '../kits/shapesBack';
+import { detectStory } from '../kits/detectStory';
 
 export type ProblemType =
   | 'nuclearDecay'
@@ -599,20 +602,40 @@ function detectKinematics(t: string): Record<string, string> | null {
   if (speeds.length && angle && /\b(launch|thrown|throws?|kick|fired|fires|shot|hit|projectile|cannon|ball|arrow)/.test(s)) {
     return { mode: 'projectile', v0: speeds[0][1], v0U: speeds[0][2], angle: angle[1], ...(height ? { y0: height[1], y0U: height[2] } : {}) };
   }
-  if (speeds.length && height && /\b(horizontally|level)\b/.test(s)) {
+  if (speeds.length === 1 && height && (/\b(horizontally|level)\b/.test(s) || (/\b(?:rolls?|slides?|runs?|drives?|falls?)\s+off\b/.test(s) && /\b(?:table|desk|counter|cliff|ledge|roof|shelf|bench)\b/.test(s)))) {
     return { mode: 'projectile', v0: speeds[0][1], v0U: speeds[0][2], angle: '0', y0: height[1], y0U: height[2] };
   }
 
-  if (height && /\b(dropp|falls?\b|fell|released|let go)/.test(s)) {
+  // One thing falling, all the way: not two that meet, or a force that stops it.
+  if (height && /\b(dropp|falls?\b|fell|released|let go)/.test(s) && !/\bmeet\b|\banother\b|\bsecond (?:ball|rock|stone|object)|\bforce\b|\bstops? in\b/.test(s)) {
     return { mode: 'fall', find: /how fast|speed|velocity/.test(s) && !/how long|time/.test(s) ? 'v' : 't', h: height[1], hU: height[2] };
   }
   return null;
 }
 
 export function detectProblem(text: string): DetectedProblem | null {
-  const t = text.trim();
+  const { text: rest, g, two } = gravityIn(text);
+  if (!g && !two) return detectOne(text);
+  const found = detectOne(rest);
+  // Gravity only matters to some tools. For the rest, the text is read as it was typed.
+  if (!found || !FALLS.has(found.type)) return rest === text ? found : detectOne(text);
+  if (two) return null;
+  const a = found.inputs.a;
+  return { type: found.type, inputs: { ...found.inputs, g, ...(a === '9.8' || a === '-9.8' ? { a: a.replace('9.8', g) } : {}) } };
+}
+
+/** The tools where things fall, hang, float or swing. */
+const FALLS = new Set<DetectedProblem['type']>(['kinematics', 'forces', 'energy', 'oscillations', 'fluids', 'momentum', 'rotation']);
+
+function detectOne(text: string): DetectedProblem | null {
+  // The question mark at the end isn't part of the last number or function.
+  const t = text.trim().replace(/\s*\?+$/, '').replace(/(?<=[^.…\s])\.$/, '').trim();
   if (!t) return null;
   const s = t.toLowerCase();
+
+  // Short word problems first: they need every number their story calls for.
+  const story = detectStory(t);
+  if (story) return story;
 
   // The subjects in src/kits, by words and shapes only they use.
   const kit = detectKit(t);
@@ -640,7 +663,7 @@ export function detectProblem(text: string): DetectedProblem | null {
   if (cen) return { type: 'centroid', inputs: cen };
 
   // Lists: statistics by keyword, sequences by keyword or a trailing "…".
-  if (/\b(mean|median|mode|average)\b|\brange\s+(?:of|for)\b/.test(s) && !/domain|function|f\s*\(/.test(s)) {
+  if (/\b(mean|median|mode|average)\b|\brange\s+(?:of|for)\b/.test(s) && !/\bz[- ]?score|standard deviation (?:is|of|=)?\s*\d/.test(s) && !/domain|function|f\s*\(/.test(s)) {
     const l = parseNumberList(t.replace(/^[^\d−-]*/, '').replace(/[a-z]+/gi, ' '));
     if (l.ok && l.values.length >= 2) return { type: 'stats', inputs: { list: l.values.map(String).join(', ') } };
   }
@@ -669,8 +692,10 @@ export function detectProblem(text: string): DetectedProblem | null {
   const py = detectPythag(t);
   if (py) return { type: 'pythag', inputs: py };
   // Flat shapes only: a cylinder's volume or a sphere's surface area mentions a radius too.
-  if (/\b(area|perimeter|circumference)\b|radius|diameter/.test(s) && !/\b(volume|surface area|cylinders?|cones?|spheres?|prisms?|pyramids?|cubes?|cuboids?)\b/.test(s)) {
-    const a = detectArea(t);
+  if (/\b(area|perimeter|circumference)\b|radius|diameter/.test(s) && !/\b(volume|surface area|cylinders?|cones?|spheres?|prisms?|pyramids?|cubes?|cuboids?|centripetal|curve|orbit|speed|velocity|twice|half|more than|less than|longer|shorter|wider|times|same|doubles?|doubled|triples?|tripled|changes?|increase[sd]?|decrease[sd]?)\b/.test(s)) {
+    // Three sides, a square by its diagonal, or the area already known: none of them is a base and a height.
+    const other = (/triangle/.test(s) && /\bsides\b/.test(s) && !/base|height/.test(s)) || (/square/.test(s) && /diagonal/.test(s)) || (/equilateral|isosceles/.test(s) && !/base|height/.test(s)) || knowsArea(s);
+    const a = other ? null : detectArea(t);
     if (a) return { type: 'area', inputs: a };
   }
 

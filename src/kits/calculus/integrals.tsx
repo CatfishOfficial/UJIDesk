@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { Markup } from '../../math/markup';
 import { fmtR } from '../../math/markup';
-import { askNum, askPick, has, int, khan, n, np, nz, pick, fail, stepList, text, type Inputs, type KitDef, type KitOk, type Rng } from '../kit';
+import { askNum, askPick, choiceOf, has, int, khan, n, np, nz, pick, fail, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, type Rng } from '../kit';
 import { Plot } from '../figures';
 import { Wave } from '../toys';
 import { derive, graphText, mul, neg, num as numNode, sub, x as X } from '../math/expr';
 import { plain } from '../math/geo';
-import { at, both, D, eqv, exact, fnBox, point, polyOf, put, read, show, simplify, str, uses, valueAt, windowOf, settles, zeros, type Node, rule } from './calc';
+import { at, both, D, eqv, exact, fnBox, val as tidy, point, polyOf, put, read, show, simplify, str, uses, valueAt, windowOf, settles, zeros, type Node, rule } from './calc';
 import { area, integrate, type IStep } from './integrate';
 
 /** Integrals: antiderivatives with steps, areas with the fundamental theorem, and derivatives of integrals. */
@@ -101,7 +101,9 @@ function anti(i: Inputs): KitOk {
   };
 }
 
+const ASK: Extract<KitField, { kind: 'choice' }> = { kind: 'choice', key: 'c_ask', label: 'Find', options: [{ id: 'area', label: 'the area' }, { id: 'mean', label: 'the average height', title: 'The average value of the function' }] };
 function definite(i: Inputs): KitOk {
+  const mean = choiceOf(ASK, i) === 'mean';
   const f = read(text(i, 'f', 'Type the function first.'), 'f');
   const [a, b] = [point(i, 'a', 'where it starts'), point(i, 'b', 'where it ends')];
   const [A, B] = [at(a, 0), at(b, 0)];
@@ -140,12 +142,19 @@ function definite(i: Inputs): KitOk {
   const total = cuts.slice(1).reduce((s, c, k) => s + Math.abs(area(g, cuts[k], c)), 0);
   const mixed = Math.abs(total - Math.abs(val.v)) > 1e-6 * Math.max(1, total);
   const pad = Math.max(0.5, (hi - lo) * 0.3);
-  const answer = `${Int(f, 'x', ma, mb)} ${eqv(val)}`;
+  // The average height is the area, spread evenly over the width.
+  if (mean && A === B) fail('An average needs some width: give two different x’s.', 'b');
+  const tall = mean ? tidy(val.v / (B - A)) : null;
+  if (tall) {
+    add('Spread it over the width', `{1/${/^-/.test(ma) ? `${mb} - (${ma})` : `${mb} - ${ma}`}} · ${/^-|[+ -]/.test(val.m) ? `(${val.m})` : val.m} ${eqv(tall)}`, 'The average height is the area ÷ how wide it is.', 'mean');
+    asks.push(askNum({ id: 'mean', teach: 'A rectangle this wide with the **same area** would be as tall as the average value. So divide the area by the width.', prompt: 'So what’s the average value?', context: `${Int(f, 'x', ma, mb)} ${eqv(val)}`, answer: tall.v, slip: [[val.v, 'That’s the area. Divide it by the width.']], why: `${np(Number(val.v.toPrecision(5)))} ÷ ${np(Number((B - A).toPrecision(5)))}.`, after: `"average" ${eqv(tall)}` }));
+  }
+  const answer = tall ? `"average" ${eqv(tall)}` : `${Int(f, 'x', ma, mb)} ${eqv(val)}`;
   return {
-    ok: true, answer, answerPlain: `∫ from ${plain(ma)} to ${plain(mb)} ${val.exact ? '=' : '≈'} ${plain(val.m)}`, answerSize: 'lg', steps, label: `∫ ${str(f)} from ${plain(ma)} to ${plain(mb)}`, caption: mixed ? 'Below the axis counts as negative, so some of it cancels.' : A > B ? 'It runs backwards, from right to left, so the sign flips.' : val.v < 0 ? 'It’s all below the axis, so it’s negative.' : undefined,
-    details: [...(mixed ? [{ label: 'Actual area, all positive', value: n(total) }] : []), ...(A !== B ? [{ label: 'Average height', value: n(val.v / (B - A)) }] : [])],
-    figure: <Plot label={`The area under ${str(f)}`} x={[lo - pad, hi + pad]} curves={[{ f: g }]} shade={shown.slice(1).map((c, k) => ({ f: g, from: shown[k], to: c, tone: g((shown[k] + c) / 2) < 0 ? 'coral' : 'accent' }))} />,
-    graph: { text: `y = ${graphText(f)}` }, quantities: [{ key: 'area', label: 'Integral', symbol: 'A', value: val.v }], asks,
+    ok: true, answer, answerPlain: tall ? `average ${tall.exact ? '=' : '≈'} ${plain(tall.m)}` : `∫ from ${plain(ma)} to ${plain(mb)} ${val.exact ? '=' : '≈'} ${plain(val.m)}`, answerSize: 'lg', steps, label: `∫ ${str(f)} from ${plain(ma)} to ${plain(mb)}`, caption: mixed ? 'Below the axis counts as negative, so some of it cancels.' : A > B ? 'It runs backwards, from right to left, so the sign flips.' : val.v < 0 ? 'It’s all below the axis, so it’s negative.' : undefined,
+    details: [...(mixed ? [{ label: 'Actual area, all positive', value: n(total) }] : []), ...(tall ? [{ label: 'Area', value: `${Int(f, 'x', ma, mb)} ${eqv(val)}` }] : A !== B ? [{ label: 'Average height', value: n(val.v / (B - A)) }] : [])],
+    figure: <Plot label={`The area under ${str(f)}`} x={[lo - pad, hi + pad]} curves={[{ f: g }]} shade={shown.slice(1).map((c, k) => ({ f: g, from: shown[k], to: c, tone: g((shown[k] + c) / 2) < 0 ? 'coral' : 'accent' }))} hlines={tall ? [{ y: tall.v, label: 'average', tone: 'green' }] : []} />,
+    graph: { text: `y = ${graphText(f)}` }, quantities: [...(tall ? [{ key: 'mean', label: 'Average value', value: tall.v }] : []), { key: 'area', label: 'Integral', symbol: 'A', value: val.v }], asks,
     guide: { goal: 'Find the area under the curve.', idea: 'Adding up infinitely many thin slices sounds awful. The **fundamental theorem** says you don’t have to: find F, and see how much it changes.', plan: ['Find an antiderivative F.', 'Work out F at the top number.', 'Take away F at the bottom number.'], watch: ['Top minus bottom, in that order.', 'Area under the axis comes out negative.'], check: `The average height, ${np(Number((val.v / (B - A || 1)).toPrecision(3)))}, should look about right on the picture.` },
   };
 }
@@ -185,7 +194,7 @@ const HARD: ((r: Rng) => string)[] = [...EASY, (r) => `(${int(r, 2, 5)}x + ${int
 const kit: KitDef = {
   modes: [
     { id: 'anti', label: 'Antiderivative', title: '∫ f(x) dx, with steps', solve: anti, fields: [fnBox('f', 'f(x)', '3x^2 + 2x'), { kind: 'num', key: 'x0', label: 'Goes through x', optional: true }, { kind: 'num', key: 'y0', label: 'and y', optional: true }], examples: [{ f: '3x^2 - 4x + 5' }, { f: 'x (x^2 + 1)^4' }, { f: 'x e^(2x)' }, { f: '6x^2 - 2', x0: '1', y0: '5' }, { f: '(3x + 1)/(x^2 + x - 2)' }], make: (r, c) => (has(c, 'x0') ? { f: pick(r, EASY)(r), x0: String(int(r, 0, 2)), y0: String(int(r, -5, 9)) } : { f: pick(r, HARD)(r), x0: '', y0: '' }) },
-    { id: 'definite', label: 'Area', title: 'From one x to another', solve: definite, fields: [fnBox('f', 'f(x)', 'x^2'), { kind: 'num', key: 'a', label: 'From' }, { kind: 'num', key: 'b', label: 'To' }], examples: [{ f: 'x^2 + 1', a: '0', b: '3' }, { f: 'sin(x)', a: '0', b: 'π' }, { f: 'x^2 - 4', a: '0', b: '3' }, { f: 'e^(-x^2)', a: '0', b: '1' }], make: (r) => { const a = int(r, -2, 2); return { f: pick(r, [...EASY, (q: Rng) => `${int(q, 5, 9)} - x^2`, () => 'sqrt(x + 3)'])(r), a: String(a), b: String(a + int(r, 1, 4)) }; } },
+    { id: 'definite', label: 'Area', title: 'From one x to another', solve: definite, fields: [ASK, fnBox('f', 'f(x)', 'x^2'), { kind: 'num', key: 'a', label: 'From' }, { kind: 'num', key: 'b', label: 'To' }], examples: [{ f: 'x^2 + 1', a: '0', b: '3' }, { f: 'sin(x)', a: '0', b: 'π' }, { f: 'x^2 - 4', a: '0', b: '3' }, { f: 'e^(-x^2)', a: '0', b: '1' }, { c_ask: 'mean', f: 'x^2', a: '0', b: '3' }], make: (r) => { const a = int(r, -2, 2); return { f: pick(r, [...EASY, (q: Rng) => `${int(q, 5, 9)} - x^2`, () => 'sqrt(x + 3)'])(r), a: String(a), b: String(a + int(r, 1, 4)) }; } },
     { id: 'accum', label: 'd/dx of an integral', title: 'The fundamental theorem, the other way', solve: accum, fields: [fnBox('f', 'Inside, f(t)', 'cos(t^2)', 't'), fnBox('a', 'Bottom', '0', 'x', { wants: undefined }), fnBox('g', 'Top', 'x^2', 'x', { wants: undefined })], examples: [{ f: 'sqrt(1 + t^3)', a: '1', g: 'x' }, { f: 'cos(t)', a: '0', g: 'x^2' }, { f: 'e^(t^2)', a: 'x', g: '3' }], make: (r) => ({ f: pick(r, ['cos(t^2)', 'sqrt(1 + t^2)', '1/(1 + t^4)', 'e^(-t^2)', 't^3 + 1']), a: String(int(r, 0, 4)), g: pick(r, ['x', 'x^2', '3x', 'x^3', 'sin(x)']) }) },
   ],
   khan: [khan('unit', 'AP Calculus AB', 'https://www.khanacademy.org/math/ap-calculus-ab')],
