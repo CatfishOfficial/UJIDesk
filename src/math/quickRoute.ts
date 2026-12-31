@@ -72,7 +72,17 @@ export function looksLikeWordProblem(text: string): boolean {
 }
 
 /** Plain arithmetic: digits, operators and the calculator's own words, nothing else. */
-const CALC_LEAD = /^(?:what\s+is|what's|whats|calculate|compute|evaluate|work out|find)\s+/i;
+const CALC_LEAD = /^(?:what\s+is|what['’]s|whats|calculate|compute|evaluate|simplify|work out|find)\s+/i;
+/** Sums said out loud: "3 squared plus 4 squared", "half of 3/4", "17 times 23". */
+const SAID: [RegExp, string][] = [
+  [/\s*\b(?:multiplied by|times)\b\s*/gi, ' * '], [/\s*\bdivided by\b\s*/gi, ' / '], [/\s*\bplus\b\s*/gi, ' + '], [/\s*\bminus\b\s*/gi, ' - '],
+  [/(?<=[\d)])\s+squared\b/gi, '^2'], [/(?<=[\d)])\s+cubed\b/gi, '^3'], [/(?<=[\d)])\s+(?:raised\s+)?to the (?:power of\s+)?(-?\d+)(?:st|nd|rd|th)?(?:\s+power)?\b/gi, '^($1)'],
+  [/\bhalf of\s+(\d+(?:\.\d+)?(?:\s*\/\s*\d+)?)/gi, '1/2 * ($1)'], [/\b(?:a|one)[ -]third of\s+(\d+(?:\.\d+)?(?:\s*\/\s*\d+)?)/gi, '1/3 * ($1)'], [/\b(?:a|one)[ -](?:quarter|fourth) of\s+(\d+(?:\.\d+)?(?:\s*\/\s*\d+)?)/gi, '1/4 * ($1)'],
+  // 3.2 x 10^5 is one number, so it keeps together when it's divided.
+  [/(\d+(?:\.\d+)?)\s*[x×]\s*10\s*\^\s*\(?\s*(-?\d+)\s*\)?/gi, '($1*10^($2))'],
+  [/(?<=[\d)])\s*x\s*(?=[\d(])/gi, ' * '],
+];
+const written = (t: string) => SAID.reduce((s, [re, to]) => s.replace(re, to), t);
 const ARITHMETIC = /^(?:[\d\s.,+\-*/^()%×÷−√π!|²³₀-₉]|sqrt|cbrt|a?(?:sin|cos|tan)h?|arc(?:sin|cos|tan)|sec|csc|cot|log(?:_\d+)?|ln|abs|pi|e(?![a-z]))+$/i;
 const HAS_OP = /[+\-*/^×÷−√!%|²³]|sqrt|cbrt|sin|cos|tan|sec|csc|cot|log|ln|abs/i;
 
@@ -87,10 +97,13 @@ export interface QuickCalc {
 
 /** Arithmetic the calculator can do, worked out. Null for anything else, or a sum with no real answer. */
 export function quickCalc(text: string, angle: 'deg' | 'rad' = 'deg'): QuickCalc | null {
+  // "Simplify √50" wants 5√2 with steps, which Exponents & radicals has.
+  if (/^\s*simplify\b.*(?:√|sqrt|cbrt|root)/i.test(text)) return null;
   const typed = text.trim().replace(CALC_LEAD, '').replace(/\s*[?=]\s*$/, '').trim();
   // cos(60°): the ° says which kind of angle, so it's never read as radians.
-  const bare = /°/.test(typed) ? typed.replace(/\s*°/g, '') : typed;
-  if (bare !== typed) angle = 'deg';
+  const plainly = /[a-z]/i.test(typed) ? written(typed) : typed;
+  const bare = /°/.test(plainly) ? plainly.replace(/\s*°/g, '') : plainly;
+  if (/°/.test(typed)) angle = 'deg';
   if (!bare || !ARITHMETIC.test(bare) || !/\d/.test(bare) || !HAS_OP.test(bare)) return null;
   // 1,000 is a thousand; any other comma ("3, 7, 11") makes it a list, not a sum.
   const plain = bare.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');

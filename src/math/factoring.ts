@@ -54,7 +54,7 @@ export function solveFactoring(src: string): FactorResult {
   let xPow = 0;
   while (coef(poly, xPow).isZero()) xPow++;
   const rest = poly.slice(xPow);
-  if (rest.length - 1 > 2) return { kind: 'error', message: `After taking out common factors this is still degree ${rest.length - 1}. This tool factors quadratics (ax² + bx + c).` };
+  if (rest.length - 1 > 2) return { kind: 'error', message: `After taking out common factors this is still degree ${rest.length - 1}. This one factors quadratics (ax² + bx + c). Polynomials has a Factor tab for cubes and higher.` };
 
   // Numeric GCF: gcd of numerators over lcm of denominators, signed so the lead is positive.
   const L = lcmDenominators(rest);

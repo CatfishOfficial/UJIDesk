@@ -1,5 +1,6 @@
 import type { DetectedProblem } from '../math/detect';
 import { findElement } from '../science/elements';
+import { shortFormula } from './detectShort';
 import { parseLinearEquation, toStandard, type LinearEquation } from '../math/linear';
 import { amounts, GIVEN_Z, near, wantsZ, type Amount } from './detect';
 import { algebraStory } from './algebraStory';
@@ -57,7 +58,7 @@ const MECHANICS: Rule = (s, raw) => {
   if (/\bwork\b/.test(s) && F.length === 1 && d.length === 1 && !m.length) return hit('energy', { mode: 'work', find: 'W', ...box('F', F[0]), ...box('d', d[0]), ...(deg ? { angle: deg } : {}) });
   if (deg || /friction|incline|ramp|pulley|elevator|lift\b|tension|circular|radius|spring|orbit|satellite/.test(s)) return null;
   // Weight: the force gravity puts on a mass.
-  if (/\bweight\b|(?:how much|what) (?:does|do|would|will)\b.*\bweigh/.test(s) && m[0] && !F.length && !a.length && !/planet|percent|grams? of|apparent|water|buoy/.test(s)) return hit('forces', { mode: 'newton', find: 'F', ...box('m', m[0]), a: '9.8' });
+  if (/\bweight\b|\bweighs\s*$|(?:how much|what) (?:does|do|would|will)\b.*\bweigh|\bforce\b.*\bbetween (?:the )?earth and\b/.test(s) && m[0] && !F.length && !a.length && !/planet|percent|grams? of|apparent|water|buoy/.test(s)) return hit('forces', { mode: 'newton', find: 'F', ...box('m', m[0]), a: '9.8' });
   if ((F.length === 1 || /\bforce\b/.test(s)) && !d.length && !t.length && !v.length) {
     const got = { ...box('F', F[0]), ...box('m', m[0]), ...box('a', a[0]) };
     if (count(got) === 2) return hit('forces', { mode: 'newton', find: !('F' in got) ? 'F' : 'm' in got ? 'a' : 'm', ...got });
@@ -248,11 +249,21 @@ export function everydayFormula(raw: string): string | null {
     const t = near(s, null, /years?|yrs?/) || (months && String(Number((Number(months) / 12).toPrecision(10))));
     return P && r && t ? `I = P r t\nP = ${P}\nr = ${Number((Number(r) / 100).toPrecision(10))}\nt = ${t}` : null;
   }
+  // "Evaluate 2a + 3b when a = 4 and b = -1": the letters are all given.
+  const plug = /^\s*(?:(?:please\s+)?(?:evaluate|simplify|find|calculate|compute|what(?:'s| is))\s+)?(?:the\s+value\s+of\s+)?([^=]+?)\s*,?\s+(?:when|if|for|at|where|given(?:\s+that)?)\s+((?:[a-z]\s*=\s*-?\d+(?:\.\d+)?(?:\/\d+)?\s*(?:,\s*(?:and\s+)?|and\s+)?)+)\s*[?.]?\s*$/i.exec(raw.replace(/[−–]/g, '-'));
+  if (plug && !/[a-z]{4,}/i.test(plug[1]) && /[a-z]/i.test(plug[1])) {
+    const given = [...plug[2].matchAll(/([a-z])\s*=\s*(-?[\d./]+)/gi)].map((m) => [m[1], m[2]]);
+    const used = new Set(plug[1].match(/[a-z]/gi));
+    if ([...used].every((l) => given.some(([k]) => k === l)) && !used.has('e')) return [`result = ${plug[1].replace(/([a-z])(?=[a-z(])/gi, '$1 ').replace(/(\d|\))(?=[a-z(])/gi, '$1 ')}`, ...given.filter(([k]) => used.has(k)).map(([k, v]) => `${k} = ${v}`)].join('\n');
+  }
+  // "Heat to raise 50 g of water 20 degrees": water’s own number is known.
+  const warm = /\b(?:heat|energy|joules?)\b/.test(s) && /\b(?:raise|heat|warm)\b/.test(s) && /water/.test(s) && !/[=]|°\s*[cf]?\s*(?:to|and)|from/.test(s) && /(\d+(?:\.\d+)?)\s*(kg|g|grams?|kilograms?|ml|l|liters?)\b(?:\s+of)?\s+(?:liquid\s+)?water\s+(?:by\s+|up\s+)?(\d+(?:\.\d+)?)\s*(?:°\s*c?|degrees?(?:\s*c(?:elsius)?)?|c|k)?\s*\??$/.exec(s);
+  if (warm) return `Q = m c ΔT\nm = ${warm[1]} ${/^(?:kg|kilo|l)/.test(warm[2]) ? 'kg' : 'g'}\nc = 4.184 J/(g*K)\nΔT = ${warm[3]} K`;
   // "How many neutrons are in carbon-14": the mass number, less the protons.
   const iso = /how many neutrons/.test(s) && /\b([A-Za-z]{1,13})\s?-\s?(\d{1,3})\b/.exec(raw);
   const el = iso && findElement(iso[1]);
   if (iso && el && Number(iso[2]) >= el.z && !/fission|releas|react|decay|→|->/.test(s)) return `N = A - Z\nA = ${iso[2]}\nZ = ${el.z}`;
-  const back = shapeBack(s) ?? algebraStory(raw);
+  const back = shortFormula(raw) ?? shapeBack(s) ?? algebraStory(raw);
   if (back) return back;
   // Two or three angles that share 90° or 180° in a ratio.
   const parts = /\bratio\s*(?:of\s+)?(\d+)\s*(?::|to)\s*(\d+)(?:\s*(?::|to)\s*(\d+))?/.exec(s);

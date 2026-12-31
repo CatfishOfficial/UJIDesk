@@ -2,10 +2,11 @@ import type { SolvedView } from '../components/tools/problem/types';
 import { isKitType } from '../kits/meta';
 import { namePlain } from '../math/formula/format';
 import { plainInputs } from '../math/typed';
+import { askedFor } from './asked';
 import type { WindowType } from './types';
 
 type Inputs = Record<string, string>;
-type Solve = (inputs: Inputs) => { ok: boolean; answerPlain?: string };
+type Solve = (inputs: Inputs) => { ok: boolean; answerPlain?: string; details?: { label: string; value: string }[] };
 
 /** The solvers that aren't kits, each fetched the first time it's wanted. */
 const SOLVERS: Partial<Record<WindowType, () => Promise<(i: Inputs) => SolvedView>>> = {
@@ -63,13 +64,14 @@ const FITS = 64;
 /**
  * The answer a problem will get, before its window opens, for the line under
  * the "Type a problem" box. Null when the solver can't work it out yet, or the
- * answer is too long for one line. Never throws.
+ * answer is too long for one line. When the question names something the tool
+ * shows further down ("vertex of …"), that's what it says. Never throws.
  */
-export async function peekAnswer(type: WindowType, inputs: Inputs): Promise<string | null> {
+export async function peekAnswer(type: WindowType, inputs: Inputs, question = ''): Promise<string | null> {
   try {
     const solve = await solverFor(type);
     const r = solve?.(inputs);
-    const said = r?.ok ? r.answerPlain?.trim() : '';
+    const said = r?.ok ? (askedFor(question, r.details) ?? r.answerPlain?.trim()) : '';
     return said && said.length <= FITS && !said.includes('\n') ? said : null;
   } catch {
     return null;

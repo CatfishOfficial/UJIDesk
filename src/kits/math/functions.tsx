@@ -115,6 +115,7 @@ function compose(i: Inputs): KitOk {
   const name = `${O}(${I}(x))`;
   const hasA = !!(i.a ?? '').trim();
   let extra: Partial<KitOk> = {};
+  let there: Markup = '';
   const asks: KitOk['asks'] = [
     askPick({ id: 'inner', teach: `${name} means: do ${I} first, then give what comes out to ${O}. Work from the **inside out**.`, prompt: 'Which rule happens first?', options: [`${I}, the inside one`, `${O}, the outside one`], why: `x goes into ${I}; the result goes into ${O}.`, after: `${I}(x) = ${show(inn)}` }),
   ];
@@ -129,12 +130,13 @@ function compose(i: Inputs): KitOk {
     if (!Number.isFinite(mid.v) || !Number.isFinite(at(h, at(a, 0)))) fail(`${plainShow(a)} can’t go into ${name}: it’s outside the domain.`, 'a');
     add(`Put ${plainShow(a)} in: ${I} first`, `${I}(${show(a)}) = ${mid.m}`);
     add(`Then ${O}`, `${O}(${mid.m}) = ${end.m}`, undefined, 'num');
-    extra = { details: [{ label: `At x = ${plainShow(a)}`, value: `${O}(${I}(${show(a)})) = ${end.m}${end.exactly ? '' : ` ${eqn(end.v)}`}` }], quantities: [{ key: 'v', label: `${name} there`, symbol: 'h', value: end.v }] };
+    there = `,  ${O}(${I}(${show(a)})) = ${end.m}`;
+    extra = { details: end.exactly ? undefined : [{ label: `At x = ${plainShow(a)}`, value: `${O}(${I}(${show(a)})) ${eqn(end.v)}` }], quantities: [{ key: 'v', label: `${name} there`, symbol: 'h', value: end.v }] };
     asks.push(askNum({ id: 'num', teach: `Now with a number: ${I}(${plainShow(a)}) = ${plain(mid.m)}, and that goes into ${O}.`, prompt: `What’s $${O}(${I}(${show(a)}))$?`, answer: end.v, why: `${O}(${plain(mid.m)}) = ${plain(n(end.v))}.`, after: `${O}(${I}(${show(a)})) = ${end.m}` }));
     points = [{ x: at(a, 0), y: end.v, label: `(${plain(n(at(a, 0)))}, ${plain(n(end.v))})` }];
   }
   return {
-    ok: true, answer: `${name} = ${show(nice)}`, answerPlain: `${name} = ${plain(show(nice))}`, answerSize: 'lg', steps, label, asks,
+    ok: true, answer: `${name} = ${show(nice)}${there}`, answerPlain: `${name} = ${plain(show(nice))}${plain(there)}`, answerSize: 'lg', steps, label, asks,
     figure: <Plot label="Both rules and the combined one" x={windowOf(nice, points.map((p) => p.x))} curves={[{ f: (v) => at(f, v), faint: true, tone: 'coral' }, { f: (v) => at(g, v), faint: true, tone: 'green' }, { f: (v) => at(h, v) }]} points={points} />,
     caption: `The bold curve is ${name}. f is orange, g is green.`,
     graph: { text: `y = ${graphText(nice)}`, more: [`y = ${graphText(f)}`, `y = ${graphText(g)}`] },

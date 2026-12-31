@@ -167,8 +167,10 @@ function values(i: Inputs): KitOk {
     caption: `cos ${v.cos.exact ? '=' : '≈'} ${plain(v.cos.m)}, sin ${v.sin.exact ? '=' : '≈'} ${plain(v.sin.m)}.`,
     details: [
       { label: 'Angle', value: co ? `${fmtR(co)}° = ${radM(co)}` : `${n(deg)}° ≈ ${n(rad(deg))} "rad"` },
-      { label: 'tan,  cot', value: `${v.tan.m},   ${v.cot.m}` },
-      { label: 'sec,  csc', value: `${v.sec.m},   ${v.csc.m}` },
+      { label: 'sin', value: v.sin.m },
+      { label: 'cos', value: v.cos.m },
+      { label: 'tan', value: v.tan.m },
+      { label: 'csc,  sec,  cot', value: `${v.csc.m},   ${v.sec.m},   ${v.cot.m}` },
       ...(quad > 1 ? [{ label: 'Reference angle', value: `${n(ref)}°` }] : []),
     ],
     graph: { text: 'x^2 + y^2 = 1', around: [[-1, -1], [1, 1]] },

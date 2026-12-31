@@ -4,9 +4,11 @@ import { addPoly, coef, degree, evalPoly, evalPolyExact, fmtPoly, mulPoly, parse
 import { fmtSurd, plainR, sqrtRational, surdValue } from '../../math/surd';
 import { askNum, askPick, choiceOf, fail, int, khan, nz, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { MathGrid, Plot } from '../figures';
+import { FACTOR } from './factorHigh';
+import { SIMPLIFY } from './likeTerms';
 import { numericRoots, rounded, splitQuartic } from './roots';
 
-/** Polynomials: add and subtract, multiply with a box, divide (long or synthetic), and find every root. */
+/** Polynomials: open brackets and join like terms, add and subtract, multiply with a box, divide (long or synthetic), and find every root. */
 
 const R = Rational.of;
 const plain = (m: Markup) => toPlain(m).replace(/-/g, '−');
@@ -311,6 +313,8 @@ const kit: KitDef = {
     { id: 'combine', label: 'Add', title: 'Join like terms', fields: [OP, P1, { kind: 'expr', key: 'q', label: 'Second', wants: 'function', placeholder: 'x² + 4x − 7', reads }], solve: combine, examples: [{ c_op: '+', p: '3x² − 2x + 5', q: 'x² + 4x − 7' }, { c_op: '-', p: '5x³ + 2x − 1', q: '2x³ − x² + 6x − 4' }], make: (r, cur) => ({ c_op: cur.c_op ?? '+', p: `${first(nz(r, -6, 6), 'x²')}${s(nz(r, -8, 8), 'x')}${s(nz(r, -9, 9))}`, q: `${first(nz(r, -6, 6), 'x²')}${s(nz(r, -8, 8), 'x')}${s(nz(r, -9, 9))}` }) },
     { id: 'multiply', label: 'Multiply', title: 'The box method (and FOIL)', fields: [P1, { kind: 'expr', key: 'q', label: 'Second', wants: 'function', placeholder: '2x + 1', reads }], solve: multiply, examples: [{ p: 'x + 3', q: 'x − 5' }, { p: '2x − 1', q: 'x² + 4x − 3' }, { p: 'x + 4', q: 'x + 4' }], make: (r, cur) => ({ p: `${first(nz(r, -3, 4), 'x')}${s(nz(r, -9, 9))}`, q: /²|\^2/.test(cur.q ?? '') ? `x²${s(nz(r, -5, 5), 'x')}${s(nz(r, -6, 6))}` : `${first(nz(r, -3, 4), 'x')}${s(nz(r, -9, 9))}` }) },
     { id: 'divide', label: 'Divide', title: 'Long or synthetic division', fields: [HOW, { kind: 'expr', key: 'p', label: 'Divide this', wants: 'function', placeholder: 'x³ − 4x² + x + 6', reads }, { kind: 'expr', key: 'd', label: 'By this', wants: 'function', placeholder: 'x − 2', reads }], solve: divide, examples: [{ c_how: 'long', p: 'x³ − 4x² + x + 6', d: 'x − 2' }, { c_how: 'syn', p: '2x³ + 3x² − 8', d: 'x + 3' }, { c_how: 'long', p: '6x³ + x² − 7x + 4', d: '2x² − x + 1' }], make: (r, cur) => { const a = nz(r, -5, 5); const [b, c, d] = [nz(r, -6, 6), nz(r, -6, 6), int(r, 0, 9)]; return { c_how: cur.c_how ?? 'long', p: `x³${s(b - a, 'x²')}${s(c - a * b, 'x')}${s(d - a * c)}`, d: `x${s(-a)}` }; } },
+    SIMPLIFY,
+    FACTOR,
     { id: 'roots', label: 'Roots', title: 'Every root, by the rational root theorem', fields: [{ kind: 'expr', key: 'f', label: 'Polynomial (or equation)', wants: 'function', placeholder: 'x³ − 4x² + x + 6', hint: 'Finds every x that makes it 0.', reads: (v) => { const p = parsePoly(v); return p.ok ? (p.value.isEquation ? `${fmtPoly(p.value.left, p.value.variable)} = ${fmtPoly(p.value.right, p.value.variable)}` : `${fmtPoly(p.value.poly, p.value.variable)} = 0`) : null; } }], solve: roots, examples: [{ f: 'x³ − 4x² + x + 6' }, { f: '2x³ + 3x² − 8x + 3 = 0' }, { f: 'x⁴ − 5x² + 4' }, { f: 'x³ − 2x² + 4x − 8' }], make: (r) => { const [a, b, c] = [nz(r, -5, 5), nz(r, -5, 5), nz(r, -4, 4)]; return { f: `x³${s(-(a + b + c), 'x²')}${s(a * b + b * c + a * c, 'x')}${s(-a * b * c)}` }; } },
   ],
   khan: [khan('unit', 'Polynomial arithmetic', 'https://www.khanacademy.org/math/algebra2/x2ec2f6f830c9fb89:poly-arithmetic'), khan('unit', 'Polynomial division', 'https://www.khanacademy.org/math/algebra2/x2ec2f6f830c9fb89:poly-div')],

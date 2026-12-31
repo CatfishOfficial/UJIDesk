@@ -150,6 +150,10 @@ vectors, conics, rational functions and the unit circle.
 | **Math typed without brackets:** "sin 2x", "3 tan 2x" and "ln 2x" were quietly read as sin(2) times x and so on, so the answer was wrong. "2cos²x" and "log₂x = 5" were misread or refused. They're read like a textbook now, everywhere. | |
 | **Word problems in the type box:** 600 homework questions were typed in the way they're worded. Some used to get a wrong answer: 6 heads in 10 flips, a triangle from its three sides, anything on the moon, the price before a discount. 512 now get an answer that was read over one by one, and they're a permanent test. The rest go to Ask UJI. | |
 | **New tab in Word problems:** Two numbers, for a sum and a comparison, or a rectangle's sides from its perimeter. | |
+| **Four new tabs and choices:** Polynomials → Simplify (brackets and like terms) and Factor (cubes, grouping, higher powers); Derivatives → second and third; DNA → Copy (the other strand, or the mRNA). | |
+| **Short, hurried questions:** 350 more were typed the way people really type ("0 to 60 mph", "sin 30 degrees", "balance al + o2 -> al2o3"). About 100 used to do nothing. | |
+| **The answer under the type box says what was asked:** "vertex of…" gives the vertex, not the whole parabola. | |
+| **Made-up units:** "area of a circle with **diameter** 10" came out in m², because UJI saw "meter" inside "diameter". Perimeter did it too. | |
 | **The type box grows** to show a long problem, and you can paste a screenshot right into it. | |
 | **Copied answers:** 1/(2√5) lost its brackets as plain text, so it meant something else when dragged into another box. | |
 | **Equation solvers:** about 500,000 random equations were solved and each answer put back in. Absolute values with bars anywhere, logs with e left in the answer, and quartics that factor work now. √(−x) no longer turns into √x. | |
@@ -164,7 +168,7 @@ vectors, conics, rational functions and the unit circle.
 
 ## 10. Checks run
 
-- All 4,239 unit tests pass (they include odd input for every solver, and
+- All 4,304 unit tests pass (they include odd input for every solver, and
   checks that steps read tidily and calculator lines work out), and
   the 8 solver-consistency checks. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.

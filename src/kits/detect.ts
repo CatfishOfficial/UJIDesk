@@ -75,7 +75,7 @@ export function detectKit(t: string): DetectedProblem | null {
 }
 
 /** Every "number unit" in some text, in order: 3 µC, 20 cm, 2.5 × 10^-6 C. Units keep their capitals (mm isn't Mm). */
-const AMOUNT = /(?<![A-Za-z\d.])(-?\d[\d,]*(?:\.\d+)?|-?\.\d+)(?:\s*(?:[x×*·]\s*10\s*\^?\s*\(?(-?\d+)\)?|e(-?\d+)))?\s*-?\s*([a-zA-Zµ°ΩκÅ%][a-zA-Zµ°ΩÅ%]*(?:[·* ]?(?:\^|\*\*)?-?[²³\d](?![\d.]))?(?:\s*\/\s*\(?[a-zA-Zµ°Ω]+(?:\s?[·*]\s?[a-zA-Z°]+)?\)?(?:\^?-?[²³\d](?![\d.]))?)*)?/g;
+const AMOUNT = /(?<![A-Za-z\d.])(-?\d[\d,]*(?:\.\d+)?|-?\.\d+)(?:\s*(?:[x×*·]\s*10\s*\^?\s*\(?(-?\d+)\)?|e(-?\d+)))?\s*-?\s*([a-zA-Zµ°ΩκÅ%][a-zA-Zµ°ΩÅ%]*(?:[·* ]?(?:\^|\*\*)-?\d(?![\d.])|[·* ]?-?[²³](?![\d.])|-?\d(?![\d.]))?(?:\s*\/\s*\(?[a-zA-Zµ°Ω]+(?:\s?[·*]\s?[a-zA-Z°]+)?\)?(?:\^?-?[²³\d](?![\d.]))?)*)?/g;
 const WORD_UNITS = wordTable<string>({ microcoulomb: 'µC', nanocoulomb: 'nC', coulomb: 'C', microfarad: 'µF', nanofarad: 'nF', picofarad: 'pF', farad: 'F', volt: 'V', ohm: 'Ω', kiloohm: 'kΩ', kilohm: 'kΩ', amp: 'A', ampere: 'A', milliamp: 'mA', watt: 'W', kilowatt: 'kW', tesla: 'T', hertz: 'Hz', kilohertz: 'kHz', newton: 'N', joule: 'J', kilojoule: 'kJ', meter: 'm', metre: 'm', centimeter: 'cm', centimetre: 'cm', millimeter: 'mm', millimetre: 'mm', kilometer: 'km', kilometre: 'km', nanometer: 'nm', nanometre: 'nm', gram: 'g', kilogram: 'kg', milligram: 'mg', second: 's', sec: 's', minute: 'min', mins: 'min', hour: 'h', hr: 'h', hrs: 'h', liter: 'L', litre: 'L', milliliter: 'mL', millilitre: 'mL', mole: 'mol', kelvin: 'K', celsius: '°C', fahrenheit: '°F', degree: '°', deg: '°', atmosphere: 'atm', pascal: 'Pa', kilopascal: 'kPa', molar: 'M', turn: 'turns', loop: 'turns', year: 'yr', day: 'day', electronvolt: 'eV', percent: '%' });
 const unitName = (u: string) => {
   const v = u.replace(/[μ]/g, 'µ').replace(/^u(?=[CFAHTmsLV])/, 'µ').replace(/ohms?$/i, 'Ω').replace(/\s|\*\*|[()]/g, '').replace(/²/g, '^2').replace(/³/g, '^3').replace(/^([a-zA-Z]+)(\d)$/, '$1^$2').replace(/([a-zA-Z])(\d)$/, '$1^$2').replace(/\*/g, '·');
@@ -236,7 +236,8 @@ const RULES: Rule[] = [
     const dom = of(/domain(?:\s+and\s+range)?\s+of\s+(.+)$/);
     if (dom && ruleLike(dom)) return hit('functions', { mode: 'domain', f: dom });
     const g = /g\s*\(\s*x\s*\)\s*=\s*([^,;]+)/i.exec(body);
-    if (rule && g && /[fg]\s*\(\s*[fg]\s*\(/i.test(body)) return hit('functions', { mode: 'compose', c_order: /g\s*\(\s*f/i.test(body) ? 'gf' : 'fg', f: rule[1].replace(/\band\b.*$/i, '').trim(), g: g[1].replace(/\b(and|find)\b.*$/i, '').trim() });
+    const inner = /[fg]\s*\(\s*[fg]\s*\(\s*(-?[\d./]+)\s*\)/i.exec(body)?.[1];
+    if (rule && g && /[fg]\s*\(\s*[fg]\s*\(/i.test(body)) return hit('functions', { mode: 'compose', c_order: /g\s*\(\s*f/i.test(body) ? 'gf' : 'fg', f: rule[1].replace(/\band\b.*$/i, '').trim(), g: g[1].replace(/\b(and|find)\b.*$/i, '').trim(), ...(inner ? { a: inner } : {}) });
     const at = /f\s*\(\s*([-\d./]+)\s*\)/i.exec(body);
     if (rule && at) return hit('functions', { mode: 'eval', f: rule[1].replace(/\s*\b(and|find|at)\b.*$/i, '').trim(), a: at[1] });
     const pts = body.match(/\([^()]+,[^()]+\)/g);
@@ -396,7 +397,7 @@ const RULES: Rule[] = [
       if (shape === 'cylinder' || shape === 'cone') return hit('solids', { mode: 'vol', c_shape: shape === 'cone' ? 'cone' : 'cyl', r, h });
       if (shape === 'sphere' || shape === 'ball') return hit('solids', { mode: 'vol', c_shape: 'sph', r });
       if (shape === 'cube') { const e = near(s, /side|edge/, null) || (/\d[\d.]*/.exec(s)?.[0] ?? ''); return hit('solids', { mode: 'vol', c_shape: 'box', l: e, w: e, h: e }); }
-      const by = /(\d[\d.]*)\s*(?:cm|mm|m|in|ft|inches|feet)?\s*(?:by|x|×)\s*(\d[\d.]*)\s*(?:cm|mm|m|in|ft|inches|feet)?(?:\s*(?:by|x|×)\s*(\d[\d.]*))?/.exec(s);
+      const by = /(\d[\d.]*)\s*(?:cm|mm|m|in|ft|inches|feet)?\s*(?:by|x|×)\s*(\d[\d.]*)\s*(?:cm|mm|m|in|ft|inches|feet)?(?:\s*(?:by|x|×)\s*(\d[\d.]*))?/.exec(s) ?? /(?:box|prism)\s+(?:that is |with sides? |of )?(\d[\d.]*)[\s,]+(\d[\d.]*)[\s,]+(?:and\s+)?(\d[\d.]*)\s*(?:cm|mm|m|in|ft)?\s*$/.exec(s);
       const l = by?.[1] ?? near(s, /length|long/, null);
       const w = by?.[2] ?? near(s, /width|wide/, null);
       return hit('solids', { mode: 'vol', c_shape: shape === 'pyramid' ? 'pyr' : shape === 'triangular prism' ? 'tri' : 'box', l, w, h: (by?.[3] as string | undefined) ?? h });
@@ -421,6 +422,8 @@ const RULES: Rule[] = [
     const t = s.replace(/percent/g, '%').replace(/\s+%/g, '%').replace(/(\d),(?=\d{3})/g, '$1');
     const N = '\\$?(-?\\d+(?:\\.\\d+)?)';
     const m = (re: string) => new RegExp(re).exec(t);
+    const asked = /^(?:(?:what(?:'s| is)|write|convert|change)\s+)?(-?\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s+(?:as|to|into|in)\s+(?:a\s*)?%(?:age)?\s*\??$/.exec(t);
+    if (asked) return hit('percent', { mode: 'of', part: asked[1], whole: asked[2] });
     let g = m(`${N}%\\s+of\\s+${N}\\s*\\??$`);
     if (g && !/ is /.test(t.replace(/^\s*what is /, ''))) return hit('percent', { mode: 'of', pct: g[1], whole: g[2] });
     g = m(`${N}\\s+is\\s+what\\s*%\\s+of\\s+${N}`) ?? m(`what\\s*%\\s+of\\s+${N}\\s+is\\s+${N}`);
@@ -568,7 +571,7 @@ const RULES: Rule[] = [
       const levels = ['producer|plant|grass|algae', 'primary consumer|herbivore', 'secondary consumer', 'tertiary consumer', 'quaternary consumer'];
       const E = [...s.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(?:kcal|cal|kj|j|kg|g|joules|kilocalories|units)\b/g)].map((m) => clean(m[1]));
       if (/efficien/.test(s) && E.length === 2) return hit('energyPyramid', { mode: 'eff', a: E[0], b: E[1] });
-      if (E.length === 1) { const at = levels.map((w) => s.search(new RegExp(w))); const where = s.replace(/,/g, '').indexOf(E[0]); const best = at.map((x, j) => [x < 0 ? 1e9 : Math.abs(x - Math.max(0, where)), j]).sort((x, y) => x[0] - y[0])[0]; return hit('energyPyramid', { mode: 'levels', E: E[0], c_at: String(best[0] < 1e9 ? best[1] : 0), c_n: /quaternary/.test(s) ? '5' : '4' }); }
+      if (E.length === 1) { const at = levels.map((w) => s.search(new RegExp(w))); const where = s.replace(/,/g, '').indexOf(E[0]); const best = at.map((x, j) => [x < 0 ? 1e9 : Math.abs(x - Math.max(0, where)), j]).sort((x, y) => x[0] - y[0])[0]; return hit('energyPyramid', { mode: 'levels', E: E[0], c_at: String(best[0] < 1e9 ? best[1] : 0), c_n: /quaternary|fifth (?:trophic )?level|5th/.test(s) ? '5' : /\b(?:third|3rd)\s+(?:trophic\s+)?level/.test(s) && !/fourth|4th|tertiary/.test(s) ? '3' : '4' }); }
     }
     return null;
   },
@@ -893,7 +896,7 @@ const RULES: Rule[] = [
       const [order, n, r] = /[pc]/.test(np1[1]) ? [np1[1], np1[2], np1[3]] : [np1[2], np1[1], np1[3]];
       return hit('counting', { mode: 'pick', c_order: order === 'p' ? 'yes' : 'no', c_again: 'no', n, r });
     }
-    const ch = /(\d+)\s+choose\s+(\d+)/.exec(s);
+    const ch = /(\d+)\s+choose\s+(\d+)(?!\s*(?:times|plus|minus|over|divided|[*×+/÷^·-]|\d))/.exec(s);
     if (ch) return hit('counting', { mode: 'pick', c_order: 'no', c_again: 'no', n: ch[1], r: ch[2] });
     const word = /(?:letters|arrange(?:ments)?)\b.*?\b(?:in|of)\s+(?:the\s+word\s+)?["“']?([A-Z]{3,})["”']?\??$/.exec(body);
     if (word) return hit('counting', { mode: 'word', word: word[1] });
@@ -944,6 +947,9 @@ const RULES: Rule[] = [
       if (x) return hit('sigfigs', { mode: 'sig', x: x[1] });
     }
     const sc = /scientific notation|standard form/.test(s) && new RegExp(`(?:^|\\s)${N}\\s+(?:in|to|into|from|out of)\\s+(?:scientific|standard)`).exec(s);
+    // "3.2e5 in standard form", "3.2 x 10^5 as an ordinary number".
+    const plainNo = /\b(?:standard form|standard notation|ordinary number|decimal form|regular number)\b/.test(s) && /(-?\d+(?:\.\d+)?(?:e[-+]?\d+|\s*[x×*]\s*10\s*\^\s*\(?-?\d+\)?))/.exec(s);
+    if (plainNo) return hit('sigfigs', { mode: 'sci', s: plainNo[1].replace(/e\+?(-?\d+)/, ' x 10^$1') });
     return sc ? hit('sigfigs', { mode: 'sci', s: sc[1].trim() }) : null;
   },
 
@@ -1033,7 +1039,7 @@ const RULES: Rule[] = [
     if (/magnet|coil|field|flux|transformer|capacit|charge|photo|electron|\bbar\b|\brod\b|turns/.test(s)) return null;
     const f = fill(raw, { V, I: ['A', 'mA'], R: ['Ω', 'kΩ', 'MΩ'], P: ['W', 'mW', 'kW'] });
     // Two electrical amounts, and something that says it's a circuit.
-    return f.missing.length === 2 && (ohms.length || /current|voltage|resist|amp|ohm|volt|battery|circuit|bulb/.test(s)) ? hit('circuits', { mode: 'ohm', ...f.got }) : null;
+    return f.missing.length === 2 && (ohms.length || /current|voltage|resist|amp|ohm|volt|battery|circuit|bulb|\bpower\b/.test(s)) ? hit('circuits', { mode: 'ohm', ...f.got }) : null;
   },
 
   // Induction before magnetism: both talk about coils and fields.
@@ -1127,6 +1133,8 @@ const RULES: Rule[] = [
       if (f.missing.length > 2 || (!f.got.f && !f.got.lam) || !/wavelength|frequency|speed|wave/.test(s)) return null;
       // Light's speed doesn't have to be given.
       if (f.missing.length === 2 && /light|radio|laser|microwave|x-ray|wifi/.test(s)) return hit('waves', { mode: 'wave', find: f.got.f ? 'lam' : 'f', ...f.got, v: '300000', vU: 'km/s' });
+      // Nor does sound's, in ordinary air, unless it's somewhere else.
+      if (f.missing.length === 2 && /sound|\bnote\b|tuning fork/.test(s) && !/water|steel|metal|iron|helium|rail|sonar|ultrasound|tissue|°/.test(s)) return hit('waves', { mode: 'wave', find: f.got.f ? 'lam' : 'f', ...f.got, v: '343', vU: 'm/s' });
       return f.missing.length === 1 ? hit('waves', { mode: 'wave', find: finding(f, ['v', 'f', 'lam']), ...f.got }) : null;
     }
     return null;
@@ -1189,7 +1197,7 @@ const RULES: Rule[] = [
     }
     const jump = /(?:n\s*=\s*(\d+)\D{1,24}n\s*=\s*(\d+)|level\s*(\d+)\s*(?:to|→)\s*(?:level\s*)?(\d+))/.exec(s);
     if (jump && /hydrogen|electron|level|bohr|photon|balmer|lyman/.test(s)) return hit('modern', { mode: 'bohr', ni: jump[1] ?? jump[3], nf: jump[2] ?? jump[4] });
-    if (/de broglie|matter wave|wavelength of (?:an?|the) (?:electron|proton|neutron|\d)/.test(s)) {
+    if (/de broglie|matter wave|wavelength of (?:an?|the) (?:electron|proton|neutron|\d)/.test(s) && !/photon/.test(s)) {
       const f = fill(raw, { v: ['m/s', 'km/s'], m: ['g', 'kg'] });
       const thing = /\b(electron|proton|neutron)\b/.exec(s)?.[1];
       return f.got.v ? hit('modern', { mode: 'matter', find: 'lam', c_thing: thing ?? 'other', ...f.got, ...(thing ? {} : { lamU: 'm' }) }) : null;
@@ -1331,18 +1339,19 @@ const RULES: Rule[] = [
       const eq = tidy(t.replace(/^.*?(?:\bof|\bfor|\bif|\bon|\bin|:)\s+(?=[^:]*=)/i, '').replace(/\s*(?:,|\bat\b|\bby\b|\busing\b).*$/i, ''));
       if (/y/i.test(eq) && /x/i.test(eq) && /=/.test(eq) && !/^y\s*=/.test(eq) && ok(eq.replace(/=/g, ' '))) { const p = /\(\s*(-?[\d./]+)\s*,\s*(-?[\d./]+)\s*\)/.exec(t.slice(t.indexOf(eq) + eq.length)); return hit('derivatives', { mode: 'implicit', eq, px: p?.[1] ?? '', py: p?.[2] ?? '' }); }
     }
-    const d = /^(?:(?:find|what is|what's|compute|calculate|evaluate|take)\s+)?(?:the\s+)?(?:(?:first\s+)?derivative\s*(?:of|:)|differentiate|d\s*\/\s*dx\s*(?:of\s*)?|f'\(x\)\s*(?:if|for|when|of)|dy\s*\/\s*dx\s*(?:if|for|when|of))\s*(.+)$/i.exec(t);
+    const nth: Inputs = /\b(?:second|2nd)\s+derivative|f(?:''|′′|″|")\s*\(|\bd\s*(?:\^\s*2|²)\s*y?\s*\/\s*dx/i.test(t) ? { c_nth: '2' } : /\b(?:third|3rd)\s+derivative|f(?:'''|′′′|‴)\s*\(|\bd\s*(?:\^\s*3|³)\s*y?\s*\/\s*dx/i.test(t) ? { c_nth: '3' } : {};
+    const d = /^(?:(?:find|what is|what's|compute|calculate|evaluate|take)\s+)?(?:the\s+)?(?:(?:(?:first|second|third|1st|2nd|3rd)\s+)?derivative\s*(?:of|:)|differentiate|d\s*(?:\^\s*[23]|²|³)?\s*\/\s*dx\s*(?:\^\s*[23]|²|³)?\s*(?:of\s*)?|f(?:'{1,3}|′{1,3}|″|‴|")\s*\(x\)\s*(?:if|for|when|of)|d\s*(?:\^\s*[23]|²|³)\s*y\s*\/\s*dx\s*(?:\^\s*[23]|²|³)\s*(?:if|for|when|of)|dy\s*\/\s*dx\s*(?:if|for|when|of))\s*(.+)$/i.exec(t);
     if (d && !/integral|∫/.test(low)) {
       const def = /(?:using|from|with|by)\s+(?:the\s+)?(?:limit\s+)?(?:definition|first principles|limit)/i.exec(d[1]);
       const x0 = def ? null : atX.exec(d[1]);
       const cut = def ?? x0;
       const f = tidy(cut ? d[1].slice(0, cut.index) : d[1]);
       const bare = f.replace(/^\[(.*)\]$/, '$1');
-      if (ok(bare) && /x/i.test(bare)) return hit('derivatives', def ? { mode: 'def', f: bare } : { mode: 'rules', f: bare, a: x0?.[1].replace(/pi/i, 'π') ?? '' });
+      if (ok(bare) && /x/i.test(bare)) return hit('derivatives', def ? { mode: 'def', f: bare } : { mode: 'rules', ...nth, f: bare, a: x0?.[1].replace(/pi/i, 'π') ?? '' });
     }
     // "f(x) = 3x² + 1, find f′(2)" and "x³ derivative": the function comes first.
-    const after = /^(?:if\s+|given\s+|let\s+)?(?:[fgh]\s*\(\s*x\s*\)|y)\s*=\s*(.+?)\s*[,;.:]?\s+(?:then\s+)?(?:find|what(?:'s| is)|calculate|compute|determine|evaluate)?\s*(?:the\s+)?(?:derivative|[fgh]['′]\s*\(\s*(?:x|(-?[\d./]+))\s*\)|y['′]|dy\s*\/\s*dx)(?:\s+at\s+x\s*=\s*(-?[\d./π]+))?\s*[.?]?$/i.exec(t) ?? /^(.*x.*?)['’]?s?\s+derivative\s*\??$/i.exec(t);
-    if (after && ok(tidy(after[1])) && /x/i.test(after[1])) return hit('derivatives', { mode: 'rules', f: tidy(after[1]), a: after[2] ?? after[3] ?? '' });
+    const after = /^(?:if\s+|given\s+|let\s+)?(?:[fgh]\s*\(\s*x\s*\)|y)\s*=\s*(.+?)\s*[,;.:]?\s+(?:then\s+)?(?:find|what(?:'s| is)|calculate|compute|determine|evaluate)?\s*(?:the\s+)?(?:(?:(?:first|second|third|2nd|3rd)\s+)?derivative|[fgh](?:['′]{1,3}|″|‴)\s*\(\s*(?:x|(-?[\d./]+))\s*\)|y['′]{1,2}|dy\s*\/\s*dx)(?:\s+at\s+x\s*=\s*(-?[\d./π]+))?\s*[.?]?$/i.exec(t) ?? /^(.*x.*?)['’]?s?\s+(?:(?:first|second|third|2nd|3rd)\s+)?derivative\s*\??$/i.exec(t);
+    if (after && ok(tidy(after[1])) && /x/i.test(after[1])) return hit('derivatives', { mode: 'rules', ...nth, f: tidy(after[1]), a: after[2] ?? after[3] ?? '' });
     void s;
     return null;
   },
@@ -1375,6 +1384,8 @@ const RULES: Rule[] = [
       if (c.length === 3) return hit('hardyWeinberg', { mode: 'counts', AA: of('AA'), Aa: of('Aa'), aa: of('aa') });
       const one = /(?:1|one) (?:in|out of(?: every)?) (\d[\d,]*)/.exec(s)?.[1];
       const pq = /\b([pq])\s*(?:=|is)\s*(0?\.\d+)/.exec(s);
+      const sq = /\b([pq])\s*(?:\^\s*2|²)\s*(?:=|is)\s*(0?\.\d+)/.exec(s);
+      if (sq) return hit('hardyWeinberg', { mode: 'freq', ...(sq[1] === 'q' ? { c_know: 'aff', x: sq[2] } : { c_know: 'p', x: String(Number(Math.sqrt(Number(sq[2])).toPrecision(8))) }) });
       if (pq) return hit('hardyWeinberg', { mode: 'freq', c_know: pq[1], x: pq[2] });
       const share = one ? `1/${clean(one)}` : /(\d[\d.]*)\s*(?:%|percent)/.exec(s)?.[1];
       const N = /population of (\d[\d,]*)|(\d[\d,]*) (?:people|individuals)/.exec(s);
@@ -1388,9 +1399,13 @@ const RULES: Rule[] = [
     if (runs.length) {
       const kind = /u/i.test(runs[0].replace(/[^U]/g, '')) ? 'mrna' : /coding|non-?template|sense strand|same as the mrna/.test(s) ? 'coding' : 'template';
       if (runs.length > 1 && /mutat|chang|become|instead|original|→|->|\bto\b/.test(s)) return hit('dna', { mode: 'mutate', c_s: kind, s1: runs[0].trim(), s2: runs[1].trim() });
+      // Only the copy is asked for, not the protein.
+      if (/complement|other strand|opposite strand|transcri|\bmrna\b|replicat/.test(s) && !/amino|protein|transl|codon|polypeptide|anticodon/.test(s) && !(kind === 'mrna' && /mrna/.test(s))) return hit('dna', { mode: 'copy', c_s: kind, c_to: /transcri|\bm?rna\b/.test(s) && kind !== 'mrna' ? 'mrna' : 'dna', s: runs[0].trim() });
       return hit('dna', { mode: 'protein', c_s: kind, s: runs[0].trim() });
     }
     const b = /(\d[\d.]*)\s*(?:%|percent)\s*(?:of [^.?]*? )?(?:is |are )?(adenine|thymine|guanine|cytosine)/.exec(s) ?? /(adenine|thymine|guanine|cytosine)\s*(?:is|makes up|:|=)?\s*(\d[\d.]*)\s*(?:%|percent)/.exec(s);
+    const one = !b && /dna|base|chargaff|nucleotide/.test(s) && (/(\d[\d.]*)\s*(?:%|percent)\s*(?:of [^.?]*? )?(?:is |are )?([ATGC])\b(?!')/.exec(raw) ?? /\b([ATGC])\s*(?:is|makes up|:|=)\s*(\d[\d.]*)\s*(?:%|percent)/.exec(raw));
+    if (one) { const [v, w] = /^\d/.test(one[1]) ? [one[1], one[2]] : [one[2], one[1]]; return hit('dna', { mode: 'pairs', c_b: w, pct: v }); }
     if (b) { const [v, w] = /^\d/.test(b[1]) ? [b[1], b[2]] : [b[2], b[1]]; return hit('dna', { mode: 'pairs', c_b: w[0].toUpperCase(), pct: v }); }
     return null;
   },
@@ -1468,6 +1483,8 @@ const RULES: Rule[] = [
     }
     if (M.length && (weak || k) && !/strong/.test(s)) return hit('acids', { mode: 'weak', c_weak: k ? (/\bkb\b/.test(s) ? 'obase' : 'oacid') : weak!, C: M[0], K: k ?? '' });
     const P = /\bp(o?h)\s*(?:of\s+(?:a|an|the)\s+[a-z ]{2,24}?\s+)?(?:=|is|of)\s*(-?\d*\.?\d+)/.exec(s);
+    const alone = !P && !M.length && (s.match(/\bpo?h\b/g)?.length ?? 0) === 1 && /\[?h\+|\[?oh-|hydrogen ion|hydronium|hydroxide|\bconcentration\b/.test(s) && /\bp(o?h)\s*(\d+(?:\.\d+)?)(?![\d.])/.exec(s);
+    if (alone) return hit('acids', { mode: 'ph', c_have: alone[1] === 'oh' ? 'pOH' : 'pH', x: alone[2] });
     if (P && !M.length) return hit('acids', { mode: 'ph', c_have: P[1] === 'oh' ? 'pOH' : 'pH', x: P[2] });
     if (!M.length) return null;
     const base = /\b(naoh|koh|lioh|ca\(oh\)2|ba\(oh\)2|sr\(oh\)2|strong base)/.exec(s)?.[1];
@@ -1549,7 +1566,7 @@ const RULES: Rule[] = [
       const m = /(\d[\d,.]*(?:\s*(?:[x×*]\s*10\s*\^?\s*|e)\d+)?)\s*(grams?|g|moles?|mol|molecules|atoms|particles|liters?|litres?|l)\b/i.exec(s);
       const f = formulasIn(raw)[0] ?? [...s.matchAll(/\bof ([a-z]+)\b/g)].map((q) => findElement(q[1])).find((e) => e && e.name.length > 2 && !/^[a-z]{1,2}$/.test(e.name))?.symbol;
       const to = m ? way(`${s.slice(0, m.index)} ${s.slice(m.index + m[0].length)}`.replace(/\bstp\b/g, '')) : '';
-      if (m && f) { const from = way(m[2].toLowerCase()); return hit('moles', { mode: 'map', f, amt: clean(m[1].replace(/\s*[x×*]\s*10\s*\^?\s*/, 'e')), c_from: from, c_to: to && to !== from ? to : from === 'mol' ? 'g' : 'mol' }); }
+      if (m && f && !/boiling|freezing|melting point/.test(s)) { const from = way(m[2].toLowerCase()); return hit('moles', { mode: 'map', f, amt: clean(m[1].replace(/\s*[x×*]\s*10\s*\^?\s*/, 'e')), c_from: from, c_to: to && to !== from ? to : from === 'mol' ? 'g' : 'mol' }); }
     }
     if (/density|dense/.test(s) && !/gas|pressure|float|buoy|fluid|molar|charge|energy/.test(s)) {
       const f = fill(raw, { d: ['g/mL', 'g/cm^3', 'kg/m^3'], m: ['g', 'kg', 'mg'], v: ['mL', 'cm^3', 'L', 'm^3'] });

@@ -20,6 +20,19 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-31-c',
+    date: '2026-12-31',
+    title: 'Simplify, and type in a hurry',
+    items: [
+      'Polynomials has a Simplify tab: open the brackets and join like terms, with any letters. 3(2x − 5) + 4x, or 5a + 2b − 3a.',
+      'It has a Factor tab too, for cubes, four terms and higher powers.',
+      'Derivatives does the second and third one.',
+      'DNA has a Copy tab for the other strand or the mRNA.',
+      'Short questions work: “torque of 20 N at 0.5 m”, “y intercept of 2x + 3y = 12”, “power of 120v at 2a”.',
+      'The line under the type box answers what you asked. “Vertex of…” gives the vertex.',
+    ],
+  },
+  {
     id: '2026-12-31-b',
     date: '2026-12-31',
     title: 'Paste the whole question',

@@ -1,6 +1,7 @@
 import { detectProblem, type DetectedProblem } from '../math/detect';
 import { graphInstead } from '../math/graph/quickGraph';
 import { everydayFormula } from '../kits/detectEveryday';
+import { tidy } from '../kits/detectTidy';
 import { looksLikeWordProblem, quickCalc, typedFormula, type QuickCalc, type TypedFormula } from '../math/quickRoute';
 import { sendToGraph } from '../components/tools/bridge';
 import { openTerminal } from '../terminal/open';
@@ -20,8 +21,10 @@ export type QuickRoute =
   | { kind: 'formula'; formula: TypedFormula }
   | { kind: 'ask'; question: string };
 
-export function quickRoute(text: string): QuickRoute | null {
-  if (!text.trim()) return null;
+export function quickRoute(typed: string): QuickRoute | null {
+  if (!typed.trim()) return null;
+  // Hurried typing, written out properly. The AI still gets the words as typed.
+  const text = tidy(typed);
   const detected = detectProblem(text);
   const eq = graphInstead(text, detected);
   if (eq) return { kind: 'graph', eq };
@@ -30,7 +33,7 @@ export function quickRoute(text: string): QuickRoute | null {
   if (calc) return { kind: 'calc', calc };
   const formula = typedFormula(text) ?? typedFormula(everydayFormula(text) ?? '');
   if (formula) return { kind: 'formula', formula };
-  if (looksLikeWordProblem(text)) return { kind: 'ask', question: text.trim().replace(/\s+/g, ' ') };
+  if (looksLikeWordProblem(typed)) return { kind: 'ask', question: typed.trim().replace(/\s+/g, ' ') };
   return null;
 }
 

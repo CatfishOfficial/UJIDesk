@@ -1,4 +1,4 @@
-import { askNum, askPick, fail, has, khan, n, np, num, pick, stepList, text, type Inputs, type KitDef, type KitOk, type Rng } from '../kit';
+import { askNum, askPick, choiceOf, fail, has, khan, n, np, num, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, type Rng } from '../kit';
 import { Bars } from '../figures';
 import { Flaps } from '../toys';
 
@@ -150,6 +150,30 @@ function mutate(i: Inputs): KitOk {
   };
 }
 
+const TO: Extract<KitField, { kind: 'choice' }> = { kind: 'choice', key: 'c_to', label: 'Write', options: [{ id: 'dna', label: 'the other DNA strand' }, { id: 'mrna', label: 'the mRNA' }] };
+/** Just the copy: the strand across from it, or the mRNA made from it. */
+function copy(i: Inputs): KitOk {
+  const s = readStrand(text(i, 's', 'Type a strand, like TAC GGA CTT ATT.'), 's');
+  const kind: Kind = s.includes('U') ? 'mrna' : (i.c_s as Kind);
+  const want = choiceOf(TO, i);
+  if (kind === 'mrna' && want === 'mrna') fail('That already is RNA. Pick the DNA strand to go back to DNA.', 's');
+  const out = want === 'mrna' ? toMrna(s, kind) : flipDna(s);
+  const swap = want === 'mrna' && kind === 'coding';
+  const { steps, add } = stepList();
+  add('The rule', swap ? '"T → U"' : want === 'mrna' ? '"A → U,  T → A,  G → C,  C → G"' : kind === 'mrna' ? '"A → T,  U → A,  G → C,  C → G"' : '"A → T,  T → A,  G → C,  C → G"', swap ? 'The coding strand already matches the mRNA. RNA just uses U where DNA has T.' : want === 'mrna' ? 'Every base pairs with its partner, and RNA has no T, so A gets a U.' : 'Every base pairs with its partner.', 'rule');
+  add('Go letter by letter', `"${spaced(s)}" → "${spaced(out)}"`, swap ? undefined : 'If your class marks the ends, 5′ sits across from 3′: a strand written 5′ to 3′ gets a copy that runs 3′ to 5′.', 'go');
+  const three = s.slice(0, 3);
+  const right = out.slice(0, 3);
+  const wrong = [...new Set([rna(flipDna(three)), flipDna(three), three, [...right].reverse().join(''), rna(three)])].filter((x) => x !== right).slice(0, 3);
+  return {
+    ok: true, answer: `"${spaced(out)}"`, answerPlain: spaced(out), answerSize: 'lg', steps, label: `${want === 'mrna' ? 'mRNA' : 'Other strand'} for ${s.length > 15 ? `${s.slice(0, 15)}…` : s}`,
+    details: [{ label: 'Letters', value: String(s.length) }],
+    figure: <div className="kit-codons" role="img" aria-label={`${s} across from ${out}`}>{threes(s).map((c, j) => <div key={j} className="kit-codon" style={{ animationDelay: `${Math.min(j, 14) * 50}ms` }}><span className="kit-bases">{[...c].map((b, k) => <i key={k} data-base={b}>{b}</i>)}</span><span className="kit-bases">{[...threes(out)[j]].map((b, k) => <i key={k} data-base={b}>{b}</i>)}</span></div>)}</div>,
+    asks: [askPick({ id: 'go', teach: swap ? 'The coding strand reads just like the mRNA, with T where RNA has U.' : `**A pairs with ${want === 'mrna' ? 'U' : 'T'}** and **G pairs with C**.${want === 'mrna' ? ' RNA has no T.' : ''}`, prompt: `It starts ${three}. What does the copy start with?`, options: [right, ...wrong], why: swap ? 'Every T turns into a U.' : 'Pair up each letter.', after: `"${spaced(out)}"` })],
+    guide: { goal: want === 'mrna' ? 'Copy the DNA into mRNA.' : 'Write the strand on the other side.', idea: 'DNA is a ladder and every rung is a pair. If you know one side, you know the other.', plan: ['Write down the pairs.', 'Go one letter at a time.'], watch: want === 'mrna' ? ['RNA never has a T. Every A in the template gets a U.'] : ['A never faces G or C.'], check: 'Do it again to the copy, and you should get the first one back.' },
+  };
+}
+
 const BASES = ['A', 'T', 'G', 'C'] as const;
 function chargaff(i: Inputs): KitOk {
   const b = (BASES.find((x) => x === i.c_b) ?? 'A') as (typeof BASES)[number];
@@ -203,6 +227,7 @@ const asKind = (m: string, kind: string) => { const d = m.replace(/U/g, 'T'); re
 const kit: KitDef = {
   modes: [
     { id: 'protein', label: 'Protein', title: 'From a strand to amino acids', solve: protein, live: (i) => <Copy i={i} />, fields: [STRAND, { kind: 'choice', key: 'c_start', label: 'Start at', options: [{ id: 'aug', label: 'the first AUG' }, { id: 'first', label: 'the first letter' }] }, { kind: 'expr', key: 's', label: 'The strand', placeholder: 'TAC GGA CTT ATT' }], examples: [{ s: 'TAC CGG AAA CTT ATT', c_s: 'template' }, { s: 'AUG GCU UAC GGC UGA', c_s: 'mrna' }, { s: 'CC ATG TTT CAC TAA GG', c_s: 'coding' }], make: (r, c) => ({ s: asKind(gene(r, 2 + Math.floor(r() * 3)), c.c_s || 'template') }) },
+    { id: 'copy', label: 'Copy', title: 'The other strand, or the mRNA', solve: copy, fields: [STRAND, TO, { kind: 'expr', key: 's', label: 'The strand', placeholder: 'ATT GCC GTA' }], examples: [{ s: 'ATT GCC GTA', c_s: 'template', c_to: 'dna' }, { s: 'TAC GGA CTT', c_s: 'template', c_to: 'mrna' }, { s: 'AUG CCU GAA', c_s: 'mrna', c_to: 'dna' }], make: (r, c) => { const g = gene(r, 2); const k = c.c_s || 'template'; return { s: asKind(g, k), c_s: k, c_to: k === 'mrna' ? 'dna' : c.c_to || 'dna' }; } },
     { id: 'mutate', label: 'Mutations', title: 'What does this change do?', solve: mutate, fields: [STRAND, { kind: 'expr', key: 's1', label: 'Original', placeholder: 'AUG GAG UAC UGA' }, { kind: 'expr', key: 's2', label: 'Changed', placeholder: 'AUG GUG UAC UGA' }], examples: [{ s1: 'ATG GAG TAC TGA', s2: 'ATG GTG TAC TGA', c_s: 'coding' }, { s1: 'AUG UAC GGU UAA', s2: 'AUG UAA GGU UAA', c_s: 'mrna' }, { s1: 'AUG GCU UAC GGC UGA', s2: 'AUG GCC UAC GGC UGA', c_s: 'mrna' }, { s1: 'AUG GCU UAC GGC UGA', s2: 'AUG GUU ACG GCU GA', c_s: 'mrna' }], make: (r, c) => { const k = c.c_s || 'template'; for (;;) { const g = gene(r, 3); const at = 3 + Math.floor(r() * 9); const roll = r(); const b = roll < 0.65 ? g.slice(0, at) + pick(r, 'UCAG'.split('')) + g.slice(at + 1) : roll < 0.82 ? g.slice(0, at) + g.slice(at + 1) : g.slice(0, at) + pick(r, 'UCAG'.split('')) + g.slice(at); if (b !== g) return { s1: asKind(g, k), s2: asKind(b, k) }; } } },
     { id: 'pairs', label: 'Base pairs', title: 'Chargaff’s rule: how much of each base', solve: chargaff, fields: [{ kind: 'choice', key: 'c_b', label: 'You know', options: BASES.map((b) => ({ id: b, label: b })) }, { kind: 'num', key: 'pct', label: 'How much of it', suffix: '%' }, { kind: 'num', key: 'len', label: 'Base pairs', optional: true }], examples: [{ c_b: 'A', pct: '30' }, { c_b: 'G', pct: '21', len: '1000' }], make: (r) => ({ c_b: pick(r, BASES), pct: String(12 + Math.floor(r() * 26)) }) },
   ],

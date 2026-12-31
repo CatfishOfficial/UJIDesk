@@ -6,6 +6,9 @@ import { NONE, UnitError, dimEq, formatDim, isNone, isUnitName, parseUnit, toSI,
 import { naturalUnit } from './natural.js';
 import { inUnit, leafOf, nameMarkup, namePlain, roundNumber, sigFigsOf, toMarkup, unitMarkup, valueMarkup, valuePlain, type Markup, type Rounding } from './format.js';
 
+/** A frequency called f comes out in hertz: 4 Hz, not 4 1/s. */
+const inHertz = <S extends { unit: string }>(name: string, s: S): S => (s.unit === '1/s' && /^f(?:_|$)/.test(name) ? { ...s, unit: 'Hz' } : s);
+
 /**
  * A procedure is what the AI or a student hands the engine: values that are
  * given, equations, and what to find. The engine does the rest itself:
@@ -503,9 +506,9 @@ function runInner(proc: Procedure): RunResult {
   /** A letter's value in the unit asked for, or in SI when that unit doesn't fit (answerFor reports that). */
   function shownFor(u: string, q: Value) {
     try {
-      return inUnit(q, outUnits.get(u) ?? null, angle);
+      return inHertz(u, inUnit(q, outUnits.get(u) ?? null, angle));
     } catch {
-      return inUnit(q, null, angle);
+      return inHertz(u, inUnit(q, null, angle));
     }
   }
 
@@ -709,10 +712,10 @@ function runInner(proc: Procedure): RunResult {
       unit = naturalUnit(q.dim, [...given.values()].flatMap((g) => (g.unit ? [g.unit] : [])));
       if (unit) outUnits.set(name, unit);
     }
-    let shown = inUnit(q, null, angle);
+    let shown = inHertz(name, inUnit(q, null, angle));
     if (unit) {
       try {
-        shown = inUnit(q, unit, angle);
+        shown = inHertz(name, inUnit(q, unit, angle));
       } catch (e) {
         fail(new FormulaError(`${namePlain(name)} comes out in ${formatDim(q.dim) || 'no unit'}, so it can't be shown in ${unit.label}.`, 'units'), 'find');
       }

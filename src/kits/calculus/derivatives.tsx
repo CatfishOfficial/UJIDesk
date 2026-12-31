@@ -1,7 +1,7 @@
 import type { Markup } from '../../math/markup';
 import { fmtR } from '../../math/markup';
 import { Rational } from '../../math/rational';
-import { askNum, askPick, has, int, khan, n, np, nz, pick, fail, stepList, text, type Inputs, type KitDef, type KitOk, type Rng } from '../kit';
+import { askNum, askPick, choiceOf, has, int, khan, n, np, nz, pick, fail, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, type Rng } from '../kit';
 import { add as plus, bin, derive, expand, fn, graphText as graphOf, mul, neg, num, pow, shortest, size, sub, x as X, type DStep } from '../math/expr';
 import { plain } from '../math/geo';
 import { at, both, D, eqv, exact, fnBox, Glide, niceX, point, polyOf, put, read, show, simplify, str, uses, valueAt, windowOf, type Node, rule } from './calc';
@@ -68,7 +68,52 @@ function slips(f: Node, d: Node): string[] {
   return out.flatMap((a) => { try { const t = simplify(a); const s = str(t); if (same(t) || seen.has(s)) return []; seen.add(s); return [s]; } catch { return []; } }).slice(0, 3);
 }
 
+const NTH: Extract<KitField, { kind: 'choice' }> = { kind: 'choice', key: 'c_nth', label: 'Which one', options: [{ id: '1', label: 'first', title: 'f′(x)' }, { id: '2', label: 'second', title: 'f″(x), the derivative of the derivative' }, { id: '3', label: 'third', title: 'f‴(x)' }] };
+/** The derivative again, two or three times. */
+function higher(i: Inputs, times: 2 | 3): KitOk {
+  const f = read(text(i, 'f', 'Type the function first.'), 'f');
+  const name = (k: number) => `f${"'".repeat(k)}`;
+  const chain: Node[] = [f];
+  for (let k = 1; k <= times; k++) chain.push(uses(chain[k - 1]) ? D(chain[k - 1]) : num(0));
+  const { steps, add } = stepList();
+  const asks: KitOk['asks'] = [];
+  for (let k = 1; k <= times; k++) {
+    const from = chain[k - 1];
+    if (uses(from)) ruleSteps(from, (title, eq, note) => add(title, eq, note));
+    add(k === 1 ? 'That’s the first derivative' : k === times ? `And that’s the ${k === 2 ? 'second' : 'third'}` : 'Now the second', `${name(k)}(x) = ${show(chain[k])}`, !uses(from) ? 'A plain number never changes, so its derivative is 0.' : k > 1 ? 'The derivative of the line above it.' : undefined, `d${k}`);
+    asks.push(uses(from)
+      ? askPick({ id: `d${k}`, teach: k === 1 ? 'Start with the first derivative, using the usual rules.' : 'Now do it again. Take the derivative of what you just got, not of the function you started with.', prompt: k === 1 ? 'What’s the first derivative?' : `What’s the derivative of ${str(from)}?`, context: `${k === 1 ? 'f' : name(k - 1)}(x) = ${show(from)}`, options: [str(chain[k]), ...slips(from, chain[k])], why: 'The same rules, one more time.', after: `${name(k)}(x) = ${show(chain[k])}` })
+      : askNum({ id: `d${k}`, teach: 'A plain number never changes, so its graph is a flat line.', prompt: 'What’s the derivative of a plain number?', answer: 0, why: 'Flat means a slope of 0.', after: `${name(k)}(x) = 0` }));
+  }
+  const last = chain[times];
+  let answer: Markup = `${name(times)}(x) = ${show(last)}`;
+  const at0 = has(i, 'a') ? point(i, 'a', 'the x') : null;
+  if (at0) {
+    const spot = valueAt(last, at0);
+    if (!Number.isFinite(spot.v)) fail(`The ${times === 2 ? 'second' : 'third'} derivative has no value at that x.`, 'a');
+    add(`At x = ${plain(show(at0))}`, `${name(times)}(${show(at0)}) ${eqv(spot)}`, times === 2 ? (Math.abs(spot.v) < 1e-12 ? 'Zero, so it isn’t bending either way right there.' : spot.v > 0 ? 'Positive, so the graph bends like a cup there.' : 'Negative, so the graph bends like a cap there.') : undefined, 'at');
+    answer += `,  ${name(times)}(${show(at0)}) ${spot.exact ? '=' : '≈'} ${spot.m}`;
+    asks.push(askNum({ id: 'at', teach: 'Now put the number in for x.', prompt: `What’s the ${times === 2 ? 'second' : 'third'} derivative at x = ${plain(show(at0))}?`, context: `${name(times)}(x) = ${show(last)}`, answer: spot.v, why: 'Put it in for x.', after: `${name(times)}(${show(at0)}) ${eqv(spot)}` }));
+  }
+  const g = chain[times - 1];
+  const G = (v: number) => at(g, v);
+  const x0 = at0 ? at(at0, 0) : [1, 0.5, 2, 0, -1].find((v) => Number.isFinite(G(v)) && Number.isFinite(at(last, v))) ?? 1;
+  const mark = '′'.repeat(times - 1);
+  return {
+    ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `${times === 2 ? 'Second' : 'Third'} derivative of ${str(f)}`,
+    caption: `This is the graph of f${mark}. Its slope is f${mark}′.`,
+    details: chain.slice(1, times).map((d, k) => ({ label: k ? 'Second derivative' : 'First derivative', value: `${name(k + 1)}(x) = ${show(d)}` })),
+    figure: <Glide key={show(g)} f={g} d={last} start={x0} x={windowOf(G, [x0 - 2, x0 + 2])} label={`The graph of ${str(g)} with a tangent line`} />,
+    graph: { text: `y = ${graphOf(f)}`, more: [`y = ${graphOf(last)}`] },
+    things: [rule('f', 'The function', f), rule(`f${'′'.repeat(times)}`, times === 2 ? 'Its second derivative' : 'Its third derivative', last)],
+    asks,
+    guide: { goal: `Take the derivative of $${show(f)}$ ${times === 2 ? 'twice' : 'three times'}.`, idea: 'The first derivative is how **steep** the graph is. The second is how fast that steepness is changing, which is how much the graph **bends**. If f is a position, f′ is the speed and f″ is the acceleration.', plan: ['Find f′ and tidy it up. A tidy f′ makes the next one easier.', 'Take the derivative of that.', ...(times === 3 ? ['And once more.'] : [])], watch: ['Start each round from the newest derivative, not from f.'], check: 'For a polynomial, the highest power drops by one each time.' },
+  };
+}
+
 function rules(i: Inputs): KitOk {
+  const nth = choiceOf(NTH, i);
+  if (nth !== '1') return higher(i, nth === '2' ? 2 : 3);
   const f = read(text(i, 'f', 'Type the function first.'), 'f');
   if (!uses(f)) return constant(f);
   const d = D(f);
@@ -344,7 +389,7 @@ const poly = (r: Rng, deg: number) => { let s = ''; for (let k = deg; k >= 0; k-
 const SHAPES: ((r: Rng) => string)[] = [(r) => poly(r, 3), (r) => `(${int(r, 2, 5)}x + ${int(r, 1, 9)})^${int(r, 3, 6)}`, (r) => `x^${int(r, 2, 4)} sin(x)`, (r) => `x e^(${int(r, 2, 5)}x)`, (r) => `(x + ${int(r, 1, 5)})/(x - ${int(r, 1, 5)})`, (r) => `sin(${int(r, 2, 6)}x)`, (r) => `ln(x^2 + ${int(r, 1, 9)})`, (r) => `sqrt(${int(r, 2, 5)}x + ${int(r, 1, 9)})`, (r) => `x^2 ln(x)`.replace('2', String(int(r, 2, 4)))];
 const kit: KitDef = {
   modes: [
-    { id: 'rules', label: 'Rules', title: 'Find f′(x), with every rule shown', solve: rules, fields: [fnBox('f', 'f(x)', 'x^2 sin(3x)'), { kind: 'num', key: 'a', label: 'Slope at x =', optional: true }], examples: [{ f: 'x^3 - 4x^2 + 5x - 2' }, { f: 'x^2 sin(x)' }, { f: '(3x + 1)^5' }, { f: '(x^2 + 1)/(x - 3)', a: '2' }, { f: 'e^(2x) cos(x)' }], make: (r, c) => ({ f: pick(r, SHAPES)(r), a: has(c, 'a') ? String(int(r, 1, 4)) : '' }) },
+    { id: 'rules', label: 'Rules', title: 'Find f′(x), with every rule shown', solve: rules, fields: (i) => [NTH, fnBox('f', 'f(x)', 'x^2 sin(3x)'), { kind: 'num', key: 'a', label: choiceOf(NTH, i) === '1' ? 'Slope at x =' : 'At x =', optional: true }], examples: [{ f: 'x^3 - 4x^2 + 5x - 2' }, { f: 'x^2 sin(x)' }, { f: '(3x + 1)^5' }, { f: '(x^2 + 1)/(x - 3)', a: '2' }, { f: 'e^(2x) cos(x)' }, { c_nth: '2', f: 'x^4 - 6x^2 + 3x', a: '1' }], make: (r, c) => ({ ...(c.c_nth ? { c_nth: c.c_nth } : {}), f: pick(r, SHAPES)(r), a: has(c, 'a') ? String(int(r, 1, 4)) : '' }) },
     { id: 'tangent', label: 'Tangent line', title: 'The line that touches the curve', solve: tangent, fields: [{ kind: 'choice', key: 'c_line', label: 'Which line', options: [{ id: 'tangent', label: 'tangent' }, { id: 'normal', label: 'normal' }] }, fnBox('f', 'f(x)', 'x^2 - 3x'), { kind: 'num', key: 'a', label: 'At x =' }], examples: [{ f: 'x^2 - 3x + 1', a: '3' }, { f: 'x^3', a: '1', c_line: 'normal' }, { f: 'sin(x)', a: 'π/3' }], make: (r) => ({ f: pick(r, [poly(r, 2), poly(r, 3), `sqrt(x)`, `${int(r, 2, 12)}/x`]), a: String(pick(r, [1, 4, 1, 4, 9])) }) },
     { id: 'def', label: 'Definition', title: 'The long way, from the limit', solve: definition, fields: [fnBox('f', 'f(x)', 'x^2 + 3x')], examples: [{ f: 'x^2 + 3x' }, { f: 'x^3' }, { f: '5 - 2x^2' }], make: (r) => ({ f: pick(r, [poly(r, 2), poly(r, 2), `x^3 ${nz(r, -5, 5) < 0 ? '-' : '+'} ${int(r, 2, 6)}x`]) }) },
     { id: 'implicit', label: 'Implicit', title: 'dy/dx when y isn’t alone', solve: implicit, fields: [{ kind: 'expr', key: 'eq', label: 'The equation', wants: 'curve', placeholder: 'x^2 + y^2 = 25', reads: (v) => { try { const [l, q] = v.split('='); return `${show(readXY(l, 'eq'))} = ${show(readXY(q, 'eq'))}`; } catch { return null; } } }, { kind: 'num', key: 'px', label: 'Point x', optional: true }, { kind: 'num', key: 'py', label: 'Point y', optional: true }], examples: [{ eq: 'x^2 + y^2 = 25', px: '3', py: '4' }, { eq: 'x^2 + x y + y^2 = 7', px: '1', py: '2' }, { eq: 'x^3 + y^3 = 6x y', px: '3', py: '3' }, { eq: 'y^2 = x^3' }], make: (r) => { const [a, b, c] = pick(r, [[3, 4, 25], [4, 3, 25], [5, 12, 169], [6, 8, 100], [8, 15, 289]]); const [x, y] = [int(r, 1, 3), int(r, 1, 3)]; return pick(r, [{ eq: `x^2 + y^2 = ${c}`, px: String(a), py: String(b) }, { eq: `x^2 + ${int(r, 2, 4)}y^2 = 1`, px: '', py: '' }, { eq: `x^2 y + y^2 = ${x * x * y + y * y}`, px: String(x), py: String(y) }]); } },

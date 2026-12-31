@@ -205,8 +205,9 @@ function scientific(i: Inputs): KitOk {
   const k = x.count;
   const [m, e] = x.v.toExponential(Math.max(0, k - 1)).split('e');
   const E = Number(e);
-  const full = Math.abs(E) < 21 ? (E >= k - 1 ? Math.abs(Number(x.v.toPrecision(k))).toLocaleString('en-US', { useGrouping: true, maximumFractionDigits: 0 }) : Math.abs(x.v).toFixed(Math.max(0, k - 1 - E))) : null;
-  if (back && !full) fail('That’s too many zeros to write out. Try a power up to 20.', 's');
+  // Written from the digits, so 6.02 × 10²³ is 602 and zeros, not whatever a computer keeps.
+  const full = Math.abs(E) <= 40 ? (E >= k - 1 ? m.replace(/[-.]/g, '').padEnd(E + 1, '0').replace(/\B(?=(\d{3})+$)/g, ',') : Math.abs(x.v).toFixed(Math.max(0, k - 1 - E))) : null;
+  if (back && !full) fail('That’s too many zeros to write out. Try a power up to 40.', 's');
   const plainNum = `${x.v < 0 ? '-' : ''}${full}`;
   const move = `${Math.abs(E)} place${Math.abs(E) === 1 ? '' : 's'}`;
   if (back) add(E === 0 ? '10⁰ is 1' : `Move the point ${move} ${E > 0 ? 'right' : 'left'}`, `"${plainNum.replace('-', '−')}"`, E > 0 ? 'A positive power makes it big.' : E < 0 ? 'A negative power makes it small.' : undefined, 'e');

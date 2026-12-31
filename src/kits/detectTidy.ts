@@ -1,0 +1,71 @@
+/**
+ * Questions typed in a hurry: "power of 120v at 2a", "sin 30 degrees", "0 to 60
+ * mph". This writes them the way the readers expect, and leaves everything it
+ * isn't sure about alone. It only ever changes how something is written.
+ */
+
+/** Units people type in lowercase. Only right after a number, or where a unit is asked for ("how many ml"). */
+const CASED: [RegExp, string][] = [
+  [/(?<=\d\s*)hz\b/g, 'Hz'], [/(?<=\d\s*)khz\b/g, 'kHz'], [/(?<=\d\s*)mhz\b/g, 'MHz'], [/(?<=\d\s*)ghz\b/g, 'GHz'],
+  [/(?<=(?:\d|\/|\b(?:many|in|to|into|of))\s*)ml\b/g, 'mL'], [/(?<=(?:\d|\/|\b(?:many|in|to|into|of))\s*)kj\b/g, 'kJ'],
+  [/(?<=(?:\d|\b(?:many|in|to|into))\s*)kpa\b/g, 'kPa'], [/(?<=\d\s*)pa\b/g, 'Pa'], [/(?<=\d\s*)mpa\b/g, 'MPa'], [/(?<=\d\s*)ev\b/g, 'eV'],
+  [/(?<=\d\s*)kv\b/g, 'kV'], [/(?<=\d\s*)kw\b/g, 'kW'], [/(?<=\d\s*)mw\b/g, 'mW'], [/(?<=\d\s*)(?:uf|μf|µf)\b/g, 'µF'], [/(?<=\d\s*)nf\b/g, 'nF'], [/(?<=\d\s*)uc\b/g, 'µC'], [/(?<=\d\s*)nc\b/g, 'nC'],
+];
+const CIRCUIT = /\b(?:power|current|voltage|resist\w*|volts?|amps?|ohms?|battery|circuit|bulb|watts?)\b|Ω/i;
+const SPEEDS = String.raw`(?:mph|km\/h|kph|kmh|m\/s|ft\/s|miles per hour|kilomet(?:er|re)s per hour|met(?:er|re)s per second)`;
+
+/** "al + o2 -> al2o3": capitals for each element, two-letter ones first unless they spell two common ones. */
+const TWO = new Set('he li be ne na mg al si cl ar ca sc ti cr mn fe ni cu zn ga ge as se br kr rb sr zr nb mo ag cd in sn sb te xe ba au hg pb bi pt'.split(' '));
+const ONE = new Set('h b c n o f p s k i'.split(' '));
+function capitals(formula: string): string | null {
+  const read = (s: string): string | null => {
+    if (!s) return '';
+    const tail = /^[\d()]+/.exec(s);
+    if (tail) { const r = read(s.slice(tail[0].length)); return r === null ? null : tail[0] + r; }
+    const two = s.slice(0, 2);
+    if (TWO.has(two)) { const r = read(s.slice(2)); if (r !== null) return two[0].toUpperCase() + two[1] + r; }
+    if (ONE.has(s[0])) { const r = read(s.slice(1)); if (r !== null) return s[0].toUpperCase() + r; }
+    return null;
+  };
+  return read(formula);
+}
+function reaction(t: string): string {
+  const m = /^(\s*(?:(?:please\s+)?balance(?:\s+(?:the\s+)?(?:equation|reaction))?\s*:?\s+)?)([a-z\d()\s+]+?(?:-+>|=+>|→|=)[a-z\d()\s+]+)$/.exec(t);
+  if (!m || !(/balance/.test(m[1]) || />|→/.test(m[2])) || !/\+/.test(m[2])) return t;
+  let ok = true;
+  const eq = m[2].replace(/(\d*\s*)([a-z(][a-z\d()]*)/g, (_all, k: string, f: string) => { const c = capitals(f); if (c === null) ok = false; return `${k}${c ?? f}`; });
+  return ok ? m[1] + eq : t;
+}
+
+export function tidy(raw: string): string {
+  if (!raw || raw.length > 1200) return raw;
+  let t = reaction(raw);
+  for (const [re, to] of CASED) t = t.replace(re, to);
+  if (CIRCUIT.test(t) && !/=/.test(t)) t = t.replace(/(?<=\d\s?)v\b/g, 'V').replace(/(?<=\d\s?)a\b(?!\s+[a-z]{3})/g, 'A').replace(/(?<=\d\s?)w\b/g, 'W').replace(/(?<=\d\s?)ma\b/g, 'mA');
+
+  // "0 to 60 mph": the unit belongs to both.
+  t = t.replace(new RegExp(String.raw`(?<![\d.])(\d+(?:\.\d+)?)\s*(to|-|–)\s*(\d+(?:\.\d+)?)\s*(${SPEEDS})(?![a-z])`, 'gi'), (all: string, a: string, _to: string, b: string, u: string) => (/accelerat|speeds? up|slow|brak|car|bike|truck|train|goes|go\b|gets?\b/i.test(t) ? `from ${a} ${u} to ${b} ${u}` : all)).replace(/\bfrom\s+from\b/gi, 'from');
+  // "3 resistors 2, 3 and 6 ohms": the 3 counts them, and all three are in ohms.
+  t = t.replace(/\b((?:\d+|two|three|four|five)\s+(?:resistors|capacitors|bulbs))\s+(?=\d)/gi, '$1: ');
+  t = t.replace(/(?<![\d.])((?:\d+(?:\.\d+)?\s*,\s*)*\d+(?:\.\d+)?\s*,?\s*(?:and|&)\s*)(\d+(?:\.\d+)?)\s*(k?ohms?|kΩ|Ω|MΩ|µF|nF|pF)(?![a-zA-Z])/gi, (_all, lead: string, last: string, u: string) => `${lead.replace(/\d+(?:\.\d+)?/g, (d) => `${d} ${u}`)}${last} ${u}`);
+
+  // Trig, logs and roots in words.
+  t = t.replace(/\b(sine|cosine|tangent)\s+of\s+(?=-?\d)/gi, (_a, f: string) => `${f.slice(0, 3).toLowerCase()} `)
+    .replace(/\b(sin|cos|tan|sec|csc|cot)\s+(?:of\s+)?\(?(-?\d+(?:\.\d+)?)\)?\s*(?:degrees?|deg)\b/gi, (_a, f: string, d: string) => `${f.toLowerCase()}(${d}°)`)
+    .replace(/\b(sin|cos|tan|sec|csc|cot)\s+of\s+(-?\d+(?:\.\d+)?)(?=\s*(?:\?|$))/gi, (_a, f: string, d: string) => `${f.toLowerCase()}(${d})`)
+    .replace(/\blog\s?_?(\d+)\s+of\s+(\d+(?:\.\d+)?(?:\/\d+)?)(?![\d.a-z^(])/gi, 'log_$1($2)')
+    .replace(/^((?:what(?:'s| is)|find|evaluate|calculate)\s+)?(?:the\s+)?cube root (?:of\s+)?(\d+(?:\.\d+)?)\s*\??$/i, 'cbrt($2)')
+    .replace(/^((?:what(?:'s| is)|find|evaluate|calculate)\s+)?(?:the\s+)?(?:square root|sqrt) (?:of\s+)?(\d+(?:\.\d+)?)\s*\??$/i, 'sqrt($2)')
+    .replace(/^(.+?),?\s+(?:simplified|in simplest (?:radical )?form)\s*\??$/i, (_a, e: string) => `simplify ${e.replace(/^(?:what(?:'s| is)|write)\s+/i, '')}`);
+
+  // Weather reports leave the ° off.
+  if (/wind ?chill|heat index|dew ?point|relative humidity|wet[- ]bulb/i.test(t)) t = t.replace(/(-?\d+(?:\.\d+)?)\s*([FC])\b/gi, (_a, d: string, u: string) => `${d}°${u.toUpperCase()}`);
+  // Money with no $ sign.
+  if (/interest|invest|deposit|loan|borrow|compounded/i.test(t) && !/[$€£]/.test(t)) t = t.replace(/\b((?:interest(?:\s+(?:on|of|for))?|invest(?:s|ed|ing)?|deposit(?:s|ed|ing)?(?:\s+of)?|borrow(?:s|ed|ing)?|loan of|principal(?:\s+(?:of|is))?)\s+)(\d[\d,]*(?:\.\d+)?)(?![\d,.]*\s*(?:%|percent|years?|months?|yrs?))/i, '$1$$$2');
+  // pH, and formulas named before their numbers.
+  t = t.replace(/\bph(?=\s*(?:=|is|of)?\s*\d)/g, 'pH').replace(/\bpH\s+(\d+(?:\.\d+)?)\s+(?=to\b|in\b|h\+|\[?H)/i, 'pH = $1 ')
+    .replace(/^\s*(?:use\s+|using\s+)?p\s*v\s*=\s*n\s*r\s*t\s*[,:;]?\s*(?=.*\d)/i, 'ideal gas: ').replace(/^(ideal gas:.*)$/, (l) => l.replace(/\bn\s*=\s*(\d+(?:\.\d+)?)(?!\s*(?:mol|g\b|[\d.]))/g, '$1 mol').replace(/\b([PVnT])\s*=\s*(?=\d)/g, ''));
+  // "f(x)=x+1 g(x)=x^2 find f(g(2))": commas where one thing ends and the next starts.
+  t = t.replace(/(?<=[\dx)])\s+(?=[fgh]\s*\(x\)\s*=)/g, ', ').replace(/(?<=[=].*[\dx)])\s+(?=(?:find|what(?:'s| is))\s+[fgh]\s*\()/gi, ', ');
+  return t;
+}

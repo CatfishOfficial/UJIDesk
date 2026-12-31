@@ -699,6 +699,12 @@ g = 10" are read once, in `kits/units.ts`, for every tool where things fall.
 `links/homework.test.ts` has over 500 questions with their answers: add the
 question there whenever one goes wrong.
 
+Before any of that, `kits/detectTidy.ts` writes hurried typing out properly
+("120v" → "120V", "0 to 60 mph" → "from 0 mph to 60 mph"). It only changes how
+something is written, and the AI still gets the words as typed. Questions with
+hardly any words are in `kits/detectShort.ts`. `state/asked.ts` finds the row a
+question names, so the preview can say "Vertex: (2, −3)".
+
 You can also pick a tool yourself. `launchProblem(type, inputs)` in
 `state/problems.ts` puts it in the front-most window of that type (restoring
 it if tucked away) or opens one, and solves it. The Terminal's `solve` uses

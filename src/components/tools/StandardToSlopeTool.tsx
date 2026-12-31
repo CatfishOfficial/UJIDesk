@@ -38,6 +38,7 @@ export function solve(inputs: Inputs): SolvedView {
     answer: r.answer,
     answerPlain: r.answerPlain,
     caption: `${r.horizontal ? 'Horizontal line. ' : ''}Slope m = ${r.m.toString().replace('-', '−')}, y-intercept b = ${r.b.toString().replace('-', '−')}`,
+    details: [{ label: 'Crosses the y-axis', value: `(0, ${fmtR(r.b)})` }, ...(r.m.isZero() ? [] : [{ label: 'Crosses the x-axis', value: `(${fmtR(r.b.neg().div(r.m))}, 0)` }])],
     quantities: [{ key: 'm', label: 'Slope', symbol: 'm', value: r.m.toNumber() }, { key: 'b', label: 'y-intercept', symbol: 'b', value: r.b.toNumber() }],
     graph: { text: r.answerPlain },
   };

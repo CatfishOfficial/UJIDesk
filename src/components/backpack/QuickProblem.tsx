@@ -115,12 +115,12 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
   useEffect(() => {
     if (!detected || !cheat || paused) return;
     let live = true;
-    const t = window.setTimeout(() => void peekAnswer(detected.type, detected.inputs).then((answer) => live && setPeek({ of: detected, answer })), 90);
+    const t = window.setTimeout(() => void peekAnswer(detected.type, detected.inputs, text).then((answer) => live && setPeek({ of: detected, answer })), 90);
     return () => {
       live = false;
       window.clearTimeout(t);
     };
-  }, [detected, cheat, paused]);
+  }, [detected, cheat, paused, text]);
   const answer = cheat && detected && peek?.of === detected ? peek.answer : null;
 
   const leave = () => {

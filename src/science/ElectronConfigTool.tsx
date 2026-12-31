@@ -37,6 +37,7 @@ export function solve(inputs: Inputs): SolvedView {
   const details: { label: string; value: string }[] = [];
   if (other !== main) details.push({ label: form === 'short' ? 'Long form' : 'Short form', value: cfgMarkup(pretty(other)) });
   if (r.byShell !== r.long) details.push({ label: 'By shell', value: cfgMarkup(pretty(r.byShell)) });
+  details.push({ label: 'Protons', value: String(el.z) });
   details.push({ label: 'Electrons', value: String(r.electrons) });
   details.push({ label: `Outer shell (n = ${r.outer.n})`, value: `${r.outer.e} "electron${r.outer.e === 1 ? '' : 's'}"` });
   details.push({ label: 'Unpaired', value: String(r.unpaired) });

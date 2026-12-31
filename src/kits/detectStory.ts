@@ -289,6 +289,14 @@ const CHANCE: Story = (raw0) => {
     const pool = named ? String(new Set(named).size) : /(\d+)\s+letters/.exec(s.replace(code[0], ' '))?.[1] ?? (/letter/.test(code[0]) ? '26' : /digit|pin/.test(code[0]) ? '10' : '');
     if (pool) return hit('counting', { mode: 'pick', c_order: 'yes', c_again: /no repeat|not repeat|without repeat|can(?:'|’)?t repeat|cannot repeat|(?:not|n't) (?:be )?repeat|repeats? (?:is|are) not/.test(s) ? 'no' : 'yes', n: pool, r: code[1] });
   }
+  // The same thing every time: "3 heads in a row", "rolling a 6 twice in a row".
+  const COUNT: Record<string, string> = { twice: '2', two: '2', three: '3', four: '4', five: '5', six: '6' };
+  if (/in a row|consecutive|both times|every time/.test(s) && /probab|chance|likely|odds/.test(s) && !/at least|biased|weighted|unfair|given|children|kids|\bnot\b|without/.test(s)) {
+    const k = /(?:(\d+)|(twice|two|three|four|five|six))\s+(?:times\s+)?(?:(?:heads?|tails?|six(?:es)?|\d+s)\s+)?(?:in a row|consecutive)/.exec(s) ?? /(?:(\d+)|(two|three|four|five|six))\s+consecutive/.exec(s);
+    const times = k && (k[1] ?? COUNT[k[2]]);
+    const face = /\b(?:heads?|tails?)\b/.test(s) ? '0.5' : /\b(?:die|dice|roll\w*)\b/.test(s) && /(?:\ba|\ban|\bthe number)\s+(?:[1-6]|one|two|three|four|five|six)\b|six(?:es)?\b/.test(s) && !/sum|even|odd|greater|less|sided/.test(s) ? '1/6' : '';
+    if (times && face && Number(times) >= 2 && Number(times) <= 50) return hit('distributions', { mode: 'bin', c_how: 'eq', n: times, p: face, k: times });
+  }
   // Coins flipped n times, k of them heads.
   if (/\b(?:flip|toss)\w*/.test(s) && /coins?\b|heads|tails/.test(s) && /probab|chance|likely/.test(s) && !/biased|weighted|unfair|given|in a row|first/.test(s)) {
     const n = /(\d+)\s+times/.exec(s)?.[1] ?? /(\d+)\s+(?:coin )?(?:flips|tosses)/.exec(s)?.[1] ?? /(\d+)\s+(?:fair\s+)?coins/.exec(s)?.[1];
@@ -428,7 +436,7 @@ const STORIES: Story[] = [MOTION, FORCES, WORK, PUSH, COLLISION, TURNING, FLUIDS
 
 export function detectStory(raw: string): DetectedProblem | null {
   // A story has words in it. Everything shorter is left to the other checks.
-  if ((raw.match(/[A-Za-z]{2,}/g) ?? []).length < 4) return null;
+  if ((raw.match(/[A-Za-z]{2,}/g) ?? []).length < 3) return null;
   const s = raw.toLowerCase().replace(/[−–]/g, '-').replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
   const list = amounts(easier(raw));
   for (const story of STORIES) {

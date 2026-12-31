@@ -8,6 +8,9 @@ import { readLinearEq } from './linearEq';
 import type { KitType } from '../kits/meta';
 import { detectKit } from '../kits/detect';
 import { detectEveryday } from '../kits/detectEveryday';
+import { tidy } from '../kits/detectTidy';
+import { canSimplify } from '../kits/math/like';
+import { shortTool } from '../kits/detectShort';
 import { gravityIn } from '../kits/units';
 import { knowsArea } from '../kits/shapesBack';
 import { detectStory } from '../kits/detectStory';
@@ -63,7 +66,9 @@ function after(text: string, label: RegExp): string {
 }
 
 /** Two equations side by side: "2x + 3y = 12, x − y = 1" or "y = 2x and y = −x + 3". */
-function splitSystem(t: string): [string, string] | null {
+function splitSystem(raw: string): [string, string] | null {
+  // "… where do they cross?" is what a system is for.
+  const t = raw.replace(/[,.;]?\s*(?:where|when|at what point|find (?:where|the point)|do|what is the point where)\b[^=]*\b(?:cross|meet|intersect\w*|equal)\b[^=]*$/i, '').replace(/^\s*(?:where|at what point)\s+(?:do|does|will)\s+(?:the\s+)?(?:lines?\s+|graphs?\s+(?:of\s+)?)?(?=.*=)|\s+(?:cross|meet|intersect)\s*$/gi, '');
   const parts = t.replace(/^\s*(?:please\s+)?(?:solve|find)?\s*(?:the\s+|this\s+)?(?:system|simultaneous equations?)?\s*(?:of\s+(?:linear\s+)?equations?)?\s*(?:for\s+x\s+and\s+y)?\s*:?\s+(?=\S.*=)/i, '').replace(/[?.]\s*$/, '').split(/\s*(?:[;\n]|,(?![^(]*\))|\band\b)\s*/i).map((p) => p.trim()).filter(Boolean);
   if (parts.length !== 2 || !parts.every((p) => p.includes('='))) return null;
   if (!parts.every((p) => parseLinearEquation(p).ok)) return null;
@@ -86,7 +91,7 @@ function detectArea(t: string): Record<string, string> | null {
               ? 'rectangle'
               : null;
   if (!shape) return null;
-  const unit = /\b(mm|cm|km|in|ft|yd|mi|m)\b|inch|feet|foot|meter|metre|yard|mile/.exec(s)?.[0] ?? '';
+  const unit = /\b(mm|cm|km|in|ft|yd|mi|m)\b|\b(?:inch|feet|foot|meter|metre|yard|mile)/.exec(s)?.[0] ?? '';
   const unitMap: Record<string, string> = { inch: 'in', feet: 'ft', foot: 'ft', meter: 'm', metre: 'm', yard: 'yd', mile: 'mi' };
   const out: Record<string, string> = { shape, unit: unitMap[unit] ?? unit };
   const n = nums(t);
@@ -614,6 +619,7 @@ function detectKinematics(t: string): Record<string, string> | null {
 }
 
 export function detectProblem(text: string): DetectedProblem | null {
+  text = tidy(text);
   const { text: rest, g, two } = gravityIn(text);
   if (!g && !two) return detectOne(text);
   const found = detectOne(rest);
@@ -640,6 +646,10 @@ function detectOne(text: string): DetectedProblem | null {
   // The subjects in src/kits, by words and shapes only they use.
   const kit = detectKit(t);
   if (kit) return kit;
+
+  // The same, with hardly any words.
+  const short = shortTool(t);
+  if (short) return short;
 
   // "electron configuration of Fe3+", "Cl noble gas notation", "orbital notation for sulfur"
   if (/electron(ic)?\s+config|\be(lectron)?\.?\s*config\b|orbital (diagram|notation)|noble[- ]gas (notation|configuration|shorthand)/.test(s)) {
@@ -702,11 +712,26 @@ function detectOne(text: string): DetectedProblem | null {
   const sys = splitSystem(t);
   if (sys) return { type: 'systems', inputs: { eq1: sys[0], eq2: sys[1] } };
 
+  // "Simplify 3(2x − 5) + 4x", or the same with no words: brackets to open, like terms to join.
+  const told = /^(?:please\s+)?(?:simplify|expand(?:\s+and\s+simplify)?|distribute|combine(?:\s+(?:the\s+)?like\s+terms)?|collect\s+like\s+terms|open\s+(?:the\s+)?brackets)\s*(?:in|of|for)?\s*:?\s+(.+)$/i.exec(t);
+  const bare = told ? told[1] : t.replace(/^what(?:'s| is)\s+/i, '');
+  // Two brackets added or subtracted have their own tab, which lines them up.
+  const twoOf = /^\([^()]+\)\s*[-+−]\s*\([^()]+\)$/.test(bare) && new Set(bare.toLowerCase().match(/[a-z]/g)).size === 1;
+  if (!twoOf && canSimplify(bare, !!told)) return { type: 'polynomials', inputs: { mode: 'tidy', e: bare } };
+  // "Evaluate 3x² + 5 when x = 2".
+  const plug = /^(?:(?:please\s+)?(?:evaluate|simplify|find|calculate|compute|what(?:'s| is))\s+)?(?:the\s+value\s+of\s+)?([^=]*x[^=]*?)\s*,?\s+(?:when|if|for|at|where|given(?:\s+that)?)\s+x\s*=\s*(-?\d+(?:\.\d+)?(?:\/\d+)?)$/i.exec(t);
+  if (plug && !/[a-z]{2,}|[a-wyz]/i.test(plug[1].replace(/sqrt|abs|sin|cos|tan|log|ln|\be\b/gi, ''))) return { type: 'functions', inputs: { mode: 'eval', f: plug[1].trim(), a: plug[2] } };
+
   // Polynomials: "factor …" or a bare quadratic expression factors; an equation solves.
   const wantsFactor = /\bfactor/.test(s);
   const polySrc = t.replace(/\b(factor|factorise|factorize|completely|fully|solve|for x|roots?|zeros?|of|the|using|quadratic|formula)\b|:/gi, ' ').trim();
   const p = parsePoly(polySrc);
   if (p.ok && degree(p.value.poly) >= 2) {
+    // Past a quadratic (once any shared x is out), Polynomials has the patterns.
+    const low = p.value.poly.findIndex((c) => !c.isZero());
+    if ((wantsFactor || !p.value.isEquation) && degree(p.value.poly) - Math.max(0, low) > 2) return { type: 'polynomials', inputs: { mode: 'factor', f: polySrc } };
+    // "Zeros of x² − 5x + 6" wants the numbers, not the brackets.
+    if (!wantsFactor && !p.value.isEquation && /\b(?:zeroe?s|roots?|solutions?)\s+(?:of|for)\b|\bsolve\b/.test(s)) return { type: 'quadratic', inputs: { eq: `${polySrc} = 0` } };
     if (wantsFactor || !p.value.isEquation) return { type: 'factoring', inputs: { expr: polySrc } };
     if (degree(p.value.poly) === 2) return { type: 'quadratic', inputs: { eq: polySrc } };
   }
@@ -716,6 +741,11 @@ function detectOne(text: string): DetectedProblem | null {
     const one = readLinearEq(t);
     if (one.ok) return { type: 'linearEq', inputs: { eq: t } };
   }
+
+  // "Solve for y: 3x + 2y = 8", "3x + 2y = 8 for y": a line, written the other way.
+  const forY = /^(?:(?:solve|find|get)\s+(?:for\s+)?y\s*(?:in|:|,|if|when|from)?\s+(.+=.+)|(?:solve\s+)?(.+=.+?),?\s+(?:solve\s+)?for\s+y)$/i.exec(t);
+  const asLine = forY && (forY[1] ?? forY[2]);
+  if (asLine && parseLinearEquation(asLine).ok) return { type: 'standardToSlope', inputs: { eq: asLine } };
 
   if (t.includes('=')) {
     // "x1 = 2, y1 = 3, ..." is points, not an equation.
