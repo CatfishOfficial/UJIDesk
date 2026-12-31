@@ -34,6 +34,21 @@ export async function plansFor(from: string, types: WindowType[]): Promise<Parti
   return Object.fromEntries(types.flatMap((t, i) => (plans[i] ? [[t, plans[i]]] : [])));
 }
 
+/** The tools that would get something: filled in, or at least offered as a chip. The rest would open empty. */
+export async function usefulFor(from: string, types: WindowType[]): Promise<WindowType[]> {
+  const feed = useFeed.getState().feeds[from];
+  if (!feed) return types;
+  const { hasUseFor } = await import('./fill');
+  const type = useWorkspace.getState().windows[from]?.type;
+  const offers = feed.quantities.map((q) => ({ ...q, from, title: feed.title }));
+  // The Physics Sandbox is only in the list when there's a scene. One that can't be checked stays.
+  const useful = await Promise.all(types.map((t) => t === 'simulation' || hasUseFor(t, from, offers, thingsIn(feed), type).catch(() => true)));
+  return types.filter((_, i) => useful[i]);
+}
+
+/** How long a click waits to find out which tools to list. After that they all are. */
+const WAIT = 600;
+
 /** An element picked in the table, or an atom other than the one it starts with: not work, but not ours to change either. */
 const isLookingAt = (d: Record<string, unknown>) => !!d.q || (Array.isArray(d.selected) && d.selected.length > 0) || (typeof d.z === 'number' && (d.z !== 6 || !!d.charge));
 
@@ -79,6 +94,7 @@ export function openIn(from: string, type: WindowType, plan?: FillPlan) {
 export function UseIn({ winId, type, look = 'tool', note }: { winId: string; type: WindowType; look?: 'tool' | 'button'; /** What a sticky note of the answer says. */ note?: string }): ReactNode {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [plans, setPlans] = useState<Partial<Record<WindowType, FillPlan>>>({});
+  const [listed, setListed] = useState<WindowType[]>([]);
   const solved = useWorkspace((s) => s.windows[winId]?.data.solved);
   const types = goesWith(type, solved);
   // Worked out when the menu opens, not on every solve.
@@ -98,7 +114,12 @@ export function UseIn({ winId, type, look = 'tool', note }: { winId: string; typ
         className={look === 'tool' ? `btn btn-quiet btn-sm ${menu ? 'is-on' : ''}` : 'btn'}
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
-          setMenu({ x: r.left, y: r.bottom + 4 });
+          // Settled before it opens, so nothing moves under the pointer.
+          const late = new Promise<WindowType[]>((done) => window.setTimeout(() => done(types), WAIT));
+          void Promise.race([usefulFor(winId, types).catch(() => types), late]).then((useful) => {
+            setListed(useful.length || note ? useful : types);
+            setMenu({ x: r.left, y: r.bottom + 4 });
+          });
         }}
         aria-haspopup="menu"
         aria-expanded={!!menu}
@@ -112,7 +133,7 @@ export function UseIn({ winId, type, look = 'tool', note }: { winId: string; typ
         <ContextMenu x={menu.x} y={menu.y} label="Use this in" onClose={() => setMenu(null)}>
           <MenuLabel>Use this in</MenuLabel>
           <PartnerItems
-            types={types}
+            types={listed}
             plans={plans}
             onPick={(t) => {
               setMenu(null);
@@ -121,7 +142,7 @@ export function UseIn({ winId, type, look = 'tool', note }: { winId: string; typ
               else void plansFor(winId, [t]).then((p) => !p[t]?.no && openIn(winId, t, p[t]));
             }}
           />
-          {note && types.length > 0 && <MenuSeparator />}
+          {note && listed.length > 0 && <MenuSeparator />}
           {note && (
             <MenuItem
               icon={<StickyIcon size={14} />}

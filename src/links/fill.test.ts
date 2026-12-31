@@ -4,7 +4,7 @@ import type { WindowType } from '../state/types';
 import { TOOLS } from '../data/tools';
 import { useWorkspace } from '../state/store';
 import { undo } from '../state/history';
-import { planFill } from './fill';
+import { hasUseFor, planFill } from './fill';
 import { thingsOf } from './equations';
 import { thingsIn, type Offer } from './offers';
 import { GOES_WITH } from './partners';
@@ -48,6 +48,14 @@ describe('filling a tool from an answer', () => {
     const p = (await planFill('rc', 'w1', [q('C', 'All together C', 3e-6, 'F')], []))!;
     expect(p.inputs).toMatchObject({ C: '3', CU: 'µF' });
     expect(p.fills.C).toMatchObject({ text: '3', unit: 'µF' });
+  });
+  it('knows when a tool would get nothing at all', async () => {
+    // Batteries opens on two metals to pick, so an energy is no use there. A resistance is some to RC, and a plain number to a box that would offer it.
+    expect(await hasUseFor('electrochem', 'w1', [q('ΔG', 'Free energy ΔG', -817800, 'J/mol')], [])).toBe(false);
+    expect(await hasUseFor('rc', 'w1', [q('R', 'Resistance', 8, 'Ω')], [])).toBe(true);
+    expect(await hasUseFor('dating', 'w1', [q('A', 'Mass number', 14)], [])).toBe(true);
+    expect(await hasUseFor('slopeFromPoints', 'w1', [], pts([[1, 2], [5, -5]], ['A', 'B']))).toBe(true);
+    expect(await hasUseFor('slopeFromPoints', 'w1', [], [])).toBe(false);
   });
   it('keeps a value that’s really tiny', async () => {
     expect((await planFill('circular', 'w1', [q('m', 'Mass m', 1.67e-27, 'kg'), q('v', 'Speed v', 2e6, 'm/s')], []))!.inputs.m).toBe('1.67e-27');

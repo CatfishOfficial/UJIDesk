@@ -486,7 +486,9 @@ the shared `ProblemShell` (`components/tools/problem/ProblemShell.tsx`):
   student to check and solve. It reuses an empty window, never one with work.
   `links/fill.ts` decides what goes where, and only fills a box when it's
   clear: the same letter or name and the same kind of unit. The rest are
-  offered as chips. "Sticky note · just the answer" at the end of the menu puts
+  offered as chips. A tool isn't listed if the tab it opens on would get
+  neither (`hasUseFor`), since it would only look empty. The chain menu's "Goes well with" still
+  lists them all. "Sticky note · just the answer" at the end of the menu puts
   the answer on a note.
 - **"now 14":** a box filled from a link remembers where its value came from
   (`fills` in the window's data). If that number changes, a small chip shows

@@ -261,3 +261,24 @@ export async function planFill(type: WindowType, from: string, offers: Offer[], 
   }
   return got.length ? { inputs: build(), fills: Object.fromEntries(got.map((g) => [g.box.key, g.fill])), says: got.slice(0, 3).map((g) => g.name).join(', ') + (got.length > 3 ? '…' : '') } : null;
 }
+
+/**
+ * Whether a tool has any use for these: something to fill, or at least a value that a box on the tab it opens
+ * on would offer as a chip. With neither, "Use this in…" would only open an empty window.
+ */
+export async function hasUseFor(type: WindowType, from: string, offers: Offer[], given: Thing[], fromType?: WindowType): Promise<boolean> {
+  if (isChemWindow(type)) return chemOffers(type, given).length > 0;
+  if (await planFill(type, from, offers, given, fromType)) return true;
+  const { forms, empty, solve } = await formsOf(type);
+  // A tool whose boxes aren't listed here: no telling, so it stays.
+  if (!forms.length) return true;
+  return forms.some((f) => {
+    if (f.base.mode !== forms[0].base.mode) return false;
+    const so = { ...empty, ...f.base };
+    return f.boxes.some((b) =>
+      b.kind
+        ? given.some((t) => asText(t, b.kind!, (text) => !solve || canUse(solve, so, b.key, text)).length > 0)
+        : (b.units ?? [null]).some((u) => offersFor(offers, u, b.label, 1).length > 0),
+    );
+  });
+}
