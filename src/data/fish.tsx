@@ -1279,6 +1279,15 @@ export function fishLayers(fish: { palette: Palette; accessory?: Outfit; shape?:
   };
 }
 
+/** A fish's two swimming frames as pixel rows, for drawing it on a canvas (the Reef background). */
+export function fishFrames(fish: Pick<FishDef, 'accessory' | 'shape'>): [string[], string[]] {
+  const shape = SHAPES[fish.shape ?? 'normal'];
+  const whole = grid(fish.accessory, fish.shape ?? 'normal');
+  const body = shape.keepBody ? whole : whole.map((r, y) => (y >= shape.tailY && y < shape.tailY + shape.tailA.length ? '.....' + r.slice(5) : r));
+  const wear = (tail: string[]) => stamp(body, tail, shape.tailX ?? 0, shape.tailY);
+  return [wear(shape.tailA), wear(shape.tailB)];
+}
+
 /**
  * A standalone fish. Animated sprites flick their tail and blink now and then.
  * The 4D Fish is drawn in lines (turning, when animated), the Black Hole's disk

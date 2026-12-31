@@ -4,6 +4,7 @@ import { resolveTheme } from '../state/theme';
 import ClickSpark, { type ClickSparkHandle } from '../vendor/react-bits/ClickSpark/ClickSpark';
 import { appearanceOf, PALETTES, previewVars, sceneColors, type Appearance, type BackgroundId } from './model';
 import type { SceneId } from './scenes';
+import { SQUARE } from './effects/square';
 import { installSmoothScroll } from './effects/smoothScroll';
 import { installGlare } from './effects/glare';
 import { installTitleDecode } from './effects/scramble';
@@ -20,14 +21,14 @@ const Grainient = lazy(() => import('../vendor/react-bits/Grainient/Grainient'))
 const TargetCursor = lazy(() => import('../vendor/react-bits/TargetCursor/TargetCursor'));
 const MilkyWay = lazy(() => import('./effects/MilkyWay'));
 const SceneView = lazy(() => import('./scenes/SceneView'));
-const SideRays = lazy(() => import('../vendor/react-bits/SideRays/SideRays'));
+const GhostCursor = lazy(() => import('../vendor/react-bits/GhostCursor/GhostCursor'));
+const CursorGrid = lazy(() => import('../vendor/react-bits/CursorGrid/CursorGrid'));
+const SandGrains = lazy(() => import('./effects/SandGrains'));
+const DragRuler = lazy(() => import('./effects/DragRuler'));
 const PixelSnow = lazy(() => import('../vendor/react-bits/PixelSnow/PixelSnow'));
-const Silk = lazy(() => import('../vendor/react-bits/Silk/Silk'));
-const MoltenMetal = lazy(() => import('../vendor/react-bits/MoltenMetal/MoltenMetal'));
-const FaultyTerminal = lazy(() => import('../vendor/react-bits/FaultyTerminal/FaultyTerminal'));
 
-/** The backgrounds painted by src/appearance/scenes (reef and pines get light and snow on top). */
-const SCENE_IDS: readonly string[] = ['drafting', 'chalk', 'transit', 'sand', 'city', 'pines', 'meadow', 'reef', 'lanterns', 'court', 'shapes', 'pencils'] satisfies SceneId[];
+/** The backgrounds painted by src/appearance/scenes (some get a layer on top: light, snow, dust or lit squares). */
+const SCENE_IDS: readonly string[] = ['drafting', 'sand', 'city', 'pines', 'meadow', 'reef', 'shapes', 'hills'] satisfies SceneId[];
 export const isScene = (id: BackgroundId): id is BackgroundId & SceneId => SCENE_IDS.includes(id);
 
 export function useAppearance(): Appearance {
@@ -79,7 +80,7 @@ const mixHex = (a: string, b: string, t: number) => {
 };
 
 /** Radial Echo's colours at night, per palette (by day the board wash does the work). */
-const ECHO_DARK: Record<string, 'amethyst' | 'guava' | 'cobalt' | 'aurora' | 'ember'> = { uji: 'amethyst', sorbet: 'guava', arcade: 'cobalt', field: 'aurora', bubble: 'amethyst', ember: 'ember', night: 'amethyst', meadow: 'aurora', deep: 'cobalt', snow: 'cobalt', blueprint: 'cobalt', rain: 'cobalt', terminal: 'aurora', chalk: 'aurora', market: 'ember', forge: 'ember', satin: 'guava', varsity: 'ember' };
+const ECHO_DARK: Record<string, 'amethyst' | 'guava' | 'cobalt' | 'aurora' | 'ember'> = { uji: 'amethyst', sorbet: 'guava', arcade: 'cobalt', field: 'aurora', bubble: 'amethyst', ember: 'ember', night: 'amethyst', meadow: 'aurora', deep: 'cobalt', snow: 'cobalt', blueprint: 'cobalt', rain: 'cobalt', };
 
 /** The Stars sky for Night sky at night: the blue Milky Way, whatever colour the windows are. */
 const NIGHT_SKY = {
@@ -225,18 +226,25 @@ export function AppearanceBackdrop() {
             <SceneView id={a.background} colors={sceneColors(a.palette, c.mode, a.accent)} still={still} />
           </div>
         )}
-        {a.background === 'reef' && !still && (
-          <SideRays rayColor1={dark ? '#8fd8ff' : '#ffffff'} rayColor2={dark ? '#3f8fd0' : '#dffaff'} origin="top-left" speed={1} intensity={dark ? 1.6 : 1.5} spread={2.4} density={7} lightMode={false} followMouse={false} intro={false} dust={0} opacity={dark ? 0.5 : 0.6} maxDevicePixelRatio={0.75} />
+        {a.background === 'sand' && !still && (
+          <>
+            {/* Dust that hangs behind the mouse, and the grains it kicks up. The raked lines stay as they are. */}
+            <GhostCursor color={dark ? '#8f9ab8' : '#b8935a'} theme={dark ? 'dark' : 'light'} brightness={dark ? 0.55 : 1} size={46} trailLength={26} inertia={0.35} turbulence={0.8} drift={0.12} detail={1.6} grainIntensity={0.3} bloomStrength={0} clickPuff intro={false} maxDevicePixelRatio={1} zIndex={0} style={{ position: 'absolute', inset: 0, opacity: dark ? 0.6 : 0.5 }} />
+            <SandGrains colors={dark ? ['#aab4cf', '#7d88a6', '#59627c'] : ['#a8844c', '#c9a76c', '#fff6df', '#8d6c3a']} />
+          </>
+        )}
+        {a.background === 'drafting' && (
+          <>
+            {!still && (
+              <div className="cz-squares">
+                <CursorGrid cellSize={SQUARE} color={dark ? '#a9d2ff' : c.accent} gridOpacity={0} radius={118} falloff="smooth" holdTime={140} fadeDuration={900} maxOpacity={dark ? 0.85 : 0.6} fillOpacity={dark ? 0.2 : 0.14} spotlight={0} edgeFade={0} clickPulse pulseSpeed={520} intro={false} lightMode={!dark} dpr={dpr} />
+              </div>
+            )}
+            <DragRuler color={dark ? '#e6f1ff' : c.accent} paper={c.board} still={still} />
+          </>
         )}
         {a.background === 'pines' && !still && (
-          <PixelSnow color={dark ? '#dfe9ff' : '#ffffff'} variant="square" pixelSize={4} flakeSize={1} density={0.45} speed={0.8} wind={0.25} brightness={1} glow={0} intro={false} mouseInteraction dpr={dpr} />
-        )}
-        {a.background === 'silk' && <Silk color={dark ? mixHex(c.accent, c.board, 0.3) : mixHex(c.accent, '#ffffff', 0.5)} sheenColor={dark ? mixHex(c.accent, c.board, 0.62) : '#ffffff'} sheen={dark ? 0.4 : 0.35} speed={2.2} scale={0.9} noiseIntensity={0.4} lightMode={!dark} mouseInteraction={!still} clickRipple={false} intro={false} paused={still} dpr={dpr} />}
-        {a.background === 'molten' && (
-          <MoltenMetal colors={dark ? ['#4a0f04', '#d9480f', c.accent, '#ffd35e'] : ['#ffd9b8', '#ff9a4a', c.accent, '#a8320a']} coreColor={dark ? '#fff2c4' : '#ffcf6a'} backgroundColor={c.board} lightMode={!dark} speed={0.35} scale={3} detail={4} thickness={1.5} brightness={dark ? 1.5 : 1.3} opacity={dark ? 0.75 : 0.7} intro={false} mouseInteraction={!still} flareOnClick={false} paused={still} dpr={dpr} />
-        )}
-        {a.background === 'glyphs' && (
-          <FaultyTerminal tint={c.accent} scale={1.3} digitSize={1.6} timeScale={0.3} glyphs="characters" pause={still} scanlineIntensity={0.25} glitchAmount={1} flickerAmount={0.15} noiseAmp={1} curvature={0} mouseReact={!still} mouseStrength={0.25} pageLoadAnimation={false} brightness={dark ? 0.5 : 0.6} lightMode={!dark} dpr={dpr} />
+          <PixelSnow color={dark ? '#dfe9ff' : '#ffffff'} variant="square" pixelSize={3} flakeSize={1} density={0.45} speed={0.8} wind={0.25} brightness={1} glow={0} intro={false} mouseInteraction dpr={dpr} />
         )}
         {a.background === 'gradient' && (
           <Grainient

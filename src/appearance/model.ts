@@ -11,14 +11,14 @@ import type { SceneColors } from './colors';
 export type PaletteId = 'uji' | 'sorbet' | 'arcade' | 'field' | 'bubble' | 'ember' | 'night' | DrawnPaletteId;
 export type BackgroundId =
   | 'board' | 'stars' | 'echo' | 'pixels' | 'contours' | 'gradient'
-  | 'drafting' | 'chalk' | 'transit' | 'glyphs' | 'sand' | 'silk' | 'city' | 'pines'
-  | 'meadow' | 'reef' | 'lanterns' | 'court' | 'shapes' | 'molten' | 'pencils';
+  | 'drafting' | 'sand' | 'city' | 'pines'
+  | 'meadow' | 'reef' | 'shapes' | 'hills';
 export type FinishId =
   | 'clean' | 'sticker' | 'arcade' | 'paper' | 'glass' | 'pebble'
-  | 'draft' | 'chalk' | 'sign' | 'console' | 'ribbon' | 'frost' | 'quilt' | 'lantern' | 'letterman' | 'poster' | 'iron' | 'bevel';
+  | 'draft' | 'frost' | 'quilt' | 'poster' | 'bevel';
 export type ButtonsId =
   | 'classic' | 'jelly' | 'arcade' | 'stamp' | 'soap' | 'pebble' | 'star'
-  | 'plot' | 'chalk' | 'doors' | 'bracket' | 'stone' | 'satin' | 'drop' | 'ice' | 'stitch' | 'lantern' | 'patch' | 'shape' | 'heat' | 'bevel';
+  | 'plot' | 'stone' | 'drop' | 'ice' | 'stitch' | 'shape' | 'bevel';
 export type TitleFontId = 'ui' | 'dreamdrunk' | 'officebent' | 'starfcked' | 'pixel' | 'hand' | 'mono';
 export type AnimId = 'calm' | 'normal' | 'bouncy';
 export type ClickFxId = 'none' | 'sparks' | 'rings';
@@ -26,8 +26,8 @@ export type TitleFxId = 'none' | 'decode' | 'shine';
 export type CursorId = 'normal' | 'target';
 export type LookId =
   | 'classic' | 'sorbet' | 'arcade' | 'field' | 'bubble' | 'stargazer'
-  | 'blueprint' | 'chalk' | 'transit' | 'terminal' | 'sand' | 'satin' | 'rain' | 'snow'
-  | 'meadow' | 'deep' | 'market' | 'varsity' | 'primary' | 'forge' | 'desktop';
+  | 'blueprint' | 'sand' | 'rain' | 'snow'
+  | 'meadow' | 'deep' | 'primary' | 'desktop';
 
 export interface Appearance {
   palette: PaletteId;
@@ -211,21 +211,14 @@ export const BACKGROUNDS: Opt<BackgroundId>[] = [
   { id: 'pixels', label: 'Pixel waves', hint: 'Dithered waves that ripple under the cursor' },
   { id: 'contours', label: 'Contours', hint: 'A drifting map' },
   { id: 'gradient', label: 'Grain', hint: 'A slow grainy gradient' },
-  { id: 'drafting', label: 'Blueprints', hint: 'Technical drawings that draw themselves' },
-  { id: 'chalk', label: 'Chalk', hint: 'Doodles on a blackboard, or on the sidewalk by day' },
-  { id: 'transit', label: 'Transit map', hint: 'A city that runs on math, with its trains' },
-  { id: 'glyphs', label: 'Old screen', hint: 'Glowing characters that stir under the mouse' },
-  { id: 'sand', label: 'Raked sand', hint: 'The mouse is a rake. The wind smooths it over again' },
-  { id: 'silk', label: 'Silk', hint: 'Soft folds that turn slowly' },
-  { id: 'city', label: 'Rainy city', hint: 'Pixel rain on a skyline. It stays dry under the mouse' },
-  { id: 'pines', label: 'Snowfall', hint: 'Pixel snow over a cabin in the mountains' },
-  { id: 'meadow', label: 'Meadow', hint: 'A cottage, flowers and butterflies. Fireflies at night' },
-  { id: 'reef', label: 'Reef', hint: 'Fish that swim away from the mouse, under real light' },
-  { id: 'lanterns', label: 'Lanterns', hint: 'Paper lanterns over a market. They swing when you pass' },
-  { id: 'court', label: 'Court', hint: 'A basketball court where the plays draw themselves' },
+  { id: 'drafting', label: 'Blueprint paper', hint: 'Squares light up under the mouse. Drag across it to measure' },
+  { id: 'sand', label: 'Raked sand', hint: 'The mouse blows the dust about. The lines stay put' },
+  { id: 'city', label: 'Rainy city', hint: 'A skyline across the river. The mouse is an umbrella' },
+  { id: 'pines', label: 'Snowfall', hint: 'A cabin under the mountains. The mouse brushes the snow aside' },
+  { id: 'meadow', label: 'Meadow', hint: 'Sweep the mouse through the grass. Fireflies at night' },
+  { id: 'reef', label: 'Reef', hint: 'The fish you’ve caught, swimming free' },
   { id: 'shapes', label: 'Shapes', hint: 'A wall of tiles that turn as you pass over them' },
-  { id: 'molten', label: 'Molten', hint: 'Slow, hot metal' },
-  { id: 'pencils', label: 'Flying pencils', hint: 'Like the screensavers of old computers' },
+  { id: 'hills', label: 'Green hills', hint: 'Blue sky and big slow clouds, or moonlight' },
 ];
 
 export const FINISHES: Opt<FinishId>[] = [
@@ -236,16 +229,9 @@ export const FINISHES: Opt<FinishId>[] = [
   { id: 'glass', label: 'Glass', hint: 'Milky windows; the one in use is clear glass' },
   { id: 'pebble', label: 'Pebble', hint: 'Soft round cards that float up when used' },
   { id: 'draft', label: 'Drafted', hint: 'Thin double lines, crosshairs at the corners' },
-  { id: 'chalk', label: 'Chalked', hint: 'A wobbly line and a squiggle under the title' },
-  { id: 'sign', label: 'Signage', hint: 'Black bars with a line color, like station signs' },
-  { id: 'console', label: 'Console', hint: 'One-line boxes and a prompt in the title' },
-  { id: 'ribbon', label: 'Ribbon', hint: 'Satin bars, a gold line, and a bow on the window in use' },
   { id: 'frost', label: 'Frost', hint: 'Snow settles on the window in use' },
   { id: 'quilt', label: 'Quilted', hint: 'Cloth edges sewn down with a running stitch' },
-  { id: 'lantern', label: 'Lantern', hint: 'A string of bulbs, lit on the window in use' },
-  { id: 'letterman', label: 'Letterman', hint: 'Thick team colors and ribbed cuffs' },
   { id: 'poster', label: 'Poster', hint: 'Square and heavy, with a slab of color behind' },
-  { id: 'iron', label: 'Iron', hint: 'Riveted plates with a hot seam' },
   { id: 'bevel', label: 'Beveled', hint: 'Raised grey boxes from an old computer' },
 ];
 
@@ -258,18 +244,11 @@ export const BUTTONS: Opt<ButtonsId>[] = [
   { id: 'pebble', label: 'Pebble', hint: 'Smooth and wet' },
   { id: 'star', label: 'Starlit', hint: 'A star runs around the edge of the main buttons' },
   { id: 'plot', label: 'Plotted', hint: 'Corner marks snap in as you point' },
-  { id: 'chalk', label: 'Chalk', hint: 'Scribbles itself in, and smudges' },
-  { id: 'doors', label: 'Doors', hint: 'Train doors close across it' },
-  { id: 'bracket', label: 'Bracketed', hint: 'The brackets step aside' },
   { id: 'stone', label: 'Stone', hint: 'Rings spread through the sand' },
-  { id: 'satin', label: 'Satin', hint: 'Light slides over the cloth' },
   { id: 'drop', label: 'Raindrop', hint: 'A press sends out a ring' },
   { id: 'ice', label: 'Ice', hint: 'Cracks when you press it' },
   { id: 'stitch', label: 'Stitched', hint: 'The thread runs as you point' },
-  { id: 'lantern', label: 'Lantern', hint: 'Lights up and swings' },
-  { id: 'patch', label: 'Patch', hint: 'Thick felt, sewn on' },
   { id: 'shape', label: 'Shapes', hint: 'A square that turns into a circle' },
-  { id: 'heat', label: 'Heated', hint: 'Goes white hot, then cools down' },
   { id: 'bevel', label: 'Beveled', hint: 'Up, and in' },
 ];
 
@@ -306,12 +285,11 @@ export const TITLE_FX: Opt<TitleFxId>[] = [
   { id: 'shine', label: 'Shine', hint: 'A slow sheen of light across the title of the window in use' },
 ];
 
-export type LookGroup = 'first' | 'work' | 'calm' | 'outside' | 'loud';
+export type LookGroup = 'first' | 'calm' | 'outside' | 'loud';
 /** How the Looks page is laid out. */
 export const LOOK_GROUPS: { id: LookGroup; label: string }[] = [
   { id: 'first', label: 'The originals' },
   { id: 'calm', label: 'Quiet' },
-  { id: 'work', label: 'Down to work' },
   { id: 'outside', label: 'Somewhere else' },
   { id: 'loud', label: 'Loud' },
 ];
@@ -377,23 +355,15 @@ export const LOOKS: Look[] = [
   {
     id: 'sand',
     label: 'Sand Garden',
-    blurb: 'Raked sand, smooth stones, and a leaf now and then',
+    blurb: 'Raked sand and three smooth stones',
     group: 'calm',
     font: 'officebent',
     picks: { palette: 'sand', background: 'sand', finish: 'paper', buttons: 'stone', titleFont: 'ui', anim: 'calm', clickFx: 'none', titleFx: 'none', glare: false },
   },
   {
-    id: 'satin',
-    label: 'Satin',
-    blurb: 'Folds of silk, gold thread and a bow',
-    group: 'calm',
-    font: 'officebent',
-    picks: { palette: 'satin', background: 'silk', finish: 'ribbon', buttons: 'satin', titleFont: 'starfcked', anim: 'normal', clickFx: 'none', titleFx: 'shine', glare: false },
-  },
-  {
     id: 'rain',
     label: 'Rainy Day',
-    blurb: 'A wet pixel city, and you’re inside',
+    blurb: 'City lights across a wet river',
     group: 'calm',
     font: 'dreamdrunk',
     picks: { palette: 'rain', background: 'city', finish: 'glass', buttons: 'drop', titleFont: 'dreamdrunk', anim: 'calm', clickFx: 'none', titleFx: 'none', glare: false },
@@ -409,34 +379,10 @@ export const LOOKS: Look[] = [
   {
     id: 'blueprint',
     label: 'Blueprint',
-    blurb: 'Drawings that draw themselves',
-    group: 'work',
+    blurb: 'Graph paper that lights up and measures',
+    group: 'calm',
     font: 'officebent',
     picks: { palette: 'blueprint', background: 'drafting', finish: 'draft', buttons: 'plot', titleFont: 'mono', anim: 'normal', clickFx: 'none', titleFx: 'none', glare: false },
-  },
-  {
-    id: 'chalk',
-    label: 'Chalk',
-    blurb: 'A blackboard at night, the sidewalk by day',
-    group: 'work',
-    font: 'officebent',
-    picks: { palette: 'chalk', background: 'chalk', finish: 'chalk', buttons: 'chalk', titleFont: 'hand', anim: 'normal', clickFx: 'none', titleFx: 'none', glare: false },
-  },
-  {
-    id: 'transit',
-    label: 'Transit',
-    blurb: 'Next stop: Hypotenuse',
-    group: 'work',
-    font: 'officebent',
-    picks: { palette: 'transit', background: 'transit', finish: 'sign', buttons: 'doors', titleFont: 'officebent', anim: 'normal', clickFx: 'none', titleFx: 'none', glare: false },
-  },
-  {
-    id: 'terminal',
-    label: 'Terminal',
-    blurb: 'Green on black, or green-bar paper by day',
-    group: 'work',
-    font: 'officebent',
-    picks: { palette: 'terminal', background: 'glyphs', finish: 'console', buttons: 'bracket', titleFont: 'mono', anim: 'calm', clickFx: 'none', titleFx: 'decode', glare: false },
   },
   {
     id: 'meadow',
@@ -449,26 +395,10 @@ export const LOOKS: Look[] = [
   {
     id: 'deep',
     label: 'Deep End',
-    blurb: 'Fish, kelp and light from far above',
+    blurb: 'Your own fish, out of the bowl',
     group: 'outside',
     font: 'dreamdrunk',
     picks: { palette: 'deep', background: 'reef', finish: 'pebble', buttons: 'soap', titleFont: 'dreamdrunk', anim: 'bouncy', clickFx: 'rings', titleFx: 'none', glare: false },
-  },
-  {
-    id: 'market',
-    label: 'Night Market',
-    blurb: 'Paper lanterns, steam and warm light',
-    group: 'outside',
-    font: 'dreamdrunk',
-    picks: { palette: 'market', background: 'lanterns', finish: 'lantern', buttons: 'lantern', titleFont: 'dreamdrunk', anim: 'normal', clickFx: 'none', titleFx: 'none', glare: false },
-  },
-  {
-    id: 'varsity',
-    label: 'Varsity',
-    blurb: 'Game day: a court, team colors and a jacket',
-    group: 'outside',
-    font: 'dreamdrunk',
-    picks: { palette: 'varsity', background: 'court', finish: 'letterman', buttons: 'patch', titleFont: 'officebent', anim: 'bouncy', clickFx: 'none', titleFx: 'none', glare: false },
   },
   {
     id: 'primary',
@@ -479,20 +409,12 @@ export const LOOKS: Look[] = [
     picks: { palette: 'primary', background: 'shapes', finish: 'poster', buttons: 'shape', titleFont: 'officebent', anim: 'normal', clickFx: 'none', titleFx: 'none', glare: false },
   },
   {
-    id: 'forge',
-    label: 'Forge',
-    blurb: 'Molten metal and buttons that go white hot',
-    group: 'loud',
-    font: 'officebent',
-    picks: { palette: 'forge', background: 'molten', finish: 'iron', buttons: 'heat', titleFont: 'officebent', anim: 'normal', clickFx: 'sparks', titleFx: 'none', glare: false },
-  },
-  {
     id: 'desktop',
     label: 'Desktop ’98',
-    blurb: 'Grey boxes, a teal desk and flying pencils',
+    blurb: 'Grey boxes and green hills',
     group: 'loud',
     font: 'officebent',
-    picks: { palette: 'desktop', background: 'pencils', finish: 'bevel', buttons: 'bevel', titleFont: 'ui', anim: 'calm', clickFx: 'none', titleFx: 'none', glare: false },
+    picks: { palette: 'desktop', background: 'hills', finish: 'bevel', buttons: 'bevel', titleFont: 'ui', anim: 'calm', clickFx: 'none', titleFx: 'none', glare: false },
   },
 ];
 

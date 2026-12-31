@@ -111,14 +111,13 @@ export const UPDATES: Update[] = [
   {
     id: '2026-12-30-h',
     date: '2026-12-30',
-    title: '15 new looks',
+    title: '8 new looks',
     items: [
-      'Open Customize → Looks. They’re sorted into Quiet, Down to work, Somewhere else and Loud.',
-      'Quiet ones: Sand Garden, where the mouse is a rake, Satin, Rainy Day and Snow Day.',
-      'For working: Blueprint, Chalk, Transit and Terminal.',
-      'Go somewhere: Meadow, Deep End and Night Market. Meadow has fireflies at night.',
-      'Loud ones: Varsity, Primary, Forge and Desktop ’98.',
-      'Every background, window style and button in them can be mixed with the rest.',
+      'Open Customize → Looks. They’re sorted into Quiet, Somewhere else and Loud.',
+      'Quiet ones: Sand Garden, Rainy Day, Snow Day and Blueprint.',
+      'Somewhere else: Meadow, and Deep End, where the fish you’ve caught swim across your desk.',
+      'Loud ones: Primary and Desktop ’98.',
+      'They all do something when you move the mouse over a bare bit of desk.',
     ],
   },
   {

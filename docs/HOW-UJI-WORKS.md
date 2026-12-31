@@ -2011,14 +2011,17 @@ fonts, and not Python. Try it with `npm run build && npx vite preview`.
   clicks and cursor. A **look** (`LOOKS`) is one pick of each, with a name.
   Looks come in groups (`LOOK_GROUPS`).
 - **Palettes** each have a light and a dark half, and never force a mode. The
-  newer 15 are in `palettes.ts`, built from a few seed colors each.
+  8 newest are in `palettes.ts`, built from a few seed colors each.
 - **`apply.tsx`** turns the saved picks into `data-` attributes and CSS
   variables on `<html>`, and draws the background behind the desk.
 - **The styles** are in `styles/appearance.css` (the first looks) and
-  `styles/looks.css` (the 15 added on 2026-12-30).
+  `styles/looks.css` (the 8 that came with the drawn backgrounds).
 - **Drawn backgrounds** are in `appearance/scenes/`. A scene paints everything
-  that holds still once, then draws only what moves. Pixel scenes are painted
-  small and scaled up. `SceneView` plays one, keeps it still on Lite or with
+  that holds still once, then draws only what moves. `paint.ts` does it the way
+  the Stars sky does: 3-pixel dots, noise, real light, and dithered color steps.
+  The Reef is the exception: flat pixel art with dark outlines, to match the
+  fish, which are the ones the student has caught (`fish.ts`). Pixel scenes are
+  painted small and scaled up. `SceneView` plays one, keeps it still on Lite or with
   reduced motion, and stops it when the page is hidden. `SceneThumb` draws the
   small pictures on the Customize cards.
 - **Tests** (`model.test.ts`) check that every look only uses things that

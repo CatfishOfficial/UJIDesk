@@ -15,8 +15,10 @@ import './lookReview.css';
  * Opens from the backpack's Settings → Developer, or at /?looks. The desk's own
  * look comes back at the end. Kept in this browser, so a refresh carries on.
  */
-const NEW_LOOKS = LOOKS.filter((l) => l.group !== 'first');
-const KEY = 'uji-dev-look-review';
+/** Round 2: the ones reworked from the notes. Primary was a yes as it was. */
+const NEW_LOOKS = LOOKS.filter((l) => l.group !== 'first' && l.id !== 'primary');
+const KEY = 'uji-dev-look-review-2';
+const ROUND_1 = 'uji-dev-look-review';
 
 interface Saved {
   open: boolean;
@@ -32,7 +34,12 @@ const FRESH: Saved = { open: false, at: 0, verdicts: {}, samples: [] };
 
 function load(): Saved {
   try {
-    return { ...FRESH, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    const now = localStorage.getItem(KEY);
+    if (now) return { ...FRESH, ...JSON.parse(now) };
+    // Round 1 still open: start over, but remember the look to put back at the end.
+    const { open, before, samples } = { ...FRESH, ...JSON.parse(localStorage.getItem(ROUND_1) ?? '{}') } as Saved;
+    if (open) wear(0);
+    return { ...FRESH, open, before, samples };
   } catch {
     return FRESH;
   }

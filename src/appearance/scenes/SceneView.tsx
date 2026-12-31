@@ -1,11 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { NOWHERE, seeded, type SceneColors } from './kit';
 import { SCENES, type SceneId } from './index';
+import { reefFish } from './fish';
+import { useWorkspace } from '../../state/store';
+
+/** The reef's fish are the ones this student has caught; nothing else needs more than its colours. */
+const useCaught = (id: SceneId) => useWorkspace((s) => (id === 'reef' ? s.progress.fishOwned.join() : ''));
+const extraFor = (caught: string) => ({ fish: reefFish(caught.split(',').filter(Boolean)) });
 
 /** A drawn background, filling its box. It only draws while the page is on screen. */
 export default function SceneView({ id, colors, still = false }: { id: SceneId; colors: SceneColors; still?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const key = JSON.stringify(colors);
+  const caught = useCaught(id);
   useEffect(() => {
     const canvas = ref.current;
     const host = canvas?.parentElement;
@@ -26,7 +33,7 @@ export default function SceneView({ id, colors, still = false }: { id: SceneId; 
       canvas.style.width = `${canvas.width * scene.unit}px`;
       canvas.style.height = `${canvas.height * scene.unit}px`;
       g.imageSmoothingEnabled = false;
-      frame = scene.setup(canvas.width, canvas.height, JSON.parse(key) as SceneColors, seeded(11));
+      frame = scene.setup(canvas.width, canvas.height, JSON.parse(key) as SceneColors, seeded(11), extraFor(caught));
       frame(g, at + shown, pointer);
     };
     const tick = (now: number) => {
@@ -67,7 +74,7 @@ export default function SceneView({ id, colors, still = false }: { id: SceneId; 
       window.removeEventListener('pointermove', move);
       document.removeEventListener('pointerleave', away);
     };
-  }, [id, key, still]);
+  }, [id, key, still, caught]);
   return <canvas ref={ref} style={{ position: 'absolute', left: 0, top: 0, imageRendering: SCENES[id].unit > 1 ? 'pixelated' : 'auto' }} />;
 }
 
@@ -76,7 +83,8 @@ const painted = new Map<string, string>();
 /** One still of a scene, small, for the cards in Customize. */
 export function SceneThumb({ id, colors }: { id: SceneId; colors: SceneColors }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const key = JSON.stringify([id, colors]);
+  const caught = useCaught(id);
+  const key = JSON.stringify([id, colors, caught]);
   useEffect(() => {
     let off = false;
     const show = (url: string) => { if (ref.current) ref.current.style.backgroundImage = `url(${url})`; };
@@ -88,12 +96,12 @@ export function SceneThumb({ id, colors }: { id: SceneId; colors: SceneColors })
       const scene = SCENES[id];
       const c = document.createElement('canvas');
       // Smooth drawings are made at a small screen's size; pixel art at a quarter of one.
-      const [w, h] = scene.unit > 1 ? [192, 120] : [768, 480];
+      const [w, h] = scene.unit > 1 ? [256, 160] : [768, 480];
       c.width = w;
       c.height = h;
       const g = c.getContext('2d');
       if (!g) return;
-      scene.setup(w, h, colors, seeded(11))(g, scene.still ?? 6, NOWHERE);
+      scene.setup(w, h, colors, seeded(11), extraFor(caught))(g, scene.still ?? 6, NOWHERE);
       const url = c.toDataURL();
       painted.set(key, url);
       show(url);
