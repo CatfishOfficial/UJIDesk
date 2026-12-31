@@ -8,6 +8,9 @@ import { useWorkspace } from '../../state/store';
 const useCaught = (id: SceneId) => useWorkspace((s) => (id === 'reef' ? s.progress.fishOwned.join() : ''));
 const extraFor = (caught: string) => ({ fish: reefFish(caught.split(',').filter(Boolean)) });
 
+/** How long each scene has been playing. Kept here so a change of colours or size carries on from the same moment. */
+const played = new Map<SceneId, number>();
+
 /** A drawn background, filling its box. It only draws while the page is on screen. */
 export default function SceneView({ id, colors, still = false }: { id: SceneId; colors: SceneColors; still?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -22,18 +25,21 @@ export default function SceneView({ id, colors, still = false }: { id: SceneId; 
     let frame: ReturnType<typeof scene.setup> | null = null;
     let raf = 0;
     let last = 0;
-    let shown = 0;
+    let shown = still ? 0 : (played.get(id) ?? 0);
     const pointer = { ...NOWHERE };
     const at = scene.still ?? 6;
     const make = () => {
       const { clientWidth: w, clientHeight: h } = host;
       if (!w || !h) return;
-      canvas.width = Math.ceil(w / scene.unit);
-      canvas.height = Math.ceil(h / scene.unit);
-      canvas.style.width = `${canvas.width * scene.unit}px`;
-      canvas.style.height = `${canvas.height * scene.unit}px`;
+      const [cols, rows] = [Math.ceil(w / scene.unit), Math.ceil(h / scene.unit)];
+      const k = scene.glide ? scene.unit : 1;
+      canvas.width = cols * k;
+      canvas.height = rows * k;
+      canvas.style.width = `${cols * scene.unit}px`;
+      canvas.style.height = `${rows * scene.unit}px`;
+      g.setTransform(k, 0, 0, k, 0, 0);
       g.imageSmoothingEnabled = false;
-      frame = scene.setup(canvas.width, canvas.height, JSON.parse(key) as SceneColors, seeded(11), extraFor(caught));
+      frame = scene.setup(cols, rows, JSON.parse(key) as SceneColors, seeded(11), extraFor(caught));
       frame(g, at + shown, pointer);
     };
     const tick = (now: number) => {
@@ -42,6 +48,7 @@ export default function SceneView({ id, colors, still = false }: { id: SceneId; 
       // Coming back to the tab carries on from where it was.
       shown += Math.min(0.1, (now - last) / 1000 || 0);
       last = now;
+      played.set(id, shown);
       frame?.(g, at + shown, pointer);
     };
     const move = (e: PointerEvent) => {
@@ -101,6 +108,7 @@ export function SceneThumb({ id, colors }: { id: SceneId; colors: SceneColors })
       c.height = h;
       const g = c.getContext('2d');
       if (!g) return;
+      g.imageSmoothingEnabled = scene.unit === 1;
       scene.setup(w, h, colors, seeded(11), extraFor(caught))(g, scene.still ?? 6, NOWHERE);
       const url = c.toDataURL();
       painted.set(key, url);

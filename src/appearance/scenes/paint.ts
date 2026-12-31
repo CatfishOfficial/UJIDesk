@@ -108,12 +108,12 @@ export interface Puff { x: number; y: number; r: number }
  * Soft round lumps grown together and lit from one side: clouds, and the crowns of trees.
  * `sun` is where the light comes from (x right, y down).
  */
-export function puffs(w: number, h: number, list: Puff[], c: Ramp, n: Noise, o: { sun: [number, number]; rough?: number; grain?: number; floor?: number; dark?: number; seed?: number }): HTMLCanvasElement {
+export function puffs(w: number, h: number, list: Puff[], c: Ramp, n: Noise, o: { sun: [number, number]; rough?: number; grain?: number; floor?: number; dark?: number; seed?: number; pad?: number }): HTMLCanvasElement {
   const p = new Painting(w, h);
-  const { sun: [sx, sy], rough = 0.35, grain = 0.12, floor = h + 1, dark = 0.3, seed = 0 } = o;
+  const { sun: [sx, sy], rough = 0.35, grain = 0.12, floor = h + 1, dark = 0.3, seed = 0, pad = 0 } = o;
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
-      const wob = (fbm(n, x * grain + seed, y * grain + seed, 3) - 0.5) * 2;
+      const wob = (fbm(n, (x - pad) * grain + seed, y * grain + seed, 3) - 0.5) * 2;
       let z = 0, nx = 0, ny = 0, all = 0;
       for (const q of list) {
         const dx = (x - q.x) / q.r, dy = (y - q.y) / q.r;
@@ -150,7 +150,10 @@ export function cumulus(w: number, c: Ramp, n: Noise, rand: () => number, sun: [
     const r = w * (0.055 + tall * 0.085);
     list.push({ x: w * k, y: h * 0.8 - r * 0.5 - tall * h * 0.3 * rand(), r }, { x: w * k + (rand() - 0.5) * r, y: h * 0.8 - r * 0.35, r: r * 0.8 });
   }
-  return puffs(w, h, list, c, n, { sun, floor: h * 0.82, grain: 9 / w + 0.05, rough: 0.55, seed: rand() * 200 });
+  // Room at the sides, so no lump is cut off.
+  const pad = Math.ceil(w * 0.08);
+  for (const q of list) q.x += pad;
+  return puffs(w + pad * 2, h, list, c, n, { sun, pad, floor: h * 0.82, grain: 9 / w + 0.05, rough: 0.55, seed: rand() * 200 });
 }
 
 /** Rolling ground: how high it stands at each x, smooth, from a few slow waves [length, height, start]. */
@@ -196,8 +199,10 @@ export function moon(p: Painting, cx: number, cy: number, r: number, n: Noise, k
  * A bank of haze to slide across a scene. Its two ends meet, so it can go round for ever.
  * `core` is where it's thickest, from 0 (top) to 1 (bottom).
  */
-export function haze(w: number, h: number, color: string, n: Noise, o: { seed?: number; size?: number; core?: number; strength?: number } = {}): HTMLCanvasElement {
+export function haze(wide: number, h: number, color: string, n: Noise, o: { seed?: number; size?: number; core?: number; strength?: number } = {}): HTMLCanvasElement {
   const { seed = 0, size = 0.011, core = 0.65, strength = 0.7 } = o;
+  // Fours, so the checker of dots carries on over the join.
+  const w = Math.max(4, Math.round(wide / 4) * 4);
   const p = new Painting(w, h);
   const c = ramp([color, color], 2);
   const seam = w * 0.3;

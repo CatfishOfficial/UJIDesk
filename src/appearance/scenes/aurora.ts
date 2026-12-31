@@ -12,7 +12,7 @@ const CURTAINS = [
 
 /**
  * Northern lights, w wide and h tall. The curtains hang like cloth: pass the mouse through and a wave
- * runs along them both ways, brighter and pinker where it touched.
+ * runs along them both ways. It's a slow, slight one: they are a long way off.
  */
 export function aurora(w: number, h: number, dark: boolean, n: Noise) {
   const img = new ImageData(w, h);
@@ -33,14 +33,14 @@ export function aurora(w: number, h: number, dark: boolean, n: Noise) {
       for (let i = Math.max(1, Math.floor(at - 14)); i < Math.min(N - 1, at + 14); i++) {
         const u = (i - at) / 6;
         const k = Math.exp(-u * u);
-        speed[i] += (dy * 0.16 - dx * 0.13 * u) * k;
-        warm[i] = Math.min(1, warm[i] + k * (0.05 + (Math.abs(dx) + Math.abs(dy)) * 0.02));
+        speed[i] += (dy * 0.022 - dx * 0.018 * u) * k;
+        warm[i] = Math.min(0.3, warm[i] + k * (0.004 + (Math.abs(dx) + Math.abs(dy)) * 0.0022));
       }
     }
     was = inside ? { x: m.x, y: m.y } : null;
     for (let s = 0; s < 3; s++) {
       for (let i = 1; i < N - 1; i++) speed[i] = (speed[i] + (bend[i - 1] + bend[i + 1] - 2 * bend[i]) * 0.3 - bend[i] * 0.006) * 0.985;
-      for (let i = 1; i < N - 1; i++) bend[i] = clamp(bend[i] + speed[i], -h * 0.22, h * 0.22);
+      for (let i = 1; i < N - 1; i++) bend[i] = clamp(bend[i] + speed[i], -h * 0.06, h * 0.06);
     }
     for (let i = 0; i < N; i++) warm[i] *= 0.972;
   };

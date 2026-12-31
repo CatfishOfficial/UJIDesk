@@ -79,12 +79,12 @@ export const drafting: Scene = {
     };
     print(g, 1);
     const [bright, bg] = layer(w, h);
-    print(bg, 1.5);
-    const R = 170;
+    print(bg, 2.1);
+    const R = 185;
     const [spot, s] = layer(R * 2, R * 2);
     const soft = s.createRadialGradient(R, R, 0, R, R, R);
-    soft.addColorStop(0, 'rgba(0,0,0,0.75)');
-    soft.addColorStop(0.5, 'rgba(0,0,0,0.3)');
+    soft.addColorStop(0, 'rgba(0,0,0,0.95)');
+    soft.addColorStop(0.5, 'rgba(0,0,0,0.42)');
     soft.addColorStop(1, 'rgba(0,0,0,0)');
     const at = { x: 0, y: 0, k: 0 };
     let drawn = '';
@@ -102,6 +102,9 @@ export const drafting: Scene = {
       const [x, y] = [Math.round(at.x) - R, Math.round(at.y) - R];
       s.globalCompositeOperation = 'source-over';
       s.clearRect(0, 0, R * 2, R * 2);
+      // A faint pool of light on the paper, and the lines standing out in it.
+      s.fillStyle = alpha(white, 0.1);
+      s.fillRect(0, 0, R * 2, R * 2);
       s.drawImage(bright, -x, -y);
       s.globalCompositeOperation = 'destination-in';
       s.fillStyle = soft;

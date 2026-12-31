@@ -1,6 +1,6 @@
-import { box, layer, mix, sprite, type Scene } from './kit';
+import { box, layer, mix, seeded, sprite, type Scene } from './kit';
 import { clamp, fbm, glow, haze, hazy, moon, noiseOf, Painting, puffs, ramp, sky, slide, smooth, stars, UNIT, type Noise, type Puff, type Ramp } from './paint';
-import { smoke } from './land';
+import { drifting, smoke } from './land';
 
 /* ─── Meadow: a real valley, seen from a rise. The ground is a height map walked into the distance. ─── */
 
@@ -51,6 +51,7 @@ function cottage(c: { lit: string; shade: string; roof: string; roofDark: string
 export const meadow: Scene = {
   unit: UNIT,
   fps: 24,
+  glide: true,
   setup(w, h, c, rand) {
     const night = c.dark;
     const L = Math.max(w, h * 1.5);
@@ -73,30 +74,34 @@ export const meadow: Scene = {
     }
     const back = p.canvas();
 
-    // Clouds, on one long strip that goes round: broken, flat underneath, smaller toward the horizon.
-    const span = Math.round(w * 1.5);
-    const sheet = new Painting(span, Math.round(h * 0.52));
+    // Clouds, each its own shape and at its own pace: big ones hang near and move faster, small ones crawl along the horizon.
     const puff = ramp(night ? ['#28315f', '#3f4a86', '#6870b0', '#a3a9dc'] : ['#93a9c4', '#bccbdc', '#e6ecf1', '#fffdf6', '#ffffff'], 10);
-    const cloud = (x: number, y: number) => {
-      const v = y / sheet.h;
-      const k = 0.0105 * (1 + v * 0.5);
-      const seam = span * 0.25;
-      const at = (q: number) => fbm(n, (q - span * 0.5) * k + 113, y * k * 1.9 + 31, 6);
-      const d = x < seam ? at(x + span) + (at(x) - at(x + span)) * (x / seam) : at(x);
-      return d - 0.575 - smooth(0.12, 0, v) * 0.05 - smooth(0.8, 1, v) * 0.05;
+    const cloud = (cw: number, ch: number, seed: number) => {
+      const q = new Painting(cw, ch);
+      const k = 1.5 / ch;
+      const thick = (x: number, y: number) => {
+        const [u, v] = [(x / cw) * 2 - 1, y / ch];
+        // Heaped in the middle, thin at the ends, and nearly flat underneath.
+        const heap = 1 - u * u * 1.15 - Math.max(0, 0.62 - v) ** 2 * 3.2 - Math.max(0, v - 0.62) ** 2 * 16;
+        return fbm(n, x * k + seed, y * k * 1.5 + seed, 6) - 0.76 + heap * 0.36;
+      };
+      for (let y = 0; y < ch; y++)
+        for (let x = 0; x < cw; x++) {
+          const edge = smooth(0, 5, Math.min(x, cw - 1 - x, y, ch - 1 - y));
+          const d = thick(x, y) - (1 - edge) * 0.1;
+          if (d < -0.02) continue;
+          const a = smooth(-0.02, 0.06, d);
+          const f = Math.floor(a * 6 + (Painting.dot(x, y, (a * 6) % 1) ? 1 : 0)) / 6;
+          // Thin edges toward the sun glow; thick middles and undersides are grey.
+          if (f > 0) q.put(x, y, puff, 0.66 + (d - thick(x + 4, y - 4)) * 4.2 - smooth(0.08, 0.3, d) * 0.22 - smooth(0.5, 0.85, y / ch) * 0.2, f * 0.96);
+        }
+      return q.canvas();
     };
-    for (let y = 0; y < sheet.h; y++)
-      for (let x = 0; x < span; x++) {
-        const d = cloud(x, y);
-        if (d < -0.02) continue;
-        const a = smooth(-0.02, 0.055, d);
-        const q = Math.floor(a * 6 + (Painting.dot(x, y, (a * 6) % 1) ? 1 : 0)) / 6;
-        if (q <= 0) continue;
-        // Thin edges toward the sun glow; thick middles and undersides are grey.
-        const toward = d - cloud(x + 5, y - 5);
-        sheet.put(x, y, puff, 0.6 + toward * 5.6 - smooth(0.05, 0.22, d) * 0.3, q * 0.96);
-      }
-    const clouds = sheet.canvas();
+    const own = seeded(29);
+    const clouds = drifting(w, [[0.12, 0.98, 0.02, 3.1], [0.62, 0.74, 0.1, 2.2], [0.9, 0.5, 0.03, 2.7], [0.36, 0.42, 0.24, 1.25], [0.8, 0.36, 0.28, 0.95], [0.08, 0.3, 0.33, 0.7], [0.52, 0.24, 0.37, 0.42], [0.27, 0.18, 0.41, 0.28]].map(([x, size, y, v], i) => {
+      const cw = Math.round(h * size * 0.8);
+      return { img: cloud(cw, Math.round(cw * (0.34 + own() * 0.1)), 30 + i * 23.7), x, y: h * y, v };
+    }));
 
     // The land. x runs right, z into the distance; both in the same units as height.
     const F = h * 1.05;
@@ -278,7 +283,7 @@ export const meadow: Scene = {
     const shine = open.filter((_, i) => i % Math.max(1, Math.floor(open.length / 130)) === 0);
     return (o, t, m2) => {
       o.drawImage(back, 0, 0);
-      slide(o, clouds, t * 0.9, 0);
+      clouds(o, t);
       o.drawImage(scene, 0, 0);
       o.fillStyle = night ? '#e6eaff' : '#ffffff';
       for (const q of shine) if (Math.sin(t * 1.3 + q.o) > 0.72) o.fillRect(q.x, q.y, 2, 1);

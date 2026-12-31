@@ -1,13 +1,18 @@
-import { box, layer, mix, type Scene } from './kit';
+import { box, disc, layer, mix, seeded, type Scene } from './kit';
 import { aurora } from './aurora';
 import { cumulus, fbm, glow, ground, haze, hazy, moon, noiseOf, Painting, ramp, rolling, sky, slide, smooth, stars, UNIT, type Noise, type Ramp } from './paint';
 
-/** Clouds that drift across at their own speeds. */
-function drifting(w: number, list: { img: HTMLCanvasElement; x: number; y: number; v: number }[]) {
+/**
+ * Clouds that drift across, each at its own speed. One is out of sight on both sides when it goes round,
+ * and where it is on its way doesn't depend on the size of the screen, so a resize doesn't send it elsewhere.
+ */
+export function drifting(w: number, list: { img: HTMLCanvasElement; x: number; y: number; v: number }[]) {
   return (g: CanvasRenderingContext2D, t: number) => {
     for (const q of list) {
-      const span = w + q.img.width;
-      g.drawImage(q.img, Math.round(((q.x * span + t * q.v) % span) - q.img.width), Math.round(q.y));
+      const span = w + q.img.width + 2;
+      const at = (q.x + (t * q.v) / 860) % 1;
+      // To the nearest screen pixel, not the nearest dot: a hop of a whole dot shows on something this slow.
+      g.drawImage(q.img, Math.round((at * span - q.img.width - 1) * UNIT) / UNIT, Math.round(q.y));
     }
   };
 }
@@ -19,9 +24,7 @@ export function smoke(g: CanvasRenderingContext2D, t: number, x: number, y: numb
     const k = (t * 0.09 + i / 14) % 1;
     const r = 1 + k * 5;
     g.globalAlpha = 0.34 * (1 - k) * Math.min(1, k * 8);
-    g.beginPath();
-    g.arc(Math.round(x + k * k * 26 + Math.sin(k * 7 + i) * 2.5), Math.round(y - k * 34), r, 0, 7);
-    g.fill();
+    disc(g, color, x + k * k * 26 + Math.sin(k * 7 + i) * 2.5, y - k * 34, Math.round(r));
   }
   g.globalAlpha = 1;
 }
@@ -208,7 +211,8 @@ export const pines: Scene = {
 
 export const hills: Scene = {
   unit: UNIT,
-  fps: 24,
+  fps: 30,
+  glide: true,
   setup(w, h, c, rand) {
     const night = c.dark;
     // Hills keep a wide screen's gentle shape on a phone.
@@ -251,7 +255,9 @@ export const hills: Scene = {
     // Tiny yellow flowers in the near grass.
     if (!night) for (let i = 0; i < w / 5; i++) box(g, i % 3 ? '#f2e35c' : '#ffffff', rand() * w, h * (0.9 + rand() * 0.1));
     const white = ramp(night ? ['#1f3568', '#3a5490', '#6d8ac4', '#b4c8ee'] : ['#9dbde2', '#d2e3f3', '#f8fbfd', '#ffffff'], 9);
-    const clouds = drifting(w, [0.62, 0.34, 0.46, 0.26, 0.54, 0.2].map((s, i) => ({ img: cumulus(Math.round(h * s), white, n, rand, night ? [-0.6, -0.7] : [0.4, -0.85]), x: (i + rand() * 0.5) / 6, y: h * (0.04 + ((i * 5) % 6) * 0.062), v: 0.7 + s * 2.2 })));
+    // Their own numbers, so night and day have the same clouds in the same places.
+    const own = seeded(29);
+    const clouds = drifting(w, [0.62, 0.34, 0.46, 0.26, 0.54, 0.2].map((s, i) => ({ img: cumulus(Math.round(h * s), white, n, own, night ? [-0.6, -0.7] : [0.4, -0.85]), x: (i + own() * 0.5) / 6, y: h * (0.04 + ((i * 5) % 6) * 0.062), v: 0.7 + s * 2.2 })));
 
     return (o, t) => {
       o.drawImage(back, 0, 0);

@@ -19,6 +19,8 @@ export interface Scene {
   /** Screen pixels per painted pixel. 1 is a smooth drawing, 3 or more is pixel art. */
   unit: number;
   fps: number;
+  /** Drawn at the screen's own sharpness, still in big dots, so slow clouds can glide a screen pixel at a time. */
+  glide?: boolean;
   /** The moment to show when nothing may move, in seconds. */
   still?: number;
   /** `extra` is what the desk knows that a colour can't say, like which fish have been caught. */

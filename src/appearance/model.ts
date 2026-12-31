@@ -213,7 +213,7 @@ export const BACKGROUNDS: Opt<BackgroundId>[] = [
   { id: 'gradient', label: 'Grain', hint: 'A slow grainy gradient' },
   { id: 'drafting', label: 'Blueprint paper', hint: 'White lines on blue. Drag across it to measure' },
   { id: 'sand', label: 'Raked sand', hint: 'The sand moves aside for the mouse, then flows back' },
-  { id: 'city', label: 'Rainy city', hint: 'A skyline across the river. Windows light up around the mouse' },
+  { id: 'city', label: 'Rainy city', hint: 'A skyline across the river. Windows come on as the mouse passes' },
   { id: 'pines', label: 'Snowfall', hint: 'A cabin under the northern lights. The mouse ripples them and brushes the snow aside' },
   { id: 'meadow', label: 'Meadow', hint: 'Sweep the mouse through the grass. Fireflies at night' },
   { id: 'reef', label: 'Reef', hint: 'The fish you’ve caught, swimming free' },

@@ -1,21 +1,25 @@
 import { box, layer, rgb, type Scene } from './kit';
-import { clamp, fbm, haze, hazy, lamp, noiseOf, Painting, ramp, slide, smooth, UNIT } from './paint';
+import { fbm, haze, hazy, lamp, noiseOf, Painting, ramp, slide, smooth, UNIT } from './paint';
 
 /* ─── Rainy city: towers across a river, and every window is a light of its own ─── */
 
 interface Pane {
   x: number; y: number; w: number; h: number;
   row: number;
-  /** Its own colour, whether it's on, and how strongly it can shine through the haze. */
+  /** Its lamp, whether it's on, and how strongly it can shine through the haze. */
   color: number; on: boolean; a: number;
   tower: number; floor: number;
-  /** How brightly the mouse has lit it. */
-  heat: number;
+  /** Only some people switch a light on as the mouse goes by, and this is how far on it is. */
+  wakes: boolean; heat: number;
   shown: number;
 }
 
-/** Window colours: five lamps, then the accents for signs and lit-up towers. Neon at night, a few quiet ones by day. */
-const LAMPS = ['#ffd591', '#ffbd66', '#ffe9bd', '#b9d8ff', '#ff9f6b'];
+/**
+ * What windows are lit with: warm lamps at home, one kind of tube through a whole office.
+ * Colour is only for things that really have it: signs, and roofs with floodlights on them.
+ */
+const LAMPS = ['#ffd591', '#ffc277', '#ffe3b0', '#dfe9ff', '#fff0d2'];
+type Use = 'homes' | 'office' | 'hotel';
 const NEON = ['#ff5fa2', '#ff9a4d', '#ffd36b', '#4de8c2', '#4db8ff', '#9b7bff'];
 const QUIET = ['#e88a9c', '#ffb066', '#86c5cf'];
 const STEPS = 6;
@@ -26,7 +30,6 @@ export const city: Scene = {
   setup(w, h, c, rand) {
     const night = c.dark;
     const SHOW = night ? NEON : QUIET;
-    const COLORS = [...LAMPS, ...SHOW];
     const n = noiseOf(rand);
     const shore = Math.round(h * 0.76);
     // Low cloud, lit from under by the city: warm in places, pink and teal in others.
@@ -48,7 +51,7 @@ export const city: Scene = {
     const town = new Painting(w, h);
     const owner = new Uint16Array(w * h);
     const panes: Pane[] = [];
-    const towers: { x: number; w: number; top: number; row: number; show: number; o: number; hue: number }[] = [];
+    const towers: { x: number; w: number; top: number; row: number; use: Use; crown: boolean }[] = [];
     const beacons: [number, number][] = [];
     const rows = [
       { far: 0.7, low: 0.2, high: 0.52, min: 14, max: 30, on: 0.24, gap: 2 },
@@ -69,8 +72,9 @@ export const city: Scene = {
         const [gx, gy] = [r.gap + (rand() < 0.35 ? 0 : 1), r.gap + 1 + Math.floor(rand() * 2)];
         const busy = r.on * (0.5 + rand());
         const id = towers.length + 1;
-        // Most towers just have people home. Some have a light show, more of them at night.
-        towers.push({ x: x0, w: bw, top, row: ri, show: rand() < (night ? 0.24 : 0.1) ? 1 + Math.floor(rand() * 3) : 0, o: rand() * 50, hue: Math.floor(rand() * SHOW.length) });
+        const use: Use = ri === 0 ? (rand() < 0.6 ? 'office' : 'homes') : rand() < 0.4 ? 'office' : rand() < 0.2 ? 'hotel' : 'homes';
+        towers.push({ x: x0, w: bw, top, row: ri, use, crown: ri < 2 && tall > h * 0.27 && rand() < 0.42 });
+        const tube = rand() < 0.6 ? 3 : 4;
         const stepAt = (y: number) => (y < top + tall * 0.2 ? inset : 0);
         for (let y = top; y < shore; y++) {
           const step = stepAt(y);
@@ -83,14 +87,17 @@ export const city: Scene = {
           }
         }
         // Its windows.
-        for (let j = 1; j * gy < tall - 2; j++)
+        for (let j = 1; j * gy < tall - 2; j++) {
+          // An office lights a floor at a time; at home everyone suits themselves.
+          const floorOn = rand() < busy * 0.9;
           for (let i = 0; i * gx < bw; i++) {
             const [u, v] = [i * gx + 1, j * gy + 1];
             const [x, y] = [x0 + u, top + v];
             if (v <= 4 || u < 2 || u + gx - 1 > bw - 2 || x < stepAt(y) + x0 + 1 || x + gx > x0 + bw - stepAt(y)) continue;
             const mist = smooth(shore - h * 0.24, shore, y) * (0.45 - ri * 0.17);
-            panes.push({ x, y, w: gx - 1, h: Math.max(1, gy - 2), row: ri, color: rand() < 0.86 ? Math.floor(rand() * 3) : 3 + Math.floor(rand() * 2), on: rand() < busy, a: (u > corner ? 0.5 : 0.95) * (0.62 + ri * 0.17) * (1 - mist), tower: id - 1, floor: j, heat: 0, shown: 0 });
+            panes.push({ x, y, w: gx - 1, h: Math.max(1, gy - 2), row: ri, color: use === 'office' ? tube : use === 'hotel' ? 0 : Math.floor(rand() * 3), on: use === 'office' ? floorOn && rand() < 0.9 : rand() < (use === 'hotel' ? 0.5 : busy), a: (u > corner ? 0.5 : 0.95) * (0.62 + ri * 0.17) * (1 - mist), tower: id - 1, floor: j, wakes: rand() < 0.3, heat: 0, shown: 0 });
           }
+        }
         if (kind > 0.72) {
           const mx = x0 + Math.round(bw / 2);
           const m = Math.round(h * 0.03 + rand() * h * 0.05);
@@ -113,6 +120,27 @@ export const city: Scene = {
     const mine = (q: Pane, x: number, y: number) => x >= 0 && x < w && owner[y * w + x] === q.tower + 1;
     const seen = panes.filter((q) => mine(q, q.x, q.y) && mine(q, q.x + q.w - 1, q.y + q.h - 1) && mine(q, q.x, q.y + q.h - 1) && mine(q, q.x + q.w - 1, q.y));
 
+    // Floors that go on and off together.
+    const floors = new Map<string, Pane[]>();
+    for (const q of seen) if (towers[q.tower].use === 'office') { const k = `${q.tower}/${q.floor}`; floors.set(k, [...(floors.get(k) ?? []), q]); }
+    const offices = [...floors.values()];
+
+    // Floodlit roofs, at night: light washes down from the top of the building, and stops at its edges.
+    const crowns = (night ? towers : []).flatMap((q, i) => {
+      if (!q.crown) return [];
+      const p2 = new Painting(q.w, 20);
+      const c2 = ramp([NEON[(i * 5) % NEON.length], '#ffffff'], 5);
+      let any = false;
+      for (let y = 0; y < 20; y++) for (let x = 0; x < q.w; x++) {
+        const X = q.x + x;
+        if (X < 0 || X >= w || owner[(q.top + y) * w + X] !== i + 1) continue;
+        const k = (1 - y / 20) ** 1.8 * 0.62;
+        const a = Math.floor(k * 7 + (Painting.dot(X, y, (k * 7) % 1) ? 1 : 0)) / 7;
+        if (a > 0) { p2.put(x, y, c2, y < 1 ? 0.4 : 0, a); any = true; }
+      }
+      return any ? [{ img: p2.canvas(), x: q.x, y: q.top, o: i * 1.7 }] : [];
+    });
+
     // The quay: a dark wall with lamps along it.
     const wall = ramp(night ? ['#05070f', '#151930', '#2c3050'] : ['#43506f', '#5d6b8a', '#8591aa'], 6);
     for (let y = shore - 5; y < shore; y++) for (let x = 0; x < w; x++) town.put(x, y, wall, (y === shore - 5 ? 0.85 : 0.35) + (n(x * 0.3, y) - 0.5) * 0.2);
@@ -132,16 +160,14 @@ export const city: Scene = {
     const halo = Object.fromEntries(SHOW.map((x) => [x, lamp(22, x, 0.75)]));
     const street = lamp(14, '#ffb964', 0.8);
     const red = lamp(6, '#ff4d5e', 0.9);
-    // What the mouse carries: a light in the haze.
-    const torch = lamp(46, night ? '#c79bff' : '#ffcf94', night ? 0.3 : 0.16);
 
     const deep = h - shore;
     const [view, v] = layer(w, shore);
     const [lit, l] = layer(w, shore);
     // The lights again, tiny and soft, to spread through the wet air.
-    const [bw, bh] = [Math.ceil(w / 7), Math.ceil(shore / 7)];
+    const [bw, bh] = [Math.ceil(w / 4), Math.ceil(shore / 4)];
     const [bloom, bg] = layer(bw, bh);
-    const paint = COLORS.map((x) => { const [r, g, b] = rgb(x); return (a: number) => `rgba(${r},${g},${b},${a})`; });
+    const paint = LAMPS.map((x) => { const [r, g, b] = rgb(x); return (a: number) => `rgba(${r},${g},${b},${a})`; });
     const banks = [
       { img: haze(Math.round(w * 1.25), Math.round(h * 0.34), night ? '#665993' : '#e9e6e8', n, { seed: 12, core: 0.7, strength: night ? 0.62 : 0.66 }), y: shore - h * 0.31, v: 2.6 },
       { img: haze(Math.round(w * 1.1), Math.round(h * 0.26), night ? '#40688f' : '#dfe5ec', n, { seed: 55, size: 0.016, core: 0.75, strength: night ? 0.5 : 0.5 }), y: shore - h * 0.21, v: -4.2 },
@@ -149,52 +175,40 @@ export const city: Scene = {
     const low = haze(Math.round(w * 1.15), Math.round(h * 0.16), night ? '#7568a2' : '#efecec', n, { seed: 90, core: 0.5, strength: night ? 0.4 : 0.55 });
 
     const cars = Array.from({ length: Math.round(w / 34) }, (_, i) => ({ x: rand() * (w + 40), v: (i % 2 ? 1 : -1) * (13 + rand() * 9) }));
-    const roofs = towers.filter((q) => q.row === 0 && q.top < h * 0.4).sort((a, b) => a.x - b.x);
-    const beams = [0.18, 0.55, 0.86].map((k, i) => { const q = roofs[Math.min(roofs.length - 1, Math.floor(k * roofs.length))]; return { x: q ? q.x + q.w / 2 : w * k, y: q ? q.top : h * 0.4, a: 0, o: i * 2.1, c: night ? [NEON[4], '#fff1cf', NEON[0]][i] : '#f4ecdc' }; });
     const drops = Array.from({ length: Math.round((w * h) / 620) }, () => { const z = rand() ** 2; return { x: rand() * w, y: rand() * h, z, v: 150 + z * 190, l: Math.round(3 + z * 9) }; });
     const rings = Array.from({ length: Math.round(w / 12) }, () => ({ x: rand() * w, y: shore + 5 + rand() * (deep - 8), at: -rand() }));
     const far = night ? 'rgba(178,190,236,0.17)' : 'rgba(255,255,255,0.32)', near = night ? 'rgba(212,220,255,0.34)' : 'rgba(255,255,255,0.62)';
 
-    const R = 44;
+    const R = 30;
     let tick = 0;
     return (o, t, m) => {
       tick++;
       const over = m.x > -99 && m.y > -99;
       // Over the river, the mouse lights what is reflected there.
       const my = m.y > shore ? shore - (m.y - shore) * 1.5 : m.y;
-      // People come and go.
-      for (let i = 0; i < 4; i++) {
+      // People come and go, and now and then an office floor does.
+      for (let i = 0; i < 3; i++) {
         const q = seen[Math.floor(Math.random() * seen.length)];
-        if (q) q.on = Math.random() < rows[q.row].on * 0.95;
+        if (q && towers[q.tower].use !== 'office') q.on = Math.random() < (towers[q.tower].use === 'hotel' ? 0.5 : rows[q.row].on * 0.95);
+      }
+      if (tick % 40 === 0 && offices.length) {
+        const f = offices[Math.floor(Math.random() * offices.length)];
+        const on = Math.random() < rows[f[0].row].on;
+        for (const q of f) q.on = on && Math.random() < 0.9;
       }
       for (const q of seen) {
         const dx = q.x - m.x, dy = q.y - my;
-        const d = over ? dx * dx + dy * dy : 1e9;
-        if (d < R * R) {
-          // Everyone near the mouse switches a light on. At night, colour runs through them.
-          const k = 1 - Math.sqrt(d) / R;
-          if (k * 1.5 > q.heat) q.heat = Math.min(1, q.heat + 0.22 * (0.4 + k));
-        } else q.heat *= 0.968;
-        let level = q.on ? 0.86 : 0;
-        let color = q.color;
-        const s = towers[q.tower];
-        if (s.show === 1) {
-          // Bands of light climb the tower.
-          const k = Math.sin(q.floor * 0.42 - t * 1.5 + s.o);
-          if (k > 0.35) { level = 0.35 + k * 0.6; color = LAMPS.length + s.hue; }
-        } else if (s.show === 2) {
-          // One colour washes into the next.
-          const k = (t * 0.09 + s.o + q.floor * 0.012) % SHOW.length;
-          if (q.on || (q.floor + q.x) % 3 === 0) { level = 0.75; color = LAMPS.length + Math.floor(k); }
-        } else if (s.show === 3 && !q.on && n(q.x * 1.7 + Math.floor(t * 1.4) * 3.1, q.y * 1.3) > 0.8) level = 0.8;
-        if (q.heat > 0.12 && q.heat > level * 0.35) { level = Math.max(level * 0.6, q.heat); color = night ? LAMPS.length + (((Math.floor(q.x * 0.03 + q.y * 0.025 - t * 0.9) % NEON.length) + NEON.length) % NEON.length) : q.color; }
+        // A few windows near the mouse come on, in their own light, and go off again later.
+        if (q.wakes && over && dx * dx + dy * dy < R * R) q.heat = Math.min(0.86, q.heat + 0.07);
+        else q.heat *= 0.985;
+        const level = Math.max(q.on ? 0.86 : 0, q.heat);
         const step = Math.round(level * STEPS);
-        const key = step ? step * 100 + color : 0;
+        const key = step ? step * 100 + q.color : 0;
         if (key === q.shown) continue;
         q.shown = key;
         l.clearRect(q.x, q.y, q.w, q.h);
         if (!step) continue;
-        l.fillStyle = paint[color]((step / STEPS) * q.a);
+        l.fillStyle = paint[q.color]((step / STEPS) * q.a);
         l.fillRect(q.x, q.y, q.w, q.h);
       }
       if (tick % 3 === 1) {
@@ -204,28 +218,10 @@ export const city: Scene = {
       }
 
       v.drawImage(sky, 0, 0);
-      // Searchlights in the cloud. They swing on their own, and look round for the mouse.
-      v.globalCompositeOperation = 'lighter';
-      for (const q of beams) {
-        const want = over && my < q.y ? clamp(Math.atan2(m.x - q.x, q.y - my), -1.1, 1.1) : Math.sin(t * 0.16 + q.o) * 0.6;
-        q.a += (want - q.a) * 0.045;
-        const [ex, ey] = [q.x + Math.sin(q.a) * h * 0.62, q.y - Math.cos(q.a) * h * 0.62];
-        const [nx, ny] = [Math.cos(q.a) * h * 0.055, Math.sin(q.a) * h * 0.055];
-        const f = v.createLinearGradient(q.x, q.y, ex, ey);
-        const [r, g, b] = rgb(q.c);
-        f.addColorStop(0, `rgba(${r},${g},${b},${night ? 0.27 : 0.2})`);
-        f.addColorStop(1, `rgba(${r},${g},${b},0)`);
-        v.fillStyle = f;
-        v.beginPath();
-        v.moveTo(q.x - 1, q.y);
-        v.lineTo(ex - nx, ey - ny);
-        v.lineTo(ex + nx, ey + ny);
-        v.lineTo(q.x + 1, q.y);
-        v.fill();
-      }
-      v.globalCompositeOperation = 'source-over';
       v.drawImage(built, 0, 0);
       v.drawImage(lit, 0, 0);
+      for (const q of crowns) { v.globalAlpha = 0.8 + 0.2 * Math.sin(t * 0.4 + q.o); v.drawImage(q.img, q.x, q.y); }
+      v.globalAlpha = 1;
       for (const s of signs) {
         // Neon: steady, with a stutter now and then.
         const on = Math.sin(t * 0.7 + s.o) > -0.93 || Math.sin(t * 31) > 0;
@@ -242,12 +238,9 @@ export const city: Scene = {
       for (const b of banks) slide(v, b.img, t * b.v, b.y);
       v.globalCompositeOperation = 'lighter';
       v.imageSmoothingEnabled = true;
-      v.globalAlpha = night ? 0.75 : 0.13;
-      v.drawImage(bloom, 0, 0, bw * 7, bh * 7);
+      v.globalAlpha = night ? 0.42 : 0.1;
+      v.drawImage(bloom, 0, 0, w, shore);
       v.globalAlpha = 1;
-      if (over) {
-        v.drawImage(torch, Math.round(m.x) - 46, Math.round(my) - 46);
-      }
       if (night) for (const x of posts) v.drawImage(street, x - 14, shore - 33);
       for (const [x, y] of beacons) if (Math.sin(t * 1.6 + x) > 0.2) v.drawImage(red, x - 6, y - 6);
       v.globalCompositeOperation = 'source-over';
