@@ -85,6 +85,14 @@ function supPlain(raw: string): string {
 const SUB: Record<string, string> = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '-': '₋', '+': '₊' };
 const NUCLIDE = /\[([^|\]]*)\|([^|\]]*)\|([^\]]*)\]/g;
 
+/** Where the first bracket of s closes. */
+function closing(s: string): number {
+  let deep = 0;
+  for (let i = 0; i < s.length; i++) if (s[i] === '(') deep++;
+  else if (s[i] === ')' && !--deep) return i;
+  return -1;
+}
+
 /** Already one bracketed piece, maybe with a power: (x − 1)². */
 const bracketed = (s: string) => /^\([^()]*\)[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]*$/.test(s);
 
@@ -132,7 +140,11 @@ export function toPlain(m: Markup): string {
     const pn = toPlain(num);
     const pd = toPlain(den);
     const wrap = (s: string) => (/[\s+\-]/.test(s.replace(/^-/, '')) && !bracketed(s) ? `(${s})` : s);
-    return `${wrap(pn)}/${wrap(pd)}`;
+    // A fraction under a fraction: tan(x)/(1/cos(x)).
+    // 1 over 2√5 is 1/(2√5): without the brackets it reads as half of √5.
+    const many = /^-?\d+(?:\.\d+)?\s*[√∛πθa-zα-ω(]/i.test(pd) || /^(?:π|e|√(?:\d+|\([^()]*\)))[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]*(?:√|π|e|\(|\d)/.test(pd);
+    const under = many && !/^[^/]*°$/.test(pd) ? `(${pd})` : wrap(pd);
+    return `${wrap(pn)}/${under === pd && pd.includes('/') && !bracketed(pd) && !/^[^/]*\([^()]*\)$/.test(pd) ? `(${pd})` : under}`;
   };
   while (i < m.length) {
     const c = m[i];
@@ -161,7 +173,8 @@ export function toPlain(m: Markup): string {
     if (c === '√' && m[i + 1] === '{') {
       const g = readBraces(m, i + 1);
       const inner = toPlain(g.inner);
-      out += /^[\w.]+$/.test(inner) ? `√${inner}` : `√(${inner})`;
+      // √(2x) keeps its brackets: √2x could be √2 times x.
+      out += /^(?:\d+(?:\.\d+)?|[a-zπθ])$/i.test(inner) ? `√${inner}` : `√(${inner})`;
       i = g.end;
       continue;
     }
@@ -169,7 +182,7 @@ export function toPlain(m: Markup): string {
       const g = readGroup();
       // ½ of something, or a function of a fraction, has to say so on one line: (1/2)(3 + 4), ln (2/5).
       const clash = /^[\wπθλ√∫([^]/.test(m.slice(i)) || /(?:sin|cos|tan|log|ln)(?:[⁻¹₀-₉]|_\w)*\s*$/.test(out);
-      out += clash && !/^\(.*\)$/.test(g) ? `(${g})` : g;
+      out += clash && !(g[0] === '(' && closing(g) === g.length - 1) ? `(${g})` : g;
       continue;
     }
     if (c === '_' && m[i + 1] === '{' && m.indexOf('}', i) > 0) {

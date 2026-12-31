@@ -744,8 +744,8 @@ const RULES: Rule[] = [
       const T = got(`(?:every|takes|in|once (?:every|in))\\s*${N}\\s*(?:s|sec|min)`, `${N}\\s*(?:seconds?|minutes?|min|s)\\b`);
       if (D && T) return hit('sinusoid', { mode: 'wheel', D, T, low: got(`${N}\\s*(?:m|ft|feet|foot|meters?|metres?)\\s*(?:above|off)`), t: got(`after\\s*${N}`, `\\bt\\s*=\\s*${N}`) });
     }
-    const TRIG = /\b(?:sin|cos|tan|sec|csc|cot)\b|(?:sin|cos|tan|sec|csc|cot)(?=[\^(x])/;
-    if (TRIG.test(low)) {
+    const TRIG = /\b(?:sin|cos|tan|sec|csc|cot)\b|(?<![a-wyz])(?:sin|cos|tan|sec|csc|cot)(?=[\^(xθ\s\d²³])/;
+    if (TRIG.test(low) && !/deriv|differentia|dy\s*\/\s*dx|d\s*\/\s*dx|\by\s*['′]|integra|∫|\blim/.test(low)) {
       const strip2 = t.replace(/^(?:please\s+)?(?:solve(?: for x)?|verify(?: that)?|prove(?: that)?|show(?: that)?|find(?: all)?(?: solutions?)?(?: (?:to|of))?|is|test)[:\s]+(?:the\s+(?:identity|equation)[:\s]+)?/i, '').replace(/\s*(?:,|\bfor\b|\bon\b|\bfrom\b|\bwhere\b|\bin the interval\b|\bover\b|\ban identity\b|\?).*$/i, '').replace(/\.$/, '').trim();
       const sides = strip2.split('=');
       const eqOk = sides.length === 2 && sides.every((p) => p.trim() && !/[a-wyz]{3,}/i.test(p.replace(/sin|cos|tan|sec|csc|cot|sqrt|pi/gi, ' '))) && !/^\s*(?:y|[fgh]\s*\(\s*x\s*\))\s*$/i.test(sides[0]);
@@ -754,10 +754,10 @@ const RULES: Rule[] = [
         const eq = (m?.[1] ?? m?.[2])?.replace(/^\s*y\s*=\s*/, '').replace(/\s+(?:and|find|state).*$/i, '').replace(/\.$/, '').trim();
         if (eq) return hit('sinusoid', { mode: 'read', eq });
       }
-      if (eqOk && /x/i.test(strip2)) {
+      if (eqOk && /x|θ|theta/i.test(strip2)) {
         if (/verify|prove|show that|identity/.test(low)) return hit('trigEq', { mode: 'id', eq: strip2 });
         // "sin x = 1/2" on its own belongs to the unit circle.
-        const bare = /^\s*(?:sin|cos|tan)\s*\(?\s*x\s*\)?\s*$/i.test(sides[0]) && !/x/i.test(sides[1]);
+        const bare = /^\s*(?:sin|cos|tan)\s*\(?\s*(?:x|θ|theta)\s*\)?\s*$/i.test(sides[0]) && !/x|θ|theta/i.test(sides[1]);
         if (!bare) return hit('trigEq', { mode: 'solve', eq: strip2, c_unit: /°|degree/.test(low) ? 'deg' : 'rad' });
       }
       const one = /(sin|cos|tan)\s*(?:x|\(x\)|a)?\s*=\s*(-?\d+\s*\/\s*\d+)/i.exec(t);
@@ -1212,8 +1212,8 @@ const RULES: Rule[] = [
         const p = { f: m[1].trim(), x0: ic?.[1] ?? '', y0: ic?.[2].replace(/\.$/, '') ?? '' };
         if (/euler/.test(low)) return hit('diffEq', { mode: 'euler', ...p, h: got(new RegExp(`(?:\\bh\\s*=|step(?: size)?(?: of)?(?:\\s*=)?)\\s*(\\d*\\.?\\d+)`)), X: got(/y\s*\(\s*(-?[\d.]+)\s*\)(?!\s*=)/, /at\s+x\s*=\s*(-?[\d.]+)/) });
         if (/slope field|direction field/.test(low)) return hit('diffEq', { mode: 'field', ...p });
-        // "dy/dx = 2x" alone could be anything, but with a y in it there's only one meaning.
-        if (/y/i.test(m[1]) || ic) return hit('diffEq', { mode: 'sep', ...p });
+        // On its own, dy/dx = something means find y. (One with a y in it always does.)
+        if (/y/i.test(m[1]) || ic || /^\s*(?:solve\s+)?(?:the\s+)?(?:differential equation\s*:?\s*)?(?:dy\s*\/\s*dx|y')\s*=\s*[^=]*$/i.test(t)) return hit('diffEq', { mode: 'sep', ...p });
       }
       return null;
     }
@@ -1298,8 +1298,11 @@ const RULES: Rule[] = [
       const cut = def ?? x0;
       const f = tidy(cut ? d[1].slice(0, cut.index) : d[1]);
       const bare = f.replace(/^\[(.*)\]$/, '$1');
-      if (ok(bare) && /x/.test(bare)) return hit('derivatives', def ? { mode: 'def', f: bare } : { mode: 'rules', f: bare, a: x0?.[1].replace(/pi/i, 'π') ?? '' });
+      if (ok(bare) && /x/i.test(bare)) return hit('derivatives', def ? { mode: 'def', f: bare } : { mode: 'rules', f: bare, a: x0?.[1].replace(/pi/i, 'π') ?? '' });
     }
+    // "f(x) = 3x² + 1, find f′(2)" and "x³ derivative": the function comes first.
+    const after = /^(?:if\s+|given\s+|let\s+)?(?:[fgh]\s*\(\s*x\s*\)|y)\s*=\s*(.+?)\s*[,;.:]?\s+(?:then\s+)?(?:find|what(?:'s| is)|calculate|compute|determine|evaluate)?\s*(?:the\s+)?(?:derivative|[fgh]['′]\s*\(\s*(?:x|(-?[\d./]+))\s*\)|y['′]|dy\s*\/\s*dx)(?:\s+at\s+x\s*=\s*(-?[\d./π]+))?\s*[.?]?$/i.exec(t) ?? /^(.*x.*?)['’]?s?\s+derivative\s*\??$/i.exec(t);
+    if (after && ok(tidy(after[1])) && /x/i.test(after[1])) return hit('derivatives', { mode: 'rules', f: tidy(after[1]), a: after[2] ?? after[3] ?? '' });
     void s;
     return null;
   },

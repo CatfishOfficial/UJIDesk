@@ -104,7 +104,7 @@ describe('working out a procedure', () => {
     const r = run('v_0 = 5 m/s\na = 2 m/s^2\nv = 9 m/s\nv = sqrt(v_0^2 + 2ad)\nfind d');
     expect(r.values.d.method).toBe('rearranged');
     expect(r.values.d.value.v).toBeCloseTo((81 - 25) / 4, 12);
-    expect(toPlain(r.steps.find((s) => s.title.startsWith('Make d'))!.eq)).toBe('d = (v² - v₀²)/2a');
+    expect(toPlain(r.steps.find((s) => s.title.startsWith('Make d'))!.eq)).toBe('d = (v² - v₀²)/(2a)');
     expect(r.answers.map((a) => a.name)).toEqual(['d']);
   });
 

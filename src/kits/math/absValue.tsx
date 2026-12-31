@@ -2,7 +2,7 @@ import { Rational } from '../../math/rational';
 import { fmtR, fmtTerms, toPlain, type Markup } from '../../math/markup';
 import { coef, degree, evalPolyExact, parsePoly, scalePoly, subPoly, type Poly } from '../../math/poly';
 import { plainR } from '../../math/surd';
-import { askNum, askPick, fail, int, khan, nz, pick, stepList, text, type KitDef, type KitOk } from '../kit';
+import { askNum, askPick, fail, int, khan, n as fmtNum, nz, pick, stepList, text, type KitDef, type KitOk } from '../kit';
 import { NumberLine, Plot, Stack } from '../figures';
 import { ALL, NONE, asInequality, asIntervals, asNumberLine, both, either, endR, flip, ray, type Op, type SolutionSet } from './intervals';
 
@@ -60,6 +60,104 @@ function region(l: Poly, op: Op, r: Poly): SolutionSet {
   return ray(a.isNegative() ? flip(op) : op, endR(c.div(a)));
 }
 
+interface Many {
+  bars: { k: Rational; inner: Poly }[];
+  rest: Poly;
+}
+/** One side with any number of bars: 2|x − 1| − |x + 3| + x. */
+function readMany(src: string): Many {
+  if ((src.match(/\|/g) ?? []).length % 2) fail('The bars come in pairs: |2x − 1|.', 'abs');
+  const poly = (s: string): Poly => {
+    const p = parsePoly(s);
+    if (!p.ok) return fail(p.error, 'abs');
+    return p.value.poly;
+  };
+  const found: string[] = [];
+  // Each set of bars becomes a bracket that's 0 or 1.
+  const holes = src.replace(/\|([^|]*)\|/g, (_, inner: string) => { found.push(inner); return `(#${found.length - 1})`; });
+  if (found.length > 4) fail('That’s more bars than UJI can keep track of.', 'abs');
+  const put = (on: number) => holes.replace(/#(\d)/g, (_, j: string) => (Number(j) === on ? '1' : '0'));
+  const rest = poly(put(-1));
+  const bars = found.map((f, j) => {
+    const [inner, k] = [poly(f), subPoly(poly(put(j)), rest)];
+    if (degree(k) > 0) fail('The number in front of the bars can’t have x in it.', 'abs');
+    if (degree(inner) > 1) fail('This works with plain x, not x².', 'abs');
+    return { k: coef(k, 0), inner };
+  });
+  if (degree(rest) > 1) fail('This works with plain x, not x².', 'abs');
+  return { bars, rest };
+}
+
+/** Works for any mix of bars: each stretch between the numbers that make a bar 0 is a plain equation. */
+function byPieces(bits: string[], rel: Rel, v: string): KitOk {
+  const [L, Rt] = bits.map(readMany);
+  const label = `${typed(bits[0])} ${rel} ${typed(bits[1])}`.replace(/-/g, '−');
+  const all = [...L.bars, ...Rt.bars];
+  const cuts: Rational[] = [];
+  for (const { inner } of all) {
+    const a = coef(inner, 1);
+    const z = a.isZero() ? null : coef(inner, 0).neg().div(a);
+    if (z && !cuts.some((c) => c.equals(z))) cuts.push(z);
+  }
+  if (!cuts.length) return fail('There’s no x inside the bars.', 'abs');
+  cuts.sort((x, y) => x.toNumber() - y.toNumber());
+  const { steps, add } = stepList();
+  add('Find where each set of bars is 0', cuts.map((c) => `${v} = ${fmtR(c)}`).join(',  '), 'Bars only change how they act there: one side of it they do nothing, the other side they flip the sign.', 'cuts');
+  let set: SolutionSet = NONE;
+  const flat = (m: Many, x: Rational): Poly => m.bars.reduce((p, b) => subPoly(p, scalePoly(b.inner, evalPolyExact(b.inner, x).isNegative() ? b.k : b.k.neg())), m.rest);
+  for (let j = 0; j <= cuts.length; j++) {
+    const [lo, hi] = [cuts[j - 1], cuts[j]];
+    const mid = !lo ? hi.sub(R(1)) : !hi ? lo.add(R(1)) : lo.add(hi).div(R(2));
+    const here: SolutionSet = [{ a: lo ? endR(lo) : null, b: hi ? endR(hi) : null, ao: !lo, bo: true }];
+    const [l, r] = [flat(L, mid), flat(Rt, mid)];
+    let got: SolutionSet;
+    let line: Markup;
+    if (rel === '=') {
+      const x = meet(l, r);
+      got = x === 'all' ? here : x === 'none' ? NONE : both(here, [{ a: endR(x), b: endR(x), ao: false, bo: false }]);
+      line = x === 'all' ? '"true for all of them"' : x === 'none' ? '"never true"' : `${v} = ${fmtR(x)}${got.length ? '' : ' "(not in this stretch)"'}`;
+    } else {
+      got = both(here, region(l, rel, r));
+      line = got.length ? asInequality(got, v) : '"nothing in this stretch"';
+    }
+    set = either(set, got);
+    add(!lo ? `When ${v} is less than ${plainR(hi)}` : !hi ? `When ${v} is ${plainR(lo)} or more` : `Between ${plainR(lo)} and ${plainR(hi)}`, `${lin(l, v)} ${rel} ${lin(r, v)}   →   ${line}`, undefined, `p${Math.min(j, 1)}`);
+  }
+  const points = rel === '=' && set.every((s) => s.a && s.b && Math.abs(s.a.v - s.b.v) < 1e-12);
+  const answer: Markup = !set.length ? '"No solution"' : points ? set.map((s) => `${v} = ${s.a!.m}`).join('  "or"  ') : asInequality(set, v);
+  add('Put the pieces together', answer, undefined, 'all');
+  const g = (s: Many) => (x: number) => s.bars.reduce((t, b) => t + b.k.toNumber() * Math.abs(coef(b.inner, 1).toNumber() * x + coef(b.inner, 0).toNumber()), coef(s.rest, 1).toNumber() * x + coef(s.rest, 0).toNumber());
+  const xs = set.flatMap((s) => [s.a?.v, s.b?.v]).filter((x): x is number => x !== undefined);
+  const marks = [...xs, ...cuts.map((c) => c.toNumber())];
+  const [min, max] = [Math.min(...marks), Math.max(...marks)];
+  const pad = Math.max(2, (max - min) * 0.4);
+  const gt = (s: string) => typed(s).replace(new RegExp(v, 'gi'), 'x');
+  return {
+    ok: true, answer, answerPlain: toPlain(answer).replace(/-/g, '−').replace(/\s+/g, ' '), answerSize: 'lg', steps, label,
+    details: rel === '=' && points ? undefined : [{ label: 'Interval notation', value: asIntervals(set) }],
+    asks: [
+      askPick({ id: 'cuts', teach: 'Bars do nothing to a positive number and flip a negative one. So all that matters is where the inside changes sign.', prompt: 'Where can the equation change?', options: [`At ${cuts.map((c) => `${v} = ${plainR(c)}`).join(' and ')}`, `Only at ${v} = ${cuts.some((c) => c.isZero()) ? '1' : '0'}`], why: 'That’s where something inside bars is 0.', after: cuts.map((c) => `${v} = ${fmtR(c)}`).join(',  ') }),
+      askNum({ id: 'p0', teach: `To the left of ${plainR(cuts[0])}, take the bars off and flip the sign of anything negative inside.`, prompt: `When ${v} is less than ${plainR(cuts[0])}, how much is the left side at ${v} = ${plainR(cuts[0].sub(R(1)))}?`, answer: g(L)(cuts[0].toNumber() - 1), why: 'Work out the inside of the bars, then drop any minus sign it has.', after: `"left side is " ${fmtNum(g(L)(cuts[0].toNumber() - 1))}` }),
+      askPick({ id: 'all', teach: 'An answer only counts if it’s inside the stretch it came from.', prompt: 'You solve one stretch and the answer lands outside it. What do you do?', options: ['Throw it out', 'Keep it anyway'], why: 'The equation without bars is only true inside that stretch.', after: answer }),
+    ],
+    guide: {
+      goal: `Find every ${v} that makes ${label} true.`,
+      idea: 'With several bars there’s no single split. But **between** the numbers that make a bar 0, every bar is either “do nothing” or “flip the sign”, so it’s a plain problem on each stretch.',
+      plan: ['Find where the inside of each bar is 0.', 'On each stretch, take the bars off and solve.', 'Keep only the answers that are in their own stretch.'],
+      watch: ['An answer outside its stretch doesn’t count.'],
+      check: 'Put each answer back into the original problem and work out the bars last.',
+    },
+    graph: { text: `y = ${gt(bits[0])}`, more: [`y = ${gt(bits[1])}`], points: points ? xs.filter((x, j) => xs.indexOf(x) === j).map((x): [number, number] => [x, g(Rt)(x)]) : [] },
+    figure: (
+      <Stack>
+        <Plot label="Both sides as graphs" x={[min - pad, max + pad]} h={160} curves={[{ f: g(L) }, { f: g(Rt), tone: 'coral' }]} points={xs.map((x) => ({ x, y: g(Rt)(x), open: rel === '<' || rel === '>' }))} />
+        <NumberLine {...asNumberLine(set)} label={`Number line: ${toPlain(answer)}`} />
+      </Stack>
+    ),
+    caption: rel === '=' ? 'The answers are where the two graphs meet.' : `The answer is where the first graph is ${/[<≤]/.test(rel) ? 'below' : 'above'} the second.`,
+  };
+}
+
 function solve(src: string): KitOk {
   const cleaned = src.replace(/\babs\s*\(([^()]*)\)/gi, '|$1|');
   const v = /[a-z]/i.exec(cleaned)?.[0].toLowerCase() ?? 'x';
@@ -67,7 +165,11 @@ function solve(src: string): KitOk {
   const relRaw = REL.exec(cleaned)?.[0];
   if (!relRaw || bits.length !== 2) return fail('Type an equation or inequality with bars, like |2x − 1| = 7.', 'abs');
   let rel = relOf(relRaw);
+  const sets = bits.map((b) => (b.match(/\|/g) ?? []).length / 2);
+  // Two sets of bars with anything else going on, or lines that overlap: one stretch at a time.
+  if (sets[0] > 1 || sets[1] > 1) return byPieces(bits, rel, v);
   let [L, Rt] = bits.map(readSide);
+  if (!L.k.isZero() && !Rt.k.isZero() && (rel !== '=' || L.k.isNegative() !== Rt.k.isNegative() || ![...L.rest, ...Rt.rest].every((c) => c.isZero()))) return byPieces(bits, rel, v);
   if (L.k.isZero() && Rt.k.isZero()) fail('There are no absolute value bars there. Use the | key, like |x − 3| = 5.', 'abs');
   const label = `${typed(bits[0])} ${rel} ${typed(bits[1])}`.replace(/-/g, '−');
   const { steps, add } = stepList();
@@ -93,8 +195,6 @@ function solve(src: string): KitOk {
 
   if (!Rt.k.isZero()) {
     // |A| on the left and |B| on the right.
-    if (!L.rest.every((c) => c.isZero()) || !Rt.rest.every((c) => c.isZero())) fail('With bars on both sides, leave nothing outside them, like |2x − 1| = |x + 4|.', 'abs');
-    if (rel !== '=') fail('With bars on both sides, UJI does equations (=) for now.', 'abs');
     const [B, C] = [scalePoly(A, L.k), scalePoly(Rt.inner, Rt.k)];
     const one = meet(B, C);
     const two = meet(B, neg(C));
@@ -123,7 +223,7 @@ function solve(src: string): KitOk {
       if (flat && m.isZero()) add('Only 0 is 0 away from 0', `${lin(A, v)} = 0`, 'So there’s just one equation to solve.', 'split');
       else add('Split into two equations', `${lin(A, v)} = ${lin(M, v)}  "or"  ${lin(A, v)} = ${lin(neg(M), v)}`, `The inside is ${flat ? `${plainR(m)} away from 0` : 'that far from 0'}, on either side.`, 'split');
       const found = flat && m.isZero() ? [meet(A, M)] : [meet(A, M), meet(A, neg(M))];
-      if (found.includes('all') && !flat) fail('Those two lines lie on top of each other for part of the way. UJI can’t write that one as a list of answers yet.', 'abs');
+      if (found.includes('all') && !flat) return byPieces(bits, relOf(relRaw), v);
       const xs = found.filter((x): x is Rational => typeof x !== 'string');
       xs.forEach((x, k) => add(xs.length > 1 ? (k ? 'Solve the second' : 'Solve the first') : 'Solve it', `${v} = ${fmtR(x)}`, undefined, 'solve'));
       points = xs.filter((x) => flat || !evalPolyExact(M, x).isNegative());
@@ -210,17 +310,17 @@ const kit: KitDef = {
           key: 'abs',
           label: 'Equation or inequality',
           placeholder: '|2x − 1| = 7',
-          hint: 'The | key is above Enter. Bars on both sides work too.',
+          hint: 'The | key is above Enter. Bars on both sides, or two sets on one side, work too.',
           reads: (v) => {
             const p = v.split(REL);
             if (p.length !== 2 || !v.includes('|')) return null;
-            p.forEach(readSide);
+            p.forEach(readMany);
             return typed(v).replace(REL, (m) => relOf(m));
           },
         },
       ],
       solve: (i) => solve(text(i, 'abs', 'Type an equation or inequality with bars, like |2x − 1| = 7.')),
-      examples: [{ abs: '|2x − 1| = 7' }, { abs: '3|x + 2| − 4 = 11' }, { abs: '|x − 3| < 5' }, { abs: '|2x + 1| ≥ 9' }, { abs: '|2x − 3| = x + 6' }, { abs: '|x + 1| = |2x − 5|' }],
+      examples: [{ abs: '|2x − 1| = 7' }, { abs: '3|x + 2| − 4 = 11' }, { abs: '|x − 3| < 5' }, { abs: '|2x + 1| ≥ 9' }, { abs: '|2x − 3| = x + 6' }, { abs: '|x + 1| = |2x − 5|' }, { abs: '|x − 1| + |x + 2| = 5' }],
       make: (r, cur) => {
         const rel = /=/.test(cur.abs ?? '') && !/[<>]/.test(cur.abs ?? '') ? '=' : /[<>≤≥]/.test(cur.abs ?? '') ? pick(r, ['<', '>', '≤', '≥']) : '=';
         const a = int(r, 1, 4);

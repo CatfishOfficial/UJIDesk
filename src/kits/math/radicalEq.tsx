@@ -5,7 +5,7 @@ import { askNum, askPick, eqn, fail, int, khan, n, np, pick, stepList, text, typ
 import { Plot } from '../figures';
 import { at, exact, graphText, polyOf, read, show, uses, type Node } from './expr';
 import { plain } from './geo';
-import { realRoots, type Root } from './roots';
+import { realRoots, rootIs, type Root } from './roots';
 
 /** Equations with x under a root, or to a fraction power: isolate, raise both sides, and check for answers that don't count. */
 
@@ -77,7 +77,7 @@ function solve(i: Inputs): KitOk {
     const alone = `${radM(q)} = ${fmtPoly(S)}`;
     if (alone.replace(/\s/g, '') !== whole.replace(/\s/g, '') || !first) add('Get the root by itself', alone, 'Move everything else to the other side first.', first ? 'alone' : undefined);
     if (first) asks.push(askPick({ id: 'alone', teach: 'You can only undo a root when it’s **alone** on its side. So move everything else over first.', prompt: 'What’s the root equal to, once it’s alone?', context: whole, options: [plain(fmtPoly(S)), plain(fmtPoly(scalePoly(S, R(-1)))), plain(fmtPoly(addPoly(S, [R(2)])))], why: 'Do the same thing to both sides until only the root is left.', after: alone }));
-    const k = degree(S) === 0 ? S[0] ?? R(0) : null;
+    const k = degree(S) <= 0 ? S[0] ?? R(0) : null;
     if (k && k.isNegative() && (q.down % 2 === 0 || q.up % 2 === 0)) { never = q.down % 2 === 0 ? 'An even root is never negative, so there’s nothing to find.' : 'An even power is never negative, so there’s nothing to find.'; return; }
     if (q.up === 1) {
       poly = subPoly(q.p, powP(S, q.down));
@@ -99,7 +99,7 @@ function solve(i: Inputs): KitOk {
       asks.push(askNum({ id: 'raise', teach: `To undo a power of ${m}/${d}, raise both sides to the **flipped** fraction, ${d}/${m}. That’s the ${m === 2 ? 'square' : m === 1 ? 'first' : NTH(m)} root, then the power ${d}.`, prompt: `What’s ${np(base.toNumber())} to the ${d}/${m}?${bothSigns ? ' (The positive one.)' : ''}`, answer: v, why: m === 1 ? 'Just the power.' : `Take the root first: it keeps the numbers small.`, after: `${fmtPoly(q.p)} = ${bothSigns ? '±' : ''}${exactV ? fmtR(exactV) : n(v)}` }));
       for (const s of bothSigns ? [1, -1] : [1]) {
         if (exactV) cand.push(...realRoots(subPoly(q.p, [s < 0 ? exactV.neg() : exactV])));
-        else if (degree(q.p) === 1) { const x = (s * v - (q.p[0] ?? R(0)).toNumber()) / q.p[1].toNumber(); cand.push({ v: x, m: n(x), times: 1 }); }
+        else if (degree(q.p) === 1) { const x = (s * v - (q.p[0] ?? R(0)).toNumber()) / q.p[1].toNumber(); cand.push({ v: x, m: n(x), times: 1, rough: true }); }
         else fail('The numbers there don’t come out clean enough for UJI to finish.', 'eq');
       }
     }
@@ -151,7 +151,7 @@ function solve(i: Inputs): KitOk {
   cand = cand.filter((c, k) => cand.findIndex((o) => Math.abs(o.v - c.v) < 1e-9) === k).sort((p, q) => p.v - q.v);
   const [ok, out] = [cand.filter(works), cand.filter((c) => !works(c))];
   if (cand.length) {
-    add('Solve', cand.map((c) => `x = ${c.m}`).join(',  '), undefined, 'x');
+    add('Solve', cand.map((c) => rootIs(c)).join(',  '), undefined, 'x');
     asks.push(askNum({ id: 'x', teach: degree(poly) > 1 ? 'Now it’s a normal equation. Move everything to one side and factor, or use the quadratic formula.' : 'Now it’s a normal equation.', prompt: cand.length > 1 ? 'What’s the bigger of the two answers you get?' : 'What do you get for x?', context: poly.length && degree(poly) > 0 ? `${fmtPoly(poly)} = 0` : undefined, answer: cand[cand.length - 1].v, why: `It gives ${cand.map((c) => plain(c.m)).join(' and ')}.`, after: cand.map((c) => `x = ${c.m}`).join(',  ') }));
     for (const c of cand) {
       const show2 = (v: number) => (Number.isFinite(v) ? n(Number(v.toPrecision(10))) : '"not real"');
@@ -160,7 +160,7 @@ function solve(i: Inputs): KitOk {
       add(`Check x = ${plain(c.m)}`, yes ? `${show2(Number.isFinite(a) ? a : at(l, c.v + 1e-10))} = ${show2(Number.isFinite(b) ? b : at(r, c.v + 1e-10))}` : `${show2(a)} ≠ ${show2(b)}`, yes ? 'It works.' : 'It doesn’t work, so throw it out. Raising both sides to an even power can let in answers like this.', c === (out[0] ?? cand[0]) ? 'check' : undefined);
     }
     const t = out[0] ?? cand[cand.length - 1];
-    asks.push(askPick({ id: 'check', teach: 'Squaring can **add answers that aren’t real ones**, because −3 and 3 have the same square. So always check in the first equation.', prompt: `Does x = ${plain(t.m)} work in the first equation?`, context: whole, options: works(t) ? ['Yes', 'No'] : ['No', 'Yes'], why: works(t) ? 'Both sides match.' : 'The two sides come out different.', after: ok.length ? ok.map((c) => `x = ${c.m}`).join(',  ') : '"No solution"' }));
+    asks.push(askPick({ id: 'check', teach: 'Squaring can **add answers that aren’t real ones**, because −3 and 3 have the same square. So always check in the first equation.', prompt: `Does x = ${plain(t.m)} work in the first equation?`, context: whole, options: works(t) ? ['Yes', 'No'] : ['No', 'Yes'], why: works(t) ? 'Both sides match.' : 'The two sides come out different.', after: ok.length ? ok.map((c) => rootIs(c)).join(',  ') : '"No solution"' }));
   } else add(never ? 'Stop here' : 'Solve', '"No solution"', never || 'No real number makes that true.');
   const answer: Markup = ok.length === 0 ? '"No solution"' : ok.map((c) => `x = ${c.m}`).join(',  ');
   const marks = cand.map((c) => c.v);

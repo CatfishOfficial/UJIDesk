@@ -25,8 +25,7 @@ const map = (e: Node, f: (n: Node) => Node): Node => {
 const isTrig = (e: Node): e is Extract<Node, { t: 'fn' }> => e.t === 'fn' && (e.name === 'sin' || e.name === 'cos' || e.name === 'tan');
 /** The same thing for x in degrees. */
 const inDegrees = (e: Node) => map(e, (m) => (isTrig(m) ? { ...m, a: bin('*', m.a, bin('/', PI, numE(180))) } : m));
-/** "sin 2x" and "2 sin x cos x" without brackets. */
-const tidy = (s: string) => s.replace(/θ/g, 'x').replace(/\b(sin|cos|tan|sec|csc|cot)(²|³|\^\d)?\s+(\d*\s*[a-z])(?![a-z])/gi, (_, f: string, p: string, a: string) => `${f}${p ?? ''}(${a.replace(/\s/g, '')})`).replace(/\b(sin|cos|tan|sec|csc|cot)(²|³|\^\d)?(\d+x)\b/gi, '$1$2($3)');
+const tidy = (s: string) => s.replace(/θ|\btheta\b/gi, 'x');
 
 /** One thing a trig function has to equal. */
 interface Hit { f: T; v: number; m: Markup }
@@ -66,6 +65,7 @@ function solve(i: Inputs): KitOk {
       const f = kinds[0];
       const e = map(all, (m) => (isTrig(m) ? X : m));
       const p = polyOf(e);
+      if (p && degree(p) < 0) { identity = '"True for every x"'; return { hits: [] }; }
       if (p) {
         const q = trimPoly(p[degree(p)].isNegative() ? scalePoly(p, R(-1)) : p);
         if (degree(q) > 1) { start = `${polyIn(q, f, U)} = 0`; add('Everything on one side', start, `It’s a normal equation in ${f}: think of ${f}(${plain(U)}) as one letter.`, 'side'); }

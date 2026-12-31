@@ -46,6 +46,7 @@ export function normalize(src: string): string {
     .replace(/[−–—]/g, '-')
     .replace(/[×·∙⋅]/g, '*')
     .replace(/÷/g, '/')
+    .replace(/(sqrt|cbrt)(?=\d)/gi, '$1 ')
     .replace(/½/g, '(1/2)')
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (m) => `^(${[...m].map((c) => SUPERS[c]).join('')})`)
     .replace(/[₀₁₂₃₄₅₆₇₈₉ₓᵢₙₖ]+/g, (m) => `_${[...m].map((c) => SUBS[c]).join('')}`)
@@ -67,7 +68,13 @@ export function canonicalName(raw: string): string | null {
   return sub ? `${base}_${sub}` : base;
 }
 
-type Tok = { k: 'num'; v: number; raw: string } | { k: 'name'; v: string } | { k: 'fn'; v: Fn } | { k: 'op'; v: string };
+type Tok = ({ k: 'num'; v: number; raw: string } | { k: 'name'; v: string } | { k: 'fn'; v: Fn } | { k: 'op'; v: string }) & {
+  /** There was a space before it: sin θ t is sin(θ) times t, sin ωt is sin(ωt). */
+  gap?: boolean;
+};
+const INVERSE: Partial<Record<Fn, Fn>> = { sin: 'asin', cos: 'acos', tan: 'atan' };
+/** Letters that are a whole angle by themselves, so v cosθt is v cos(θ) times t. */
+const ANGLE = /^[θφαβγδ](?:_|$)/;
 
 /**
  * Splits text into tokens. `names` are the variables the procedure knows
@@ -90,11 +97,18 @@ function lex(src: string, names: ReadonlySet<string>): { toks: Tok[]; notes: str
   spellings.sort((a, b) => b[0].length - a[0].length);
 
   let i = 0;
+  let space = false;
+  const gaps = new Set<number>();
   while (i < s.length) {
     const c = s[i];
     if (/\s/.test(c)) {
       i++;
+      space = true;
       continue;
+    }
+    if (space) {
+      gaps.add(toks.length);
+      space = false;
     }
     if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(s[i + 1] ?? ''))) {
       let j = i;
@@ -171,6 +185,7 @@ function lex(src: string, names: ReadonlySet<string>): { toks: Tok[]; notes: str
     }
     throw new FormulaSyntaxError(`I can't read "${c}".`);
   }
+  for (const g of gaps) if (toks[g]) toks[g].gap = true;
   return { toks, notes };
 }
 
@@ -240,6 +255,34 @@ class Parser {
     }
     return base;
   }
+  /**
+   * What a function is taken of. With no brackets: a number and the letters after it (sin 2θ, sin 2πft), or letters
+   * written together (sin ωt). √ and ∛ only take one thing.
+   */
+  taken(fn: Fn, d: number): Node {
+    if (this.isOp('(')) return this.primary(d + 1);
+    if (fn === 'sqrt' || fn === 'cbrt') return this.power(d + 1);
+    if (this.isOp('-')) {
+      this.i++;
+      return { t: 'neg', a: this.taken(fn, d + 1) };
+    }
+    const name = () => {
+      const t = this.toks[this.i - 1];
+      return t?.k === 'name' ? t.v : '';
+    };
+    const isNum = (n: Node) => n.t === 'num' || (n.t === 'const' && n.name === 'π');
+    let a = this.power(d + 1);
+    let numbers = isNum(a);
+    let phase = /^(?:π|ω)/.test(name());
+    for (;;) {
+      const t = this.peek();
+      if (t?.k !== 'name' || ANGLE.test(name()) || (t.gap && (t.v === 'e' || !(numbers || phase)))) return a;
+      const b = this.power(d + 1);
+      numbers &&= isNum(b);
+      phase ||= /^(?:π|ω)/.test(t.v);
+      a = { t: 'bin', op: '*', a, b };
+    }
+  }
   primary(d: number): Node {
     this.count(d);
     const t = this.peek();
@@ -251,9 +294,15 @@ class Parser {
       return { t: 'var', name: t.v };
     }
     if (t.k === 'fn') {
-      // sin(x), or sin x / √x without brackets (one factor, like a calculator).
-      const a = this.isOp('(') ? this.primary(d + 1) : this.power(d + 1);
-      return { t: 'fn', name: t.v, a };
+      // sin²θ is (sin θ)², and sin⁻¹x is the angle whose sine is x.
+      if (this.isOp('^')) {
+        this.i++;
+        const up = this.unary(d + 1);
+        const back = up.t === 'neg' && up.a.t === 'num' && up.a.v === 1 ? INVERSE[t.v] : undefined;
+        const a = this.taken(t.v, d);
+        return back ? { t: 'fn', name: back, a } : { t: 'bin', op: '^', a: { t: 'fn', name: t.v, a }, b: up };
+      }
+      return { t: 'fn', name: t.v, a: this.taken(t.v, d) };
     }
     if (t.v === '(') {
       const inner = this.expr(d + 1);

@@ -1,4 +1,5 @@
 import { normalizeMinus, plainMath } from './rational';
+import { bracketFns } from './bareFns';
 import { parseLinearEquation, toStandard } from './linear';
 
 /**
@@ -13,6 +14,7 @@ export type Node =
   | { t: 'neg'; a: Node }
   | { t: 'bin'; op: '+' | '-' | '*' | '/' | '^'; a: Node; b: Node }
   | { t: 'pct'; a: Node }
+  | { t: 'deg'; a: Node }
   | { t: 'fact'; a: Node }
   | { t: 'fn'; name: FnName; a: Node };
 
@@ -80,7 +82,7 @@ function tokenize(src: string): Tok[] {
       i = j;
       continue;
     }
-    if ('+-*/^()%!'.includes(c)) { out.push({ k: 'op', v: c }); i++; continue; }
+    if ('+-*/^()%!°'.includes(c)) { out.push({ k: 'op', v: c }); i++; continue; }
     throw new ExprError(`I can't read "${c}".`);
   }
   return out;
@@ -156,6 +158,7 @@ class Parser {
     let n = this.primary();
     for (;;) {
       if (this.isOp('%')) { this.i++; n = { t: 'pct', a: n }; continue; }
+      if (this.isOp('°')) { this.i++; n = { t: 'deg', a: n }; continue; }
       if (this.isOp('!')) { this.i++; n = { t: 'fact', a: n }; continue; }
       break;
     }
@@ -186,7 +189,10 @@ class Parser {
 }
 
 export function parseExpression(src: string, { allowX = false } = {}): Node {
-  const toks = tokenize(src);
+  // sin 2π is sin(2π), sin²x is (sin x)², and |x| is abs(x).
+  let s = bracketFns(src);
+  for (let k = 0; k < 6 && /\|[^|]+\|/.test(s); k++) s = s.replace(/\|([^|]+)\|/, '(abs($1))');
+  const toks = tokenize(s.replace(/exp\(/g, 'e^('));
   if (!toks.length) throw new ExprError('Empty expression.');
   // Friendly: auto-close trailing parentheses, like most calculators do.
   let depth = 0;
@@ -203,6 +209,8 @@ export function evaluate(n: Node, x = 0, angle: AngleMode = 'rad'): number {
     case 'const': return n.name === 'pi' ? Math.PI : Math.E;
     case 'neg': return -ev(n.a);
     case 'pct': return ev(n.a) / 100;
+    // 60° is 60° whichever way the calculator is set.
+    case 'deg': return angle === 'deg' ? ev(n.a) : (ev(n.a) * Math.PI) / 180;
     case 'fact': return factorial(ev(n.a));
     case 'fn': {
       let v = ev(n.a);

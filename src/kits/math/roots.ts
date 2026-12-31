@@ -11,6 +11,8 @@ export interface Root extends End {
   r?: Rational;
   /** How many times it repeats. */
   times: number;
+  /** Found by zooming in, so `m` is rounded: say x ≈, not x =. */
+  rough?: true;
 }
 const R = Rational.of;
 
@@ -44,6 +46,74 @@ export function surdPair(mid: Rational, c: Rational, r: bigint, sign: 1 | -1): M
 }
 const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? (a < 0n ? -a : a) : gcd(b, a % b));
 
+/** "x = 1/2", or "x ≈ 0.48" for one that's rounded. */
+export const rootIs = (r: { m: Markup; rough?: true }, v = 'x'): Markup => `${v} ${r.rough ? '≈' : '='} ${r.m}`;
+/** Four decimals, or more when it's tiny. */
+export const rounded = (v: number): Markup => String(Math.abs(v) < 0.1 ? Number(v.toPrecision(4)) : Number(v.toFixed(4)));
+
+/** Two quadratics that multiply to a quartic with whole coefficients, like x⁴ − 5x² + 6 = (x² − 2)(x² − 3). */
+export function splitQuartic(p: Poly): [Poly, Poly] | null {
+  const k = [0, 1, 2, 3, 4].map((j) => coef(p, j));
+  if (!k.every((c) => c.isInteger() && c.abs().toNumber() < 1e6) || k[0].isZero() || k[4].isZero()) return null;
+  const [E, D, C, B, A] = k.map((c) => Number(c.n));
+  const parts = (n: number) => divisors(BigInt(Math.abs(n))).map(Number);
+  const two = (a: number, b: number, c: number, d: number, e: number, f: number): [Poly, Poly] | null => (a * d === A && a * e + b * d === B && a * f + b * e + c * d === C && b * f + c * e === D && c * f === E ? [[R(c), R(b), R(a)], [R(f), R(e), R(d)]] : null);
+  for (const a of parts(A)) {
+    const d = A / a;
+    for (const c0 of parts(E)) for (const c of [c0, -c0]) {
+      const f = E / c;
+      const det = a * f - d * c;
+      // a·e + d·b = B and c·e + f·b = D.
+      const bs = det ? [(a * D - c * B) / det] : Array.from({ length: 121 }, (_, j) => j - 60);
+      for (const b of bs) {
+        const got = Number.isInteger(b) && Number.isInteger((B - d * b) / a) ? two(a, b, c, d, (B - d * b) / a, f) : null;
+        if (got) return got;
+      }
+    }
+  }
+  return null;
+}
+
+/** Real roots by number. Between two turning points a curve crosses once at most, so none are missed however close they are. */
+export function numericRoots(p: Poly): { v: number; times: number }[] {
+  const k = trimPoly(p).map((c) => c.toNumber());
+  const f = (c: number[], x: number) => c.reduceRight((s, v) => s * x + v, 0);
+  /** How big the pieces are there, for telling a touch from a near miss. */
+  const size = (c: number[], x: number) => c.reduceRight((s, v) => s * Math.abs(x) + Math.abs(v), 0);
+  const zero = (c: number[], x: number) => Math.abs(f(c, x)) <= 1e-13 * size(c, x);
+  const find = (c: number[]): number[] => {
+    const n = c.length - 1;
+    if (n < 1) return [];
+    if (n === 1) return [-c[0] / c[1]];
+    const reach = 1 + Math.max(...c.slice(0, n).map((v) => Math.abs(v / c[n])));
+    const turns = find(c.slice(1).map((v, j) => v * (j + 1)));
+    const stops = [-reach, ...turns, reach];
+    const out = turns.filter((x) => zero(c, x));
+    for (let j = 1; j < stops.length; j++) {
+      let [lo, hi] = [stops[j - 1], stops[j]];
+      const up = f(c, lo);
+      if (zero(c, lo) || zero(c, hi) || up * f(c, hi) > 0) continue;
+      for (let s = 0; s < 200 && hi - lo > 1e-16 * Math.max(1, Math.abs(lo)); s++) {
+        const mid = (lo + hi) / 2;
+        if (mid === lo || mid === hi) break;
+        if (f(c, mid) * up > 0) lo = mid;
+        else hi = mid;
+      }
+      out.push((lo + hi) / 2);
+    }
+    return out.sort((x, y) => x - y).filter((x, j, all) => !j || x - all[j - 1] > 1e-12 * Math.max(1, Math.abs(x)));
+  };
+  return find(k).map((v) => {
+    let [times, c] = [1, k];
+    while (c.length > 2) {
+      c = c.slice(1).map((q, j) => q * (j + 1));
+      if (Math.abs(f(c, v)) > 1e-6 * size(c, v)) break;
+      times++;
+    }
+    return { v, times };
+  });
+}
+
 export function realRoots(poly: Poly): Root[] {
   let p = trimPoly(scalePoly(poly, R(lcmDenominators(poly))));
   const out: Root[] = [];
@@ -64,37 +134,25 @@ export function realRoots(poly: Poly): Root[] {
       got(t);
       p = peel(p, t);
     }
-    if (degree(p) === 2) {
-      const [c, b, a] = [coef(p, 0), coef(p, 1), coef(p, 2)];
+    const quad = (q: Poly) => {
+      const [c, b, a] = [coef(q, 0), coef(q, 1), coef(q, 2)];
       const disc = b.mul(b).sub(a.mul(c).mul(R(4)));
-      if (!disc.isNegative()) {
-        const s = sqrtRational(disc);
-        const two = a.mul(R(2));
-        const mid = b.neg().div(two);
-        const k = s.c.div(two).abs();
-        for (const sign of [-1, 1] as const) out.push({ v: mid.toNumber() + sign * k.toNumber() * Math.sqrt(Number(s.r)), m: surdPair(mid, k, s.r, sign), times: 1 });
+      if (disc.isNegative()) return;
+      const s = sqrtRational(disc);
+      const two = a.mul(R(2));
+      const mid = b.neg().div(two);
+      const k = s.c.div(two).abs();
+      for (const sign of [-1, 1] as const) {
+        const v = mid.toNumber() + sign * k.toNumber() * Math.sqrt(Number(s.r));
+        const was = out.find((o) => Math.abs(o.v - v) < 1e-12);
+        if (was) was.times++;
+        else out.push({ v, m: surdPair(mid, k, s.r, sign), times: 1 });
       }
-    } else if (degree(p) > 2) {
-      // Nothing exact left: find where it crosses, by halving.
-      const lead = Math.abs(coef(p, degree(p)).toNumber());
-      const reach = 1 + Math.max(...p.map((k) => Math.abs(k.toNumber()))) / lead;
-      const N = 4000;
-      let [a, fa] = [-reach, evalPoly(p, -reach)];
-      for (let i = 1; i <= N; i++) {
-        const b = -reach + (2 * reach * i) / N;
-        const fb = evalPoly(p, b);
-        if (fa * fb < 0) {
-          let [lo, hi] = [a, b];
-          for (let k = 0; k < 80; k++) {
-            const mid = (lo + hi) / 2;
-            if (evalPoly(p, mid) * fa > 0) lo = mid;
-            else hi = mid;
-          }
-          out.push({ v: (lo + hi) / 2, m: String(Number(((lo + hi) / 2).toFixed(4))), times: 1 });
-        }
-        [a, fa] = [b, fb];
-      }
-    }
+    };
+    const halves = degree(p) === 4 ? splitQuartic(p) : null;
+    if (degree(p) === 2) quad(p);
+    else if (halves) halves.forEach(quad);
+    else if (degree(p) > 2) for (const { v, times } of numericRoots(p)) out.push({ v, m: rounded(v), times, rough: true });
   }
   return out.sort((a, b) => a.v - b.v);
 }

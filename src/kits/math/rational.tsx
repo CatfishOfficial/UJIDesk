@@ -6,7 +6,7 @@ import { Plot } from '../figures';
 import { at, exact, graphText, read, show, type Node } from './expr';
 import { plain, R } from './geo';
 import { dividePoly } from './polynomials';
-import { realRoots, type Root } from './roots';
+import { realRoots, rootIs, type Root } from './roots';
 
 /** Rational expressions: simplify and combine, solve equations with x underneath, and read off a graph's features. */
 
@@ -260,12 +260,12 @@ function solveEq(i: Inputs): KitOk {
     else {
       add('Move everything to one side', V(`${fmtPoly(p)} = 0`), undefined, 'solve');
       if (roots.every((r) => r.r) && roots.length) add('Factor and solve', V(`${facM(f)} = 0  →  ${roots.map((r) => `x = ${r.m}`).join(',  ')}`), undefined, 'solve');
-      else add(deg === 2 ? 'Quadratic formula' : 'Find the roots', roots.length ? V(roots.map((r) => `x ${/^-?\d+\.\d{3,}$/.test(r.m) ? '≈' : '='} ${r.m}`).join(',  ')) : '"no real roots"', undefined, 'solve');
+      else add(deg === 2 ? 'Quadratic formula' : 'Find the roots', roots.length ? V(roots.map((r) => rootIs(r)).join(',  ')) : '"no real roots"', undefined, 'solve');
     }
     bad = roots.filter((r) => holes.some((h) => Math.abs(h.v - r.v) < 1e-9));
     good = roots.filter((r) => !bad.includes(r));
     add('Check them against the values that aren’t allowed', V(roots.map((r) => (bad.includes(r) ? `x = ${r.m}  "✗ makes a bottom 0"` : `x = ${r.m}  "✓"`)).join(',   ')) || '"nothing to check"', bad.length ? 'Multiplying by the common bottom let a false answer in. It’s called **extraneous**.'.replace(/\*/g, '') : undefined, 'check');
-    answer = good.length ? V(good.map((r) => `x ${/^-?\d+\.\d{3,}$/.test(r.m) ? '≈' : '='} ${r.m}`).join('  "or"  ')) : '"No solution"';
+    answer = good.length ? V(good.map((r) => rootIs(r)).join('  "or"  ')) : '"No solution"';
     if (roots.length) asks.push(askNum({ id: 'solve', teach: 'With no fractions left it’s an ordinary equation. Solve it like any other.', prompt: roots.length > 1 ? 'What’s the biggest value you get (before checking)?' : 'What do you get (before checking)?', context: V(deg === 1 ? `${fmtPoly(sum[0])} = ${fmtPoly(sum[1])}` : `${fmtPoly(p)} = 0`), label: v, answer: roots[roots.length - 1].v, places: 2, why: `${plain(V(roots.map((r) => `x = ${r.m}`).join(' or ')))}.`, after: V(roots.map((r) => `x = ${r.m}`).join(',  ')) }));
     if (roots.length) asks.push(askPick({ id: 'check', teach: 'Multiplying by the common bottom can let **extraneous** answers in: ones that make a bottom 0. Check each one.', prompt: 'Which answers survive?', options: [good.length ? plain(good.map((r) => r.m).join(' and ')) : 'None of them', ...(bad.length && good.length ? [plain(roots.map((r) => r.m).join(' and ')), 'None of them'] : bad.length ? [plain(roots.map((r) => r.m).join(' and '))] : ['None of them', ...(roots.length > 1 ? [plain(roots[0].m)] : [])])].filter((o, j, a) => a.indexOf(o) === j), why: bad.length ? `${plain(bad.map((r) => r.m).join(' and '))} would divide by 0.` : 'None of them makes a bottom 0.', after: answer }));
   }

@@ -2,6 +2,7 @@ import { parseExpr, FormulaSyntaxError, type Fn, type Node } from '../../math/fo
 import { Rational } from '../../math/rational';
 import { fmtR, toPlain, type Markup } from '../../math/markup';
 import { squareFree } from '../../math/surd';
+import { bracketFns } from '../../math/bareFns';
 import { KitError } from '../kit';
 
 /**
@@ -37,14 +38,10 @@ export function read(src: string, field: string, letter = 'x'): Node {
   let s = src
     .trim()
     .replace(/^(?:[a-zA-Z]\s*(?:['′’]*)\s*\(\s*[a-z]\s*\)|y)\s*=\s*/, '')
-    .replace(/[−–]/g, '-')
-    // sin²x and sin^2(x) mean (sin x)².
-    .replace(/\b(sin|cos|tan)\s*(?:\^\s*(\d)|([²³]))\s*(\([^()]*\)|[a-z])/gi, (_, f: string, d: string, u: string, arg: string) => `(${f}${arg.startsWith('(') ? arg : `(${arg})`})^${d ?? (u === '²' ? 2 : 3)}`)
-    .replace(/\blog_?(10)?\b(?!_)/gi, 'log')
-    .replace(/\bsec\s*(\([^()]*\)|[a-z])/gi, '(1/cos$1)')
-    .replace(/\bcsc\s*(\([^()]*\)|[a-z])/gi, '(1/sin$1)')
-    .replace(/\bcot\s*(\([^()]*\)|[a-z])/gi, '(1/tan$1)')
-    .replace(/(1\/(?:cos|sin|tan))([a-z])\)/g, '$1($2))');
+    .replace(/[−–]/g, '-');
+  // A phone starts with a capital by itself, and trig homework says θ where UJI says x.
+  if (letter === 'x') s = s.replace(/X/g, 'x').replace(/θ|\btheta\b/gi, (t) => (/x(?!p)/.test(s) ? t : 'x'));
+  s = bracketFns(s);
   for (let k = 0; k < 6 && /\|[^|]+\|/.test(s); k++) s = s.replace(/\|([^|]+)\|/, 'abs($1)');
   if (!s) throw new KitError('Type something first.', field);
   let node: Node;
@@ -242,9 +239,25 @@ function timesTerm(p: Term, q: Term): Term {
 const toExp = (e: Rational | Node): Node => (isR(e) ? num(e) : e);
 const termKey = (t: Term) => t.f.map((g) => `${key(g.b)}^${eKey(g.e)}`).sort().join('*');
 
+/** 1/√2 as √2/2, so that 1/√2 + √2 adds up. */
+function rational(t: Term): Term {
+  let c = t.c;
+  const f = t.f.map((g) => {
+    const v = g.b.t === 'num' && isR(g.e) && g.e.d !== 1n ? Rational.parse(g.b.raw) : null;
+    if (!v?.isInteger() || !isR(g.e) || v.n < 2n || v.n > 10_000n) return g;
+    const whole = g.e.n >= 0n ? g.e.n / g.e.d : -((-g.e.n + g.e.d - 1n) / g.e.d);
+    const by = whole ? powR(v, Number(whole)) : null;
+    if (!by) return g;
+    c = c.mul(by);
+    return { b: g.b, e: g.e.sub(Rational.of(whole)) };
+  });
+  return c === t.c ? t : { c, f };
+}
+
 function collect(s: Sum): Sum {
   const out = new Map<string, Term>();
-  for (const t of s) {
+  for (const raw of s) {
+    const t = rational(raw);
     const k = termKey(t);
     const was = out.get(k);
     out.set(k, was ? { c: was.c.add(t.c), f: was.f } : t);
@@ -272,6 +285,8 @@ function toSum(n: Node, open: boolean): Sum {
       const a = simplify(n.a, open);
       const flat = exact(fn(n.name, a));
       if (flat) return constant(flat);
+      const known = special(n.name, a);
+      if (known) return known;
       // ln e^u = u, |−u| = |u|, sin(−u) = −sin u, cos(−u) = cos u.
       if (n.name === 'ln' && a.t === 'const' && a.name === 'e') return constant(ONE);
       if (n.name === 'ln' && a.t === 'bin' && a.op === '^' && a.a.t === 'const' && a.a.name === 'e') return toSum(a.b, open);
@@ -302,6 +317,17 @@ function toSum(n: Node, open: boolean): Sum {
     }
   }
 }
+/** √2/2, √3/2 and the rest: sin, cos and tan of the unit circle's own angles. */
+function special(name: Fn, a: Node): Sum | null {
+  if ((name !== 'sin' && name !== 'cos' && name !== 'tan') || uses(a) || !hasPi(a)) return null;
+  const turn = exact(simplify(div(a, PI)));
+  if (!turn || (turn.d !== 3n && turn.d !== 4n && turn.d !== 6n)) return null;
+  const v = at(fn(name, a), 0);
+  for (const [root, c] of [[2, Rational.of(1, 2)], [3, Rational.of(1, 2)], [3, ONE], [3, Rational.of(1, 3)]] as const)
+    if (Math.abs(Math.abs(v) - c.toNumber() * Math.sqrt(root)) < 1e-9) return [{ c: v < 0 ? c.neg() : c, f: [{ b: num(root), e: Rational.of(1, 2) }] }];
+  return null;
+}
+const hasPi = (n: Node): boolean => (n.t === 'const' ? n.name === 'π' : n.t === 'neg' || n.t === 'fn' ? hasPi(n.a) : n.t === 'bin' ? hasPi(n.a) || hasPi(n.b) : false);
 const invert = (t: Term): Term => ({ c: t.c.recip(), f: t.f.map((g) => ({ b: g.b, e: isR(g.e) ? g.e.neg() : simplify(neg(g.e)) })) });
 
 function product(p: Sum, q: Sum, open: boolean): Sum {

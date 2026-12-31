@@ -2,7 +2,7 @@ import type { Markup } from '../../math/markup';
 import { fmtR } from '../../math/markup';
 import { Rational } from '../../math/rational';
 import { askNum, askPick, has, int, khan, n, np, nz, pick, fail, stepList, text, type Inputs, type KitDef, type KitOk, type Rng } from '../kit';
-import { add as plus, bin, derive, expand, fn, graphText as graphOf, mul, neg, num, pow, size, sub, x as X, type DStep } from '../math/expr';
+import { add as plus, bin, derive, expand, fn, graphText as graphOf, mul, neg, num, pow, shortest, size, sub, x as X, type DStep } from '../math/expr';
 import { plain } from '../math/geo';
 import { at, both, D, eqv, exact, fnBox, Glide, niceX, point, polyOf, put, read, show, simplify, str, uses, valueAt, windowOf, type Node, rule } from './calc';
 
@@ -119,7 +119,20 @@ function lineOf(m: { v: number; r: Rational | null }, x0: { v: number; r: Ration
     return `y = ${!mx ? fmtR(b) : b.isZero() ? mx : `${mx} ${b.isNegative() ? '-' : '+'} ${fmtR(b.abs())}`}`;
   }
   const b = y0.v - m.v * x0.v;
-  return `y ≈ ${n(m.v)}x ${b < 0 ? '-' : '+'} ${n(Math.abs(b))}`;
+  const mx = n(m.v) === '0' ? '' : `${n(m.v) === '1' ? '' : n(m.v) === '-1' || n(m.v) === '−1' ? '-' : n(m.v)}x`;
+  return `y ≈ ${!mx ? n(b) : n(Math.abs(b)) === '0' ? mx : `${mx} ${b < 0 ? '-' : '+'} ${n(Math.abs(b))}`}`;
+}
+/** The same line with its roots, logs and π left in it: y = x − 1 + ln(2). Null when that gets long. */
+function exactLine(M: Node, x0: Node, y0: Node): Markup | null {
+  const m = simplify(M);
+  const b = shortest(sub(y0, { t: 'bin', op: '*', a: m, b: x0 }));
+  // A leftover sin(1) or an awkward decimal reads better rounded.
+  const odd = (e: Node): boolean => (e.t === 'num' ? Number(e.raw) > 99 : e.t === 'fn' ? /sin|cos|tan/.test(e.name) || odd(e.a) : e.t === 'neg' ? odd(e.a) : e.t === 'bin' ? odd(e.a) || odd(e.b) : false);
+  if (odd(m) || odd(b) || size(m) > 9 || size(b) > 13 || !Number.isFinite(at(m, 0)) || !Number.isFinite(at(b, 0))) return null;
+  const [mv, bv, ms, bs] = [at(m, 0), at(b, 0), show(m), show(b)];
+  const mx = Math.abs(mv) < 1e-12 ? '' : Math.abs(mv - 1) < 1e-12 ? 'x' : Math.abs(mv + 1) < 1e-12 ? '-x' : `${/\s/.test(plain(ms).replace(/\([^()]*\)/g, '')) ? `(${ms})` : /[)}\w]$/.test(ms) && !/^-?\{?[\d/]+\}?$/.test(ms) ? `${ms} · ` : ms}x`;
+  if (!mx) return `y = ${bs}`;
+  return `y = ${mx}${Math.abs(bv) < 1e-12 ? '' : bs.startsWith('-') ? ` - ${bs.slice(1)}` : ` + ${bs}`}`;
 }
 function tangent(i: Inputs): KitOk {
   const f = read(text(i, 'f', 'Type the function first.'), 'f');
@@ -130,9 +143,12 @@ function tangent(i: Inputs): KitOk {
   if (!Number.isFinite(y.v)) fail('The graph isn’t there at that x. Pick another one.', 'a');
   if (!Number.isFinite(m.v)) fail('There’s no single slope at that x. It’s a corner or a vertical tangent.', 'a');
   const P = { a: { v: A, r: exact(a) }, y: { v: y.v, r: exact(f, exact(a) ?? undefined) }, m: { v: m.v, r: exact(d, exact(a) ?? undefined) } };
-  const T = lineOf(P.m, P.a, P.y);
+  const all = P.m.r && P.a.r && P.y.r;
+  const [slope, high] = [put(d, a), put(f, a)];
+  const rough = /\./.test(i.a ?? '');
+  const T = (all || rough ? null : exactLine(slope, a, high)) ?? lineOf(P.m, P.a, P.y);
   const flat = Math.abs(m.v) < 1e-12;
-  const N = flat ? `x = ${show(a)}` : lineOf({ v: -1 / m.v, r: P.m.r ? P.m.r.recip().neg() : null }, P.a, P.y);
+  const N = flat ? `x = ${show(a)}` : (all || rough ? null : exactLine({ t: 'bin', op: '/', a: num(-1), b: slope }, a, high)) ?? lineOf({ v: -1 / m.v, r: P.m.r ? P.m.r.recip().neg() : null }, P.a, P.y);
   const normal = i.c_line === 'normal';
   const { steps, add } = stepList();
   add('Find the point', `f(${show(a)}) ${eqv(y)}`, `Put x = ${plain(show(a))} into the function.`, 'y');

@@ -73,8 +73,8 @@ export function looksLikeWordProblem(text: string): boolean {
 
 /** Plain arithmetic: digits, operators and the calculator's own words, nothing else. */
 const CALC_LEAD = /^(?:what\s+is|what's|whats|calculate|compute|evaluate|work out|find)\s+/i;
-const ARITHMETIC = /^(?:[\d\s.,+\-*/^()%×÷−√π!]|sqrt|cbrt|sin|cos|tan|asin|acos|atan|log|ln|abs|pi|e(?![a-z]))+$/i;
-const HAS_OP = /[+\-*/^×÷−√!%]|sqrt|cbrt|sin|cos|tan|log|ln|abs/i;
+const ARITHMETIC = /^(?:[\d\s.,+\-*/^()%×÷−√π!|²³₀-₉]|sqrt|cbrt|a?(?:sin|cos|tan)h?|arc(?:sin|cos|tan)|sec|csc|cot|log(?:_\d+)?|ln|abs|pi|e(?![a-z]))+$/i;
+const HAS_OP = /[+\-*/^×÷−√!%|²³]|sqrt|cbrt|sin|cos|tan|sec|csc|cot|log|ln|abs/i;
 
 export interface QuickCalc {
   /** As typed, without "what is" or a trailing "=" or "?". */

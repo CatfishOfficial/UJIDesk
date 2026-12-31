@@ -4,6 +4,7 @@ import { addPoly, coef, degree, evalPoly, evalPolyExact, fmtPoly, mulPoly, parse
 import { fmtSurd, plainR, sqrtRational, surdValue } from '../../math/surd';
 import { askNum, askPick, choiceOf, fail, int, khan, nz, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { MathGrid, Plot } from '../figures';
+import { numericRoots, rounded, splitQuartic } from './roots';
 
 /** Polynomials: add and subtract, multiply with a box, divide (long or synthetic), and find every root. */
 
@@ -190,32 +191,6 @@ const divisors = (n: bigint): bigint[] => {
   return out.sort((x, y) => Number(x - y));
 };
 
-/** Real roots by scanning and halving, for what's left once the tidy ones are out. */
-function numericRoots(p: Poly): number[] {
-  const f = (x: number) => evalPoly(p, x);
-  const n = degree(p);
-  const lead = Math.abs(coef(p, n).toNumber());
-  const bound = 1 + Math.max(...p.slice(0, n).map((c) => Math.abs(c.toNumber()) / lead));
-  const out: number[] = [];
-  const N = 4000;
-  let a = -bound;
-  for (let k = 1; k <= N; k++) {
-    const b = -bound + (2 * bound * k) / N;
-    if (f(a) === 0) out.push(a);
-    else if (f(a) * f(b) < 0) {
-      let [lo, hi] = [a, b];
-      for (let j = 0; j < 80; j++) {
-        const m = (lo + hi) / 2;
-        if (f(lo) * f(m) <= 0) hi = m;
-        else lo = m;
-      }
-      out.push((lo + hi) / 2);
-    }
-    a = b;
-  }
-  return out;
-}
-
 function roots(i: Inputs): KitOk {
   const src = text(i, 'f', 'Type a polynomial, like x³ − 4x² + x + 6.');
   const read = parsePoly(src);
@@ -268,12 +243,12 @@ function roots(i: Inputs): KitOk {
   }
   const complex: Markup[] = [];
   let approx = false;
-  if (degree(p) === 2) {
-    const [c, b, a] = [coef(p, 0), coef(p, 1), coef(p, 2)];
+  const quad = (q: Poly, title: string) => {
+    const [c, b, a] = [coef(q, 0), coef(q, 1), coef(q, 2)];
     const disc = b.mul(b).sub(a.mul(c).mul(R(4)));
     const two = a.mul(R(2));
     const mid = b.neg().div(two);
-    add('The rest is a quadratic', `b^2 - 4ac = ${fmtR(disc)}`, disc.isNegative() ? 'Negative, so its two roots are complex.' : 'Use the quadratic formula (or factor it).', 'quad');
+    add(title, `b^2 - 4ac = ${fmtR(disc)}`, disc.isNegative() ? 'Negative, so its two roots are complex.' : 'Use the quadratic formula (or factor it).', 'quad');
     const s = sqrtRational(disc.abs());
     const w = { c: s.c.div(two).abs(), r: s.r };
     if (disc.isNegative()) {
@@ -282,15 +257,26 @@ function roots(i: Inputs): KitOk {
     } else if (s.r === 1n) {
       got(mid.sub(w.c));
       got(mid.add(w.c));
-    } else {
-      found.push({ m: mid.isZero() ? `-${fmtSurd(w)}` : `${fmtR(mid)} - ${fmtSurd(w)}`, v: mid.toNumber() - surdValue(w), times: 1 }, { m: mid.isZero() ? fmtSurd(w) : `${fmtR(mid)} + ${fmtSurd(w)}`, v: mid.toNumber() + surdValue(w), times: 1 });
+    } else for (const sign of [-1, 1] as const) {
+      const at = mid.toNumber() + sign * surdValue(w);
+      const was = found.find((f) => Math.abs(f.v - at) < 1e-12);
+      if (was) was.times++;
+      else found.push({ m: mid.isZero() ? `${sign < 0 ? '-' : ''}${fmtSurd(w)}` : `${fmtR(mid)} ${sign < 0 ? '-' : '+'} ${fmtSurd(w)}`, v: at, times: 1 });
     }
+  };
+  const halves = degree(p) === 4 ? splitQuartic(p) : null;
+  if (degree(p) === 2) quad(p, 'The rest is a quadratic');
+  else if (halves) {
+    const even = coef(p, 1).isZero() && coef(p, 3).isZero() && halves.every((h) => coef(h, 1).isZero());
+    add(even ? `Only even powers, so treat ${plain(`${v}^2`)} as one letter` : 'It splits into two quadratics', `${fmtPoly(p, v)} = (${fmtPoly(halves[0], v)})(${fmtPoly(halves[1], v)})`, even ? 'It factors like an ordinary quadratic.' : 'Multiply them back out to check.', 'divide');
+    halves.forEach((h, j) => quad(h, j ? 'And the second one' : 'Solve the first one'));
   } else if (degree(p) === 1) got(coef(p, 0).neg().div(coef(p, 1)));
   else if (degree(p) > 2) {
     const rs = numericRoots(p);
     approx = true;
-    rs.forEach((x) => found.push({ m: String(Number(x.toFixed(4))), v: x, times: 1 }));
-    add('No tidy roots are left, so find the crossings by zooming in', rs.length ? rs.map((x) => `${v} ≈ ${Number(x.toFixed(4))}`).join(',  ') : '"no more real roots"', `The other ${degree(p) - rs.length} are complex.`);
+    rs.forEach((x) => found.push({ m: rounded(x.v), v: x.v, times: x.times }));
+    const left = degree(p) - rs.reduce((s, x) => s + x.times, 0);
+    add('No tidy roots are left, so find the crossings by zooming in', rs.length ? rs.map((x) => `${v} ≈ ${rounded(x.v)}`).join(',  ') : '"no more real roots"', left ? `The other ${left} are complex.` : 'That’s all of them.');
   }
   found.sort((a, b) => a.v - b.v);
   const parts = [...found.map((f) => `${v} ${approx && !f.r ? '≈' : '='} ${f.m}${f.times > 1 ? ` "(${f.times} times)"` : ''}`), ...complex.map((m) => `${v} = ${m}`)];

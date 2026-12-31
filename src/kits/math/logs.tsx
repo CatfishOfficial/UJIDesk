@@ -1,5 +1,5 @@
 import { Rational } from '../../math/rational';
-import { fmtR, toPlain, type Markup } from '../../math/markup';
+import { fmtR, fmtTerms, toPlain, type Markup } from '../../math/markup';
 import { parseExpr, FormulaSyntaxError } from '../../math/formula/parse';
 import { degree, fmtPoly, mulPoly, scalePoly, subPoly, trimPoly, type Poly } from '../../math/poly';
 import { askNum, askPick, choiceOf, eqn, fail, int, khan, n, nz, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, frac } from '../kit';
@@ -7,7 +7,7 @@ import { Plot } from '../figures';
 import { Face } from '../Face';
 import { Flip } from '../toys';
 import { at, exact, graphText, polyOf, powR, read, show, simplify, uses, num, type Node } from './expr';
-import { realRoots } from './roots';
+import { realRoots, rootIs } from './roots';
 import { count, logExact, plainShow, undo } from './undo';
 
 /** Logarithms: working them out, expanding and condensing, and solving for an x in a power or in a log. */
@@ -97,7 +97,7 @@ function inPower(i: Inputs): KitOk {
   if (!uses(l)) fail('There’s no x to solve for.', 'eq');
   const { steps, add } = stepList();
   const label = `${plain(show(l))} = ${plain(show(r))}`;
-  let xs: { m: Markup; v: number }[] = [];
+  let xs: { m: Markup; v: number; rough?: true }[] = [];
   let sameBase = false;
   let isolated: Markup | null = null;
   if (uses(r)) {
@@ -223,9 +223,9 @@ function none(steps: KitOk['steps'], label: string, why: string, l: Node, r: Nod
   };
 }
 
-function solved(_field: string, steps: KitOk['steps'], label: string, l: Node, r: Node, xs: { m: Markup; v: number }[], asks: KitOk['asks'], guide: KitOk['guide']): KitOk {
+function solved(_field: string, steps: KitOk['steps'], label: string, l: Node, r: Node, xs: { m: Markup; v: number; rough?: true }[], asks: KitOk['asks'], guide: KitOk['guide']): KitOk {
   const neat = xs.every((s) => n(s.v) === toPlain(s.m) || /^-?(\d+|\{\d+\/\d+\})$/.test(s.m));
-  const answer = xs.map((s) => `x = ${s.m}`).join('  "or"  ');
+  const answer = xs.map((s) => rootIs(s)).join('  "or"  ');
   const vs = xs.map((s) => s.v);
   const [lo, hi] = [Math.min(...vs), Math.max(...vs)];
   const pad = Math.max(2, (hi - lo) * 0.6, Math.abs(hi) * 0.4);
@@ -252,7 +252,12 @@ function yRange(l: Node, r: Node, vs: number[], pad: number): [number, number] {
 interface LogTerm { k: Rational; b: Base; arg: string }
 /** Splits "2log_3(x) − log_3(x − 1) + 4" into log terms and plain numbers. */
 function readLogs(src: string, field: string): { logs: LogTerm[]; rest: Rational } {
-  const s = nice(src).replace(/\s+/g, '').replace(/·|×/g, '*');
+  // log₂x, log2(x) and log_2 8 all say their base.
+  const based = src
+    .replace(/log\s*([₀-₉]+)/gi, (_, d: string) => `log_{${nice(d)}}`)
+    .replace(/log(\d+)(?=\s*\(|\s+[a-z\d])/gi, 'log_{$1}')
+    .replace(/log\s*_\s*(\d+)\s+/gi, 'log_{$1}');
+  const s = nice(based).replace(/\s+/g, '').replace(/·|×/g, '*');
   const logs: LogTerm[] = [];
   let rest = Rational.ZERO;
   let k = 0;
@@ -326,18 +331,18 @@ function inLog(i: Inputs): KitOk {
     const pow = b === 'e' ? null : v.isInteger() ? powR(b, Number(v.n)) : exact({ t: 'bin', op: '^', a: num(b), b: num(v) });
     const powM = pow ? fmtR(pow) : `${baseM(b)}^{${fmtR(v).replace(/^\{(-?\d+)\/(\d+)\}$/, '$1"/"$2')}}`;
     add('Write it as a power', `${t.m} = ${baseM(b)}^{${fmtR(v).replace(/^\{(-?\d+)\/(\d+)\}$/, '$1"/"$2')}}${pow && !v.isOne() ? ` = ${powM}` : ''}`, `A log is the power on its base.`, 'exp');
-    let xs: { m: Markup; v: number }[];
+    let xs: { m: Markup; v: number; rough?: true }[];
     if (pow && p) {
       const q = subPoly(p, [pow]);
       if (degree(trimPoly(q)) > 1) add('Solve', `${fmtPoly(trimPoly(q))} = 0`);
-      xs = realRoots(q).map((o) => ({ m: o.m, v: o.v }));
+      xs = realRoots(q);
     } else {
       const u = undo(t.node, { t: 'bin', op: '^', a: b === 'e' ? { t: 'const', name: 'e' } : num(b), b: num(v) }, 'x', { both: true });
       if (!u.values.length) return none(steps, label, u.why ?? 'Nothing works.', l, r);
       xs = u.values.map((w) => ({ m: show(simplify(w)), v: at(w, 0) }));
     }
     if (!xs.length) return none(steps, label, 'No real x makes that true.', l, r);
-    add('Solve for x', xs.map((s) => `x = ${s.m}`).join('  "or"  '), undefined, 'x');
+    add('Solve for x', xs.map((s) => rootIs(s)).join('  "or"  '), undefined, 'x');
     return solved('leq', steps, label, l, r, xs, [
       askPick({ id: 'exp', teach: 'A log and a power say the same thing two ways: $log_{b}(a) = c$ means $b^c = a$.', prompt: `What does $${logM(b, t.m)} = ${fmtR(v)}$ turn into?`, options: [plain(`${t.m} = ${baseM(b)}^{${v.isInteger() ? v.toString() : `(${v})`}}`), plain(`${t.m} = ${v.isInteger() && !v.isNegative() ? v.toString() : `(${v})`}^{${b === 'e' ? 'e' : b.toString()}}`), plain(`${t.m} = ${v.isInteger() ? v.toString() : `(${v})`} · ${baseM(b)}`)], why: 'The base goes under the power.', after: `${t.m} = ${powM}` }),
     ], GUIDE_LOG(label));
@@ -361,7 +366,7 @@ function inLog(i: Inputs): KitOk {
     }
   }
   const join = (ms: Markup[]) => (ms.length ? ms.join('').replace(/^(\([^()]*\))$/, (s) => s.slice(1, -1)) : '1');
-  let xs: { m: Markup; v: number }[];
+  let xs: { m: Markup; v: number; rough?: true }[];
   const pow = c.isZero() ? R(1) : b === 'e' ? null : c.isInteger() ? powR(b, Number(c.n)) : null;
   if (c.isZero() && upM.length && downM.length) {
     add('One log on each side', `${logM(b, join(upM))} = ${logM(b, join(downM))}`, 'Adding logs multiplies, subtracting divides, and a number in front becomes a power.', 'one');
@@ -370,16 +375,20 @@ function inLog(i: Inputs): KitOk {
   } else {
     const arg = downM.length ? `{${join(upM)}/${join(downM)}}` : join(upM);
     add('Squash the logs into one', `${logM(b, arg)} = ${fmtR(c)}`, 'Adding logs multiplies, subtracting divides, and a number in front becomes a power.', 'one');
-    if (!pow) return fail('That comes out with e in it and x in more than one place, which UJI can’t solve yet.', 'leq');
-    add('Write it as a power', `${arg} = ${baseM(b)}^{${c.toString()}} = ${fmtR(pow)}`, undefined, 'exp');
-    if (downM.length) add('Multiply by the bottom', `${join(upM)} = ${pow.isOne() ? '' : fmtR(pow)}${pow.isOne() ? join(downM) : downM.length === 1 && !/^\(/.test(downM[0]) && /\+|-/.test(downM[0]) ? `(${downM[0]})` : downM.join('')}`);
-    xs = realRoots(subPoly(top, scalePoly(bottom, pow)));
+    // ln keeps an e in it: e² and the like ride along as a number of their own.
+    const e = pow ? null : withE(top, bottom, b, c);
+    const side = pow ? fmtR(pow) : e!.m;
+    add('Write it as a power', `${arg} = ${pow ? `${baseM(b)}^{${c.toString()}} = ` : ''}${side}`, undefined, 'exp');
+    if (downM.length) add('Multiply by the bottom', `${join(upM)} = ${pow?.isOne() ? '' : side}${pow?.isOne() ? join(downM) : downM.length === 1 && !/^\(/.test(downM[0]) && /\+|-/.test(downM[0]) ? `(${downM[0]})` : downM.join('')}`);
+    if (e?.zero) add('Get 0 on one side', `${e.zero} = 0`);
+    xs = pow ? realRoots(subPoly(top, scalePoly(bottom, pow))) : e!.xs;
   }
   const q = trimPoly(subPoly(top, scalePoly(bottom, pow ?? R(1))));
-  if (degree(q) < 1) return fail(q.every((k) => k.isZero()) ? 'Both sides are always equal, wherever the logs exist.' : 'The x’s cancel and leave something false: no solution.', 'leq');
-  if (degree(q) > 1) add('Get 0 on one side', `${fmtPoly(q[q.length - 1].isNegative() ? scalePoly(q, R(-1)) : q)} = 0`);
+  if (!pow) void q;
+  else if (degree(q) < 1) return fail(q.every((k) => k.isZero()) ? 'Both sides are always equal, wherever the logs exist.' : 'The x’s cancel and leave something false: no solution.', 'leq');
+  if (pow && degree(q) > 1) add('Get 0 on one side', `${fmtPoly(q[q.length - 1].isNegative() ? scalePoly(q, R(-1)) : q)} = 0`);
   if (!xs.length) return none(steps, label, 'No real x makes that true.', l, r);
-  add('Solve for x', xs.map((s) => `x = ${s.m}`).join('  "or"  '), undefined, 'all');
+  add('Solve for x', xs.map((s) => rootIs(s)).join('  "or"  '), undefined, 'all');
   const ok = xs.filter((s) => terms.every((t) => at(t.node, s.v) > 1e-12));
   const out = xs.filter((s) => !ok.includes(s));
   if (out.length) add('Check: a log needs a positive number', out.map((s) => `x = ${s.m}: ${terms.filter((t) => !(at(t.node, s.v) > 1e-12)).slice(0, 1).map((t) => logM(b, n(at(t.node, s.v)))).join('')} "can’t be done"`).join('   '), `So ${out.map((s) => plain(s.m)).join(' and ')} ${out.length > 1 ? 'are' : 'is'} thrown out.`, 'x');
@@ -388,10 +397,74 @@ function inLog(i: Inputs): KitOk {
   const bigger = Math.max(...xs.map((s) => s.v));
   return solved('leq', steps, label, l, r, ok, [
     askPick({ id: 'one', teach: 'Rules for logs with the same base: **adding multiplies**, **subtracting divides**, and a number in front becomes a **power**.', prompt: `What does $${logM(b, 'A')} + ${logM(b, 'B')}$ become?`, options: [plain(logM(b, 'AB')), plain(logM(b, 'A + B')), `${plain(logM(b, 'A'))} · ${plain(logM(b, 'B'))}`], why: 'Logs are powers, and multiplying adds the powers.', after: steps[0].eq }),
-    ...(xs.length > 1 ? [askNum({ id: 'all', teach: 'Undo the log, then solve what’s left.', prompt: 'What’s the biggest x that comes out (before checking)?', answer: bigger, why: `They’re ${xs.map((s) => plain(s.m)).join(' and ')}.`, after: xs.map((s) => `x = ${s.m}`).join('  "or"  ') })] : []),
+    ...(xs.length > 1 ? [askNum({ id: 'all', teach: 'Undo the log, then solve what’s left.', prompt: 'What’s the biggest x that comes out (before checking)?', answer: bigger, why: `They’re ${xs.map((s) => plain(s.m)).join(' and ')}.`, after: xs.map((s) => rootIs(s)).join('  "or"  ') })] : []),
     ...(out.length ? [askPick({ id: 'chk', teach: 'Now the important part: a log can only hold a **positive** number. Try each x in the original.', prompt: `Does x = ${plain(out[0].m)} work?`, options: ['No: it puts something that isn’t positive in a log', 'Yes, it works fine'], why: 'It came from the algebra, but it doesn’t fit the original equation. That’s an “extraneous” solution.', after: ok.map((s) => `x = ${s.m}`).join('  "or"  ') })] : []),
   ], GUIDE_LOG(label));
 }
+/** Solves top = bᶜ · bottom for x when bᶜ isn't a plain number (e², 2^(1/2)): one or two answers with it left inside. */
+function withE(top: Poly, bottom: Poly, b: Base, c: Rational): { m: Markup; zero: Markup | null; xs: { m: Markup; v: number; rough?: true }[] } {
+  const E: Node = { t: 'bin', op: '^', a: b === 'e' ? { t: 'const', name: 'e' } : num(b), b: num(c) };
+  const B = (op: '+' | '-' | '*' | '/', p: Node, q: Node): Node => ({ t: 'bin', op, a: p, b: q });
+  const m = show(simplify(E));
+  const d = Math.max(degree(trimPoly(top)), degree(trimPoly(bottom)));
+  if (d > 2) return fail('That comes out with a power of e and x³ or more in it, which UJI can’t solve exactly. The graph shows where the sides meet.', 'leq');
+  // Every coefficient is p + q·E, with p and q ordinary fractions.
+  type PQ = [Rational, Rational];
+  const k: PQ[] = Array.from({ length: 3 }, (_, j) => [top[j] ?? R(0), (bottom[j] ?? R(0)).neg()]);
+  const ev = at(E, 0);
+  const val = ([p, q]: PQ) => p.toNumber() + q.toNumber() * ev;
+  const whole = (e: PQ) => e.every((v) => v.isInteger());
+  // Never "2e + 9": without its spaces that's 2 × 10⁹.
+  const say = ([p, q]: PQ): Markup => ((q.isNegative() && p.sign() > 0) || (m === 'e' && !p.isZero() && !q.abs().isOne()) ? `${fmtR(p)} ${q.isNegative() ? '-' : '+'} ${q.abs().isOne() ? '' : fmtR(q.abs())}${m}` : fmtTerms([{ coef: q, v: m }, { coef: p }]));
+  const times = (e: PQ, by: Rational): PQ => [e[0].mul(by), e[1].mul(by)];
+  const [C, L, Q] = k;
+  const flat = (e: PQ) => e.every((v) => v.isZero());
+  if (flat(Q)) {
+    if (Math.abs(val(L)) < 1e-12) return { m, zero: null, xs: [] };
+    const sign = (L[1].isZero() ? L[0] : L[1]).isNegative() ? 1 : -1;
+    const [up, down] = [times(C, R(sign)), times(L, R(-sign))];
+    if (down[1].isZero()) return { m, zero: null, xs: [{ m: overOne(times(up, down[0].recip()), say), v: val(up) / val(down) }] };
+    return { m, zero: null, xs: [{ m: `{${say(up)}/${say(down)}}`, v: val(up) / val(down) }] };
+  }
+  const zero = [[Q, 'x^2'], [L, 'x'], [C, '']].filter(([e]) => !flat(e as PQ)).map(([e, x]) => { const [p, q] = e as PQ; return x && !q.isZero() ? `(${say([p, q])})${x}` : x ? `${p.isOne() ? '' : p.neg().isOne() ? '-' : fmtR(p)}${x}` : say([p, q]); }).join(' + ').replace(/\+ -/g, '- ');
+  const [a, bb, c0] = [val(Q), val(L), val(C)];
+  const dv = bb * bb - 4 * a * c0;
+  if (dv < -1e-9) return { m, zero, xs: [] };
+  if (Q[1].isZero() && L[1].isZero() && whole(Q) && whole(L) && whole(C)) {
+    // The quadratic formula, with whole squares taken out from under the root.
+    const under: PQ = [L[0].mul(L[0]).sub(R(4).mul(Q[0]).mul(C[0])), R(-4).mul(Q[0]).mul(C[1])];
+    let r = 1n;
+    for (let s = 2n; s <= 60n; s++) while (under.every((v) => (v.n / (r * r)) % (s * s) === 0n)) r *= s;
+    const twoA = Q[0].mul(R(2));
+    const g = [L[0], R(Number(r)), twoA].map((v) => (v.n < 0n ? -v.n : v.n)).reduce((x, y) => { while (y) [x, y] = [y, x % y]; return x; });
+    const small = R(Number(g)).recip();
+    const [l1, r1, d1] = [L[0].mul(small).neg(), R(Number(r)).mul(small), twoA.mul(small)];
+    // √(2e⁴) is √2·e².
+    const half = b === 'e' && under[0].isZero() && c.isInteger() && c.n % 2n === 0n ? c.div(R(2)) : null;
+    const left = times(under, Rational.of(1n, r * r));
+    const eOut = half ? `${half.isOne() ? 'e' : `e^{${half.n}}`}` : '';
+    const root = half ? `${r1.isOne() ? '' : fmtR(r1)}${eOut}${left[1].isOne() ? '' : `√{${fmtR(left[1])}}`}` : `${r1.isOne() ? '' : fmtR(r1)}√{${say(left)}}`;
+    const back = d1.isNegative();
+    const one = (s: 1 | -1) => {
+      const lead = back ? l1.neg() : l1;
+      const top2 = lead.isZero() ? `${s < 0 ? '-' : ''}${root}` : `${fmtR(lead)} ${s < 0 ? '-' : '+'} ${root}`;
+      const den = d1.abs();
+      return { m: den.isOne() ? top2 : `{${top2}/${fmtR(den)}}`, v: (-bb + (back ? -s : s) * Math.sqrt(dv)) / (2 * a) };
+    };
+    return { m, zero, xs: [one(-1), one(1)] };
+  }
+  const node = (e: PQ) => simplify(B('+', num(e[0]), B('*', num(e[1]), E)));
+  const root: Node = { t: 'fn', name: 'sqrt', a: simplify(B('-', B('*', node(L), node(L)), B('*', num(R(4)), B('*', node(Q), node(C))))) };
+  const one = (op: '+' | '-') => { const e = B('/', B(op, { t: 'neg', a: node(L) }, root), B('*', num(R(2)), node(Q))); return { m: show(simplify(e)), v: at(e, 0) }; };
+  return { m, zero, xs: [one('-'), one('+')].sort((p, q) => p.v - q.v) };
+}
+const overOne = (e: [Rational, Rational], say: (e: [Rational, Rational]) => Markup): Markup => {
+  // (e² + 7)/2 reads better than e²/2 + 7/2.
+  const [p, q] = e;
+  const d = p.isZero() ? q.d : q.isZero() ? p.d : (p.d * q.d) / ((x, y) => { while (y) [x, y] = [y, x % y]; return x; })(p.d, q.d);
+  const by = Rational.of(d);
+  return d === 1n ? say(e) : `{${say([p.mul(by), q.mul(by)])}/${d}}`;
+};
 const toNode = (side: { logs: LogTerm[]; rest: Rational }, field: string): Node => {
   let out: Node | null = null;
   for (const t of side.logs) {

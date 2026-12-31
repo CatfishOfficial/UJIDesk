@@ -664,7 +664,7 @@ const CASES: [KitType, Inputs, string | RegExp][] = [
   ['relatedRates', { mode: 'ladder', L: '10', x: '6', dx: '2' }, 'dy/dt = −3/2 = −1.5'],
   ['relatedRates', { mode: 'ladder', L: '10', x: '12', dx: '2' }, /can’t be farther out/],
   // The water's radius is 2: 2/(4π)
-  ['relatedRates', { mode: 'cone', R: '4', H: '10', h: '5', dV: '2' }, 'dh/dt = 1/2π ≈ 0.1592'],
+  ['relatedRates', { mode: 'cone', R: '4', H: '10', h: '5', dV: '2' }, 'dh/dt = 1/(2π) ≈ 0.1592'],
   ['relatedRates', { mode: 'cone', R: '2', H: '6', h: '3', dh: '0.5', c_cone: 'V' }, 'dV/dt = π/2 ≈ 1.571'],
   ['relatedRates', { mode: 'grow', r: '10', dr: '3', c_shape: 'circle' }, 'dA/dt = 60π ≈ 188.5'],
   ['relatedRates', { mode: 'grow', r: '5', dB: '100', c_shape: 'sphere', c_grow: 'r' }, 'dr/dt = 1/π ≈ 0.3183'],

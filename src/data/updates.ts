@@ -20,6 +20,18 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-31-a',
+    date: '2026-12-31',
+    title: 'Type math the way you write it',
+    items: [
+      'sin 2x, cos²x, 3tan 2x, ln 3x and log₂x all mean what they mean on paper, in every tool and the calculator. sin 2x used to come out as sin(2) times x.',
+      'Type “dy/dx = 2x” or “f(x) = x³, find f′(2)” in the type box.',
+      'Absolute Value solves problems with bars anywhere, like |x − 1| + |x + 2| = 5.',
+      'Logarithms solves ln(x) + ln(x − 3) = 2 and keeps the e in the answer.',
+      'More answers stay exact: x⁴ − 5x² + 6 gives ±√2 and ±√3, and tangent lines keep their π, √ and ln.',
+    ],
+  },
+  {
     id: '2026-12-30-h',
     date: '2026-12-30',
     title: '15 new looks',
