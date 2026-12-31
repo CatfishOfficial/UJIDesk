@@ -161,6 +161,7 @@ vectors, conics, rational functions and the unit circle.
 | **Best-fit line** (Data, Spread): slope, intercept, r, r² and a prediction, checked against hand-worked answers. | |
 | **Range** next to the domain in Functions, when UJI is sure of it. | |
 | **π means radians.** sin(π/3) used to come out as 0.018 in the type box and the Formula tool, which read it as degrees. The calculator offers to switch. | |
+| **Short questions from algebra 2 to statistics** go to the right tool: remainders, vertex form, tests and intervals by their letters, chords, compositions, series. "t test mean 52 mu 50…" used to be averaged like a list. | |
 | **When nothing fits** what was typed, the hint offers to ask the AI. | |
 | **Copied answers:** 1/(2√5) lost its brackets as plain text, so it meant something else when dragged into another box. | |
 | **Equation solvers:** about 500,000 random equations were solved and each answer put back in. Absolute values with bars anywhere, logs with e left in the answer, and quartics that factor work now. √(−x) no longer turns into √x. | |
@@ -175,7 +176,7 @@ vectors, conics, rational functions and the unit circle.
 
 ## 10. Checks run
 
-- All 4,514 unit tests pass (they include odd input for every solver, and
+- All 4,582 unit tests pass (they include odd input for every solver, and
   checks that steps read tidily and calculator lines work out), and
   the 8 solver-consistency checks. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.

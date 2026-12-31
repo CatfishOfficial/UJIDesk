@@ -316,21 +316,37 @@ const moved = (p: Piece[] | null, k: Rational, c = Rational.ZERO): Piece[] | nul
   const go = (r: Rational | null) => r && r.mul(k).add(c);
   return p.map((q) => (k.isNegative() ? { lo: go(q.hi), hi: go(q.lo), lo0: q.hi0, hi0: q.lo0 } : { ...q, lo: go(q.lo), hi: go(q.hi) })).sort((a, b) => (a.lo?.toNumber() ?? -Infinity) - (b.lo?.toNumber() ?? -Infinity));
 };
+const ZERO = Rational.ZERO;
+const NOT_ZERO: Piece[] = [{ lo: null, hi: ZERO, lo0: true, hi0: true }, { lo: ZERO, hi: null, lo0: true, hi0: true }];
+const root2 = (r: Rational) => exact({ t: 'fn', name: 'sqrt', a: num(r) });
+/** Every value of 1 over these. */
+function flipped(u: Piece[] | null): Piece[] | null {
+  if (isEvery(u)) return NOT_ZERO;
+  if (!u || u.length !== 1) return null;
+  const { lo, hi, lo0 } = u[0];
+  if (!lo && hi) { const up = flipped(moved(u, Rational.of(-1))); return up && moved(up, Rational.of(-1)); }
+  if (hi || !lo || lo.isNegative()) return null;
+  return lo.isZero() ? upFrom(ZERO, true) : [{ lo: ZERO, hi: lo.recip(), lo0: true, hi0: lo0 }];
+}
 /** Every y the rule gives, or null when it isn't one UJI is sure about. x may only show up once, or in a polynomial. */
 function outputs(f: Node): Piece[] | null {
   if (!uses(f)) { const c = exact(f); return c && [{ lo: c, hi: c, lo0: false, hi0: false }]; }
   if (f.t === 'bin' && f.op === '^' && uses(f.a)) {
     const e = exact(f.b);
     const top = outputs(f.a);
-    if (e?.isInteger() && !e.isNegative() && !e.isZero() && isEvery(top)) return e.n % 2n === 0n ? upFrom(Rational.ZERO) : EVERY;
+    if (e && !e.isZero() && isEvery(top)) {
+      const up = e.d % 2n === 0n || e.n % 2n === 0n ? upFrom(ZERO) : EVERY;
+      return e.isNegative() ? flipped(up) : up;
+    }
   }
   const p = polyOf(f);
   if (p) {
     const c = trimPoly(p);
     if (c.length % 2 === 0) return EVERY;
-    if (c.length !== 3) return null;
-    const top = c[0].sub(c[1].mul(c[1]).div(c[2].mul(Rational.of(4))));
-    return c[2].isNegative() ? [{ lo: null, hi: top, lo0: true, hi0: false }] : upFrom(top);
+    if (c.length === 3) {
+      const top = c[0].sub(c[1].mul(c[1]).div(c[2].mul(Rational.of(4))));
+      return c[2].isNegative() ? [{ lo: null, hi: top, lo0: true, hi0: false }] : upFrom(top);
+    }
   }
   if (f.t === 'neg') return moved(outputs(f.a), Rational.of(-1));
   if (f.t === 'fn') {
@@ -338,12 +354,17 @@ function outputs(f: Node): Piece[] | null {
     if (!u || u.length !== 1) return null;
     const { lo, hi } = u[0];
     if (f.name === 'sqrt') {
-      if (hi) return null;
+      if (hi) {
+        // √(9 − x²): from 0 up to the root of the highest it gets.
+        const r = !lo && !hi.isNegative() && !hi.isZero() ? root2(hi) : null;
+        return r && [{ lo: ZERO, hi: r, lo0: false, hi0: u[0].hi0 }];
+      }
       if (!lo || lo.isNegative() || lo.isZero()) return upFrom(Rational.ZERO, !!lo && lo.isZero() && u[0].lo0);
-      const r = exact({ t: 'fn', name: 'sqrt', a: num(lo) });
+      const r = root2(lo);
       return r && upFrom(r, u[0].lo0);
     }
     if (f.name === 'abs') return isEvery(u) || (lo && !hi && (lo.isNegative() || lo.isZero())) || (hi && !lo && !hi.isNegative()) ? upFrom(Rational.ZERO) : lo && !hi ? u : hi && !lo ? moved(u, Rational.of(-1)) : null;
+    if ((f.name === 'ln' || f.name === 'log') && lo?.isOne() && !hi) return upFrom(ZERO, u[0].lo0);
     if (f.name === 'ln' || f.name === 'log') return !hi && (!lo || lo.isNegative() || lo.isZero()) ? EVERY : null;
     if ((f.name === 'sin' || f.name === 'cos') && isEvery(u)) return [{ lo: Rational.of(-1), hi: Rational.of(1), lo0: false, hi0: false }];
     return null;
@@ -364,6 +385,7 @@ function outputs(f: Node): Piece[] | null {
   if (f.op === '+') return moved(u, Rational.ONE, c);
   if (f.op === '-') return a ? moved(u, Rational.ONE, c.neg()) : moved(u, Rational.of(-1), c);
   if (f.op === '*') return moved(u, c);
+  if (f.op === '/' && b) return moved(flipped(u), c);
   return f.op === '/' && a && !c.isZero() ? moved(u, c.recip()) : null;
 }
 /** The range as stretches, for writing out. */

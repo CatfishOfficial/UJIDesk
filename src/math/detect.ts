@@ -1,5 +1,6 @@
 import { solvePattern } from './sequencePatterns';
 import { scienceShort } from '../kits/detectScience';
+import { moreMath } from '../kits/detectMore';
 import { mathShort } from '../kits/detectMath';
 import { parseLinearEquation } from './linear';
 import { parseDecayType, parseNuclide } from '../science/decay';
@@ -99,6 +100,9 @@ function detectArea(t: string): Record<string, string> | null {
   const unitMap: Record<string, string> = { inch: 'in', feet: 'ft', foot: 'ft', meter: 'm', metre: 'm', yard: 'yd', mile: 'mi' };
   const out: Record<string, string> = { shape, unit: unitMap[unit] ?? unit };
   const n = nums(t);
+  // More lengths than a circle has, or three sides to add up: something else's question.
+  if (shape === 'circle' && n.length > 1 && !/area|circumference|perimeter/.test(s)) return null;
+  if (shape === 'triangle' && /perimeter/.test(s) && n.length === 3 && !/height|area/.test(s)) return null;
   if (shape === 'circle') {
     out.r = after(t, /radius/);
     out.d = out.r ? '' : after(t, /diameter/) || '';
@@ -644,7 +648,7 @@ function detectOne(text: string): DetectedProblem | null {
   const s = t.toLowerCase();
 
   // Exact shapes that would be read as something else further down.
-  const plainly = mathShort(t) ?? scienceShort(t);
+  const plainly = mathShort(t) ?? moreMath(t) ?? scienceShort(t);
   if (plainly) return plainly;
 
   // Short word problems first: they need every number their story calls for.
@@ -681,7 +685,7 @@ function detectOne(text: string): DetectedProblem | null {
   if (cen) return { type: 'centroid', inputs: cen };
 
   // Lists: statistics by keyword, sequences by keyword or a trailing "…".
-  if (/\b(mean|median|mode|average)\b|\brange\s+(?:of|for)\b/.test(s) && !/\bz[- ]?score|standard deviation (?:is|of|=)?\s*\d/.test(s) && !/domain|function|f\s*\(|average\s+(?:speed|velocity|rate|acceleration|force|power|atomic)/.test(s)) {
+  if (/\b(mean|median|mode|average)\b|\brange\s+(?:of|for)\b/.test(s) && !/\bz[- ]?score|standard deviation (?:is|of|=)?\s*\d/.test(s) && !/domain|function|f\s*\(|theorem|\b[tz][- ]?(?:test|interval)|confidence|hypothesis|x\s*\^|average\s+(?:speed|velocity|rate|acceleration|force|power|atomic)/.test(s)) {
     const l = parseNumberList(t.replace(/^[^\d−-]*/, '').replace(/[a-z]+/gi, ' '));
     if (l.ok && l.values.length >= 2) return { type: 'stats', inputs: { list: l.values.map(String).join(', ') } };
   }

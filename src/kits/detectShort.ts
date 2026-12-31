@@ -5,6 +5,7 @@ import { formulaNamed, readFormula } from './science/reaction';
 import { parseLinearEquation } from '../math/linear';
 import type { DetectedProblem } from '../math/detect';
 import { amounts, canConvert, type Amount } from './detect';
+import { moreFormula } from './detectMore';
 import { scienceFormula } from './detectScience';
 import type { Inputs } from './kit';
 import { easier } from './units';
@@ -110,8 +111,8 @@ const AXES: [RegExp, RegExp][] = [[/\bright\b|\beast\b|\bforwards?\b/, /\bleft\b
 /** Short questions one formula answers, written out as lines for the Formula window. */
 export function shortFormula(raw: string): string | null {
   const s = raw.toLowerCase().replace(/(\d),(?=\d{3})/g, '$1').replace(/[−–]/g, '-').trim();
-  const science = scienceFormula(raw);
-  if (science) return science;
+  const plainly = moreFormula(raw) ?? scienceFormula(raw);
+  if (plainly) return plainly;
   const l = amounts(easier(raw));
   const only = (n: number) => l.length === n;
   const [f, len, area, sec, mass, joules] = [of(l, FORCE), of(l, LENGTH), of(l, AREA), of(l, TIME), of(l, MASS), of(l, ENERGY)];

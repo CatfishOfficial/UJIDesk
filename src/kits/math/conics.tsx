@@ -49,6 +49,12 @@ function parts(q: Conic) {
     const p = q.p4.div(R(4));
     const focus: Pt = q.up ? [q.c[0], q.c[1].add(p)] : [q.c[0].add(p), q.c[1]];
     const dir = q.up ? `y = ${fmtR(q.c[1].sub(p))}` : `x = ${fmtR(q.c[0].sub(p))}`;
+    if (q.up) {
+      // y = a(x − h)² + k, the way algebra writes it.
+      const a = q.p4.recip();
+      const h2 = q.c[0].isZero() ? 'x^2' : `(x ${q.c[0].isNegative() ? '+' : '-'} ${fmtR(q.c[0].abs())})^2`;
+      details.push({ label: 'Vertex form', value: `y = ${a.isOne() ? '' : a.neg().isOne() ? '-' : fmtR(a)}${h2}${q.c[1].isZero() ? '' : ` ${q.c[1].isNegative() ? '-' : '+'} ${fmtR(q.c[1].abs())}`}` });
+    }
     details.push({ label: 'Vertex', value: ptM(q.c) }, { label: 'Focus', value: ptM(focus) }, { label: 'Directrix', value: dir }, { label: 'Opens', value: `"${q.up ? (p.isNegative() ? 'down' : 'up') : p.isNegative() ? 'left' : 'right'}"` }, { label: 'Axis of symmetry', value: q.up ? `x = ${fmtR(q.c[0])}` : `y = ${fmtR(q.c[1])}` });
     return { details, p, focus, dir, foci: [nums(focus)], h, k, c2: Z, major: { c: Z, r: 1n }, minor: { c: Z, r: 1n }, cS: { c: Z, r: 1n }, along: 'x' as const, fociM: ptM(focus) };
   }
