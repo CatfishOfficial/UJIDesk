@@ -446,6 +446,9 @@ export function SettingsView() {
           <div className="inv-group-name">Developer</div>
           <button type="button" className="btn btn-sm" onClick={() => (addTokens(100), toast('+100 tokens (dev only).'))}>
             <PixelIcon name="token" size={16} /> Give 100 tokens
+          </button>{' '}
+          <button type="button" className="btn btn-sm" onClick={() => window.dispatchEvent(new Event('uji:review-looks'))}>
+            Review the new looks
           </button>
         </>
       )}

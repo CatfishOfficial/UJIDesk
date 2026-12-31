@@ -145,6 +145,7 @@ src/
   pwa/               Service worker and its registration
   styles/            tokens.css (colours), global.css, workspace.css, tools.css
   dev/IconSheet.tsx  /?icons contact sheet in dev
+  dev/LookReview.tsx /?looks goes through the new looks for a yes, a no or a note, in dev
 ```
 
 The one rule that shapes everything: **math and logic are pure TypeScript with

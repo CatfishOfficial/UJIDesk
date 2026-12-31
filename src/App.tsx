@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { isPracticeRunning, useWorkspace } from './state/store';
 import { useUI } from './state/ui';
 import { useApplyTheme } from './state/theme';
@@ -27,6 +27,9 @@ import { handleUndoKey } from './state/undo';
 import { deskKey, listenOnDesk } from './state/deskKeys';
 import { openTerminal } from './terminal/open';
 import type { CSSProperties } from 'react';
+
+/** Dev only: going through the new looks one by one. A real build leaves it out. */
+const LookReview = import.meta.env.DEV ? lazy(() => import('./dev/LookReview')) : null;
 
 function useCompact() {
   const query = '(max-width: 720px), (max-height: 520px)';
@@ -204,6 +207,7 @@ export default function App() {
       </div>
       {/* Outside .stage: click sparks are drawn at the pointer, unscaled. */}
       <Boundary on={background}><AppearanceFx /></Boundary>
+      {LookReview && <Suspense><LookReview /></Suspense>}
     </div>
     </MotionRoot>
   );
