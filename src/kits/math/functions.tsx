@@ -53,6 +53,9 @@ function evaluate(i: Inputs): KitOk {
   const label = `f(${plainShow(a)}) for f(x) = ${plain(show(f))}`;
   if (!uses(f)) add('There’s no x in the rule', `f(x) = ${show(f)}`, 'So the answer is the same whatever goes in.');
   add(`Put ${plainShow(a)} in for every x`, `f(${show(a)}) = ${show(put(f, a))}`, exact(a)?.isNegative() ? 'Brackets keep the minus sign safe.' : undefined, 'in');
+  // 2 to the millionth has an answer. It's only too long to write, and so is everything near it.
+  const near0 = at(a, 0);
+  if ([1 - 1e-6, 1, 1 + 1e-6].every((k) => Math.abs(at(f, near0 * k)) === Infinity)) fail('That comes out too big for UJI to write down. Try a smaller number.', 'a');
   if (!Number.isFinite(got.v)) {
     add('That can’t be worked out', '"undefined"', 'It asks for a division by 0, or the root or log of a number that doesn’t have one.');
     return {

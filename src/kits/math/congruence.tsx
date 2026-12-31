@@ -260,7 +260,7 @@ function parts(i: Inputs): KitOk {
   const answer = `x = ${fmtR(x)},  ${L1(p.name)} = ${fmtR(size)}${deg}`;
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'xl', steps, label: `${tri[0]} ≅ ${tri[1]}`, details: [{ label: 'Matching sides', value: sm }, { label: 'Matching angles', value: am }],
-    quantities: [{ key: 'x', label: 'x', symbol: 'x', value: x.toNumber() }, { key: 'size', label: p.name, symbol: p.name, value: size.toNumber() }],
+    quantities: [{ key: 'x', label: 'x', symbol: 'x', value: x.toNumber() }, { key: 'size', label: p.name, symbol: p.name, value: size.toNumber(), ...(p.angle ? { unit: '°', dim: 'angle' } : {}) }],
     asks: [
       ask0,
       askNum({ id: 'x', teach: `${p.name} and ${q.name} are in the same position, so they’re **equal**. Set them equal and solve.`, prompt: 'What’s x?', context: `${show(p.e)} = ${show(q.e)}`, answer: x.toNumber(), why: 'Get the x’s on one side and the numbers on the other.', after: `x = ${fmtR(x)}` }),

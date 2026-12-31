@@ -145,7 +145,9 @@ const unitName = (h: Held) => (h.unit ? (linkUnit(h.unit)?.label ?? h.unit) : h.
 function step(op: '+' | '-' | '*' | '/' | '^', a: Held, b: Held, sa: string, sb: string): Value {
   const env = new Map<string, Value>([['a', val(a)], ['b', val(b)]]);
   const right = op === '^' && isNone(b.dim) && !b.angle ? ({ t: 'num', v: b.v, raw: String(b.v) } as const) : ({ t: 'var', name: 'b' } as const);
-  return evaluate({ t: 'bin', op, a: { t: 'var', name: 'a' }, b: right }, { env, angle: 'deg', show: (n) => (n.t === 'var' ? (n.name === 'a' ? sa : sb) : n.t === 'num' ? sb : `${sa} ${op} ${sb}`) });
+  const out = evaluate({ t: 'bin', op, a: { t: 'var', name: 'a' }, b: right }, { env, angle: 'deg', show: (n) => (n.t === 'var' ? (n.name === 'a' ? sa : sb) : n.t === 'num' ? sb : `${sa} ${op} ${sb}`) });
+  // 0.1 + 0.2 − 0.3 is 0. Only taking away leaves dust like that: an electron's charge is small, but it's real.
+  return (op === '+' || op === '-') && Math.abs(out.v) < 1e-14 * Math.max(Math.abs(a.v), Math.abs(b.v)) ? { ...out, v: 0 } : out;
 }
 
 /** Zero is zero in any unit, except on a thermometer. */
@@ -340,7 +342,7 @@ function fraction(x: number): { text: string; exact: boolean } {
 }
 
 /** A number the way the page writes it: 4 figures, no zeros on the end, × 10⁷ when it's huge. */
-const tidy = (n: number) => roundNumber(Math.abs(n) < 1e-15 ? 0 : Number(n.toPrecision(12)), { sig: 4, trim: true }).text.replace(/(\.\d*?)0+(?= ×)/, '$1').replace(/\.(?= ×)/, '');
+const tidy = (n: number) => roundNumber(Number(n.toPrecision(12)), { sig: 4, trim: true }).text.replace(/(\.\d*?)0+(?= ×)/, '$1').replace(/\.(?= ×)/, '');
 
 /** The number in the unit it's written in. */
 export function written(h: Held): { n: number; unit: string } {

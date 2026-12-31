@@ -4,6 +4,7 @@ import { Link2 } from 'lucide-react';
 import { useWorkspace } from '../state/store';
 import { useUI } from '../state/ui';
 import { fieldNumber, type Offer } from './offers';
+import { canBeTiny } from './shown';
 import { shownValue } from './NameSuggest';
 import { linkFlow } from './fx';
 import { ansText, isOnce, type NamedOffer } from './linkedNames';
@@ -65,7 +66,7 @@ export function LinkTray({ winId, offers, names, used, onPick, show = shownValue
                 // It can be dragged into any box too (grab.ts). The press leaves the keyboard where it was typing.
                 {...grabbable(show(o), { name: o.symbol ?? o.label, key: o.key, from: o.from, own: true })}
                 onClick={() => {
-                  onPick(name ?? (isOnce(o) ? ansText(o.value) : fieldNumber(o.value)), o);
+                  onPick(name ?? (isOnce(o) ? ansText(o.value) : fieldNumber(o.value, canBeTiny(o.unit))), o);
                   if (!isOnce(o)) linkFlow(o.from, winId);
                 }}
                 title={`${o.label}, from ${o.title}. ${isOnce(o) || !name ? 'Click to put the number in.' : `Click to put in ${name}, which stays up to date.`} Drag it for a copy.`}

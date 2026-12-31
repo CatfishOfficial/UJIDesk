@@ -135,7 +135,7 @@ function density(i: Inputs): KitOk {
   const [G, L] = [(x: number) => x * 1000, (x: number) => x * 1e6];
   const D = d === null ? null : d / 1000;
   const show = { m: m === null ? '' : n(G(m)), v: v === null ? '' : n(L(v)), d: D === null ? '' : n(D) };
-  const given = (key: 'm' | 'v' | 'd', u: string, now: string) => { const mine = i[`${key}U`] || u; if (mine !== u && !(u === 'g/mL' && mine === 'g/cm^3') && !(u === 'mL' && mine === 'cm^3')) add(`Into ${u}`, `${n(Number(i[key]))} "${mine.replace('^3', '³')}" = ${now} "${u}"`); };
+  const given = (key: 'm' | 'v' | 'd', u: string, now: string) => { const mine = i[`${key}U`] || u; if (mine !== u && !(u === 'g/mL' && mine === 'g/cm^3') && !(u === 'mL' && mine === 'cm^3')) add(`Into ${u}`, `${n(num(i, key, ''))} "${mine.replace('^3', '³')}" = ${now} "${u}"`); };
   if (m !== null) given('m', 'g', show.m);
   if (v !== null) given('v', 'mL', show.v);
   if (d !== null) given('d', 'g/mL', show.d);

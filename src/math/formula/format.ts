@@ -126,7 +126,8 @@ const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³
 /** A number rounded for show: 7.07, 1.23 × 10⁵, 0.000450. */
 export function roundNumber(v: number, r: Rounding): { text: string; markup: Markup; exact: boolean } {
   if (Object.is(v, -0)) v = 0;
-  if (r.decimals !== undefined) {
+  // Past 10²¹ toFixed gives up and writes 1e+21.
+  if (r.decimals !== undefined && Math.abs(v) < 1e15) {
     const text = v.toFixed(r.decimals);
     return { text: text.replace('-', '−'), markup: text, exact: Number(text) === v };
   }

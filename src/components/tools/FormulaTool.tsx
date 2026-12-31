@@ -22,6 +22,7 @@ import { engineUnit } from '../../links/units';
 import { BoxPort } from '../../links/BoxLinks';
 import { Grab } from '../../links/Grab';
 import { LinkOffers, OfferChips, fieldNumber, useLinkOffers, useOffers } from '../../links/offers';
+import { canBeTiny } from '../../links/shown';
 import { ansText, isOnce, linkedNames } from '../../links/linkedNames';
 import { useNameSuggest } from '../../links/NameSuggest';
 import { canonicalName } from '../../math/formula/parse';
@@ -108,7 +109,7 @@ export function FormulaTool({ winId }: { winId: string }) {
     onPick: (next, s) => {
       const name = canonicalName(s.name);
       const have = name ? sheet.values[name] : undefined;
-      const fill = name && !have?.value.trim() ? { values: { ...sheet.values, [name]: { value: fieldNumber(s.offer.value), unit: engineUnit(s.offer.unit ?? '') } } } : {};
+      const fill = name && !have?.value.trim() ? { values: { ...sheet.values, [name]: { value: fieldNumber(s.offer.value, canBeTiny(s.offer.unit)), unit: engineUnit(s.offer.unit ?? '') } } } : {};
       update({ lines: next, ...fill }, { merge: false });
     },
   });
@@ -526,7 +527,7 @@ function FormulaOffers({ name, onPick }: { name: string; onPick: (value: string,
   const items = [...offers]
     .sort((a, b) => Number(b.key === name || b.symbol === sym) - Number(a.key === name || a.symbol === sym))
     .slice(0, 6)
-    .map((o) => ({ offer: o, text: isOnce(o) ? ansText(o.value) : fieldNumber(o.value), unit: o.unit }));
+    .map((o) => ({ offer: o, text: isOnce(o) ? ansText(o.value) : fieldNumber(o.value, canBeTiny(o.unit)), unit: o.unit }));
   if (!items.length) return null;
   return (
     <OfferChips items={items} onPick={(t, it) => onPick(t, it.unit)} />

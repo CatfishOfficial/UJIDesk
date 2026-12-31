@@ -37,7 +37,7 @@ function molarity(i: Inputs): KitOk {
     add('Grams to moles', `n = {${n(raw)}/${gmol(m!)}} ${eqn(N!)} "mol"`, `${pretty(f!.text)} is ${gmol(m!)} g/mol.`, 'n');
     asks.push(askNum({ id: 'n', teach: 'Molarity counts **moles** in each liter, so grams have to become moles first.', prompt: `How many moles is ${np(raw)} g of ${pretty(f!.text)}?`, context: `{${n(raw)}/${gmol(m!)}}`, answer: N!, calc: `${raw}/${m}`, why: 'Divide by the molar mass.', after: `${n(N!)} "mol"` }));
   }
-  if (V !== null && unitIn(i, 'V', LITRES) !== 'L') add('Into liters', `V = ${n(Number(i.V))} "${unitIn(i, 'V', LITRES).replace('^3', '³')}" = ${n(V)} "L"`, undefined, 'V');
+  if (V !== null && unitIn(i, 'V', LITRES) !== 'L') add('Into liters', `V = ${n(num(i, 'V', ''))} "${unitIn(i, 'V', LITRES).replace('^3', '³')}" = ${n(V)} "L"`, undefined, 'V');
   const find = empty[0] as 'C' | 'V' | 'n';
   const [rule, sub, value, u]: [Markup, Markup, number, string] = find === 'C' ? ['M = {n/V}', `{${n(N!)} "mol"/${n(V!)} "L"}`, N! / V!, 'M'] : find === 'V' ? ['V = {n/M}', `{${n(N!)}/${n(C!)}}`, N! / C!, 'L'] : ['n = M · V', `${n(C!)} · ${n(V!)}`, C! * V!, 'mol'];
   const s = find === 'C' ? 'M' : find;

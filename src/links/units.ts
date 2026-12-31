@@ -35,3 +35,21 @@ export function sameKind(a?: string | null, b?: string | null): boolean {
   const [u, v] = [linkUnit(a), linkUnit(b)];
   return !!u && !!v && dimEq(u.dim, v.dim) && !!u.angle === !!v.angle && torque(a) === torque(b);
 }
+
+const inSI = (v: number, unit?: string) => {
+  const u = unit ? linkUnit(unit) : null;
+  return u ? v * u.factor + (u.offset ?? 0) : v;
+};
+/**
+ * The same amount, give or take the rounding in a written answer. 7.5 cm isn't
+ * 7.5 km, and 1% isn't 1 atm. A number written without its unit still counts,
+ * and so does a reaction's heat, which is written in kJ and in kJ/mol.
+ */
+export function sameAmount(a: { value: number; unit?: string }, b: { value: number; unit?: string }): boolean {
+  const [u, v] = [a.unit, b.unit].map((t) => t?.replace(/\/mol$/, ''));
+  if (u && v && !sameKind(u, v)) return false;
+  const [x, y] = u && v ? [inSI(a.value, u), inSI(b.value, v)] : [a.value, b.value];
+  // cos 90° is 6e−17 to a computer, and 0 on the page.
+  if (x === 0 || y === 0) return Math.abs(x - y) < 1e-12;
+  return Math.abs(x - y) <= 0.006 * Math.max(Math.abs(x), Math.abs(y));
+}

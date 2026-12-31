@@ -9,7 +9,7 @@ import { asText, type Kind, type Thing, type ThingText } from './things';
 import { linkFlowInto } from './fx';
 import { lightUp } from './ans';
 import { ansText, isOnce } from './linkedNames';
-import { fieldNumber } from './shown';
+import { canBeTiny, fieldNumber } from './shown';
 export { fieldNumber };
 import { FIRST_BOX, setsFor, setWorks } from './sets';
 import type { WindowType } from '../state/types';
@@ -191,13 +191,6 @@ export interface FieldOffer {
 
 /** A percent is a plain number too: 25% is 0.25 anywhere that isn't asking for a percent. */
 const percent = (unit: string | null | undefined) => unit === '%';
-
-const DUSTY = [linkUnit('m/s')!, linkUnit('m/s^2')!];
-/** Kinds of value where a tiny number is real (a proton's mass), not what's left over from sin 180°. */
-const canBeTiny = (unit?: string) => {
-  const u = unit ? linkUnit(unit) : null;
-  return !!u && !u.angle && !DUSTY.some((d) => dimEq(d.dim, u.dim));
-};
 
 /**
  * The offers that fit a field. With a unit, only quantities of the same kind

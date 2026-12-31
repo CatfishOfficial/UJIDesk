@@ -3,6 +3,7 @@ import { dimEq, dimPow, parseUnit, UnitError, type Unit } from '../../math/formu
 import { askNum, askPick, choiceOf, eqn, fail, has, int, khan, n, np, num, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { MathView } from '../../components/ui/MathView';
 import { Chips } from '../toys';
+import { linkUnit } from '../../links/units';
 import { plain } from '../math/geo';
 
 /** Units, significant figures and scientific notation. */
@@ -84,7 +85,7 @@ function convert(i: Inputs): KitOk {
   return {
     ok: true, answer, answerPlain: plain(answer), steps, label: `${np(v)} ${A.label} to ${B.label}`,
     figure: <div className="sci-chain" role="img" aria-label="The chain of conversions">{chain.map((c, j) => <span key={j}><MathView m={c} /></span>)}</div>,
-    quantities: [{ key: 'out', label: 'Converted', symbol: 'x', value: out }], asks,
+    quantities: [{ key: 'out', label: 'Converted', symbol: 'x', value: out, ...(linkUnit(B.label) ? { unit: B.label } : {}) }], asks,
     guide: { goal: `Turn ${A.label} into ${B.label}.`, idea: 'Multiplying by 1 never changes anything, and **60 s over 1 min** is just a fancy 1. Choose the version that makes the unit you don’t want cancel.', plan: ['Write what you have, with its unit.', 'Multiply by fractions that equal 1.', 'Cancel units until only the one you want is left.'], watch: ['Squared units need the factor **twice**: 1 m² is 10,000 cm², not 100.'], check: 'Is it bigger or smaller the way you’d expect? Smaller units mean a bigger number.' },
   };
 }

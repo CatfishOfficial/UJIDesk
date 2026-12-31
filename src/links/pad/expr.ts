@@ -85,8 +85,9 @@ export const NAME = /^∠?[A-Za-zΑ-Ωα-ω][A-Za-z0-9Α-Ωα-ω_₀-₉ₐₑ�
 const SUPERS: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
 const LIMIT = { chars: 300, depth: 30 };
 
-/** The unit written after a number: "20 m/s" gives "m/s", "5 m/t" only "m". */
-function unitAt(rest: string): { unit: string; len: number } | null {
+/** The unit written after a number: "20 m/s" gives "m/s", "5 m/t" only "m". J*s is J·s, unless s is a name here. */
+function unitAt(typed: string, isName: (n: string) => boolean): { unit: string; len: number } | null {
+  const rest = typed.replace(/(?<=[A-Za-zµμΩ\d⁰¹²³⁴-⁹])\*(?=([A-Za-zµμΩ]+))/gu, (star, next: string) => (isName(next) ? star : '·'));
   const m = /^\s*((?:[A-Za-zµμΩ°%]+(?:\^-?\d+|[⁰¹²³⁴-⁹⁻]+)?)(?:[·/](?:[A-Za-zµμΩ°]+(?:\^-?\d+|[⁰¹²³⁴-⁹⁻]+)?|\([A-Za-zµμΩ·^0-9²³]+\)))*)/u.exec(rest);
   if (!m) return null;
   const lead = m[0].length - m[1].length;
@@ -203,10 +204,15 @@ export function readExpr(src: string, known: Known, opts: { inside?: boolean; de
       const num = /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+(?![A-Za-z]))?/i.exec(rest());
       if (num) {
         i += num[0].length;
-        const v = Number(num[0]);
+        // 6.626 × 10⁻³⁴ is one number, the way answers are written, so a unit can come after it.
+        const power = /^\s*[×*·]\s*10(?:\^([-−]?\d+)|([⁻⁰¹²³⁴-⁹]+))(?![\d.^])/u.exec(rest());
+        const joins = power && (power[0].includes('×') || unitAt(rest().slice(power[0].length), known.isName));
+        if (joins) i += power[0].length;
+        const e = joins && (power[1]?.replace('−', '-') ?? [...power[2]].map((c) => SUPERS[c]).join(''));
+        const v = e ? Number(`${Number(num[0])}e${e}`) : Number(num[0]);
         // "2m" is 2 · m when m is linked. "2 m" is two meters, always.
         const glued = NAME.exec(rest())?.[0];
-        const u = glued && known.isName(glued) ? null : unitAt(rest());
+        const u = glued && known.isName(glued) ? null : unitAt(rest(), known.isName);
         if (!u) return { t: 'num', v };
         i += u.len;
         return { t: 'num', v, unit: u.unit };

@@ -1,7 +1,7 @@
 import type { Quantity } from './types';
 import { toPlain } from '../math/markup';
 import { readNumber } from '../math/surd';
-import { linkUnit } from './units';
+import { linkUnit, sameAmount } from './units';
 import type { Pt, Thing } from './things';
 
 const NUM = String.raw`[-−]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?(?:\s*/\s*\d+(?:\.\d*)?)?`;
@@ -80,13 +80,6 @@ export function quantitiesFromAnswer(text: string): Quantity[] {
   return a ? [{ key: 'answer', label: 'Answer', value: a.value, unit: a.unit }] : [];
 }
 
-const si = (q: Pick<Quantity, 'value' | 'unit'>) => {
-  const u = q.unit ? linkUnit(q.unit) : null;
-  return u ? q.value * u.factor + (u.offset ?? 0) : q.value;
-};
-/** The same amount, give or take the rounding in a written answer. */
-const alike = (a: Quantity, b: Quantity) => [[si(a), si(b)], [a.value, b.value]].some(([x, y]) => Math.abs(x - y) <= 0.006 * Math.max(Math.abs(x), Math.abs(y)) + 1e-12);
-
 /**
  * What a solved problem shares: the values its solver names, plus any the
  * written answer has that the solver left out. A solver that names none on
@@ -96,7 +89,7 @@ export function sharedQuantities(view: { answer: string; answerPlain: string; de
   const own = view.quantities;
   if (!own) return quantitiesFromView(view, inputs);
   if (!own.length) return own;
-  const extra = quantitiesFromAnswer(view.answerPlain).filter((q) => !own.some((o) => alike(o, q) || o.key === q.key || (!!q.symbol && (o.symbol === q.symbol || o.symbol?.startsWith(q.symbol + '₁')))));
+  const extra = quantitiesFromAnswer(view.answerPlain).filter((q) => !own.some((o) => sameAmount(o, q) || o.key === q.key || (!!q.symbol && (o.symbol === q.symbol || o.symbol?.startsWith(q.symbol + '₁')))));
   return extra.length ? [...extra, ...own] : own;
 }
 

@@ -17,8 +17,11 @@ import SplitFlapText from '../vendor/react-bits/SplitFlapText/SplitFlapText';
  * down, and everything still works from the keyboard.
  */
 
+/** 1/3 of an hour reads 0.3333, not 0.3333333333333333. */
+const tidy = (v: number) => String(Number(v.toPrecision(4)));
+
 /** A slider made of little bars that ripple as you drag. For a number that changes the picture live. */
-export function Wave({ label, value, min, max, step = 1, onChange, format = String, tone = 'accent' }: { label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void; format?: (v: number) => string; tone?: 'accent' | 'coral' | 'green' }) {
+export function Wave({ label, value, min, max, step = 1, onChange, format = tidy, tone = 'accent' }: { label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void; format?: (v: number) => string; tone?: 'accent' | 'coral' | 'green' }) {
   const smooth = useSmooth();
   const v = Math.min(max, Math.max(min, value));
   return (

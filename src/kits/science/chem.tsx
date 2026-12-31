@@ -84,7 +84,7 @@ export const fromLitres = (v: number, unit: string) => v / LITRES[unit](1);
 export function converting(add: (title: string, eq: Markup, note?: string, lesson?: string) => void, i: Inputs, list: { key: string; units: Units; to: string; sym: Markup; value: number | null }[]) {
   const moved = list.filter((x) => x.value !== null && unitIn(i, x.key, x.units) !== x.to);
   if (!moved.length) return;
-  add('Get the units right', moved.map((x) => `${x.sym} = ${n(Number(i[x.key]) || 0)} "${unitIn(i, x.key, x.units).replace('^3', '³')}" ${eqn(x.value!)} "${x.to}"`).join(',   '), moved.some((x) => x.to === 'K') ? 'Gas laws need kelvin: add 273.15 to °C.' : undefined, 'units');
+  add('Get the units right', moved.map((x) => `${x.sym} = ${n(num(i, x.key, ''))} "${unitIn(i, x.key, x.units).replace('^3', '³')}" ${eqn(x.value!)} "${x.to}"`).join(',   '), moved.some((x) => x.to === 'K') ? 'Gas laws need kelvin: add 273.15 to °C.' : undefined, 'units');
 }
 /** Pressure in atm and liters, as chemistry classes use it. */
 export const R_ATM = 0.08206;

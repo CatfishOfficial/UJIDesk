@@ -82,6 +82,9 @@ function area(i: Inputs): KitOk {
     const [p, q] = others(angles[0]);
     K = half(p, q, 'The angle is between the two sides, so this is all it takes.');
     t[angles[0]] = Math.sqrt(t[p]! ** 2 + t[q]! ** 2 - 2 * t[p]! * t[q]! * cosD(t[up(angles[0])]!));
+    // The picture shows every part, so it needs the other two angles as well.
+    t[up(p)] = Math.acos((t[q]! ** 2 + t[angles[0]]! ** 2 - t[p]! ** 2) / (2 * t[q]! * t[angles[0]]!)) * DEG;
+    t[up(q)] = 180 - t[up(angles[0])]! - t[up(p)]!;
     T = t as Tri;
   } else if (sides.length === 2) {
     how = 'sine';

@@ -471,7 +471,8 @@ function w(n: Node): { m: Markup; p: number } {
   const wrap = (v: { m: Markup; p: number }, min: number) => (v.p < min ? `(${v.m})` : v.m);
   switch (n.t) {
     case 'num':
-      return { m: n.raw, p: P.atom };
+      // A place two curves cross is kept to 12 digits, but 2.30278 is plenty to read.
+      return { m: /\.\d{9,}$/.test(n.raw) ? String(Number(n.v.toPrecision(6))) : n.raw, p: P.atom };
     case 'const':
       return { m: n.name, p: P.atom };
     case 'var':

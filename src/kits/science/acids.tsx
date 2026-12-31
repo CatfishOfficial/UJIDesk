@@ -59,8 +59,8 @@ function ph(i: Inputs): KitOk {
   } else {
     if (from === 'pOH') add('pH from pOH', `"pH" = 14 - ${n(v)} = ${n(p2(pH))}`, 'At 25 °C they always add to 14.', 'two');
     else add('pOH', `14 - ${n(v)} = ${n(p2(pOH))}`, 'At 25 °C they always add to 14.', 'two');
-    add('Undo the log', `"[H⁺]" = 10^{-${n(p2(pH))}} ${eqn(H)} "M"`, 'The opposite of log is 10 to a power.', 'one');
-    asks.push(askNum({ id: 'two', teach: `pH and pOH always add up to 14 at 25 °C.`, prompt: `What’s the ${from === 'pH' ? 'pOH' : 'pH'}?`, context: c14, answer: from === 'pH' ? pOH : pH, why: '14 minus the one you have.', after: from === 'pH' ? `"pOH" = ${n(p2(pOH))}` : `"pH" = ${n(p2(pH))}` }), askNum({ id: 'one', teach: 'To undo a log, raise **10 to that power**.', prompt: 'What’s [H⁺], in M? (Like 2.5e-4.)', context: `10^{-${n(p2(pH))}}`, answer: H, why: '10 to the minus pH.', after: `"[H⁺]" ${eqn(H)} "M"` }));
+    add('Undo the log', `"[H⁺]" = 10^{${n(p2(-pH))}} ${eqn(H)} "M"`, 'The opposite of log is 10 to a power.', 'one');
+    asks.push(askNum({ id: 'two', teach: `pH and pOH always add up to 14 at 25 °C.`, prompt: `What’s the ${from === 'pH' ? 'pOH' : 'pH'}?`, context: c14, answer: from === 'pH' ? pOH : pH, why: '14 minus the one you have.', after: from === 'pH' ? `"pOH" = ${n(p2(pOH))}` : `"pH" = ${n(p2(pH))}` }), askNum({ id: 'one', teach: 'To undo a log, raise **10 to that power**.', prompt: 'What’s [H⁺], in M? (Like 2.5e-4.)', context: `10^{${n(p2(-pH))}}`, answer: H, why: '10 to the minus pH.', after: `"[H⁺]" ${eqn(H)} "M"` }));
   }
   add('[OH⁻]', `{1.0 × 10^{-14}/${n(H)}} ${eqn(OH)} "M"`, '[H⁺] × [OH⁻] is always 1.0 × 10⁻¹⁴.');
   const kind = Math.abs(pH - 7) < 0.05 ? 'Neutral' : pH < 7 ? 'Acidic' : 'Basic';
@@ -98,7 +98,7 @@ function weak(i: Inputs): KitOk {
     const x = base ? 10 ** (givenPH - 14) : 10 ** -givenPH;
     if (x >= C) fail('That pH would take more than there is. Check the numbers.', 'pH');
     const K = (x * x) / (C - x);
-    add(`${ion} from the pH`, `10^{-${n(p2(base ? 14 - givenPH : givenPH))}} ${eqn(x)}`, base ? 'Through pOH, since it’s a base.' : undefined, 'x');
+    add(`${ion} from the pH`, `10^{${n(p2(-(base ? 14 - givenPH : givenPH)))}} ${eqn(x)}`, base ? 'Through pOH, since it’s a base.' : undefined, 'x');
     add('Put it in', `${ks} = {x^2/C - x} = {(${n(x)})^2/${n(C)} - ${n(x)}} ${eqn(K)}`, undefined, 'k');
     return {
       ok: true, answer: `${ks} ${eqn(K)}`, answerPlain: `${base ? 'Kb' : 'Ka'} ≈ ${np(K)}`, steps, label: `${base ? 'Kb' : 'Ka'} from pH ${np(givenPH)}`, caption: `p${base ? 'Kb' : 'Ka'} = ${np(p2(-lg(K)))}.`, details: [{ label: 'Split up', value: `${n0((x / C) * 100, 3)}%` }], figure: <Scale pH={givenPH} />,

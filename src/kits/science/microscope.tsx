@@ -29,7 +29,7 @@ function View({ fov, cell, lens, base }: { fov: number; cell: number; lens: numb
   const cols = Math.min(44, Math.ceil(136 / d) + 2);
   return (
     <Stack>
-      <Scene label={`The view is ${size(f).p} across at ${at}×`} w={300} h={164}>
+      <Scene label={`The view is ${size(f).p} across at ${np(Number(at))}×`} w={300} h={164}>
         <defs><clipPath id="scope-view"><circle cx={150} cy={74} r={68} /></clipPath></defs>
         <circle cx={150} cy={74} r={68} className="sci-fill" data-tone="green" />
         <g clipPath="url(#scope-view)">
@@ -39,7 +39,7 @@ function View({ fov, cell, lens, base }: { fov: number; cell: number; lens: numb
         <path className="sci-line" d="M82,150 H218 M82,146 V154 M218,146 V154" />
         <T x={150} y={163} small>{size(f).p}</T>
       </Scene>
-      <Chips label="Objective" value={at} options={opts.map((id) => ({ id, label: `${id}×` }))} onChange={setAt} />
+      <Chips label="Objective" value={at} options={opts.map((id) => ({ id, label: `${np(Number(id))}×` }))} onChange={setAt} />
     </Stack>
   );
 }

@@ -65,7 +65,7 @@ function ideal(i: Inputs): KitOk {
   if (want !== u) add(`Into ${shownU}`, `${n(value)} "${u}" ${eqn(out)} "${shownU}"`);
   const all = { P: P ?? value, V: V ?? value, n: N ?? value, T: Tk ?? value };
   const answer = `${find} ${eqn(out)} "${shownU}"`;
-  if (Tk !== null && unitIn(i, 'T', KELVIN) !== 'K') asks.push(askNum({ id: 'units', teach: 'Gas laws only work from **absolute zero** up, so temperatures have to be in kelvin.', prompt: `What’s ${np(Number(i.T))} ${unitIn(i, 'T', KELVIN)} in kelvin?`, answer: Tk, places: 0, why: 'Add 273.15 to a Celsius temperature.', after: `T ≈ ${n(Tk)} "K"` }));
+  if (Tk !== null && unitIn(i, 'T', KELVIN) !== 'K') asks.push(askNum({ id: 'units', teach: 'Gas laws only work from **absolute zero** up, so temperatures have to be in kelvin.', prompt: `What’s ${np(num(i, 'T', ''))} ${unitIn(i, 'T', KELVIN)} in kelvin?`, answer: Tk, places: 0, why: 'Add 273.15 to a Celsius temperature.', after: `T ≈ ${n(Tk)} "K"` }));
   asks.push(askPick({ id: 'rule', teach: '**PV = nRT** ties together all four: pressure, volume, moles and temperature.', prompt: `Which one gives ${find}?`, options: { P: ['nRT ÷ V', 'nRV ÷ T', 'V ÷ nRT'], V: ['nRT ÷ P', 'P ÷ nRT', 'nRP ÷ T'], n: ['PV ÷ RT', 'RT ÷ PV', 'PVRT'], T: ['PV ÷ nR', 'nR ÷ PV', 'PVn ÷ R'] }[find], why: 'Divide both sides by whatever is in the way.', after: rule }));
   asks.push(askNum({ id: 'out', teach: 'Put them in, with R = 0.08206.', prompt: `What’s ${find}, in ${u}?`, context: sub, answer: value, why: 'Everything is in the units R uses.', after: `${find} ${eqn(value)} "${u}"` }));
   const dens = gas ? (all.n * m!) / all.V : null;
@@ -125,7 +125,7 @@ function change(i: Inputs): KitOk {
     figure: <Row>{[one(1), one(2)]}</Row>,
     quantities: [{ key: k + j, label: { P: 'Pressure', V: 'Volume', T: 'Temperature' }[k], symbol: `${k}_${j}`, value: out, unit: want }],
     asks: [
-      ...(used.includes('T') && unitIn(i, raw.T1 !== null ? 'T1' : 'T2', KELVIN) !== 'K' ? [askNum({ id: 'units', teach: 'Doubling 10 °C doesn’t give 20 °C worth of motion. Only **kelvin** starts from zero motion, so it’s the one that scales.', prompt: `What’s ${np(Number(i[raw.T1 !== null ? 'T1' : 'T2']))} ${unitIn(i, raw.T1 !== null ? 'T1' : 'T2', KELVIN)} in kelvin?`, answer: raw.T1 ?? raw.T2!, places: 0, why: 'Add 273.15.', after: `${n(raw.T1 ?? raw.T2!)} "K"` })] : []),
+      ...(used.includes('T') && unitIn(i, raw.T1 !== null ? 'T1' : 'T2', KELVIN) !== 'K' ? [askNum({ id: 'units', teach: 'Doubling 10 °C doesn’t give 20 °C worth of motion. Only **kelvin** starts from zero motion, so it’s the one that scales.', prompt: `What’s ${np(num(i, raw.T1 !== null ? 'T1' : 'T2', ''))} ${unitIn(i, raw.T1 !== null ? 'T1' : 'T2', KELVIN)} in kelvin?`, answer: raw.T1 ?? raw.T2!, places: 0, why: 'Add 273.15.', after: `${n(raw.T1 ?? raw.T2!)} "K"` })] : []),
       askPick({ id: 'rule', teach: `Only these change: ${used.map((x) => ({ P: 'pressure', V: 'volume', T: 'temperature' })[x]).join(', ')}. Anything steady drops out of the combined law.`, prompt: 'Which law is this?', options: [law[0], ...Object.values(LAW).map((x) => x[0]).filter((x) => x !== law[0])], why: law[1], after: `${side(1)} = ${side(2)}` }),
       askNum({ id: 'out', teach: 'Put in the numbers you have.', prompt: `What’s ${k}${j === 1 ? '₁' : '₂'}, in ${u}?`, context: `{${nums[0].join(' · ')}/${nums[1].join(' · ')}}`, answer: value, why: 'The unknown is the only thing left.', after: `${k}_${j} ${eqn(value)} "${u}"` }),
     ],

@@ -286,6 +286,16 @@ expect(p0.tokens.map((t) => [t.text, t.link!.src, !!t.link!.flip, !!t.link!.off]
   });
 });
 
+describe('very small and very big numbers', () => {
+  it.each([
+    ['1.6e-19 C * 1', '1.6 × 10⁻¹⁹ C'], ['2*9.11e-31 kg', '1.822 × 10⁻³⁰ kg'], ['6.626e-34*5e14', '3.313 × 10⁻¹⁹'], ['1.6e-19 C * 3 V', '4.8 × 10⁻¹⁹ J'],
+    ['6.626 × 10⁻³⁴ J·s * 5 × 10¹⁴ Hz', '3.313 × 10⁻¹⁹ J'], ['6.02*10^23', '6.02 × 10²³'], ['2 * 3 N*m', '6 N·m'], ['1.6*10^-19 C * 2', '3.2 × 10⁻¹⁹ C'], ['6.626e-34 J*s * 5e14 Hz', '3.313 × 10⁻¹⁹ J'],
+    // Dust from taking away, and from sin 180°, is still 0.
+    ['0.1+0.2-0.3', '0'], ['sin(180 deg)', '0'], ['1e-19 C - 1e-19 C', '0 C'],
+  ])('%s is %s', (src, want) => expect(says(src, waves(490))).toBe(want));
+  it('keeps * as times before a name', () => expect(says('2 m*f', waves(490))).toBe('980 m/s'));
+});
+
 describe('angles', () => {
   it.each([
     ['sin(30 deg)', '0.5'], ['sin(30°)', '0.5'], ['sin(30)', '0.5'], ['cos(π)', '-1'], ['cos(π rad)', '-1'], ['cos(2π rad)', '1'], ['sin(pi/2)', '1'], ['tan(45 deg)', '1'], ['asin(f/600 Hz)', '54.75°'],

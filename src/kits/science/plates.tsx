@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Markup } from '../../math/markup';
 import { parseNumberList } from '../../math/surd';
-import { askNum, askPick, choiceOf, eqn, fail, has, khan, n, np, pick, stepList, text, type Inputs, type KitDef, type KitOk } from '../kit';
+import { askNum, askPick, choiceOf, eqn, fail, has, khan, n, np, pick, stepList, text, type Inputs, type KitDef, type KitOk, num } from '../kit';
 import { Plot, Stack } from '../figures';
 import { Wave } from '../toys';
 import { choice, rel, s4, say, wu } from './bits';
@@ -64,7 +64,7 @@ function move(i: Inputs): KitOk {
   let v = take(i, 'v', SPEED, 'the speed', { above: 0 }); let d = take(i, 'd', DIST, 'the distance', { above: 0 }); let t = take(i, 't', AGE, 'the time', { above: 0 });
   const { steps, add } = stepList();
   const conv = ([['v', v, SPEED, 'cm/yr'], ['d', d, DIST, 'km'], ['t', t, AGE, 'million years']] as [string, number | null, Units, string][]).filter(([k, x, u, to]) => x !== null && unitIn(i, k, u) !== to);
-  if (conv.length) add('Get the units right', conv.map(([k, x, u, to]) => `${n(Number(i[k]) || 0)} "${unitIn(i, k, u)}" ${rel(x!)} ${wu(x!, to)}`).join(',   '));
+  if (conv.length) add('Get the units right', conv.map(([k, x, u, to]) => `${n(num(i, k, ''))} "${unitIn(i, k, u)}" ${rel(x!)} ${wu(x!, to)}`).join(',   '));
   if (w === 'v') v = d! / t! / 10; else if (w === 'd') d = v! * 10 * t!; else t = d! / (v! * 10);
   const kmMyr = v! * 10;
   if (w === 'v') { add('Distance over time', `{${wu(d!, 'km')}/${n(t!)} "million years"} ${eqn(kmMyr)} "km per million years"`, undefined, 'x'); add('In centimeters a year', `${n(s4(kmMyr))} ÷ 10 ${eqn(v!)} "cm/yr"`, '1 km is 100,000 cm, and a million years is 1,000,000 years. So divide by 10.', 'cm'); }

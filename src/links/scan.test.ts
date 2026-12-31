@@ -5,7 +5,7 @@ import { boxFor } from '../math/graph/lookAt';
 import { runProgram } from '../math/graph/program';
 import { canDraw, lookFor } from './sync';
 import { asText } from './things';
-import { linkUnit } from './units';
+import { linkUnit, sameAmount } from './units';
 import type { Quantity } from './types';
 
 vi.mock('../components/tools/problem/ProblemShell', (real) => catchShell(real));
@@ -28,10 +28,6 @@ function plainNumber(part: string): { value: number; unit: string; round: number
 }
 
 const close = (a: number, b: number) => Math.abs(a - b) <= 0.006 * Math.max(Math.abs(a), Math.abs(b)) + 1e-12;
-const si = (v: number, unit?: string) => {
-  const u = unit ? linkUnit(unit) : null;
-  return u ? v * u.factor + (u.offset ?? 0) : v;
-};
 const find = (type: string, mode: string, i = 0) => all.filter((s) => s.type === type && s.mode === mode)[i];
 const named = (type: string, mode: string, i = 0) => Object.fromEntries(shared(find(type, mode, i)).map((q) => [q.symbol ?? q.label, Number(q.value.toPrecision(4))]));
 
@@ -86,7 +82,10 @@ describe('what solvers share', () => {
         judged++;
         // Two modes are a list, not a number.
         if (s.type === 'stats' && !/^[a-z]/i.test(part)) continue;
-        if (!qs.some((q) => close(q.value, n.value) || Math.abs(q.value - n.value) <= n.round || close(si(q.value, q.unit), si(n.value, n.unit)))) missing.push(`${s.type}.${s.mode}: ${part.trim()} in "${s.view.answerPlain}" — shares ${qs.map((q) => `${q.symbol ?? q.label}=${Number(q.value.toPrecision(4))}${q.unit ?? ''}`).join(', ') || 'nothing'}`);
+        // "11.19% H" is a percent, and 30% can be shared as the 0.3 it is.
+        const said = { value: n.value, unit: /^%/.test(n.unit) ? '%' : n.unit || undefined };
+        const heard = (q: Quantity) => sameAmount(q, said) || ((!q.unit || q.unit === said.unit) && Math.abs(q.value - n.value) <= n.round) || (said.unit === '%' && !q.unit && close(q.value, n.value / 100));
+        if (!qs.some(heard)) missing.push(`${s.type}.${s.mode}: ${part.trim()} in "${s.view.answerPlain}" — shares ${qs.map((q) => `${q.symbol ?? q.label}=${Number(q.value.toPrecision(4))}${q.unit ?? ''}`).join(', ') || 'nothing'}`);
       }
     }
     expect(judged).toBeGreaterThan(300);

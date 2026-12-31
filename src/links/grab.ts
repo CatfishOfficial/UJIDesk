@@ -8,6 +8,9 @@ import { isOnce } from './linkedNames';
 import { showValue } from './quantities';
 import { offersFor } from './offers';
 import { allBoxes, boxesFor, fits, sendTo, type Sent } from './send';
+import { canBeTiny, fieldNumber } from './shown';
+import type { Quantity } from './types';
+import { sameAmount } from './units';
 
 /**
  * Picking up a value and dropping it in a box. There's one of these for the
@@ -136,7 +139,12 @@ export function spaced(text: string, at: number, put: string): string {
   return (/[\p{L}\d]/u.test(text[at - 1] ?? '') ? ' ' : '') + put + (/[\p{L}\d]/u.test(text[at] ?? '') ? ' ' : '');
 }
 
-const numberOf = (h: Held) => (h.sent ? (offersFor([{ ...h.sent.offer, unit: undefined }], null, '', 1)[0]?.text ?? null) : null);
+/** Just the number, for a box with no unit. A mass that's really 3 × 10⁻²⁸ isn't rounded to 0 with its unit gone. */
+const numberOf = (h: Held) => {
+  if (!h.sent) return null;
+  const { value, unit } = h.sent.offer;
+  return canBeTiny(unit) && Math.abs(value) < 1e-12 ? fieldNumber(value, true) : (offersFor([{ ...h.sent.offer, unit: undefined }], null, '', 1)[0]?.text ?? null);
+};
 
 /** What dropping it on this element would do. `no` when it's a box for something else. */
 export function targetOf(el: Element | null, h: Held, skip: string | null, at: { x: number; y: number } | null): Target | { no: string } | null {
@@ -351,6 +359,21 @@ export const settled = () => useDrag.setState(IDLE);
 
 // ─── Anything marked with grabbable() ───
 
+const bare = (s: string) => s.normalize('NFKD').toLowerCase().replace(/[^\p{L}]/gu, '');
+/**
+ * Whether a detail's name could be this number's: "x" is x₁, "Sum inside" is
+ * the "Angle sum". Two numbers can happen to be equal, and "Highest: 2" isn't
+ * the amplitude just because that's 2 as well.
+ */
+export function goesBy(name: string | undefined, q: Quantity): boolean {
+  if (!name) return true;
+  const n = bare(name);
+  if (n && [q.symbol, q.label, q.key].some((x) => x && bare(x) === n)) return true;
+  const words = (s: string) => s.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 2).map((w) => w.slice(0, 5));
+  const mine = words(name);
+  return words(q.label).some((w) => mine.includes(w)) || (!!q.unit && name.endsWith(` ${q.unit}`));
+}
+
 /** What an element holds, by the number its window shares if it's the same one: that has every digit, and can be linked. */
 export function heldBy(el: HTMLElement): Held | null {
   const text = el.dataset.grab;
@@ -362,9 +385,9 @@ export function heldBy(el: HTMLElement): Held | null {
   const title = feed?.title ?? '';
   const key = el.dataset.grabKey;
   const shared = feed?.quantities ?? [];
-  const near = (a: number, b: number) => Math.abs(a - b) <= 0.006 * Math.max(Math.abs(a), Math.abs(b)) + 1e-12;
-  const same = r.value === undefined ? [] : shared.filter((q) => near(q.value, r.value!));
-  const q = key ? shared.find((x) => x.key === key) : (same.find((x) => name && (x.symbol === name || x.label === name || x.key === name)) ?? (same.length === 1 ? same[0] : undefined));
+  // A unit it shows and its window doesn't share would be lost, so then it's only what's written.
+  const same = r.value === undefined ? [] : shared.filter((q) => sameAmount(q, { value: r.value!, unit: r.unit }) && (!r.unit || !!q.unit));
+  const q = key ? shared.find((x) => x.key === key) : (same.find((x) => name && (x.symbol === name || x.label === name || x.key === name)) ?? (same.length === 1 && (!el.closest('.result-details') || goesBy(name, same[0])) ? same[0] : undefined));
   if (q) return { say: r.say, name: q.symbol ?? name, sent: { offer: { ...q, from: win, title }, say: r.say, follows: !isOnce(q) } };
   // "Discriminant: b² − 4ac = 25" reads as an equation, but its window shares the 25.
   const detail = r.value === undefined && name ? shared.find((x) => x.label === name) : undefined;

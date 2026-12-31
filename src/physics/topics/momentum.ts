@@ -73,7 +73,7 @@ export const MOMENTUM: TopicDef = {
         const v2 = c.si('v2') ?? 0;
         return v1 !== null && v1 <= v2 ? { error: 'Cart 1 starts on the left, so it has to be catching up: give v₁ bigger than v₂ (right is positive).', field: 'v1' } : null;
       },
-      verdict: (si, c) => (c.choice('kind') === 'elastic' ? 'Bouncy: momentum and kinetic energy are both kept.' : `Sticky: momentum is kept, but ${Math.round((1 - si.KE_f / si.KE_i) * 100)}% of the kinetic energy turns into heat, sound and dents.`),
+      verdict: (si, c) => (c.choice('kind') === 'elastic' ? 'Bouncy: momentum and kinetic energy are both kept.' : !(si.KE_i > 0) ? 'Sticky: they move off together.' : `Sticky: momentum is kept, but ${Math.round((1 - si.KE_f / si.KE_i) * 100)}% of the kinetic energy turns into heat, sound and dents.`),
       assumptions: () => ['Cart 1 starts on the left; right is positive. No friction from the track.'],
       teach: {
         v_f: { teach: 'Momentum before = momentum after, and afterwards they share one velocity.', why: '$m_1 v_1 + m_2 v_2 = (m_1 + m_2) v_f$.' },

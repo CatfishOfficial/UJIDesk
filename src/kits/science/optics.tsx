@@ -115,7 +115,7 @@ function Bend({ r }: { r: TopicOk }) {
       <path className="sci-line" data-tone="green" d={`${arc(a, false, 26)} ${arc(b, true, 26)}`} />
       <T x={cx - 40 * Math.sin(a / 2 + 0.05) - 10} y={cy - 40 * Math.cos(a / 2)}>{`${(a * DEG).toFixed(1).replace(/\.0$/, '')}°`}</T>
       <T x={cx + 42 * Math.sin(b / 2 + 0.05) + 12} y={cy + 42 * Math.cos(b / 2) + 8}>{`${(b * DEG).toFixed(1).replace(/\.0$/, '')}°`}</T>
-      <T x={10} y={20} anchor="start">{`n = ${s.n_1}`}</T>
+      <T x={10} y={20} anchor="start">{`n = ${Number(s.n_1.toPrecision(4))}`}</T>
       <T x={10} y={160} anchor="start">{`n = ${Number(s.n_2.toPrecision(4))}`}</T>
       {turn && <DragHandle svg={svg} x={p1[0]} y={p1[1]} label={`Angle in, ${Math.round(a * DEG)}°`} onDrag={(p) => turn(Math.atan2(cx - p.x, Math.max(1, cy - p.y)) * DEG)} onKey={(d, big) => turn(a * DEG + d * (big ? 5 : 1))} />}
     </Scene>

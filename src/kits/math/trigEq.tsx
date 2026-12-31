@@ -180,7 +180,7 @@ function solve(i: Inputs): KitOk {
     caption: found.length && every.length ? 'n is any whole number: add as many turns as you like.' : undefined,
     figure: <Plot label="Both sides as graphs. They meet at the answers." x={[-turn * 0.04, turn * 1.04]} y={range([LF, RF], turn)} curves={[{ f: LF }, { f: RF, tone: 'green' }]} points={found.map((q) => ({ x: q.v, y: RF(q.v), tone: 'coral' as const }))} />,
     graph: deg ? undefined : { text: `y = ${graphText(l)}`, more: [`y = ${graphText(r)}`], points: found.filter((q) => Number.isFinite(RF(q.v))).map((q): [number, number] => [q.v, RF(q.v)]) },
-    quantities: found.slice(0, 6).map((q, k) => ({ key: `x${k}`, label: found.length > 1 ? `Answer ${k + 1}` : 'x', symbol: 'x', value: q.v })),
+    quantities: found.slice(0, 6).map((q, k) => ({ key: `x${k}`, label: found.length > 1 ? `Answer ${k + 1}` : 'x', symbol: 'x', value: q.v, ...(deg ? { unit: '°', dim: 'angle' } : {}) })),
     asks, guide: GUIDE,
   };
 }
