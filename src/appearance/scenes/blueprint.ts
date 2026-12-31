@@ -2,11 +2,11 @@ import { alpha, layer, mix, type Scene } from './kit';
 import { fbm, noiseOf } from './paint';
 import { sheetOf } from '../effects/sheet';
 
-/* ─── Blueprint: blue paper, white lines, the sheet's frame and title block. The lines bend a little round the mouse. ─── */
+/* ─── Blueprint: blue paper, white lines, the sheet's frame and title block. The mouse tugs at the lines as it goes by. ─── */
 
-/** How far round the mouse the lines bend, and by how much at most, in screen pixels. */
+/** How far round the mouse the lines are caught, and how far they can be pulled, in screen pixels. */
 const REACH = 70;
-const BEND = 5;
+const PULL = 9;
 
 export const drafting: Scene = {
   unit: 1,
@@ -87,10 +87,14 @@ export const drafting: Scene = {
     }
 
     const at = { x: 0, y: 0, k: 0 };
+    // How far the lines are pulled right now, and how fast they're moving: a loose spring.
+    const pull = { x: 0, y: 0, vx: 0, vy: 0 };
+    let was: { x: number; y: number } | null = null;
     let drawn = '';
-    /** Lines near the mouse lean away from it, most at a third of the way out, and not at all at the edge. */
-    const bent = (o: CanvasRenderingContext2D, across: boolean, many: number, from: number, k: number, weight: (i: number) => boolean) => {
+    /** Lines near the mouse are all pulled the same way, most right under it and not at all at the edge. */
+    const bent = (o: CanvasRenderingContext2D, across: boolean, many: number, from: number, weight: (i: number) => boolean) => {
       const [mx, my] = across ? [at.y, at.x] : [at.x, at.y];
+      const [px, py] = across ? [pull.y, pull.x] : [pull.x, pull.y];
       o.beginPath();
       for (let i = Math.max(1, Math.ceil((mx - REACH - from) / s)); i < many && from + i * s < mx + REACH; i++) {
         if (!weight(i)) continue;
@@ -98,10 +102,9 @@ export const drafting: Scene = {
         const half = Math.sqrt(Math.max(0, REACH * REACH - (p - mx) ** 2));
         for (let j = 0; j <= 40; j++) {
           const q = my - half + (half * j) / 20;
-          const [dx, dy] = [p - mx, q - my];
-          const u = Math.hypot(dx, dy) / REACH;
-          const f = ((BEND * k) / REACH) * 4.2 * Math.max(0, 1 - u * u) ** 2;
-          const [x, y] = [p + dx * f, q + dy * f];
+          const u = Math.hypot(p - mx, q - my) / REACH;
+          const f = Math.max(0, 1 - u * u) ** 2;
+          const [x, y] = [p + px * f, q + py * f];
           if (across) { if (j) o.lineTo(y, x); else o.moveTo(y, x); } else if (j) o.lineTo(x, y); else o.moveTo(x, y);
         }
       }
@@ -111,9 +114,17 @@ export const drafting: Scene = {
       // Flat while something is being measured, so the ruler sits on the lines.
       const over = m.x > -99 && m.y > -99 && !m.held;
       if (over && at.k < 0.02) { at.x = m.x; at.y = m.y; }
-      if (over) { at.x += (m.x - at.x) * 0.2; at.y += (m.y - at.y) * 0.2; }
+      if (over) { at.x += (m.x - at.x) * 0.4; at.y += (m.y - at.y) * 0.4; }
       at.k += ((over ? 1 : 0) - at.k) * 0.09;
-      const now = at.k < 0.02 ? 'off' : `${at.x.toFixed(1)} ${at.y.toFixed(1)} ${at.k.toFixed(2)}`;
+      if (over && was) { pull.vx += (m.x - was.x) * 0.1; pull.vy += (m.y - was.y) * 0.1; }
+      was = over ? { x: m.x, y: m.y } : null;
+      pull.vx = (pull.vx - pull.x * 0.11) * 0.83;
+      pull.vy = (pull.vy - pull.y * 0.11) * 0.83;
+      pull.x += pull.vx;
+      pull.y += pull.vy;
+      const far = Math.hypot(pull.x, pull.y);
+      if (far > PULL) { pull.x *= PULL / far; pull.y *= PULL / far; }
+      const now = at.k < 0.02 ? 'off' : `${at.x.toFixed(1)} ${at.y.toFixed(1)} ${at.k.toFixed(2)} ${pull.x.toFixed(1)} ${pull.y.toFixed(1)}`;
       // Nothing moved: the picture that's there is right.
       if (now === drawn) return;
       drawn = now;
@@ -131,14 +142,12 @@ export const drafting: Scene = {
         l.addColorStop(1, alpha(white, edge));
         return l;
       };
-      o.fillStyle = light(0, 0.06);
-      o.fillRect(at.x - REACH, at.y - REACH, REACH * 2, REACH * 2);
       // A hair over 1: at exactly 1 the browser draws each short piece on its own, and they show as specks where they meet.
       o.lineWidth = 1.05;
-      for (const [five, edge, mid] of [[false, thin, 0.26], [true, heavy, 0.5]] as const) {
+      for (const [five, edge, mid] of [[false, thin, 0.24], [true, heavy, 0.44]] as const) {
         o.strokeStyle = light(edge, mid);
-        bent(o, false, cols, left, at.k, (i) => (i % 5 === 0) === five);
-        bent(o, true, rows, top, at.k, (i) => (i % 5 === 0) === five);
+        bent(o, false, cols, left, (i) => (i % 5 === 0) === five);
+        bent(o, true, rows, top, (i) => (i % 5 === 0) === five);
       }
       o.restore();
     };
