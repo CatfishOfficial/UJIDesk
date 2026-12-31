@@ -15,8 +15,8 @@ import './lookReview.css';
  * Opens from the backpack's Settings → Developer, or at /?looks. The desk's own
  * look comes back at the end. Kept in this browser, so a refresh carries on.
  */
-/** Round 5: the ones reworked from the notes. These were a yes. */
-const DONE = ['primary', 'desktop', 'sand', 'deep', 'rain', 'snow', 'meadow'];
+/** All a yes by round 5 (2026-12-31). A new look not listed here is up for review. */
+const DONE = ['primary', 'desktop', 'sand', 'deep', 'rain', 'snow', 'meadow', 'blueprint'];
 const NEW_LOOKS = LOOKS.filter((l) => l.group !== 'first' && !DONE.includes(l.id));
 const KEY = 'uji-dev-look-review-5';
 const BEFORE = 'uji-dev-look-review-4';
@@ -93,6 +93,7 @@ export default function LookReview() {
     const start = () => {
       const was = load();
       if (was.open) return;
+      if (!NEW_LOOKS.length) return toast('Every look is decided.');
       const { appearance, font, theme } = useWorkspace.getState().settings;
       useUI.getState().setBackpack(false);
       const samples = putOutSamples();
@@ -153,8 +154,8 @@ export default function LookReview() {
   return (
     <section className="lkr" aria-label="Look review">
       <header className="lkr-head">
-        <strong>{look ? look.label : 'All your answers'}</strong>
-        <span className="lkr-count">{look ? `${s.at + 1} of ${NEW_LOOKS.length}` : `${count} of ${NEW_LOOKS.length}`}</span>
+        <strong>{look ? look.label : NEW_LOOKS.length ? 'All your answers' : 'Every look is decided'}</strong>
+        <span className="lkr-count">{!NEW_LOOKS.length ? '' : look ? `${s.at + 1} of ${NEW_LOOKS.length}` : `${count} of ${NEW_LOOKS.length}`}</span>
         <button type="button" className="lkr-icon" onClick={() => useWorkspace.getState().setSettings({ theme: mode === 'dark' ? 'light' : 'dark' })} aria-label={mode === 'dark' ? 'See it light' : 'See it dark'} title={mode === 'dark' ? 'See it light' : 'See it dark'}>
           {mode === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
         </button>
@@ -208,7 +209,7 @@ export default function LookReview() {
         </>
       )}
 
-      {!small && !look && (
+      {!small && !look && NEW_LOOKS.length > 0 && (
         <>
           <ul className="lkr-list">
             {NEW_LOOKS.map((l, i) => {
