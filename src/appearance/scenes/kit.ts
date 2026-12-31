@@ -3,16 +3,9 @@
  * setup() paints everything that holds still once, and gives back a function that draws a frame.
  * Pixel scenes are painted small and scaled up, so a whole screen costs about as much as a photo.
  */
-export interface SceneColors {
-  dark: boolean;
-  board: string;
-  surface: string;
-  ink: string;
-  line: string;
-  accent: string;
-  pop: string;
-  tints: string[];
-}
+import { mix, rgb, type SceneColors } from '../colors';
+
+export { mix, rgb, type SceneColors };
 
 /** Where the mouse is, in the scene's own units, or far away. */
 export interface Pointer {
@@ -52,15 +45,6 @@ export function layer(w: number, h: number): [HTMLCanvasElement, CanvasRendering
   return [c, c.getContext('2d')!];
 }
 
-export const rgb = (hex: string): [number, number, number] => {
-  const n = parseInt(hex.slice(1, 7), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-};
-/** a mixed into b. */
-export const mix = (a: string, b: string, t: number) => {
-  const [x, y] = [rgb(a), rgb(b)];
-  return '#' + x.map((v, i) => Math.round(v * t + y[i] * (1 - t)).toString(16).padStart(2, '0')).join('');
-};
 export const alpha = (hex: string, a: number) => {
   const [r, g, b] = rgb(hex);
   return `rgba(${r}, ${g}, ${b}, ${a})`;

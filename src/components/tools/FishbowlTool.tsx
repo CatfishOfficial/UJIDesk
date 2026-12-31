@@ -12,7 +12,7 @@ import { BlackHoleSpin } from '../../data/blackHoleArt';
 import { BigFishArt } from '../../data/bigFishArt';
 import { BOWL_H, BOWL_W, insideBowl } from '../../data/bowlShape';
 import { BOWL_BACK, BOWL_FRONT, BowlGlass, GRAVEL } from './BowlGlass';
-import { rng } from '../../math/challenge';
+import { rng } from '../../math/rng';
 import { ContextMenu, MenuChip, MenuChips, MenuLabel, MenuSeparator } from '../ui/ContextMenu';
 import { ArmedButton } from '../ui/ArmedButton';
 import { PixelIcon } from '../ui/pixel-icons/PixelIcon';

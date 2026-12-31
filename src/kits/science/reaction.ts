@@ -4,7 +4,7 @@ import { ELEMENTS } from '../../science/elements';
 import { molarMass, parseFormula, subscript, type Formula } from '../../science/chem/formula';
 import { COMMON } from '../../science/chem/compounds';
 import { isMetal } from '../../science/chem/atoms';
-import { fail } from '../kit';
+import { fail } from '../fail';
 import { wordTable } from '../../state/wordTable';
 
 /** Chemical equations: reading them however they're typed, balancing them, and saying what kind of reaction it is. */

@@ -2,7 +2,7 @@ import { meanAndSD, yesOutOf } from '../../links/sets';
 import type { Thing } from '../../links/things';
 import { useState } from 'react';
 import type { Markup } from '../../math/markup';
-import { rng } from '../../math/challenge';
+import { rng } from '../../math/rng';
 import { askNum, askPick, choiceOf, fail, has, int, khan, n, np, num, pick, stepList, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Plot, Stack } from '../figures';
 import { normInv, normPdf, tInv, tPdf } from './dist';

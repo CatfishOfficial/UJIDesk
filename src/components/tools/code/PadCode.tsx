@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } fro
 import { Keyboard, Play, Square, SquareTerminal, X } from 'lucide-react';
 import { answerPad, clearPad, getPadRun, runPad, stopPad, subscribePad } from '../../../python/padOutput';
 import { python } from '../../../python/runtime';
+import { openTerminal } from '../../../terminal/open';
 import { useWindowData } from '../../../state/store';
 
 /** The pad's Input box, kept with its window: lines input() reads before asking. */
@@ -65,7 +66,7 @@ export function PadCodeActions({ winId, code, name }: { winId: string; code: str
         aria-label="Run in the Terminal"
         title="Run in the Terminal"
         onClick={() => {
-          void import('../../../terminal/session').then(({ openTerminal, terminal }) => {
+          void import('../../../terminal/session').then(({ terminal }) => {
             openTerminal();
             // This pad was the last window worked in, so "py pad" means it.
             terminal().submit('py pad');

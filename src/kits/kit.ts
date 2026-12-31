@@ -11,7 +11,8 @@ import type { Kind, Thing } from '../links/things';
 import { Rational, plainMath } from '../math/rational';
 import { plainNumber } from '../math/typed';
 import { checkNumber, readNumber } from '../math/surd';
-import { rng } from '../math/challenge';
+import { rng } from '../math/rng';
+import { fail, KitError } from './fail';
 import { parseUnit } from '../math/formula/units';
 
 /**
@@ -94,18 +95,7 @@ export interface TopicKit {
 export type KitModule = KitDef | TopicKit;
 export const isTopicKit = (k: KitModule): k is TopicKit => 'topic' in k;
 
-/** Something the student can fix, with the box it's about. */
-export class KitError extends Error {
-  constructor(
-    message: string,
-    public field?: string,
-  ) {
-    super(message);
-  }
-}
-export const fail = (message: string, field?: string): never => {
-  throw new KitError(message, field);
-};
+export { fail, KitError };
 
 const POINT = String.raw`\([−-]?[\d.]+, [−-]?[\d.]+\)`;
 const [ONE, MANY] = [new RegExp(`^${POINT}$`), new RegExp(`^${POINT}(, ${POINT})+$`)];

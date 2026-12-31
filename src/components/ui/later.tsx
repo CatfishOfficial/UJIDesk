@@ -6,7 +6,7 @@ import { useEffect, useState, type ComponentType } from 'react';
  * so there it opens straight away. If the file can't be fetched (no internet, or
  * UJI was updated while this tab stayed open), the window says so.
  */
-export function later<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
+export function later<P extends object>(load: () => Promise<ComponentType<P>>, Wait: ComponentType = Loading): ComponentType<P> {
   let got: ComponentType<P> | undefined;
   let going: Promise<ComponentType<P>> | undefined;
   const fetchIt = () =>
@@ -34,7 +34,7 @@ export function later<P extends object>(load: () => Promise<ComponentType<P>>): 
       const Tool = got;
       return <Tool {...props} />;
     }
-    return state === 'failed' ? <LoadFailed onRetry={() => setState('wait')} /> : <Loading />;
+    return state === 'failed' ? <LoadFailed onRetry={() => setState('wait')} /> : <Wait />;
   };
 }
 

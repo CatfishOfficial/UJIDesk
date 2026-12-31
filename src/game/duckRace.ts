@@ -1,5 +1,5 @@
 import type { Palette } from '../data/pixel';
-import { rng } from '../math/challenge';
+import { rng } from '../math/rng';
 import type { DuckColor } from './casino';
 import { C, Px, type RGB } from './casinoPixels';
 

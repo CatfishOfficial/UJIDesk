@@ -15,7 +15,7 @@ import { FISH_BY_ID } from '../data/fish';
 import { LATEST_UPDATE } from '../data/updates';
 import { TICKET_PRICE } from '../game/ship';
 import { graceStillSpent, graceTopUp } from '../game/casino';
-import { ALL_TOPICS, masteredAll, type ChallengeTopic } from '../math/challenge';
+import { ALL_TOPICS, masteredAll, type ChallengeTopic } from '../math/challengeNames';
 import { clearHistory, isReplaying, record, undoEntry } from './history';
 
 /**

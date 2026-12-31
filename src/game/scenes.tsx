@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { PixelCanvas, textWidth } from '../data/pixelCanvas';
 import { pixelRects, type Palette } from '../data/pixel';
-import { rng } from '../math/challenge';
+import { rng } from '../math/rng';
 import type { TimeOfDay } from './ship';
 
 /** Scene grid. Everything is drawn in these pixels and scaled up crisply. */

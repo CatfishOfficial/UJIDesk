@@ -1,4 +1,4 @@
-import { mix } from './scenes/kit';
+import { mix } from './colors';
 
 /**
  * The palettes that came with the drawn backgrounds. Each is a handful of picked colours;

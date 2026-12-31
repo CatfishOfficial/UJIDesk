@@ -1,7 +1,7 @@
 import { meanAndSD } from '../../links/sets';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Markup } from '../../math/markup';
-import { rng } from '../../math/challenge';
+import { rng } from '../../math/rng';
 import { useSmooth } from '../../components/ui/Smooth';
 import { askNum, askPick, choiceOf, eqn, fail, has, khan, n, np, num, pick, stepList, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { Plot } from '../figures';

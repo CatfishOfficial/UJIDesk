@@ -1,3 +1,4 @@
+import type { NewTopic } from './challengeNames';
 import { Rational } from './rational';
 import { fmtR, fmtSlopeIntercept, fmtTerms, type Markup } from './markup';
 import { parseAnswer } from './answers';
@@ -22,7 +23,7 @@ import { CENTROID_EMPTY, partName, solveCentroid, type MedianPart } from './cent
  * inputs its tool takes (a "spec"), so checking reuses the real solver and
  * a student's own problem works exactly like a generated one.
  */
-export type NewTopic = 'pointSlope' | 'systems' | 'quadratic' | 'factoring' | 'pythag' | 'area' | 'trig' | 'midsegment' | 'isosceles' | 'linearEq' | 'triangleAngles' | 'centroid' | 'stats' | 'sequences';
+export type { NewTopic };
 export type Spec = Record<string, string>;
 type Difficulty = 'gentle' | 'regular' | 'spicy';
 
@@ -941,4 +942,3 @@ const centroid: TopicDef = {
 };
 
 export const TOPICS: Record<NewTopic, TopicDef> = { pointSlope, systems, quadratic, factoring, pythag, area, trig, midsegment, isosceles, linearEq, triangleAngles, centroid, stats, sequences };
-export const NEW_TOPICS = Object.keys(TOPICS) as NewTopic[];

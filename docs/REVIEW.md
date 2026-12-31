@@ -141,18 +141,33 @@ Khan links to click once: `/math/precalculus`, `/math/algebra`,
 `/science/physics/light-waves`, AP Chemistry kinetics, and the units for
 vectors, conics, rational functions and the unit circle.
 
-## 9. Checks run
+## 9. Second night (2026-12-30)
 
-- All 3,558 unit tests pass (98 of them feed odd input to every solver, and
-  about 170 check that steps read tidily and calculator lines work out), and
+| What | OK? |
+| --- | --- |
+| **Bugs:** every tool was fed odd input at many window sizes. The biggest find: "1 1/2" was read as 11/2 in about 800 boxes. It's 1.5 now. | |
+| Labels in pictures stay off each other, long box names wrap, and the calculator and timer fit small windows. | |
+| **Two new tools:** Fractions & factors, and Limits. | |
+| **Type or paste anywhere on the desk** and the type box opens with it. The answer shows while you type, and the box finds tools by name. | |
+| **The Feedback card moved** from the top of the backpack to a small row under the type box, next to What's new. | |
+| **"Fits these too"** under an answer lists every tool that can use it, and solves it there if nothing is left to type. | |
+| Right-click the desk to put a tool there. Double-click it to type a problem. | |
+| **15 new looks** in Customize, in four groups. Each was checked light and dark, on a phone, on Lite and with motion turned down. | |
+| **A separate redesign demo** is in `~/Projects/uji-sheet`: homework as one page instead of windows. Its plan is in `docs/PLAN.md` there. Nothing from it is in UJI. | |
+
+## 10. Checks run
+
+- All 4,099 unit tests pass (they include odd input for every solver, and
+  checks that steps read tidily and calculator lines work out), and
   the 8 solver-consistency checks. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.
-- Production build works. The main bundle is about 1,790 kB: smaller than
-  before the solvers were added, because tools now load when first opened.
+- Production build works. The first file is 1,383 kB (488 kB compressed), down
+  from 2,079 kB (714 kB): every solver now loads when first opened. On a
+  simulated slow laptop UJI opens in 0.95 s instead of 1.19 s.
 - Headless Chromium: Formula and Kinematics in light and dark, at default
   and minimum size, on Max and Lite. No console errors.
 
-## 10. What only you can do
+## 11. What only you can do
 
 1. Run `supabase/migrations/0005_formulas.sql` in the Supabase SQL editor.
 2. With an `OPENAI_API_KEY` (preview deploy or `.env.local` with `vercel dev`):

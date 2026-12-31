@@ -1,6 +1,6 @@
 import type { UiFont } from '../state/types';
 import { DRAWN_PALETTES, type DrawnPaletteId } from './palettes';
-import type { SceneColors } from './scenes/kit';
+import type { SceneColors } from './colors';
 
 /**
  * Customize: how the desk looks and feels, saved in settings.appearance (and synced

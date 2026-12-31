@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { BOWL_H, BOWL_W, insideBowl } from '../../data/bowlShape';
 import { pixelPaths } from '../../data/pixel';
-import { rng } from '../../math/challenge';
+import { rng } from '../../math/rng';
 import { useQuality } from '../../appearance/quality';
 
 /**

@@ -1,3 +1,4 @@
+import { openTerminal } from './open';
 import { createEngine, type Engine } from './engine';
 import type { DeskEnv, Openable, WinInfo } from './env';
 import { deskCommands } from './commands/desk';
@@ -313,12 +314,3 @@ export function terminal(winId?: string): Engine {
   return engine;
 }
 
-/** Opens the Terminal, or brings it forward (the Konami code, the bag). */
-export function openTerminal() {
-  const ws = useWorkspace.getState();
-  const open = Object.values(ws.windows).find((w) => w.type === 'terminal');
-  if (open) {
-    ws.restore(open.id);
-    ws.focusWindow(open.id);
-  } else ws.openWindow('terminal');
-}

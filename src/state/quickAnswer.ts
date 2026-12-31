@@ -3,7 +3,7 @@ import { graphInstead } from '../math/graph/quickGraph';
 import { everydayFormula } from '../kits/detectEveryday';
 import { looksLikeWordProblem, quickCalc, typedFormula, type QuickCalc, type TypedFormula } from '../math/quickRoute';
 import { sendToGraph } from '../components/tools/bridge';
-import { openTerminal, terminal } from '../terminal/session';
+import { openTerminal } from '../terminal/open';
 import { launchProblem } from './problems';
 import { uid, useWorkspace } from './store';
 import { useUI } from './ui';
@@ -76,10 +76,12 @@ export function runQuick(route: QuickRoute) {
       // To the AI in the Terminal. It hands the math back to UJI, which shows its own result.
       openTerminal();
       const id = Object.values(useWorkspace.getState().windows).find((w) => w.type === 'terminal')?.id;
-      const eng = terminal(id);
-      // A question the terminal is waiting on would take this as its answer: stop it first.
-      if (eng.getSnapshot().state.awaiting) eng.interrupt();
-      eng.submit(`ai ${route.question}`);
+      void import('../terminal/session').then(({ terminal }) => {
+        const eng = terminal(id);
+        // A question the terminal is waiting on would take this as its answer: stop it first.
+        if (eng.getSnapshot().state.awaiting) eng.interrupt();
+        eng.submit(`ai ${route.question}`);
+      });
     }
   }
 }

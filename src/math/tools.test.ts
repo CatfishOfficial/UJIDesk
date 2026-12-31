@@ -13,7 +13,8 @@ import { buildStatsLesson, solveStats } from './stats';
 import { buildSeqLesson, solveSequence } from './sequences';
 import type { LessonDecision } from './lessons';
 import { detectProblem } from './detect';
-import { NEW_TOPICS, TOPICS } from './challengeTopics';
+import { NEW_TOPICS } from './challengeNames';
+import { TOPICS } from './challengeTopics';
 import { rng } from './challenge';
 
 const R = (s: string) => Rational.parse(s)!;

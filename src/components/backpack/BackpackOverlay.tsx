@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { useWorkspace } from '../../state/store';
 import { useUI, type BagView } from '../../state/ui';
 import { PixelIcon, type PixelIconName } from '../ui/pixel-icons/PixelIcon';
-import { RecognitionDialog } from '../tools/problem/RecognitionDialog';
+import { RecognitionDialog } from '../tools/problem/LaterRecognition';
 import { detectProblem } from '../../math/detect';
 import { dropPhoto, keepPhoto } from '../../state/importPhoto';
 import { BUTTON, DEFAULT_POS, buttonXY } from './geometry';

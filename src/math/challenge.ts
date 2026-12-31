@@ -4,9 +4,11 @@ import { parseAnswer } from './answers';
 import { solveSlopeFromPoints } from './slopeFromPoints';
 import { solveStandardToSlope } from './standardToSlope';
 import { fmtPlain } from './lessons';
-import { NEW_TOPICS, TOPICS, type NewTopic, type Spec } from './challengeTopics';
+import { TOPICS, type NewTopic, type Spec } from './challengeTopics';
+import { ALL_TOPICS, NEW_TOPICS, masteredAll, type ChallengeTopic } from './challengeNames';
+import { rng } from './rng';
 
-export type ChallengeTopic = 'slope' | 'standard' | NewTopic;
+export { ALL_TOPICS, masteredAll, rng, type ChallengeTopic };
 export type Difficulty = 'gentle' | 'regular' | 'spicy';
 
 export type ChallengeProblem =
@@ -14,7 +16,6 @@ export type ChallengeProblem =
   | { id: string; topic: 'standard'; equation: string }
   | { id: string; topic: NewTopic; spec: Spec };
 
-export const ALL_TOPICS: ChallengeTopic[] = ['slope', 'standard', ...NEW_TOPICS];
 export const TOPIC_LABEL: Record<ChallengeTopic, string> = {
   slope: 'Slope',
   standard: 'Standard form',
@@ -27,17 +28,6 @@ export interface ChallengeField {
   label: string;
 }
 
-/** Small seeded PRNG (mulberry32) so a set can be regenerated from its seed. */
-export function rng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const int = (r: () => number, lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
 
@@ -233,9 +223,6 @@ export const PERFECT_SET_SIZE = 10;
  */
 export const masteredBy = (results: SetResult[], custom: boolean, total: number): ChallengeTopic[] =>
   findsPerfectSetFish(results, custom, total) ? setTopics(results) : [];
-
-/** Has every practice topic been mastered? */
-export const masteredAll = (topics: readonly string[]) => ALL_TOPICS.every((t) => topics.includes(t));
 
 /** The fewest questions an unlimited set needs before its perfect run earns anything (the short set's length). */
 export const UNLIMITED_MIN = 5;

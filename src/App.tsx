@@ -26,7 +26,7 @@ import { startSync } from './state/sync';
 import { DEFAULT_ARRANGE } from './state/snap';
 import { handleUndoKey } from './state/undo';
 import { deskKey, listenOnDesk } from './state/deskKeys';
-import { openTerminal } from './terminal/session';
+import { openTerminal } from './terminal/open';
 import type { CSSProperties } from 'react';
 
 function useCompact() {

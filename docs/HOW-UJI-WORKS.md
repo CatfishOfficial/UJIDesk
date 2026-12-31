@@ -2109,6 +2109,16 @@ Quirks, from HANDOFF.md:
 Git: work goes straight to `main`, which deploys to Vercel. Commit locally,
 and push only when the owner says so.
 
+**What loads first.** The page starts with one file, about 490 kB compressed.
+Everything else (each solver, the Terminal, practice sets, the photo reader,
+Customize, moving backgrounds) is fetched when it's first opened, through
+`later()` in `components/ui/later.tsx`. A single plain `import` from a file
+that loads at the start can pull all of it back in, so `src/pwa/firstLoad.test.ts`
+follows the imports from `main.tsx` and fails with the path if one does. Small
+helpers shared by both sides live in files of their own (`kits/fail.ts`,
+`math/rng.ts`, `math/challengeNames.ts`, `terminal/open.ts`,
+`appearance/colors.ts`).
+
 ---
 
 ## 30. Doing common tasks
