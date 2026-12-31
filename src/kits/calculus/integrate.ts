@@ -360,6 +360,7 @@ function tidy(F: Node): Node {
 
 /** ∫ from a to b, worked out by adding up very thin slices (Gauss–Legendre on many pieces). NaN when it blows up. */
 export function area(f: (v: number) => number, a: number, b: number, pieces = 400): number {
+  if (a === b) return 0; // even where f has a hole
   const [n1, n2, w1, w2] = [0.3399810435848563, 0.8611363115940526, 0.6521451548625461, 0.34785484513745385];
   const h = (b - a) / pieces / 2;
   let s = 0;

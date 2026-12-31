@@ -16,7 +16,8 @@ const cutsOf = (v: (t: number) => number, a: number, b: number) => [a, ...zeros(
 
 /** A dot on a line, and the graph of where it is. Press play, or slide the time. */
 function Mover({ s, v, a, b, t0 }: { s: (t: number) => number; v: (t: number) => number; a: number; b: number; t0: number }) {
-  const [t, setT] = useState(t0);
+  // sin(t)/t has no value at t = 0: start at the first time it does.
+  const [t, setT] = useState(() => (Number.isFinite(s(t0)) ? t0 : (Array.from({ length: 101 }, (_, k) => a + ((b - a) * k) / 100).find((q) => Number.isFinite(s(q)) && Number.isFinite(v(q))) ?? t0)));
   const [on, setOn] = useState(false);
   const last = useRef(0);
   useEffect(() => {
@@ -38,22 +39,23 @@ function Mover({ s, v, a, b, t0 }: { s: (t: number) => number; v: (t: number) =>
   const span = hi - lo || 1;
   const PX = (q: number) => 24 + ((q - lo) / span) * 272;
   const [p, w] = [s(t), v(t)];
+  const here = Number.isFinite(p);
   const len = Math.sign(w) * Math.min(60, Math.abs(w / (Math.max(...Array.from({ length: 41 }, (_, k) => Math.abs(v(a + ((b - a) * k) / 40))).filter(Number.isFinite), 1e-9))) * 60);
   const step = Number(((b - a) / 100).toPrecision(1));
   return (
     <div className="kit-live">
-      <svg className="fig sci" viewBox="0 0 320 54" role="img" aria-label={`At t = ${np(Number(t.toFixed(2)))} it’s at ${np(Number(p.toPrecision(3)))}`}>
+      <svg className="fig sci" viewBox="0 0 320 54" role="img" aria-label={`At t = ${np(Number(t.toFixed(2)))} ${here ? `it’s at ${np(Number(p.toPrecision(3)))}` : 'it has no position'}`}>
         <path className="sci-line" d="M14,34 H306" />
         <path className="sci-line" d={`M${PX(0)},29 V39`} /><text className="fig-tick-label" x={PX(0)} y={50} textAnchor="middle">0</text>
-        {Math.abs(len) > 3 && <path className="kit-mover-v" d={`M${PX(p)},18 h${len} m${-Math.sign(len) * 5},-4 l${Math.sign(len) * 5},4 l${-Math.sign(len) * 5},4`} />}
-        <circle className="kit-dot" data-tone="coral" cx={PX(p)} cy={34} r={7} />
+        {here && Math.abs(len) > 3 && <path className="kit-mover-v" d={`M${PX(p)},18 h${len} m${-Math.sign(len) * 5},-4 l${Math.sign(len) * 5},4 l${-Math.sign(len) * 5},4`} />}
+        {here && <circle className="kit-dot" data-tone="coral" cx={PX(p)} cy={34} r={7} />}
       </svg>
-      <Plot label="Where it is over time" x={[a - (b - a) * 0.06, b * 1.04]} h={150} curves={[{ f: s, from: a, to: b }]} points={[{ x: t, y: p, tone: 'coral' }]} xName="t" yName="position" />
+      <Plot label="Where it is over time" x={[a - (b - a) * 0.06, b * 1.04]} h={150} curves={[{ f: s, from: a, to: b }]} points={here ? [{ x: t, y: p, tone: 'coral' }] : []} xName="t" yName="position" />
       <div className="kit-mover-row">
         <button type="button" className="btn btn-sm" onClick={() => { if (!on && t >= b - 1e-9) setT(a); setOn(!on); }}>{on ? 'Pause' : 'Play'}</button>
         <Wave label="Time" value={t} min={a} max={b} step={step} onChange={(q) => { setOn(false); setT(q); }} format={(q) => `t = ${np(Number(q.toFixed(2)))}`} tone="coral" />
       </div>
-      <p className="kit-note">{`Position ${np(Number(p.toPrecision(4)))}, velocity ${np(Number(w.toPrecision(4)))}: ${Math.abs(w) < 1e-6 ? 'stopped' : w > 0 ? 'moving right' : 'moving left'}.`}</p>
+      <p className="kit-note">{!here ? `There’s no position at t = ${np(Number(t.toFixed(2)))}: the function has no value there.` : !Number.isFinite(w) ? `Position ${np(Number(p.toPrecision(4)))}. There’s no single velocity here.` : `Position ${np(Number(p.toPrecision(4)))}, velocity ${np(Number(w.toPrecision(4)))}: ${Math.abs(w) < 1e-6 ? 'stopped' : w > 0 ? 'moving right' : 'moving left'}.`}</p>
     </div>
   );
 }

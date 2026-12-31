@@ -342,6 +342,19 @@ function power(base: Node, e: Rational, open: boolean): Sum {
   if (e.isOne()) return s;
   if (s.length === 1) {
     const [t] = s;
+    if (!e.isInteger() && e.d % 2n === 0n) {
+      // √(−x) and √(x(x − 1)) are real numbers where √x isn't, so parts that can be negative stay under one root.
+      const even = (g: Factor) => positive(g.b) || (isR(g.e) && g.e.d % 2n === 1n && g.e.n % 2n === 0n);
+      const loose = t.f.filter((g) => !even(g));
+      if (loose.length > 1 || (loose.length === 1 && t.c.isNegative())) {
+        const [front] = power(fromSum([{ c: t.c.abs(), f: t.f.filter(even) }]), e, open);
+        // √(4 · …) is 2√…, but √2 goes back in with the rest: √(−2x), not √2 · √(−x).
+        const sq = e.d === 2n && e.n === 1n ? squareFree(t.c.abs().n * t.c.d) : null;
+        const [out, r] = sq ? [power(fromSum([{ c: ONE, f: t.f.filter(even) }]), e, open)[0], Rational.of(sq.r)] : [front, ONE];
+        const inner = fromSum([{ c: t.c.isNegative() ? r.neg() : r, f: loose }]);
+        return [timesTerm(sq ? { c: out.c.mul(Rational.of(sq.k, t.c.d)), f: out.f } : out, { c: ONE, f: [{ b: inner, e }] })];
+      }
+    }
     let c: Rational | null = null;
     const extra: Factor[] = [];
     if (e.isInteger()) c = powR(t.c, Number(e.n));
@@ -362,7 +375,7 @@ function power(base: Node, e: Rational, open: boolean): Sum {
     let out: Term = { c, f: [] };
     for (const g of [...extra, ...t.f]) {
       // √(x²) is |x|, not x.
-      if (isR(g.e) && !e.isInteger() && e.d % 2n === 0n && g.e.isInteger() && g.e.n % 2n === 0n && !positive(g.b)) {
+      if (isR(g.e) && !e.isInteger() && e.d % 2n === 0n && g.e.d % 2n === 1n && g.e.n % 2n === 0n && !positive(g.b)) {
         const p = g.e.mul(e);
         out = timesTerm(out, p.isInteger() && p.n % 2n === 0n ? { c: ONE, f: [{ b: g.b, e: p }] } : { c: ONE, f: [{ b: fn('abs', g.b), e: p }] });
         continue;

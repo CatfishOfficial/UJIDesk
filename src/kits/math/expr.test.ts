@@ -41,6 +41,18 @@ describe('reading and tidying expressions', () => {
   });
 });
 
+describe('roots of things that can be negative', () => {
+  // √(−x) once turned into √x · √(−1), which isn't a number anywhere.
+  it.each([['sqrt(-x)', '√{-x}'], ['sqrt(-4x)', '2√{-x}'], ['sqrt(-2x)', '√{-2x}'], ['sqrt(x^2)', '|x|'], ['sqrt(4x^2)', '2|x|'], ['sqrt(12x)', '2√{3}√{x}']])('%s is %s', (src, want) => expect(S(src)).toBe(want));
+  it('stays the same function', () => {
+    for (const src of ['sqrt(-x)', 'sqrt(-3x)', 'sqrt(x(x-1))', 'sqrt(x/(x-1))', 'sqrt(-x/2)', '(-x)^(3/2)', '1/sqrt(-x)', 'sqrt(-x^3)', 'sqrt(8x(x-1))', 'sqrt(x^2(x+5))', '(x^(2/3))^(3/2)', 'sqrt(-x*e^x)'])
+      for (const v of [-3.3, -0.4, 0.7, 2.6]) {
+        const f = read(src, 'f');
+        if (Number.isFinite(at(f, v))) for (const g of [simplify(f), expand(f)]) expect(at(g, v), `${src} → ${show(g)} at ${v}`).toBeCloseTo(at(f, v), 8);
+      }
+  });
+});
+
 describe('derivatives', () => {
   it.each([
     ['x^3', '3x^{2}'],

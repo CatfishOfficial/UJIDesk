@@ -215,19 +215,22 @@ function curve(i: Inputs): KitOk {
 // ─── Parametric ────────────────────────────────────────────────────────
 
 function Trace({ X, Y, a, b }: { X: (t: number) => number; Y: (t: number) => number; a: number; b: number }) {
-  const [t, setT] = useState(a + (b - a) * 0.3);
+  // It starts where there's a point: x = ln t has none until t passes 0.
+  const [t, setT] = useState(() => [0.3, 0.5, 0.6, 0.7, 0.8, 0.9, 0.98, 0.2, 0.1, 0.02].map((k) => a + (b - a) * k).find((q) => Number.isFinite(X(q)) && Number.isFinite(Y(q))) ?? a + (b - a) * 0.3);
   const pts = Array.from({ length: 401 }, (_, j): [number, number] => { const v = a + ((b - a) * j) / 400; return [X(v), Y(v)]; }).filter((p) => p.every(Number.isFinite));
   const [xs, ys] = [pts.map((p) => p[0]), pts.map((p) => p[1])];
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const pad = Math.max(x1 - x0, y1 - y0, 1) * 0.12;
   const near = [X(t + (b - a) / 60), Y(t + (b - a) / 60)];
   const [px, py] = [X(t), Y(t)];
+  const here = Number.isFinite(px) && Number.isFinite(py);
   const L = Math.hypot(near[0] - px, near[1] - py) || 1;
   const far = Math.max(x1 - x0, y1 - y0) * 0.16;
   return (
     <Stack>
-      <Plot label="The path, with a dot moving along it" square h={230} x={[x0 - pad, x1 + pad]} y={[y0 - pad, y1 + pad]} paths={[{ pts }]} points={[{ x: px, y: py, tone: 'coral', label: `(${np(Number(px.toPrecision(3)))}, ${np(Number(py.toPrecision(3)))})` }]} arrows={[{ from: [px, py], to: [px + ((near[0] - px) / L) * far, py + ((near[1] - py) / L) * far], tone: 'coral' }]} />
+      <Plot label="The path, with a dot moving along it" square h={230} x={[x0 - pad, x1 + pad]} y={[y0 - pad, y1 + pad]} paths={[{ pts }]} points={here ? [{ x: px, y: py, tone: 'coral', label: `(${np(Number(px.toPrecision(3)))}, ${np(Number(py.toPrecision(3)))})` }] : []} arrows={here && near.every(Number.isFinite) ? [{ from: [px, py], to: [px + ((near[0] - px) / L) * far, py + ((near[1] - py) / L) * far], tone: 'coral' }] : []} />
       <Wave label="Slide t" value={t} min={a} max={b} step={(b - a) / 200} onChange={setT} format={(v) => `t = ${np(Number(v.toFixed(2)))}`} tone="coral" />
+      {!here && <p className="kit-note">There’s no point at this t.</p>}
     </Stack>
   );
 }
@@ -289,7 +292,7 @@ function param(i: Inputs): KitOk {
   if (!(a < b)) fail('The start of t has to come before the end.', 'b');
   const [fx, fy] = [(t: number) => at(X, t), (t: number) => at(Y, t)];
   const [s, e] = [[fx(a), fy(a)], [fx(b), fy(b)]];
-  const pt = (p: number[]) => (p.every(Number.isFinite) ? `(${m1(p[0])}, ${m1(p[1])})` : '"undefined"');
+  const pt = (p: number[]) => (p.every(Number.isFinite) ? `(${m1(p[0])}, ${m1(p[1])})` : '"no point there"');
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `x = ${plain(T(show(X)))}, y = ${plain(T(show(Y)))}`, caption: caption || 'The same curve, without t.',
     details: [{ label: `Starts at t = ${plain(m1(a))}`, value: pt(s) }, { label: `Ends at t = ${plain(m1(b))}`, value: pt(e) }],
