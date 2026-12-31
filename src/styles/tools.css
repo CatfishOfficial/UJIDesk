@@ -1084,6 +1084,20 @@ p.problem-error {
 .calc-no-exact.is-after {
   margin-left: 0.5em;
 }
+.calc-rad {
+  margin-left: 0.6em;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font: 600 12px/1.4 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.calc-rad:first-child {
+  margin-left: 0;
+}
 .calc-error {
   color: var(--coral);
   font-family: var(--font-ui);

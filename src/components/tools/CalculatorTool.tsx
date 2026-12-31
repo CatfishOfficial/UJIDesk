@@ -243,6 +243,15 @@ export function CalculatorTool({ winId }: { winId: string }) {
   const notWhole = (value: string) => !/^[−-]?\d+$/.test(value);
   const noExact = data.exact && !error && (data.fresh ? !!lastExact && !('error' in lastExact) && !lastExact.exact && notWhole(lastExact.value) : !!preview && !preview.exact && notWhole(preview.value));
 
+  // sin(π/3) in degrees is nearly 0, which is hardly ever what was meant.
+  const about = data.fresh ? (showsAnswer ? tape[0].expr : '') : expr;
+  const inPi = scientific && angle === 'deg' && !error && /(?<!a|arc)(?:sin|cos|tan|sec|csc|cot)\s*\(?[^()]*(?:π|pi)/i.test(about);
+  const toRadians = inPi && (
+    <button type="button" className="calc-rad" title="This is worked out in degrees. An angle with π in it is usually in radians." onClick={() => update({ angle: 'rad', expr: about, fresh: false })}>
+      Switch to radians?
+    </button>
+  );
+
   return (
     <div className="calc" ref={root}>
       <div className="calc-top">
@@ -363,9 +372,10 @@ export function CalculatorTool({ winId }: { winId: string }) {
                 <>
                   = <Grab text={preview.value}>{preview.value}</Grab>
                   {noExact && <span className="calc-no-exact is-after">(no exact form)</span>}
+                  {toRadians}
                 </>
               ) : (
-                '\u00a0'
+                toRadians || '\u00a0'
               )}
             </div>
           </div>

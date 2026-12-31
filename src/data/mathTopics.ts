@@ -99,7 +99,7 @@ export const MATH_TOPICS: MathTopic[] = [
     title: 'Data',
     modes: [
       { type: 'stats', label: 'Averages', title: 'Mean, median, mode and range of a list' },
-      { type: 'spread', label: 'Spread', title: 'Quartiles, box plots and standard deviation' },
+      { type: 'spread', label: 'Spread', title: 'Box plots, standard deviation and the line of best fit' },
       { type: 'sequences', label: 'Sequences', title: 'Arithmetic and geometric sequences and series' },
     ],
   },

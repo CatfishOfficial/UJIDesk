@@ -93,6 +93,8 @@ export interface QuickCalc {
   value: string;
   /** An exact form when it differs (√2 for 1.414…), else null. */
   exact: string | null;
+  /** Worked out in radians, because the angle has a π in it. */
+  rad?: true;
 }
 
 /** Arithmetic the calculator can do, worked out. Null for anything else, or a sum with no real answer. */
@@ -108,7 +110,12 @@ export function quickCalc(text: string, angle: 'deg' | 'rad' = 'deg'): QuickCalc
   // 1,000 is a thousand; any other comma ("3, 7, 11") makes it a list, not a sum.
   const plain = bare.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
   if (plain.includes(',')) return null;
+  // sin(π/3) is in radians, whatever the calculator is set to. A line that mixes both kinds isn't guessed at.
+  const pies = /°/.test(typed) ? [] : [...plain.matchAll(/(?<!a|arc)(?:sin|cos|tan|sec|csc|cot)(?!h)\s*(\((?:[^()]|\([^()]*\))*\)|[^\s+*,)-]+)/gi)].map((m) => /π|pi/i.test(m[1]) || /^\(?0\)?$/.test(m[1]));
+  const rad = angle === 'deg' && pies.some(Boolean) && /π|pi/i.test(plain);
+  if (rad && !pies.every(Boolean)) return null;
+  if (rad) angle = 'rad';
   const r = compute(plain.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/'), angle);
   if ('error' in r || r.value === 'Not a number' || r.value.includes('∞')) return null;
-  return { expr: bare, value: r.value, exact: r.exact && r.exact !== r.value ? r.exact : null };
+  return { expr: bare, value: r.value, exact: r.exact && r.exact !== r.value ? r.exact : null, ...(rad ? { rad } : {}) };
 }

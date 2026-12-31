@@ -45,6 +45,11 @@ export function tidy(raw: string): string {
 
   // "0 to 60 mph": the unit belongs to both.
   t = t.replace(new RegExp(String.raw`(?<![\d.])(\d+(?:\.\d+)?)\s*(to|-|–)\s*(\d+(?:\.\d+)?)\s*(${SPEEDS})(?![a-z])`, 'gi'), (all: string, a: string, _to: string, b: string, u: string) => (/accelerat|speeds? up|slow|brak|car|bike|truck|train|goes|go\b|gets?\b/i.test(t) ? `from ${a} ${u} to ${b} ${u}` : all)).replace(/\bfrom\s+from\b/gi, 'from');
+  // "From 20 to 50 C": both are temperatures.
+  t = t.replace(/(?<![\d.])(-?\d+(?:\.\d+)?)\s*(to|-|–)\s*(-?\d+(?:\.\d+)?)\s*(?:°\s*|degrees?\s*|deg\s*)?(C|F|K|celsius|fahrenheit|kelvin)(?![a-zA-Z])/g, (_all, a: string, _to: string, b: string, u: string) => { const k = u[0].toUpperCase(); const d = k === 'K' ? 'K' : `°${k}`; return `${a} ${d} to ${b} ${d}`; });
+  // "Resistors 2, 3 and 6 in parallel": ohms, when nothing says otherwise.
+  t = t.replace(/^(.*?\bresistors?\s*(?:of|:)?\s*)((?:\d+(?:\.\d+)?\s*(?:,|and|&|\s)\s*(?:and\s+)?)+\d+(?:\.\d+)?)(\s+(?:are\s+)?(?:connected\s+)?in\s+(?:parallel|series))/i, (_all, lead: string, list: string, end: string) => `${lead}${(list.match(/\d+(?:\.\d+)?/g) ?? []).map((d) => `${d} ohms`).join(', ')}${end}`);
+  t = t.replace(/^\s*factor\s+(?:by|using)\s+grouping\s*:?\s*/i, 'factor ');
   // "3 resistors 2, 3 and 6 ohms": the 3 counts them, and all three are in ohms.
   t = t.replace(/\b((?:\d+|two|three|four|five)\s+(?:resistors|capacitors|bulbs))\s+(?=\d)/gi, '$1: ');
   t = t.replace(/(?<![\d.])((?:\d+(?:\.\d+)?\s*,\s*)*\d+(?:\.\d+)?\s*,?\s*(?:and|&)\s*)(\d+(?:\.\d+)?)\s*(k?ohms?|kΩ|Ω|MΩ|µF|nF|pF)(?![a-zA-Z])/gi, (_all, lead: string, last: string, u: string) => `${lead.replace(/\d+(?:\.\d+)?/g, (d) => `${d} ${u}`)}${last} ${u}`);

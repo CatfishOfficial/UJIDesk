@@ -20,6 +20,19 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-31-e',
+    date: '2026-12-31',
+    title: 'Best-fit lines, and range',
+    items: [
+      'Data has a Best-fit line tab under Spread: slope, intercept, how strong the pattern is, and a prediction.',
+      'Functions gives the range next to the domain.',
+      'sin(π/3) is worked out in radians. The calculator offers to switch when it’s set to degrees.',
+      'Type “reflect (3, 4) over the x axis”, “17 divided by 5 with remainder” or “sum from n = 1 to 10 of n^2”.',
+      'When UJI can’t tell which tool you need, it offers to ask the AI.',
+      'UJI opens faster.',
+    ],
+  },
+  {
     id: '2026-12-31-d',
     date: '2026-12-31',
     title: 'Names and formulas',

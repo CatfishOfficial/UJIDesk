@@ -3,7 +3,7 @@ import { toPlain, type Markup } from '../../math/markup';
 import { askNum, askPick, choiceOf, eqn, fail, int, khan, n, nz, pick, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, type Rng, frac } from '../kit';
 import { NumberLine, Plot, Stack } from '../figures';
 import { Flaps } from '../toys';
-import { asInequality, asIntervals, asNumberLine, both, contains, type SolutionSet } from './intervals';
+import { asInequality, asIntervals, asNumberLine, both, contains, endR, type SolutionSet } from './intervals';
 import { at, exact, expand, graphText, num, polyOf, put, read, shortest, show, simplify, uses, x, type Node } from './expr';
 import { allBut, realRoots, whereSign } from './roots';
 import { count, plainShow, undo } from './undo';
@@ -274,6 +274,8 @@ function domain(i: Inputs): KitOk {
   }
   if (!rules.length) add('Look for trouble', show(f), 'No division by x, no even roots, no logs: nothing can go wrong.', 'none');
   if (rules.length > 1) add('Keep the numbers that pass every test', asInequality(set, 'x'));
+  const ys = rangeOf(f);
+  if (ys) add('And what comes out?', asInequality(ys, 'y'), 'That’s the range: every y the graph reaches.', 'range');
   const label = `Domain of ${plain(show(f))}`;
   const answer = asInequality(set, 'x');
   const xs = set.flatMap((s) => [s.a?.v, s.b?.v]).filter((v): v is number => v !== undefined);
@@ -281,7 +283,7 @@ function domain(i: Inputs): KitOk {
   const DANGER = ['Dividing by 0, even roots of negatives, logs of 0 or less', 'Any negative number at all', 'Any fraction at all'];
   return {
     ok: true, answer, answerPlain: plain(answer).replace(/\s+/g, ' '), answerSize: 'lg', steps, label,
-    details: [{ label: 'Interval notation', value: asIntervals(set) }],
+    details: [{ label: 'Interval notation', value: asIntervals(set) }, ...(ys ? [{ label: 'Range', value: asInequality(ys, 'y') }, { label: 'Range in intervals', value: asIntervals(ys) }] : [])],
     figure: (
       <Stack>
         <Plot label="The graph" h={170} x={windowOf(num(0), xs)} curves={[{ f: (v) => at(f, v) }]} vlines={holes.map((v) => ({ x: v, tone: 'coral' as const, label: `x ≠ ${plain(n(v))}` }))} />
@@ -300,6 +302,77 @@ function decoys(set: SolutionSet): string[] {
   const e = set.flatMap((s) => [s.a, s.b]).find((k) => k);
   const m = e ? plain(e.m) : '0';
   return ['All real numbers', `x ≠ ${m}`, `x < ${m}`, `x > ${m}`, `x ≥ ${m}`].filter((d) => d !== plain(asInequality(set, 'x')).replace(/\s+/g, ' ')).slice(0, 3);
+}
+
+// ─── Range ─────────────────────────────────────────────────────────────
+
+interface Piece { lo: Rational | null; hi: Rational | null; lo0: boolean; hi0: boolean }
+const EVERY: Piece[] = [{ lo: null, hi: null, lo0: true, hi0: true }];
+const upFrom = (r: Rational, open = false): Piece[] => [{ lo: r, hi: null, lo0: open, hi0: true }];
+const isEvery = (p: Piece[] | null) => !!p && p.length === 1 && !p[0].lo && !p[0].hi;
+/** Every value times k, plus c. */
+const moved = (p: Piece[] | null, k: Rational, c = Rational.ZERO): Piece[] | null => {
+  if (!p || k.isZero()) return null;
+  const go = (r: Rational | null) => r && r.mul(k).add(c);
+  return p.map((q) => (k.isNegative() ? { lo: go(q.hi), hi: go(q.lo), lo0: q.hi0, hi0: q.lo0 } : { ...q, lo: go(q.lo), hi: go(q.hi) })).sort((a, b) => (a.lo?.toNumber() ?? -Infinity) - (b.lo?.toNumber() ?? -Infinity));
+};
+/** Every y the rule gives, or null when it isn't one UJI is sure about. x may only show up once, or in a polynomial. */
+function outputs(f: Node): Piece[] | null {
+  if (!uses(f)) { const c = exact(f); return c && [{ lo: c, hi: c, lo0: false, hi0: false }]; }
+  if (f.t === 'bin' && f.op === '^' && uses(f.a)) {
+    const e = exact(f.b);
+    const top = outputs(f.a);
+    if (e?.isInteger() && !e.isNegative() && !e.isZero() && isEvery(top)) return e.n % 2n === 0n ? upFrom(Rational.ZERO) : EVERY;
+  }
+  const p = polyOf(f);
+  if (p) {
+    const c = trimPoly(p);
+    if (c.length % 2 === 0) return EVERY;
+    if (c.length !== 3) return null;
+    const top = c[0].sub(c[1].mul(c[1]).div(c[2].mul(Rational.of(4))));
+    return c[2].isNegative() ? [{ lo: null, hi: top, lo0: true, hi0: false }] : upFrom(top);
+  }
+  if (f.t === 'neg') return moved(outputs(f.a), Rational.of(-1));
+  if (f.t === 'fn') {
+    const u = outputs(f.a);
+    if (!u || u.length !== 1) return null;
+    const { lo, hi } = u[0];
+    if (f.name === 'sqrt') {
+      if (hi) return null;
+      if (!lo || lo.isNegative() || lo.isZero()) return upFrom(Rational.ZERO, !!lo && lo.isZero() && u[0].lo0);
+      const r = exact({ t: 'fn', name: 'sqrt', a: num(lo) });
+      return r && upFrom(r, u[0].lo0);
+    }
+    if (f.name === 'abs') return isEvery(u) || (lo && !hi && (lo.isNegative() || lo.isZero())) || (hi && !lo && !hi.isNegative()) ? upFrom(Rational.ZERO) : lo && !hi ? u : hi && !lo ? moved(u, Rational.of(-1)) : null;
+    if (f.name === 'ln' || f.name === 'log') return !hi && (!lo || lo.isNegative() || lo.isZero()) ? EVERY : null;
+    if ((f.name === 'sin' || f.name === 'cos') && isEvery(u)) return [{ lo: Rational.of(-1), hi: Rational.of(1), lo0: false, hi0: false }];
+    return null;
+  }
+  if (f.t !== 'bin') return null;
+  const [a, b] = [uses(f.a), uses(f.b)];
+  if (f.op === '^' && !a) {
+    const base = at(f.a, 0);
+    return base > 0 && base !== 1 && isEvery(outputs(f.b)) ? upFrom(Rational.ZERO, true) : null;
+  }
+  // A line over a line gets every height but one.
+  const m = mobius(f);
+  if (m && m[0].mul(m[3]).equals(m[1].mul(m[2])) === false) { const gap = m[0].div(m[2]); return [{ lo: null, hi: gap, lo0: true, hi0: true }, { lo: gap, hi: null, lo0: true, hi0: true }]; }
+  if (a && b) return null;
+  const c = exact(a ? f.b : f.a);
+  if (!c) return null;
+  const u = outputs(a ? f.a : f.b);
+  if (f.op === '+') return moved(u, Rational.ONE, c);
+  if (f.op === '-') return a ? moved(u, Rational.ONE, c.neg()) : moved(u, Rational.of(-1), c);
+  if (f.op === '*') return moved(u, c);
+  return f.op === '/' && a && !c.isZero() ? moved(u, c.recip()) : null;
+}
+/** The range as stretches, for writing out. */
+export function rangeOf(f: Node): SolutionSet | null {
+  try {
+    return outputs(f)?.map((q) => ({ a: q.lo && endR(q.lo), b: q.hi && endR(q.hi), ao: q.lo0, bo: q.hi0 })) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 // ─── Is it a function? ─────────────────────────────────────────────────
@@ -383,7 +456,7 @@ const kit: KitDef = {
     { id: 'eval', label: 'Evaluate', title: 'Work out f(3)', fields: [F, { kind: 'expr', key: 'a', label: 'x =', placeholder: '3', reads: (v) => show(read(v, 'a')) }], solve: evaluate, examples: [{ f: 'x² − 3x + 2', a: '−4' }, { f: '√(x + 7) − 1', a: '9' }, { f: '(x + 1) / (x − 2)', a: '5' }, { f: '3·2^x', a: '4' }], make: (r) => ({ f: rule(r), a: String(nz(r, -5, 6)).replace('-', '−') }) },
     { id: 'compose', label: 'Compose', title: 'f(g(x)): one rule inside another', fields: [ORDER, { ...F, placeholder: 'x² + 1' } as KitField, { kind: 'expr', key: 'g', label: 'g(x) =', wants: 'function', placeholder: '2x − 3', reads: (v) => show(read(v, 'g')) }, { kind: 'expr', key: 'a', label: 'At x =', placeholder: '2', optional: true }], solve: compose, examples: [{ f: 'x² + 1', g: '2x − 3', a: '2', c_order: 'fg' }, { f: '√x', g: 'x + 5', a: '4', c_order: 'fg' }, { f: 'x² − 4', g: '3x', a: '', c_order: 'gf' }], make: (r, cur) => ({ c_order: cur.c_order ?? 'fg', f: `x²${sg(nz(r, -6, 6), pick(r, ['', 'x']))}`, g: `${lead(nz(r, 1, 5), 'x')}${sg(nz(r, -7, 7))}`, a: String(int(r, 1, 5)) }) },
     { id: 'inverse', label: 'Inverse', title: 'The rule that undoes f', fields: [{ ...F, placeholder: '2x − 5' } as KitField], solve: inverse, examples: [{ f: '2x − 5' }, { f: '(x + 3) / (x − 2)' }, { f: 'x³ + 4' }, { f: '√(x − 1) + 2' }, { f: 'e^(2x)' }], make: (r) => ({ f: pick(r, [() => `${lead(nz(r, 2, 7), 'x')}${sg(nz(r, -9, 9))}`, () => `(x${sg(nz(r, -9, 9))}) / ${int(r, 2, 7)}`, () => `x³${sg(nz(r, -9, 9))}`, () => `√(x${sg(nz(r, -6, 6))})${sg(int(r, 1, 5))}`, () => { const a = nz(r, -6, 6); let b = nz(r, -6, 6); if (a === b) b += 7; return `(x${sg(a)}) / (x${sg(b)})`; }])() }) },
-    { id: 'domain', label: 'Domain', title: 'Which x are allowed', fields: [{ ...F, placeholder: '√(x − 3) / (x − 5)' } as KitField], solve: domain, examples: [{ f: '√(x − 3) / (x − 5)' }, { f: '1 / (x² − 9)' }, { f: 'ln(2x + 6)' }, { f: '√(16 − x²)' }, { f: 'x² + 4x' }], make: (r) => ({ f: pick(r, [() => `√(${lead(nz(r, -3, 3), 'x')}${sg(nz(r, -9, 9))})`, () => `${int(r, 1, 7)} / (x² − ${int(r, 1, 6) ** 2})`, () => `ln(x${sg(nz(r, -8, 8))})`, () => `(x${sg(nz(r, -5, 5))}) / (x${sg(nz(r, -8, 8))})`, () => `√(x${sg(nz(r, -6, 6))}) / (x${sg(nz(r, -9, 9))})`])() }) },
+    { id: 'domain', label: 'Domain & range', title: 'Which x can go in, and which y come out', fields: [{ ...F, placeholder: '√(x − 3) / (x − 5)' } as KitField], solve: domain, examples: [{ f: '√(x − 3) / (x − 5)' }, { f: '1 / (x² − 9)' }, { f: 'ln(2x + 6)' }, { f: '√(16 − x²)' }, { f: 'x² + 4x' }], make: (r) => ({ f: pick(r, [() => `√(${lead(nz(r, -3, 3), 'x')}${sg(nz(r, -9, 9))})`, () => `${int(r, 1, 7)} / (x² − ${int(r, 1, 6) ** 2})`, () => `ln(x${sg(nz(r, -8, 8))})`, () => `(x${sg(nz(r, -5, 5))}) / (x${sg(nz(r, -8, 8))})`, () => `√(x${sg(nz(r, -6, 6))}) / (x${sg(nz(r, -9, 9))})`])() }) },
     { id: 'test', label: 'Function?', title: 'Is this set of points a function?', fields: [{ kind: 'expr', key: 'pts', label: 'Points', placeholder: '(1, 2), (2, 5), (3, 5)' }], solve: relation, examples: [{ pts: '(1, 2), (2, 5), (3, 5), (4, 0)' }, { pts: '(−1, 3), (0, 4), (2, 1), (0, −2)' }], make: (r) => { const k = int(r, 3, 6); const xs = Array.from({ length: k }, () => int(r, -5, 6)); return { pts: xs.map((v) => `(${String(v).replace('-', '−')}, ${String(int(r, -5, 8)).replace('-', '−')})`).join(', ') }; } },
   ],
   khan: [khan('unit', 'Functions', 'https://www.khanacademy.org/math/algebra/x2f8bb11595b61c86:functions')],

@@ -1,8 +1,9 @@
 import type { SolvedView } from '../components/tools/problem/types';
 import { isKitType } from '../kits/meta';
 import { namePlain } from '../math/formula/format';
+import { toPlain } from '../math/markup';
 import { plainInputs } from '../math/typed';
-import { askedFor } from './asked';
+import { askedFor, partAsked } from './asked';
 import type { WindowType } from './types';
 
 type Inputs = Record<string, string>;
@@ -84,7 +85,8 @@ export async function peekAnswer(type: WindowType, inputs: Inputs, question = ''
   try {
     const solve = await solverFor(type);
     const r = solve?.(inputs);
-    const said = r?.ok ? (askedFor(question, r.details) ?? r.answerPlain?.trim()) : '';
+    const range = r?.ok && /\bdomain\s*(?:and|&)\s*(?:the\s+)?range\b|\brange\s*(?:and|&)\s*(?:the\s+)?domain\b/i.test(question) && r.details?.find((d) => d.label === 'Range');
+    const said = range ? `${r!.answerPlain}, and ${toPlain(range.value)}` : r?.ok ? (askedFor(question, r.details) ?? partAsked(question, r.answerPlain) ?? r.answerPlain?.trim()) : '';
     return said && said.length <= FITS && !said.includes('\n') ? said : null;
   } catch {
     return null;

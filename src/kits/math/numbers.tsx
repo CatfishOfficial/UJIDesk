@@ -199,10 +199,13 @@ function fractions(i: Inputs): KitOk {
 
   const answer = over(r);
   const dec = r.toNumber();
+  // 17/5 as a division with something left over.
+  const whole = only && !only.neg && only.whole === undefined && !only.decimal && only.top > only.bottom ? only : null;
+  const left = whole ? [{ label: 'Divided', value: `${whole.top / whole.bottom} "remainder" ${whole.top % whole.bottom}` }] : [];
   return {
     ok: true, answer: mixed ? `${answer} = ${mixed}` : answer, answerPlain: plain(answer) + (mixed ? ` = ${name(r.abs()).replace(/^/, r.isNegative() ? '−' : '')}` : ''), steps, label: plain(label),
     figure,
-    details: [...(r.isInteger() ? [] : [{ label: 'As a decimal', value: `${r.toDecimalString(8) ?? `${n(dec, 6)}…`}` }]), { label: 'As a percent', value: `${n(Number((dec * 100).toPrecision(8)))}%` }],
+    details: [...left, ...(r.isInteger() ? [] : [{ label: 'As a decimal', value: `${r.toDecimalString(8) ?? `${n(dec, 6)}…`}` }]), { label: 'As a percent', value: `${n(Number((dec * 100).toPrecision(8)))}%` }],
     quantities: [{ key: 'v', label: 'Answer', symbol: 'q', value: dec }],
     asks,
     guide: { goal: only ? 'Write it as simply as possible.' : 'Work it out as one fraction, as simple as it gets.', idea: 'The bottom says how big the pieces are and the top says how many. **Adding** needs pieces of the same size; **multiplying** doesn’t.', plan: only ? ['Find the biggest number that goes into the top and the bottom.', 'Divide both by it.'] : ['Turn mixed numbers into one fraction.', '× and ÷ first: multiply straight across, and flip the second one to divide.', '+ and −: same bottom, then add the tops.', 'Simplify.'], watch: ['Never add the bottoms: 1/2 + 1/2 isn’t 2/4.', 'When dividing, only the second one flips.'], check: 'Turn everything into decimals and do it again: you should get the same number.' },

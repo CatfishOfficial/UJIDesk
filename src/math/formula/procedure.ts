@@ -304,7 +304,7 @@ function runInner(proc: Procedure): RunResult {
     if (env.has(n)) return fail(new FormulaError(`${namePlain(n)} is given twice.`, 'syntax'), `given:${i}`);
     try {
       const p = parseGivenValue(g.value);
-      env.set(n, { ...(p.unit ? toSI(p.v, p.unit) : { v: p.v, dim: NONE }), bare: !p.unit });
+      env.set(n, { ...(p.unit ? toSI(p.v, p.unit) : { v: p.v, dim: NONE }), bare: !p.unit, ...(!p.unit && /π|pi/i.test(g.value) ? { pi: true } : {}) });
       given.set(n, { raw: g.value, unit: p.unit, numText: p.numText });
       if (p.unit?.offset !== undefined) warnings.push(`${namePlain(n)} is a temperature: UJI reads ${p.unit.label} as an absolute temperature and works in kelvin (°C + 273.15).`);
     } catch (e) {

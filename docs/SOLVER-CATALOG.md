@@ -155,7 +155,7 @@ sends is in `src/links`:
 | **Normal distribution** | z-scores, area between, percentiles, inverse normal | Shaded bell curve | Graph | ✅ |
 | **Binomial distribution** | P(X = k), at least / at most, mean and SD | Bar chart | Graph | ✅ |
 | **Expected value** | Games, insurance, fair price | Table | Calc | ✅ |
-| **Regression** | Fitting is in the graph; this explains r, r² and residuals | Scatter with fit | Graph | ✅ (in Graph) |
+| **Regression** | Fitting is in the graph; this explains r, r² and residuals | Scatter with fit | Data | ✅ (Spread, Best-fit line; curves in Graph) |
 | **Confidence intervals** | Proportion and mean, margin of error, sample size | Interval on a number line | Calc | ✅ |
 | **Hypothesis tests** | One- and two-sample z and t, p-values, conclusion in words | Shaded tail | Graph | ✅ |
 | **Chi-square** | Goodness of fit, independence | Observed vs expected bars | Biology | ✅ |

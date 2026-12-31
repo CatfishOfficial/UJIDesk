@@ -82,6 +82,8 @@ export function shortTool(t: string): DetectedProblem | null {
 
   const raw = t.replace(/\bseconds?\b/gi, 's');
   const list = amounts(easier(raw));
+  const [push, arm] = [of(list, FORCE), of(list, LENGTH)];
+  if (/torque|moment (?:of|about)/.test(s) && push.length === 1 && arm.length === 1 && list.length === 2 && !/angle|°|inertia|balance|\bdeg/.test(s)) return hit('rotation', { mode: 'torque', find: 'tau', F: push[0].v, FU: push[0].u, r: arm[0].v, rU: arm[0].u });
   // The gap between the two waves gives the distance to a quake.
   if (/\bp[- ]?waves?\b/.test(s) && /\bs[- ]?waves?\b/.test(s) && list.length === 1 && of(list, ['s', 'min']).length === 1) return hit('quakes', { mode: 'gap', lag: String(Number(list[0].v) * (list[0].u === 'min' ? 60 : 1)) });
   // A lens nobody named: a plain "focal length" is a converging one.
@@ -142,7 +144,6 @@ export function shortFormula(raw: string): string | null {
     if (hz[0]) return `T = 1 / f\n${put('f', hz[0])}`;
     if (sec[0]) return `f = 1 / T\n${put('T', sec[0])}`;
   }
-  if (/torque|moment (?:of|about)/.test(s) && f.length === 1 && len.length === 1 && only(2) && !/angle|°|inertia|balance|\bdeg/.test(s)) return `τ = F r\n${put('F', f[0])}\n${put('r', len[0])}`;
   if (/\bpressure\b/.test(s) && f.length === 1 && area.length === 1 && only(2)) return `P = F / A\n${put('F', f[0])}\n${put('A', area[0])}`;
   const room = of(l, ['m^3', 'cm^3', 'L', 'mL']);
   if (/buoyan(?:t|cy)/.test(s) && /water|\bsea|ocean/.test(s) && room.length === 1 && only(1)) return `F = ρ V g\nρ = ${/\bsea|ocean|salt/.test(s) ? 1025 : 1000} kg/m^3\n${put('V', room[0])}\ng = 9.8 m/s^2`;

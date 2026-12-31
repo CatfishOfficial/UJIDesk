@@ -195,8 +195,8 @@ const SHAPES: Rule = (s, raw) => {
   if (/ladder/.test(s) && /wall|building|house/.test(s) && !/slid|slip|rate|per second|°|deg|angle|pull/.test(s)) {
     const l = of(amounts(easier(raw)), LENGTH);
     if (l.length === 2 && l[0].u === l[1].u) {
-      const long = /(\d+(?:\.\d+)?)[\s-]*(?:ft|feet|foot|m|meters?|metres?)?[\s-]*ladder|ladder[^.?]*?(\d+(?:\.\d+)?)\s*(?:ft|feet|m\b|meters?|metres?)[^.?]*long/.exec(s);
-      const c = long?.[1] ?? long?.[2];
+      const long = /(\d+(?:\.\d+)?)[\s-]*(?:ft|feet|foot|m|meters?|metres?)?[\s-]*ladder|ladder[^.?]*?(\d+(?:\.\d+)?)\s*(?:ft|feet|m\b|meters?|metres?)[^.?]*long|ladder\s+(?:of\s+|is\s+)?(\d+(?:\.\d+)?)/.exec(s);
+      const c = long?.[1] ?? long?.[2] ?? long?.[3];
       const other = l.find((x) => x.v !== c)?.v;
       return c && other ? hit('pythag', { mode: 'one', a: other, b: '', c }) : null;
     }

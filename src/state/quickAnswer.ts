@@ -62,12 +62,12 @@ export function runQuick(route: QuickRoute) {
         .sort((a, b) => b.z - a.z)[0];
       if (front) {
         const tape = Array.isArray(front.data?.tape) ? (front.data.tape as unknown[]) : [];
-        ws.updateData(front.id, { expr: calc.value, fresh: true, tape: [entry, ...tape].slice(0, 30) });
+        ws.updateData(front.id, { expr: calc.value, fresh: true, tape: [entry, ...tape].slice(0, 30), ...(calc.rad ? { angle: 'rad' } : {}) });
         ws.restore(front.id);
         ws.focusWindow(front.id);
       } else {
         const scientific = /[a-zπ√!]/i.test(calc.expr);
-        ws.openWindow('calculator', { data: { model: scientific ? 'scientific' : 'basic', expr: calc.value, fresh: true, tape: [entry] } });
+        ws.openWindow('calculator', { data: { model: scientific ? 'scientific' : 'basic', expr: calc.value, fresh: true, tape: [entry], ...(calc.rad ? { angle: 'rad' } : {}) } });
       }
       return;
     }

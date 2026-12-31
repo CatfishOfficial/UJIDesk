@@ -7,8 +7,9 @@ import { tick } from '../figures';
 import { R, neatR, plain } from './geo';
 import { dataList, meanAndSD } from '../../links/sets';
 import type { Thing } from '../../links/things';
+import { bestFitMode } from './bestFit';
 
-/** How spread out data is: the five-number summary, box plots, outliers and standard deviation. */
+/** How spread out data is: the five-number summary, box plots, outliers and standard deviation. And the line through points (bestFit.tsx). */
 
 const LIST: KitField = { kind: 'expr', key: 'list', label: 'Your data', placeholder: '12, 15, 11, 20, 18, 14, 35', wants: 'list' };
 function data(i: Inputs, least = 4): Rational[] {
@@ -153,6 +154,7 @@ const kit: KitDef = {
   modes: [
     { id: 'box', label: 'Box plot', title: 'Quartiles, IQR and outliers', fields: [LIST], solve: box, examples: [{ list: '12, 15, 11, 20, 18, 14, 35' }, { list: '3, 7, 8, 5, 12, 14, 21, 13, 18, 14' }], make: (r) => ({ list: Array.from({ length: int(r, 7, 12) }, (_, k) => int(r, 5, 40) + (k === 3 && r() < 0.4 ? 45 : 0)).join(', ') }) },
     { id: 'sd', label: 'Standard deviation', title: 'How far a typical number is from the mean', fields: [KIND, LIST], solve: deviation, examples: [{ c_sd: 's', list: '4, 8, 6, 5, 3, 7' }, { c_sd: 'p', list: '2, 4, 4, 4, 5, 5, 7, 9' }], make: (r, cur): Inputs => ({ c_sd: cur.c_sd || 's', list: Array.from({ length: int(r, 5, 8) }, () => int(r, 2, 20)).join(', ') }) },
+    bestFitMode,
   ],
   khan: [khan('unit', 'Summarizing quantitative data', 'https://www.khanacademy.org/math/statistics-probability/summarizing-quantitative-data')],
 };

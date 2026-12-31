@@ -745,8 +745,8 @@ function detectOne(text: string): DetectedProblem | null {
     // "Zeros of x² − 5x + 6" wants the numbers, not the brackets.
     if (!wantsFactor && !p.value.isEquation && /\b(?:zeroe?s|roots?|solutions?)\s+(?:of|for)\b|\bsolve\b/.test(s)) return { type: 'quadratic', inputs: { eq: `${polySrc} = 0` } };
     if (wantsFactor || !p.value.isEquation) return { type: 'factoring', inputs: { expr: polySrc } };
-    // x⁴ = 16 has two real answers, so it can't be undone with one root.
-    if (degree(p.value.poly) > 2 && degree(p.value.poly) % 2 === 0) return { type: 'polynomials', inputs: { mode: 'roots', f: polySrc } };
+    // x⁴ = 16 has two real answers, and x³ = 27 has one (and two that aren't).
+    if (degree(p.value.poly) > 2) return { type: 'polynomials', inputs: { mode: 'roots', f: polySrc } };
     if (degree(p.value.poly) === 2) return { type: 'quadratic', inputs: { eq: polySrc } };
   }
 
@@ -780,7 +780,8 @@ function detectOne(text: string): DetectedProblem | null {
   const plainOnes = detectEveryday(t);
   if (plainOnes) return plainOnes;
   // Four numbers are two points when they're written as points, or something says so.
-  if ((t.match(/\([^()]*,[^()]*\)/g)?.length ?? 0) < 2 && !/\bslope\b|\bpoints?\b|\bline\b|\brise\b|gradient|steep/.test(s) && /[a-z]{2,}|[+×÷*^=|[\]{}]|\d\s*\/\s*\d.*[-−]/i.test(t)) return null;
+  if ((t.match(/\([^()]*,[^()]*\)/g)?.length ?? 0) < 2 && !/\bslope\b|\bpoints?\b|\bline\b|\brise\b|gradient|steep/.test(s) && /[a-z]{2,}|[+×÷*^=|[\]{}]|\d\s*\/\s*\d.*[-−]|\d\s*x\s*\d/i.test(t)) return null;
+  if (/translat|reflect|rotat|dilat|enlarg|vector|midpoint|dot product/.test(s)) return null;
   const pts = extractPoints(t);
   return pts ? { type: 'slopeFromPoints', inputs: pts } : null;
 }

@@ -36,6 +36,10 @@ const NAMING = [
   new RegExp(String.raw`^(.+?)\s+(?:lewis(?:\s+dot)?\s+(?:structure|diagram)|(?:molecular\s+)?geometry|shape|bond\s+angles?|polarity|name)$`, 'i'),
   /^is\s+(.+?)\s+(?:a\s+)?(?:polar|non-?polar|ionic|covalent|molecular)(?:\s+or\s+(?:a\s+)?(?:polar|non-?polar|ionic|covalent|molecular))?(?:\s+(?:molecule|compound|bond))?$/i,
 ];
+/** Two elements with one well-known product. */
+const MAKES: [string, string, string][] = [['H2', 'O2', 'H2O'], ['N2', 'H2', 'NH3'], ['H2', 'Cl2', 'HCl'], ['Na', 'Cl2', 'NaCl'], ['Mg', 'O2', 'MgO'], ['Al', 'O2', 'Al2O3'], ['Fe', 'O2', 'Fe2O3'], ['K', 'Cl2', 'KCl'], ['Al', 'Cl2', 'AlCl3'], ['Ca', 'O2', 'CaO'], ['Li', 'O2', 'Li2O'], ['Mg', 'N2', 'Mg3N2'], ['Zn', 'S', 'ZnS'], ['Fe', 'S', 'FeS'], ['Na', 'O2', 'Na2O'], ['S', 'O2', 'SO2']];
+const PARENT = String.raw`(?:(hetero|homo)zygous(?:\s+(dominant|recessive))?|(short|white|recessive|wrinkled|blue)|(pure(?:bred)?|true[- ]breeding))(?:[- ][a-z]+){0,2}?(?:\s+(?:plant|pea|parent|flower|mouse|dog|cat|rabbit|individual)s?)?`;
+const CROSS = new RegExp(String.raw`^(?:do\s+a\s+|make\s+a\s+)?(?:cross|punnett(?: square)?|mate|breed)(?:\s+(?:between|for|of|a|an|two))*\s+${PARENT}(?:\s+(?:with|and|x|×|by)\s+(?:an?\s+)?${PARENT})?$`);
 const ISOTOPE: Record<string, string> = { He: '4', Li: '7', Be: '9', C: '12', N: '14', O: '16', Fe: '56', U: '238' };
 
 export function scienceShort(raw: string): DetectedProblem | null {
@@ -59,6 +63,34 @@ export function scienceShort(raw: string): DetectedProblem | null {
 
   const blood = /\bblood\b/.test(s) && /\b(AA|AO|BB|BO|AB|OO|A|B|O)\s*(?:x|×|and|with|crossed with)\s*(AA|AO|BB|BO|AB|OO|A|B|O)\b/.exec(t);
   if (blood) return hit('punnett', { mode: 'blood', c_m: blood[1] === 'OO' ? 'O' : blood[1], c_f: blood[2] === 'OO' ? 'O' : blood[2] });
+
+  // Parents in words: "heterozygous tall with short".
+  const pair = !/blood|x-?linked|sex|dihybrid|carrier/.test(s) && CROSS.exec(s);
+  if (pair) {
+    const letter = (/\b(tall|short|purple|white|round|wrinkled|green|yellow|brown|blue|black)\b/.exec(s)?.[1] ?? 'a')[0];
+    const L = ({ s: 't', w: /purple/.test(s) ? 'p' : /round|wrinkled/.test(s) ? 'r' : 'p' } as Record<string, string>)[letter] ?? letter;
+    const as = (k: number) => (pair[k] === 'hetero' ? L.toUpperCase() + L : pair[k + 1] === 'recessive' || pair[k + 2] ? L + L : pair[k + 1] === 'dominant' ? L.toUpperCase().repeat(2) : null);
+    const second = pair[5] || pair[7] || pair[8] ? as(5) : /\btwo\b/.test(s) ? as(1) : null;
+    if (as(1) && second && !pair[4] && !pair[8]) return hit('punnett', { mode: 'cross', a: as(1)!, b: second, c_how: 'dom' });
+  }
+
+  const weigh = /^(?:what(?:'s| is)\s+|find\s+)?(?:the\s+)?(?:average\s+)?atomic (?:mass|weight) (?:of|for) (?:an?\s+)?([a-z]+)(?:\s+atom)?$/.exec(s);
+  const alone = weigh && findElement(weigh[1]);
+  if (alone) return hit('moles', { mode: 'mass', f: alone.symbol });
+
+  // Two elements that make one thing: the reaction goes without saying.
+  const made = MAKES.filter(([a, b]) => [a, b].every((f) => new RegExp(String.raw`(?<![A-Za-z])${f}(?![A-Za-z\d])`).test(t)));
+  if (!/->|→|=/.test(t) && !/\bmolar|percent|empirical/.test(s)) {
+    const got = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(g|grams?|mol|moles?)\s+(?:of\s+)?([A-Z][A-Za-z\d]*)/g)].map((m) => ({ v: m[1], u: /^m/.test(m[2]) ? 'mol' : 'g', f: m[3] }));
+    if (made.length === 1 && got.length === 2 && got.every((g) => made[0].slice(0, 2).includes(g.f)) && /limit|excess|runs? out|how (?:much|many)|yield|left/.test(s)) return hit('stoich', { mode: 'limiting', eq: `${made[0][0]} + ${made[0][1]} -> ${made[0][2]}`, c_a: got[0].f, va: got[0].v, vaU: got[0].u, c_b2: got[1].f, vb: got[1].v, vbU: got[1].u });
+    const named = /(?:grams?|mass|moles?|how much)\s+(?:of\s+)?([A-Za-z\d ]+?)\s+(?:is\s+|are\s+|can be\s+)?(?:made\s+|formed\s+|produced\s+)?(?:from|by|with|using)\s/.exec(t)?.[1];
+    const goal = named && compound(named);
+    const from = MAKES.filter(([a, b, c]) => c === goal && got.length === 1 && [a, b].includes(got[0].f));
+    if (goal && from.length === 1) return hit('stoich', { mode: 'amounts', eq: `${from[0][0]} + ${from[0][1]} -> ${goal}`, c_a: got[0].f, amt: got[0].v, amtU: got[0].u, c_b: goal, c_ub: /\bmoles? of|how many moles/.test(s) ? 'mol' : 'g' });
+  }
+
+  const trap = /critical angle/.test(s) && new RegExp(String.raw`(?:\bn\s*=\s*|index\s*(?:of refraction\s*)?(?:of|is|=)?\s*)${N}`).exec(s)?.[1];
+  if (trap && (s.match(/\d+(?:\.\d+)?/g) ?? []).length === 1 && Number(trap) > 1) return hit('optics', { mode: 'crit', find: 'tc', c_m1: 'other', n1: trap, c_m2: 'air' });
 
   // The dilution rule by name, then the numbers.
   const mix = /^(?:use\s+)?m_?1\s*v_?1\s*=\s*m_?2\s*v_?2\s*[,:]?\s*(.+)$/.exec(s)?.[1];
@@ -106,6 +138,44 @@ export function scienceFormula(raw: string): string | null {
   if (W) return `m = W / g\nW = ${W[1]} N\ng = 9.8 m/s^2`;
   const pk = new RegExp(String.raw`^(?:what(?:'s| is)\s+|find\s+)?(?:the\s+)?pk([ab])\s+(?:of|for|if|when)\s+(?:k[ab]\s*(?:is|=|of)\s*)?(\d*\.?\d+(?:\s*[x×*]\s*10\s*\^\s*\(?-?\d+\)?|e-?\d+))$`).exec(s);
   if (pk) return `pK${pk[1]} = -log(K)\nK = ${pk[2].replace(/\s*[x×*]\s*10\s*\^\s*\(?(-?\d+)\)?/, 'e$1')}`;
+  // One line each: everything in the question goes in.
+  const alone = (re: string) => new RegExp(String.raw`^(?:what(?:'s| is)\s+|find\s+|calculate\s+)?(?:the\s+)?${re}$`).exec(s);
+  const P = String.raw`(\d+(?:\.\d+)?)`;
+  let m = alone(String.raw`tension\s+(?:in|on|of)\s+(?:a\s+|the\s+)?(?:rope|string|cable|wire)\s+(?:that(?:'s| is)?\s+)?(?:holding|supporting|with|lifting)\s+(?:up\s+)?(?:an?\s+)?${P}\s*(kg|g)(?:\s+\w+)?(?:\s+(?:at rest|hanging|mass))?`);
+  if (m && !/accelerat/.test(s)) return `T = m g\nm = ${m[1]} ${m[2]}\ng = 9.8 m/s^2`;
+  m = alone(String.raw`mass\s+of\s+${P}\s*(ml|l|cm\^?3|cm³|m\^?3|m³)\s+(?:of\s+\w+\s+)?(?:with|if|when|at)\s+(?:a\s+|the\s+)?density\s*(?:of|is|=)?\s*${P}\s*(g\s*/\s*(?:ml|cm\^?3|cm³)|kg\s*/\s*(?:m\^?3|m³))?`);
+  if (m) {
+    const big = /^m\^?3|^m³/.test(m[2]);
+    const cube = (u: string) => u.replace(/³/g, '^3').replace(/(?<=c?m)3/g, '^3').replace(/\^\^/g, '^').replace(/\bml\b/, 'mL').replace(/\bl\b/, 'L').replace(/\s/g, '');
+    if (m[4] || !big) return `m = ρ V\nρ = ${m[3]} ${m[4] ? cube(m[4]) : 'g/mL'}\nV = ${m[1]} ${cube(m[2])}`;
+  }
+  m = alone(String.raw`(?:water\s+)?pressure\s+(?:at\s+(?:a\s+depth\s+of\s+)?)?${P}\s*(m|ft|km|meters?|feet)\s+(?:underwater|under\s+water|deep(?:\s+in\s+(?:the\s+)?(?:water|ocean|sea))?|below\s+the\s+surface|down)`);
+  if (m) return `P = ρ g h\nρ = ${/ocean|\bsea\b/.test(s) ? 1025 : 1000} kg/m^3\ng = 9.8 m/s^2\nh = ${m[1]} ${m[2][0] === 'f' ? 'ft' : m[2] === 'km' ? 'km' : 'm'}`;
+  if (alone(String.raw`(?:force\s+of\s+)?gravit(?:y|ational\s+(?:force|pull|attraction))\s+between\s+(?:the\s+)?(?:earth\s+and\s+(?:the\s+)?moon|moon\s+and\s+(?:the\s+)?earth)`)) return 'F = G M m / r^2\nG = 6.674e-11 N*m^2/kg^2\nM = 5.972e24 kg\nm = 7.348e22 kg\nr = 3.844e8 m';
+  m = alone(String.raw`population\s+density\s*(?:of|if|with|for|when|:)?\s*(?:there\s+are\s+)?${P}\s*(?:people|animals|deer|fish|birds|plants|trees|\w+s)?\s*(?:in|on|per|over|and|/|,)?\s*(?:an?\s+area\s+of\s+)?${P}\s*(?:km\s*\^?2|km²|square\s+(?:km|kilometers?|miles?|mi|meters?|m)|m\s*\^?2|m²|acres|hectares)`);
+  if (m) return `D = N / A\nN = ${m[1]}\nA = ${m[2]}`;
+  m = alone(String.raw`relative\s+humidity\s*(?:of|if|with|for|when|:)?\s*(?:air\s+)?(?:holds?\s+|holding\s+|has\s+)?${P}\s*g\s*(?:/\s*(?:m\^?3|m³|kg))?\s*(?:of\s+(?:water\s+)?(?:out\s+of\s+)?|out\s+of\s+|/\s*|and\s+can\s+hold\s+|capacity\s+)(?:a\s+possible\s+|a\s+max(?:imum)?\s+of\s+)?${P}\s*g(?:\s*/\s*(?:m\^?3|m³|kg))?`);
+  if (m && Number(m[2]) > 0) return `RH = w / c * 100\nw = ${m[1]}\nc = ${m[2]}`;
+  const pull = /\bspring\b/.test(s) && /force/.test(s) && !/energy|kg|\bmass\b/.test(s) && new RegExp(String.raw`\bk\s*=\s*${N}`).exec(s)?.[1];
+  const far = /(\d*\.?\d+)\s*(cm|mm|m)\b/.exec(s);
+  if (pull && far && (s.match(/\d*\.?\d+/g) ?? []).length === 2) return `F = k x\nk = ${pull} N/m\nx = ${far[1]} ${far[2]}`;
+  // Shapes with one formula of their own.
+  m = alone(String.raw`area\s+of\s+(?:a\s+)?(?:rhombus|kite)\s+(?:with\s+)?diagonals?\s*(?:of|are|=)?\s*${P}\s*(?:and|,|by|x)\s*${P}`);
+  if (m) return `A = p q / 2\np = ${m[1]}\nq = ${m[2]}`;
+  m = alone(String.raw`area\s+of\s+(?:a\s+)?(?:regular\s+)?(hexagon|pentagon|octagon|equilateral\s+triangle)\s+(?:with\s+|whose\s+)?(?:a\s+)?(?:side(?:s|\s+lengths?)?)\s*(?:of|is|are|=)?\s*${P}`);
+  if (m) { const k = { hexagon: 6, pentagon: 5, octagon: 8 }[m[1]]; return k ? `A = n s^2 / (4 tan(π / n))\nn = ${k}\ns = ${m[2]}` : `A = sqrt(3) / 4 * s^2\ns = ${m[2]}`; }
+  m = alone(String.raw`(?:length\s+of\s+(?:the\s+)?)?(?:space\s+|body\s+)?diagonal\s+of\s+a\s+cube\s+(?:with\s+|whose\s+)?(?:a\s+)?(?:side(?:s|\s+lengths?)?|edge(?:s|\s+lengths?)?)\s*(?:of|is|are|=)?\s*${P}`);
+  if (m) return `d = s * sqrt(3)\ns = ${m[1]}`;
+  m = /^(?:split|divide|share)?\s*(?:in\s+the\s+|the\s+|a\s+)?ratio\s+(?:of\s+|is\s+)?(\d+)\s*:\s*(\d+)\s*,?\s*(?:with\s+|and\s+)?(?:a\s+|the\s+)?total\s*(?:of|is|=)?\s*(\d+(?:\.\d+)?)$/.exec(s);
+  if (m) return `x = ${m[3]} / (${m[1]} + ${m[2]})\nA = ${m[1]} x\nB = ${m[2]} x`;
+  // Doubling, with the two times in whatever units they came in.
+  const twice = /doubl\w+\s+(?:in\s+\w+\s+)?every\s+(\d+(?:\.\d+)?)\s*(min(?:ute)?s?|h(?:ou)?rs?|h|days?|weeks?|years?)/.exec(s);
+  const later = /(?:after|in|for|at the end of)\s+(\d+(?:\.\d+)?)\s*(min(?:ute)?s?|h(?:ou)?rs?|h|days?|weeks?|years?)\b/.exec(twice ? s.replace(twice[0], ' ') : '');
+  const begin = /(\d+(?:\.\d+)?)\s+(?:\w+\s+)?(?:bacteria|cells|people|rabbits|yeast|microbes|insects|fish|mice)/.exec(s);
+  if (twice && later && begin && (s.replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?/g) ?? []).length === 3 && twice[2][0] !== later[2][0]) {
+    const u = (w: string) => ({ m: 'min', h: 'h', d: 'day', w: 'week', y: 'yr' })[w[0]]!;
+    return `N = N_0 * 2^(t / T)\nN_0 = ${begin[1]}\nt = ${later[1]} ${u(later[2])}\nT = ${twice[1]} ${u(twice[2])}`;
+  }
   const [o, i] = ['o', 'i'].map((c) => new RegExp(String.raw`\bd_?${c}\s*=\s*${N}`).exec(s)?.[1]);
   if (o && i && /^(?:what(?:'s| is)\s+|find\s+)?(?:the\s+)?magnification\b/.test(s)) return `M = -d_i / d_o\nd_i = ${i}\nd_o = ${o}`;
   return null;

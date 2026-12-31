@@ -315,6 +315,8 @@ const RULES: Rule[] = [
     if (/angles? of (?:elevation|depression)/.test(s)) {
       const c_look = /depression/.test(s) ? 'down' : 'up';
       const angles = [...s.matchAll(/(\d+(?:\.\d+)?)\s*(?:°|deg)/g)].map((m) => m[1]);
+      const plainAngle = !angles.length && /(?:elevation|depression)\s*(?:of|is|=|:)?\s*(\d+(?:\.\d+)?)(?!\s*(?:ft|feet|m\b|met|yd|km|mi))/.exec(s)?.[1];
+      if (plainAngle) angles.push(plainAngle);
       const unit = '(?:feet|foot|ft|meters?|metres?|m|yards?|yd|miles?|mi|km|cm|inches|in)\\b';
       const lengths = [...s.matchAll(new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)[\\s-]*${unit}`, 'g'))].map((m) => clean(m[1]));
       if (angles.length === 2 && lengths.length) { const [p, q] = [...angles].sort((a, b) => Number(a) - Number(b)); return hit('sightings', { mode: 'two', c_side: /opposite sides|either side|both sides/.test(s) ? 'both' : 'same', A: p, B: q, d: lengths[0] }); }
@@ -394,8 +396,8 @@ const RULES: Rule[] = [
     }
     const shape = /\b(cylinder|cone|sphere|ball|pyramid|triangular prism|rectangular prism|box|cube)\b/.exec(s)?.[1];
     if (shape && /volume|surface area/.test(s) && !/\b(?:least|smallest|biggest|largest|maxim\w*|minimi\w*|corners?|how fast|rate|expand\w*|melt\w*)\b/.test(s)) {
-      const r = near(s, /radius/, null) || (near(s, /diameter/, null) && String(Number(near(s, /diameter/, null)) / 2));
-      const h = near(s, /height|tall|high/, /(?:cm|m|in|ft)?\s*(?:tall|high)/);
+      const r = near(s, /radius/, null) || (near(s, /diameter/, null) && String(Number(near(s, /diameter/, null)) / 2)) || (/\br\s*=\s*(\d+(?:\.\d+)?)/.exec(s)?.[1] ?? '');
+      const h = near(s, /height|tall|high/, /(?:cm|m|in|ft)?\s*(?:tall|high)/) || (/\bh\s*=\s*(\d+(?:\.\d+)?)/.exec(s)?.[1] ?? '');
       if (shape === 'cylinder' || shape === 'cone') return hit('solids', { mode: 'vol', c_shape: shape === 'cone' ? 'cone' : 'cyl', r, h });
       if (shape === 'sphere' || shape === 'ball') return hit('solids', { mode: 'vol', c_shape: 'sph', r });
       if (shape === 'cube') { const e = near(s, /side|edge/, null) || (/\d[\d.]*/.exec(s)?.[0] ?? ''); return hit('solids', { mode: 'vol', c_shape: 'box', l: e, w: e, h: e }); }
@@ -787,7 +789,8 @@ const RULES: Rule[] = [
         if (/verify|prove|show that|identity/.test(low)) return hit('trigEq', { mode: 'id', eq: strip2 });
         // "sin x = 1/2" on its own belongs to the unit circle.
         const bare = /^\s*(?:sin|cos|tan)\s*\(?\s*(?:x|θ|theta)\s*\)?\s*$/i.test(sides[0]) && !/x|θ|theta/i.test(sides[1]);
-        if (!bare) return hit('trigEq', { mode: 'solve', eq: strip2, c_unit: /°|degree/.test(low) ? 'deg' : 'rad' });
+        const span = /\b(?:from|on|between|over|interval)\b[^.?]*\d|[[(]\s*0\s*,/.test(low.slice(low.indexOf('=')));
+        if (!bare || span) return hit('trigEq', { mode: 'solve', eq: strip2, c_unit: /°|degree/.test(low) ? 'deg' : 'rad' });
       }
       const one = /(sin|cos|tan)\s*(?:x|\(x\)|a)?\s*=\s*(-?\d+\s*\/\s*\d+)/i.exec(t);
       const q = /quadrant\s*(iv|i{1,3}|[1-4])\b/.exec(low)?.[1];
@@ -1323,7 +1326,7 @@ const RULES: Rule[] = [
       let rest = t.slice(sign[0].length).replace(/^\s*(?:the (?:curve|graph|function)\s*)?(?:of|for)?\s*/i, '');
       const sup = /^\s*_?\{?\s*(-?[\d.πe/]+)\s*\}?\s*\^\s*\{?\s*(-?[\d.πe/]+)\s*\}?\s+/.exec(rest) ?? /^\s*_\{?(-?[\d.πe/]+)\}?\^\{?(-?[\d.πe/]+)\}?\s*/.exec(rest);
       if (sup) rest = rest.slice(sup[0].length);
-      const lead = /^\s*from\s+(\S+)\s+to\s+(\S+)\s+(?:of\s+)?/i.exec(rest);
+      const lead = /^\s*from\s+(\S+)\s+to\s+(\S+)\s+(?:of\s+)?/i.exec(rest) ?? /^\s*(-?[\d.πe/]+|-?pi)\s+to\s+(-?[\d.πe/]+|-?pi)\s+(?:of\s+)?/i.exec(rest);
       if (lead) rest = rest.slice(lead[0].length);
       const tail = /\s*,?\s*(?:from|between|on|over)\s+(?:x\s*=\s*)?\[?\s*(\S+?)\s*(?:to|and|,)\s*(?:x\s*=\s*)?([^\s\]?]+)\]?\s*\??$/i.exec(rest);
       if (tail) rest = rest.slice(0, tail.index);

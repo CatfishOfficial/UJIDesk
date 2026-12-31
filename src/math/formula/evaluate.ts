@@ -14,6 +14,8 @@ export type AngleMode = 'deg' | 'rad';
 /** A quantity, plus whether it's a plain number typed without a unit (so trig reads it in the angle mode). */
 export interface Value extends Quantity {
   bare?: boolean;
+  /** A plain number with a π in it (π/6, 2πft): trig reads those as radians, whatever the angle mode. */
+  pi?: boolean;
 }
 
 export type FormulaErrorKind = 'domain' | 'units' | 'missing' | 'syntax' | 'circular' | 'unsolvable' | 'limit';
@@ -58,7 +60,7 @@ export function evaluate(n: Node, ctx: EvalContext): Value {
     case 'num':
       return { v: n.v, dim: NONE, bare: true };
     case 'const':
-      return { v: n.name === 'π' ? Math.PI : Math.E, dim: NONE, bare: true };
+      return { v: n.name === 'π' ? Math.PI : Math.E, dim: NONE, bare: true, pi: n.name === 'π' };
     case 'var': {
       const q = ctx.env.get(n.name);
       if (!q) throw new FormulaError(`${n.name} has no value yet.`, 'missing', n);
@@ -79,7 +81,7 @@ export function evaluate(n: Node, ctx: EvalContext): Value {
 }
 
 /** A plain number in an angle's company is read in the angle mode: θ + 30 is θ + 30° in degrees. */
-const asAngle = (q: Value, mode: AngleMode): Value => (q.bare && !q.angle && isNone(q.dim) ? { v: mode === 'deg' ? (q.v * Math.PI) / 180 : q.v, dim: NONE, angle: true } : q);
+const asAngle = (q: Value, mode: AngleMode): Value => (q.bare && !q.angle && isNone(q.dim) ? { v: mode === 'deg' && !q.pi ? (q.v * Math.PI) / 180 : q.v, dim: NONE, angle: true } : q);
 
 function unitsOf(q: Value): string {
   return formatDim(q.dim) || 'no unit';
@@ -98,13 +100,14 @@ function applyBin(n: Extract<Node, { t: 'bin' }>, a: Value, b: Value, ctx: EvalC
         const hint = bare ? ` Give ${show(bare)} a unit too.` : '';
         throw new FormulaError(`Can't ${n.op === '+' ? 'add' : 'subtract'} ${show(n.b)} (${unitsOf(b)}) ${n.op === '+' ? 'to' : 'from'} ${show(n.a)} (${unitsOf(a)}): the units don't match.${hint}`, 'units', n);
       }
-      return { v: n.op === '+' ? a.v + b.v : a.v - b.v, dim: a.dim, angle: a.angle && b.angle, bare: a.bare && b.bare };
+      return { v: n.op === '+' ? a.v + b.v : a.v - b.v, dim: a.dim, angle: a.angle && b.angle, bare: a.bare && b.bare, pi: a.pi || b.pi };
     }
     case '*':
-      return { v: a.v * b.v, dim: dimMul(a.dim, b.dim), angle: (a.angle && !b.angle && isNone(b.dim)) || (b.angle && !a.angle && isNone(a.dim)), bare: a.bare && b.bare };
+      return { v: a.v * b.v, dim: dimMul(a.dim, b.dim), angle: (a.angle && !b.angle && isNone(b.dim)) || (b.angle && !a.angle && isNone(a.dim)), bare: a.bare && b.bare, pi: a.pi || b.pi };
     case '/':
+      // Dividing by π turns an angle into a plain number: degrees with 180/π, or turns with 1/2π.
       if (b.v === 0) throw new FormulaError(`Division by zero: ${show(n.b)} is 0.`, 'domain', n);
-      return { v: a.v / b.v, dim: dimDiv(a.dim, b.dim), angle: a.angle && !b.angle && isNone(b.dim), bare: a.bare && b.bare };
+      return { v: a.v / b.v, dim: dimDiv(a.dim, b.dim), angle: a.angle && !b.angle && isNone(b.dim) && !b.pi, bare: a.bare && b.bare, pi: a.pi && !b.pi };
     case '^': {
       if (!isNone(b.dim)) throw new FormulaError(`A power can't have a unit: ${show(n.b)} is in ${unitsOf(b)}.`, 'units', n);
       if (!isNone(a.dim) && varsOf(n.b).size > 0) throw new FormulaError(`${show(n.a)} has a unit (${unitsOf(a)}), so its power has to be a fixed number, not ${show(n.b)}.`, 'units', n);

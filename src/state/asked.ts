@@ -25,6 +25,8 @@ const SAID: [RegExp, RegExp][] = [
   [/^outer shell/, /(?:number of )?(?:valence|outer(?:most)?)(?: shell)? electrons?/],
   [/^it’s 0 when$/, /(?:zeroe?s|roots?)/],
   [/^as a decimal$/, /(?!)/],
+  [/^divided$/, /remainder(?: when .*)?|.*with (?:a |the )?remainder|\d+ mod(?:ulo)? \d+/],
+  [/^correlation r$/, /(?:the )?correlation(?: coefficient)?|r[- ]value/],
   [/^\[h⁺\]$/, /\[?h\+\]?(?: concentration)?|hydrogen ion concentration/],
   [/^\[oh⁻\]$/, /\[?oh-\]?(?: concentration)?|hydroxide(?: ion)? concentration/],
 ];
@@ -35,6 +37,7 @@ export function askedFor(question: string, rows: { label: string; value: Markup 
   if (!rows?.length) return null;
   const q = question.toLowerCase().replace(/[−–]/g, '-').trim();
   if (/\bas a decimal\b/.test(q)) { const d = rows.find((r) => r.label === 'As a decimal'); if (d) return toPlain(d.value); }
+  if (/\bas an? percent(?:age)?\b/.test(q)) { const d = rows.find((r) => r.label === 'As a percent'); if (d) return toPlain(d.value); }
   let best: { at: number; long: number; row: { label: string; value: Markup } } | null = null;
   for (const row of rows) {
     const label = row.label.toLowerCase();
@@ -46,4 +49,15 @@ export function askedFor(question: string, rows: { label: string; value: Markup 
   if (!best) return null;
   const value = toPlain(best.row.value).replace(/-/g, '−');
   return value ? `${best.row.label.replace(/\s*\([^)]*\)$/, '')}: ${value}` : null;
+}
+
+/** "…, find cos A" when the answer lists several things: just that one. */
+export function partAsked(question: string, answer: string | undefined): string | null {
+  const m = /(?:find|solve for|what(?:'s|’s| is)|calculate|determine)\s+(?:the\s+value\s+of\s+)?(?:(sin|cos|tan|sec|csc|cot)\s*\(?\s*[a-zθ]+\s*\)?|([a-zθ])(?:_?(\d))?)\s*[?.]*$/i.exec(question.trim());
+  if (!m || !answer) return null;
+  const parts = answer.split(/[,;]\s+/).filter((p) => /[=≈]/.test(p));
+  if (parts.length < 2) return null;
+  const want = m[1] ? new RegExp(`^${m[1].toLowerCase()} `) : new RegExp(`^${m[2]}${m[3] ? '₀₁₂₃₄₅₆₇₈₉'[Number(m[3])] : ''}\\s*[=≈]`);
+  const got = parts.filter((p) => want.test(p.trim()));
+  return got.length === 1 ? got[0].trim() : null;
 }
