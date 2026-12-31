@@ -20,6 +20,32 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-30-h',
+    date: '2026-12-30',
+    title: '15 new looks',
+    items: [
+      'Open Customize → Looks. They’re sorted into Quiet, Down to work, Somewhere else and Loud.',
+      'Quiet ones: Sand Garden, where the mouse is a rake, Satin, Rainy Day and Snow Day.',
+      'For working: Blueprint, Chalk, Transit and Terminal.',
+      'Go somewhere: Meadow, Deep End and Night Market. Meadow has fireflies at night.',
+      'Loud ones: Varsity, Primary, Forge and Desktop ’98.',
+      'Every background, window style and button in them can be mixed with the rest.',
+    ],
+  },
+  {
+    id: '2026-12-30-g',
+    date: '2026-12-30',
+    title: 'Just start typing',
+    items: [
+      'Type or paste a problem anywhere on an empty bit of desk. The answer shows while you type.',
+      'The box in your backpack finds tools by name too, even misspelled.',
+      'It reads more everyday homework, like “15% of 80” or “momentum of a 2 kg ball at 3 m/s”.',
+      'New tools: Fractions & factors, and Limits.',
+      '“Fits these too” under an answer lists every tool that can use it. If nothing is left to type, it’s solved when it opens.',
+      'Right-click the desk to put a tool right there. Double-click it to type a problem.',
+    ],
+  },
+  {
     id: '2026-12-30-f',
     date: '2026-12-30',
     title: 'Pick up any answer',

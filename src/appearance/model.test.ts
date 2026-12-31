@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { appearanceOf, applyLook, DEFAULT_APPEARANCE, LOOKS, lookOf, PALETTES, previewVars, shuffled } from './model';
+import { appearanceOf, applyLook, BACKGROUNDS, BUTTONS, DEFAULT_APPEARANCE, FINISHES, LOOK_GROUPS, LOOKS, lookOf, PALETTES, previewVars, sceneColors, shuffled } from './model';
+import { DRAWN_PALETTES } from './palettes';
+import { SCENES } from './scenes';
 
 const look = (id: string) => LOOKS.find((l) => l.id === id)!;
 
@@ -43,6 +45,50 @@ describe('looks', () => {
     const a = applyLook({ ...DEFAULT_APPEARANCE, accent: '#123456', corners: 4 }, look('bubble'));
     expect(a.accent).toBe('');
     expect(a.corners).toBeNull();
+  });
+});
+
+describe('the drawn looks', () => {
+  it('every look sits in a group, and every pick it makes exists', () => {
+    for (const l of LOOKS) {
+      expect(LOOK_GROUPS.map((g) => g.id), l.id).toContain(l.group);
+      expect(appearanceOf({ ...DEFAULT_APPEARANCE, ...l.picks }), l.id).toMatchObject(l.picks);
+    }
+  });
+
+  it('every drawn background, finish and button feel is offered, and belongs to a look', () => {
+    for (const id of Object.keys(SCENES)) expect(BACKGROUNDS.map((b) => b.id)).toContain(id);
+    for (const b of BACKGROUNDS) expect(LOOKS.some((l) => l.picks.background === b.id), b.id).toBe(true);
+    for (const f of FINISHES) expect(LOOKS.some((l) => l.picks.finish === f.id), f.id).toBe(true);
+    for (const list of [BACKGROUNDS, FINISHES, BUTTONS]) expect(new Set(list.map((x) => x.label)).size).toBe(list.length);
+  });
+
+  it('words stay readable in every new palette, light and dark', () => {
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => {
+      const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+      return (x + 0.05) / (y + 0.05);
+    };
+    for (const p of DRAWN_PALETTES)
+      for (const mode of ['light', 'dark'] as const) {
+        const v = p[mode];
+        const at = `${p.id} ${mode}`;
+        expect(contrast(v['--ink'], v['--surface']), at).toBeGreaterThan(9);
+        expect(contrast(v['--ink-2'], v['--surface-3']), at).toBeGreaterThan(5);
+        expect(contrast(v['--ink-3'], v['--surface']), at).toBeGreaterThan(3.8);
+        expect(contrast(v['--accent'], v['--surface']), at).toBeGreaterThan(4.5);
+        for (const t of ['--tint-1', '--tint-2', '--tint-3', '--tint-4']) expect(contrast(v['--ink'], v[t]), `${at} ${t}`).toBeGreaterThan(5.5);
+      }
+  });
+
+  it('scene colours are always solid', () => {
+    for (const p of PALETTES) for (const mode of ['light', 'dark'] as const) {
+      const c = sceneColors(p.id, mode);
+      for (const x of [c.board, c.surface, c.ink, c.line, c.accent, c.pop, ...c.tints]) expect(x, `${p.id} ${mode}`).toMatch(/^#[0-9a-f]{6}$/i);
+    }
   });
 });
 

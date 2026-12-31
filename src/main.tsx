@@ -16,6 +16,7 @@ import './styles/sandbox.css';
 import './styles/smooth.css';
 import './styles/controls.css';
 import './styles/appearance.css';
+import './styles/looks.css';
 import './styles/links.css';
 import './styles/screensaver.css';
 import App from './App';

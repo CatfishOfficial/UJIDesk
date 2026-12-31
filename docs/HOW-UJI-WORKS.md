@@ -305,9 +305,10 @@ middle of the screen from wherever the button sits. The icon bar along the top
 switches views (`BagView` in `state/ui.ts`):
 
 - **Home** (the bag itself):
-  - the beta Feedback card;
   - a greeting ("let's get started", or "nice work. what next?" after a task);
-  - the **type-a-problem box** (`QuickProblem`);
+  - the **type-a-problem box** (`QuickProblem`), which also finds tools by
+    name (§10);
+  - a small row with Feedback and What's new;
   - "Pick up where you left off" (the latest recent problem);
   - the **Help style** Cheat ↔ Lesson switch;
   - **On your desk**: tucked-away windows and the last 3 closed ones, which
@@ -642,11 +643,32 @@ free text to a tool and its inputs. It knows all the problem types, including:
 - "Po-210 alpha decay"
 - "electron configuration of Fe3+"
 
+**Ways to get to the box:**
+
+- Open the backpack: the cursor is already in it.
+- Type or paste anywhere on the desk while nothing is selected
+  (`state/deskKeys.ts`). The bag opens with what you typed. Keys that already
+  do something on the desk keep doing it.
+- Double-click an empty bit of desk, or right-click it and pick "Type a
+  problem".
+- Drop a photo on the page: the photo reader opens with it.
+
+What you type is kept as a draft if you close the bag. While you type, the
+line under the box shows the answer (`state/peek.ts` solves it quietly, without
+opening a window), and tools whose names match are listed below. Names are
+matched loosely, so "pythagorus" finds Pythagorean theorem.
+
 **A line with nothing left to solve goes on a graph instead.** That's a line
 already in final form (`y = 3x + 9`, `y = 5`, `x = 3`), or a curve or
 inequality no solver takes (`y = sin(x)`, `x² + y² = 25`, `y > 2x + 1`). The
 hint says "Nothing to solve: Enter graphs it" (`math/graph/quickGraph.ts`).
 Anything a solver has work to do on keeps its solver.
+
+**Everyday wording** (`kits/detectEveryday.ts`) is the last reader to run,
+after every tool has had its try: "15% of 80", "momentum of a 2 kg ball at
+3 m/s", "parallel to y = 2x + 1 through (3, 4)", "a car starts from rest…".
+It only speaks up when it's sure, because it comes last and nothing checks it
+afterwards.
 
 **When no tool fits** (`math/quickRoute.ts`, tested), two more checks run,
 in this order:
@@ -1962,6 +1984,26 @@ fonts, and not Python. Try it with `npm run build && npx vite preview`.
   a CSS `filter` on `<html>`, over everything, themes included. On the root
   element a filter doesn't change how `position: fixed` works.
 
+**Customize** (`src/appearance/`, `components/tools/CustomizeTool.tsx`):
+
+- **What can be picked** is all listed in `model.ts`: palettes, backgrounds,
+  window styles (`FINISHES`), button feels, title fonts and effects, motion,
+  clicks and cursor. A **look** (`LOOKS`) is one pick of each, with a name.
+  Looks come in groups (`LOOK_GROUPS`).
+- **Palettes** each have a light and a dark half, and never force a mode. The
+  newer 15 are in `palettes.ts`, built from a few seed colors each.
+- **`apply.tsx`** turns the saved picks into `data-` attributes and CSS
+  variables on `<html>`, and draws the background behind the desk.
+- **The styles** are in `styles/appearance.css` (the first looks) and
+  `styles/looks.css` (the 15 added on 2026-12-30).
+- **Drawn backgrounds** are in `appearance/scenes/`. A scene paints everything
+  that holds still once, then draws only what moves. Pixel scenes are painted
+  small and scaled up. `SceneView` plays one, keeps it still on Lite or with
+  reduced motion, and stops it when the page is hidden. `SceneThumb` draws the
+  small pictures on the Customize cards.
+- **Tests** (`model.test.ts`) check that every look only uses things that
+  exist, and that text is readable in every palette, light and dark.
+
 **Art:**
 
 - **The pixel-art icon set** is in `components/ui/pixel-icons/PixelIcon.tsx`:
@@ -2073,6 +2115,21 @@ and push only when the owner says so.
 
 **Add a subject tool.** Most new tools are kits, which take far less code than
 the steps below: see §34.
+
+**Add a look.**
+
+1. A palette in `appearance/palettes.ts`: seed colors for light and dark.
+2. A background, if it needs a new one: a scene in `appearance/scenes/`
+   (`setup(w, h, colors, rand)` paints the still parts and returns a function
+   that draws a frame), added to `SCENES`, and its id and name in
+   `BACKGROUNDS`. Use the palette's colors, not your own, so it works with all
+   of them, light and dark.
+3. A window style or button feel, if it needs one: its id in `model.ts` and
+   its rules in `styles/looks.css` under `[data-finish='…']` or
+   `[data-buttons='…']`.
+4. The look itself in `LOOKS`, with a group.
+5. Run `npx vitest run src/appearance`, then look at it light, dark, on a
+   phone width and with Lite on.
 
 **Add a math problem tool with its own window code.**
 

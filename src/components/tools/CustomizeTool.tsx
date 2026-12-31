@@ -7,7 +7,8 @@ import { Select } from '../ui/controls/Select';
 import { resolveTheme } from '../../state/theme';
 import { UI_FONTS, uiFontOf } from '../../state/uiFont';
 import type { ThemeChoice } from '../../state/types';
-import { setAppearance, useAppearance } from '../../appearance/apply';
+import { isScene, setAppearance, useAppearance } from '../../appearance/apply';
+import { SceneThumb } from '../../appearance/scenes/SceneView';
 import { SegThumb } from '../ui/controls/SegThumb';
 import { Slider } from '../ui/controls/Slider';
 import { QualityPicker } from '../ui/QualityPicker';
@@ -27,10 +28,12 @@ import {
   CURSORS,
   DEFAULT_APPEARANCE,
   FINISHES,
+  LOOK_GROUPS,
   LOOKS,
   lookOf,
   PALETTES,
   previewVars,
+  sceneColors,
   shuffled,
   TITLE_FONTS,
   TITLE_FX,
@@ -116,6 +119,7 @@ function paletteVars(id: PaletteId, mode: 'light' | 'dark', accent = ''): CSSPro
 function Thumb({ palette, bg, finish, tfont, accent = '', theme, label }: { palette: PaletteId; bg: BackgroundId; finish: FinishId; tfont: TitleFontId; accent?: string; theme: 'light' | 'dark'; label?: string }) {
   return (
     <span className="cz-thumb" data-bg={bg} data-palette={palette} data-finish={finish} style={paletteVars(palette, theme, accent)} aria-hidden="true">
+      {isScene(bg) && <SceneThumb id={bg} colors={sceneColors(palette, theme, accent)} />}
       <span className="cz-thumb-win cz-thumb-win-a">
         <span className="cz-thumb-bar">
           <span className="cz-tf" data-tfont={tfont}>
@@ -397,8 +401,11 @@ export function CustomizeTool({ winId }: { winId: string }) {
   const pages: Record<SectionId, () => ReactNode> = {
     looks: () => (
       <Section id="looks">
+        {LOOK_GROUPS.map((group) => (
+          <div key={group.id} className="cz-group" role="group" aria-label={group.label}>
+        <div className="cz-sub">{group.label}</div>
         <div className="cz-grid cz-grid-looks">
-          {LOOKS.map((l) => (
+          {LOOKS.filter((l) => l.group === group.id).map((l) => (
             <button
               key={l.id}
               type="button"
@@ -418,6 +425,8 @@ export function CustomizeTool({ winId }: { winId: string }) {
             </button>
           ))}
         </div>
+          </div>
+        ))}
       </Section>
     ),
     colour: () => (

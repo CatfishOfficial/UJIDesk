@@ -97,6 +97,7 @@ sends is in `src/links`:
 | **Variation** | Direct, inverse and joint variation → k and the missing value | Graph of the relationship | Graph | ✅ |
 | **Exponential models** | Growth and decay, compound and continuous interest, half-life, doubling time | Curve with marked points | Graph (over time) | ✅ |
 | **Functions** | Evaluate f(x), domain and range, is it a function? | Mapping, vertical line test | Graph | ✅ |
+| **Fractions & factors** | Add, subtract, multiply and divide fractions and mixed numbers; GCF, LCM and prime factors; rounding | Fraction bars, factor tree, number line | Calc | ✅ |
 | **Word problem setups** | Rate, mixture and work problems → an equation, then solved | Table set-up | Solve for x, Systems | ✅ |
 
 ## Math: Algebra 2 & Precalculus
@@ -165,6 +166,7 @@ sends is in `src/links`:
 | Tool | Takes → finds | Visual | Links | Status |
 |---|---|---|---|---|
 | Limits, derivatives and integrals on the graph | (exists in Graph) | Graph | — | ✅ |
+| **Limits** | At a point, from one side, and at infinity: plugging in, factoring, conjugates, L'Hôpital | Curve closing in on the point | Graph | ✅ |
 | **Derivatives with steps** | Power, product, quotient and chain rules; trig, exponential and log | Tangent line sliding along the curve | Graph | ✅ |
 | **Tangent & normal lines** | Equation at a point | Line touching the curve | Graph | ✅ |
 | **Related rates** | Ladders, cones, shadows | Animated set-up | Calc | ✅ |

@@ -91,6 +91,9 @@ Small, and worth doing before anything new:
   on their own (see `CUSTOM-VARIABLES.md`).
 - **"Use this in…"** on an answer lists the two to four tools that go well
   with it. Picking one opens it, linked and filled in.
+- **"Fits these too"** in the same menu lists every other tool the answer
+  fits, sorted by how much of it they can use (added the night of 2026-12-30).
+  If that fills everything the tool needs, it's solved when it opens.
 - **Match by meaning, not by letter.** V is volume in Gas laws and volts in
   Circuits. T is a temperature or a period.
 - **Say so when there's nothing to share.** Linking to a Graph with nothing to
