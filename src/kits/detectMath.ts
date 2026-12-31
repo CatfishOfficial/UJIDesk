@@ -63,6 +63,8 @@ export function mathShort(t: string): DetectedProblem | null {
   if ((m = /^(?:simplify\s+)?(?:the\s+)?(?:ratio\s+)?(?:of\s+)?(\d+)\s*:\s*(\d+)(?:\s+(?:simplified|in\s+(?:simplest|lowest)\s+\w+))?$/.exec(s)) && /[a-z]/.test(s)) return hit('numbers', { mode: 'fractions', e: `${m[1]}/${m[2]}` });
   // "0.333… as a fraction": a block over as many 9s.
   if ((m = /^(?:write\s+|convert\s+|change\s+|what(?:'s| is)\s+)?0?\.(\d{1,4}?)\1+\d*\s*(?:\.{2,}|…|repeating|recurring)\s*(?:as|to|into|in)\s+a\s+fraction$/.exec(s))) return hit('numbers', { mode: 'fractions', e: `${Number(m[1])}/${'9'.repeat(m[1].length)}` });
+  // "0.1666…": the part that doesn't repeat comes off first.
+  if ((m = /^(?:write\s+|convert\s+|change\s+|what(?:'s| is)\s+)?0?\.(\d{1,3}?)(\d{1,3}?)\2{2,}\s*(?:\.{2,}|…|repeating|recurring)\s*(?:as|to|into|in)\s+a\s+fraction$/.exec(s))) return hit('numbers', { mode: 'fractions', e: `${Number(m[1] + m[2]) - Number(m[1])}/${'9'.repeat(m[2].length)}${'0'.repeat(m[1].length)}` });
   // Three equations in x, y and z: the numbers go in a grid.
   const three = s.replace(/^(?:solve\s+)?(?:the\s+)?(?:system\s*)?(?:of\s+equations\s*)?:?\s*/, '').split(/\s*(?:[,;\n]|\band\b)\s*/).filter(Boolean);
   if (three.length === 3 && three.every((e) => /^(?:[-+]?\s*\d*\s*\*?\s*[xyz]\s*)+=\s*-?\d+(?:\.\d+)?$/.test(e)) && /z/.test(s) && /x/.test(s) && /y/.test(s)) {

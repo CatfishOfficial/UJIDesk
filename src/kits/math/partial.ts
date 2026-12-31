@@ -92,13 +92,13 @@ export const splitMode = (h: Helpers): KitMode => {
     add('Multiply everything by the bottom', `${fmtPoly(s.rest, v)} = ${s.pieces.map(besideM).join(' + ')}`, 'Now there are no fractions left.', 'mul');
     // A factor's own zero makes every other piece vanish.
     const known: string[] = [];
-    let firstRoot: { r: Rational; letter: string; left: Rational; by: Rational } | null = null;
+    const roots: { r: Rational; letter: string; left: Rational; by: Rational }[] = [];
     for (const f of s.fs) if (degree(f.p) === 1) {
       const r = f.p[0].neg().div(f.p[1]);
       const x = s.pieces.find((q) => q.p === f.p && q.j === f.t)!;
       const by = evalPolyExact(h.dividePoly(d, powP(f.p, f.t)).q, r);
       const left = evalPolyExact(s.rest, r);
-      firstRoot ??= { r, letter: x.letters[0], left, by };
+      roots.push({ r, letter: x.letters[0], left, by });
       add(`Let ${v} = ${plain(fmtR(r))}`, `${fmtR(left)} = ${by.isOne() ? '' : by.isInteger() && !by.isNegative() ? fmtR(by) : `(${fmtR(by)})`}${x.letters[0]}  →  ${x.letters[0]} = ${fmtR(s.values[x.letters[0]])}`, `That makes ${plain(fmtPoly(f.p, v))} zero, so every other piece drops out.`, known.length ? undefined : 'root');
       known.push(x.letters[0]);
     }
@@ -111,7 +111,7 @@ export const splitMode = (h: Helpers): KitMode => {
     const bare = s.pieces.filter((x, j) => s.pieces.findIndex((y) => y.p === x.p) === j);
     const wrong = s.pieces.some((x) => x.j > 1) ? bare.map((x) => `{${x.letters[0]}/${fmtPoly(x.p, v)}}`).join(' + ') : `{A/${h.facM({ k: s.k, fs: s.fs }, v)}}`;
     asks.push(askPick({ id: 'set', teach: 'Splitting undoes adding. Each factor on the bottom gets **its own fraction**, with an unknown letter on top.', prompt: `How should ${plain(restM)} be split?`, options: [plain(lettersM), plain(wrong), plain(`${h.facM({ k: s.k, fs: s.fs }, v)}`)], why: s.pieces.some((x) => x.j > 1) ? 'A squared factor could have come from either power, so it needs both.' : 'One fraction for each factor.', after: lettersM }));
-    if (firstRoot) asks.push(askNum({ id: 'root', teach: `Pick the ${v} that makes one factor **zero**. All the pieces with that factor in them vanish, and only one letter is left.`, prompt: `Let ${v} = ${plain(fmtR(firstRoot.r))}. What’s ${firstRoot.letter}?`, context: `${fmtPoly(s.rest, v)} = ${s.pieces.map(besideM).join(' + ')}`, answer: s.values[firstRoot.letter].toNumber(), why: `${plain(fmtR(firstRoot.left))} = ${plain(fmtR(firstRoot.by))} × ${firstRoot.letter}.`, after: `${firstRoot.letter} = ${fmtR(s.values[firstRoot.letter])}` }));
+    roots.slice(0, 3).forEach((root, j) => asks.push(askNum({ id: j ? `root${j}` : 'root', teach: j ? 'Same move, with the next factor’s zero.' : `Pick the ${v} that makes one factor **zero**. All the pieces with that factor in them vanish, and only one letter is left.`, prompt: `Let ${v} = ${plain(fmtR(root.r))}. What’s ${root.letter}?`, context: `${fmtPoly(s.rest, v)} = ${s.pieces.map(besideM).join(' + ')}`, answer: s.values[root.letter].toNumber(), why: `${plain(fmtR(root.left))} = ${plain(fmtR(root.by))} × ${root.letter}.`, after: `${root.letter} = ${fmtR(s.values[root.letter])}` })));
     return {
       ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label: `Split ${plain(start)}`,
       graph: v === 'x' ? { text: `y = ${n.filter((c) => !c.isZero()).length > 1 ? `(${fmtPoly(n)})` : fmtPoly(n)}/${fmtPoly(d) === 'x' ? 'x' : `(${fmtPoly(d)})`}`.replace(/\{(\d+)\/(\d+)\}/g, '($1/$2)') } : undefined,

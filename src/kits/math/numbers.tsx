@@ -1,9 +1,10 @@
 import { fmtR, type Markup } from '../../math/markup';
 import { Rational, gcd } from '../../math/rational';
 import { askNum, askPick, fail, int, khan, n, np, pick, stepList, text, type Inputs, type KitDef, type KitOk } from '../kit';
+import { BASES } from './bases';
 import { R, plain } from './geo';
 
-/** Fractions worked out step by step, GCF, LCM and prime factors, and rounding. */
+/** Fractions worked out step by step, GCF, LCM and prime factors, rounding, and other bases. */
 
 const big = (a: bigint) => (a < 0n ? -a : a);
 const lcm = (a: bigint, b: bigint) => (a / gcd(a, b)) * b;
@@ -396,6 +397,7 @@ const kit: KitDef = {
       examples: [{ v: '3.14159', c_to: '-2' }, { v: '2487', c_to: '2' }, { v: '0.6951', c_to: '-1' }],
       make: (r, now) => { const to = Number(now.c_to ?? '-1'); return { v: String(Number((int(r, 1001, 99999) * 10 ** (to - 2)).toFixed(Math.max(0, 2 - to)))), c_to: String(to) }; },
     },
+    BASES,
   ],
   khan: [khan('unit', 'Fractions', 'https://www.khanacademy.org/math/arithmetic/fraction-arithmetic')],
 };

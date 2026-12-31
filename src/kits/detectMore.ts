@@ -1,5 +1,6 @@
 import type { DetectedProblem } from '../math/detect';
 import type { Inputs } from './kit';
+import { Rational } from '../math/rational';
 import { readParts } from './math/like';
 
 /**
@@ -36,6 +37,30 @@ export function moreMath(raw: string): DetectedProblem | null {
   if ((m = line(String.raw`end\s+behaviou?r\s+(?:of|for)\s+(?:the\s+(?:function|polynomial|graph(?:\s+of)?)\s+)?${F}`).exec(s)) && new RegExp(`^${POLY}$`).test(bare(m[1]))) return hit('polynomials', { mode: 'roots', f: bare(m[1]) });
   if ((m = line(String.raw`(?:(?:find|do)\s+(?:the\s+)?)?(?:partial\s+fractions?(?:\s+(?:decomposition|expansion))?)\s*(?:of|for|:)?\s*(.+)`).exec(s)) && /\/.*x/.test(m[1]) && !/[a-z]{2,}/.test(m[1])) return hit('rational', { mode: 'split', e: m[1].trim() });
   if ((m = /^(?:split|decompose|write)\s+(.+?)\s+(?:up\s+)?(?:into|as|using|with)\s+(?:a\s+sum\s+of\s+)?partial\s+fractions$/.exec(s)) && /\/.*x/.test(m[1])) return hit('rational', { mode: 'split', e: m[1].trim() });
+  // Binary, octal and hex.
+  const BASE = String.raw`(binary|bin|base[- ]?2|octal|oct|base[- ]?8|decimal|dec|denary|base[- ]?10|hexadecimal|hex|base[- ]?16)`;
+  const baseOf = (w: string) => (/^b(?:in|.*2$)/.test(w) ? '2' : /^o|8$/.test(w) ? '8' : /^h|16$/.test(w) ? '16' : '10');
+  if ((m = new RegExp(String.raw`^${LEAD}(?:convert\s+|change\s+|write\s+|turn\s+)?(?:the\s+)?(?:${BASE}\s+(?:number\s+)?)?(0x|0b|#)?([\da-f]+)\s*(?:(?:from\s+|in\s+|_)?${BASE}(?:\s+number)?)?\s+(?:to|in|into|as|=)\s+(?:an?\s+)?${BASE}(?:\s+number)?$`).exec(s)) && /\d/.test(m[3] + (/^[a-f]+$/.test(m[3]) ? '0' : ''))) {
+    const to = baseOf(m[5]);
+    const said = m[1] ?? m[4];
+    const from = said ? baseOf(said) : m[2] ? (m[2] === '0b' ? '2' : '16') : /[a-f]/.test(m[3]) ? '16' : to !== '10' ? '10' : /^[01]{3,}$/.test(m[3]) ? '2' : '';
+    if (from && from !== to) return hit('numbers', { mode: 'bases', v: m[3].toUpperCase(), c_in: from, c_out: to });
+  }
+  // The corner of a graph with bars in it.
+  if ((m = line(String.raw`(?:vertex|corner)\s+(?:of|for)\s+(?:the\s+(?:graph|function)\s+(?:of\s+)?)?(?:(?:y|f\s*\(x\))\s*=\s*)?(-?\d*(?:\.\d+)?|-?\d+\/\d+)\s*\*?\s*(?:\|\s*x\s*(?:([-+])\s*(\d+(?:\.\d+)?)\s*)?\||abs\(\s*x\s*(?:([-+])\s*(\d+(?:\.\d+)?)\s*)?\))\s*(?:([-+])\s*(\d+(?:\.\d+)?))?`).exec(s))) {
+    const [sign, h] = [m[2] ?? m[4], m[3] ?? m[5]];
+    return hit('transforms', { mode: 'graph', c_parent: 'abs', a: m[1] === '' ? '1' : m[1] === '-' ? '-1' : m[1], h: h ? `${sign === '+' ? '-' : ''}${h}` : '0', k: m[7] ? `${m[6] === '-' ? '-' : ''}${m[7]}` : '0', b: '' });
+  }
+  // The line that cuts a segment in half, square to it.
+  if (/\bperpendicular bisector\b/.test(s)) {
+    const p = [...s.matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g)].map((q) => [Rational.parse(q[1])!, Rational.parse(q[2])!]);
+    if (p.length !== 2) return null;
+    const [dx, dy] = [p[1][0].sub(p[0][0]), p[1][1].sub(p[0][1])];
+    const [mx, my] = [0, 1].map((k) => p[0][k].add(p[1][k]).div(Rational.of(2)));
+    if (!dy.isZero()) return hit('pointSlope', { mode: 'slope', x1: mx.toString(), y1: my.toString(), m: dx.div(dy).neg().toString(), x2: '', y2: '' });
+    return dx.isZero() ? null : hit('distance', { x1: p[0][0].toString(), y1: p[0][1].toString(), x2: p[1][0].toString(), y2: p[1][1].toString() });
+  }
+  if ((m = line(String.raw`(\d+(?:\.\d+)?)\s*(?:%|percent)\s+(?:off|discount\s+on)\s+(?:of\s+)?\$?(\d+(?:\.\d+)?)`).exec(s))) return hit('percent', { mode: 'price', price: m[2], off: m[1], tax: '' });
   // Genes on the X, written out: XHXh × XHY.
   if ((m = /\bX\^?\{?([A-Za-z])\}?X\^?\{?([A-Za-z])\}?\s*(?:x|×|and|with|crossed with)\s*X\^?\{?([A-Za-z])\}?Y\b/.exec(t)) && new Set([m[1], m[2], m[3]].map((l) => l.toLowerCase())).size === 1) {
     const small = [m[1], m[2]].filter((l) => l === l.toLowerCase()).length;

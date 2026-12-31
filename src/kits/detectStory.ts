@@ -214,7 +214,7 @@ const FLUIDS: Story = (s, _raw, list) => {
     const wide = d.map((a) => ({ v: /radius|radii/.test(s) ? String(Number(a.v) * 2) : a.v, u: a.u, at: 0, end: 0 }));
     return Number(wide[0].v) > Number(wide[1].v) || wide[0].u !== wide[1].u ? hit('fluids', { mode: 'continuity', find: 'v2', ...box('v1', flow[0]), ...box('d1', wide[0]), ...box('d2', wide[1]) }) : hit('fluids', { mode: 'continuity', find: 'v1', ...box('v2', flow[0]), ...box('d2', wide[0]), ...box('d1', wide[1]) });
   }
-  if (/float|sink|buoyan/.test(s) && !/apparent/.test(s) && /water|\bsea|ocean|lake|pool/.test(s) && vol.length === 1 && mass.length === 1) return hit('fluids', { mode: 'buoyancy', ...box('V', vol[0]), ...box('m', mass[0]), rhoF: /\bsea|ocean|salt/.test(s) ? '1025' : '1000', rhoFU: 'kg/m^3' });
+  if (/float|sink|buoyan/.test(s) && !/apparent/.test(s) && (/water|\bsea|ocean|lake|pool/.test(s) || !/densit|\boil\b|mercury|alcohol|liquid|fluid|\bair\b|helium|balloon|honey|syrup|\bmilk\b|gasoline/.test(s)) && vol.length === 1 && mass.length === 1) return hit('fluids', { mode: 'buoyancy', ...box('V', vol[0]), ...box('m', mass[0]), rhoF: /\bsea|ocean|salt/.test(s) ? '1025' : '1000', rhoFU: 'kg/m^3' });
   if (/\bpressure\b/.test(s) && /under\s?water|\bdeep\b|depth|below the surface|bottom of|\bdive|submer|down in/.test(s) && /water|\bsea|ocean|lake|pool|dive|submar|tank/.test(s) && d.length === 1 && !of(list, ['Pa', 'kPa', 'atm', 'N']).length)
     return hit('fluids', { mode: 'pressure', find: 'P', rho: /\bsea|ocean|salt/.test(s) ? '1025' : '1000', rhoU: 'kg/m^3', ...box('h', d[0]), kind: /absolute|total/.test(s) ? 'abs' : 'gauge' });
   return null;

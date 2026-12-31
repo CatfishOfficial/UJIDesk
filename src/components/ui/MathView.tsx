@@ -76,7 +76,7 @@ const RELATION = new Set(['=', '≈', '≠', '≤', '≥', '<', '>']);
 function lines(all: Node[]): Node[][][] {
   // Operators bring their own space, so text loses the spaces that touch one (its neighbour may land in another piece).
   const nodes = all.flatMap((n, i): Node[] => {
-    if (n.k !== 'text') return [n];
+    if (n.k !== 'text' || n.raw) return [n];
     let t = n.s;
     if (i === 0 || all[i - 1].k === 'op') t = t.trimStart();
     if (i === all.length - 1 || all[i + 1].k === 'op') t = t.trimEnd();
@@ -160,7 +160,7 @@ function renderNodes(raw: Node[], keyPrefix = '', kept = false): ReactNode[] {
         if (nodes[i + 1]?.k === 'op') t = t.trimEnd();
         return (
           <span key={key} className={/[A-Za-z’,] +[A-Za-z]/.test(t) || (t.trim().length > 14 && / /.test(t.trim())) ? 'm-text m-words' : 'm-text'}>
-            {grouped(t)}
+            {'raw' in n && n.raw ? t : grouped(t)}
           </span>
         );
       }

@@ -55,7 +55,7 @@ export function splitAnswer(m: Markup): { m: Markup; sep: '' | ',' | 'or' | 'and
 }
 
 /** Worth picking up: a sentence ("Not enough to say") isn't. */
-export const canGrab = (r: Read) => r.value !== undefined || /[\d=<>≤≥∞]/.test(r.say) || (!!r.say && !/\s/.test(r.say));
+export const canGrab = (r: Read) => r.value !== undefined || /[\d=<>≤≥∞]/.test(r.say) || (!!r.say && (!/\s/.test(r.say) || (/[+−\-·(]/.test(r.say) && !/\p{L}{2}/u.test(r.say))));
 
 export interface GrabOpts {
   /** What it's called, when the text doesn't say. */

@@ -90,6 +90,7 @@ sends is in `src/links`:
 | Sequences & series | Arithmetic and geometric | Term strip | Graph | ✅ |
 | **Inequalities** | Linear and compound inequalities, flipping the sign | Number line with open or closed dots | Graph (shaded) | ✅ |
 | **Absolute value** | Equations and inequalities | Number line, V-graph | Graph | ✅ |
+| **Number bases** | Binary, octal, decimal, hex, both ways (a tab in Fractions & factors) | Digits under their places | Calc | ✅ |
 | **Exponents & radicals** | Simplify with exponent rules, simplify radicals, rationalize | Rule cards | Calc | ✅ |
 | **Polynomials** | Add, subtract, multiply (box method), long and synthetic division | Area model / box | Graph | ✅ |
 | **Literal equations** | Rearrange any formula for a letter | Steps | Formula | ✅ |

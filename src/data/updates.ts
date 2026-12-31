@@ -20,6 +20,16 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-31-g',
+    date: '2026-12-31',
+    title: 'Binary, hex and split fractions',
+    items: [
+      'Fractions & factors has a Binary tab. It goes between binary, octal, decimal and hex, and shows the dividing. Or just type “25 to binary”.',
+      'Rational expressions has a Split up tab for partial fractions, like (3x + 5)/((x + 1)(x + 2)).',
+      'Ask for a perpendicular bisector, the vertex of y = |x − 3| + 2, or 0.1666… as a fraction.',
+    ],
+  },
+  {
     id: '2026-12-31-f',
     date: '2026-12-31',
     title: 'Net ionic, and more factoring',
@@ -27,7 +37,7 @@ export const UPDATES: Update[] = [
       'Balancing equations has a Net ionic tab. Type what you’re mixing, like AgNO3 + NaCl, and it finds the products, what dissolves, and which ions only watch.',
       'Ask “is PbI2 soluble in water” or “what happens when you mix vinegar and baking soda”.',
       'End a typed formula with the unit you want: “KE = 1/2 m v^2, m = 2 kg, v = 30 m/s, KE in kJ”.',
-      'Polynomials factors with more than one letter, like ax + ay + bx + by. Fractions with x has a Split up tab for partial fractions.',
+      'Polynomials factors with more than one letter, like ax + ay + bx + by.',
       'Type “graph y = x^2 and y = 2x + 1” and both go on the graph.',
       'Short physics and chemistry questions work too, like “how long does it take a ball to fall 20 m”.',
     ],

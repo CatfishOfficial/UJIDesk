@@ -165,6 +165,8 @@ const RULES: Rule[] = [
       if (m) return hit('exponents', { mode: 'clear', top: m[1], q: m[2], r: m[3] });
       const n = /(\d+)\/\((\d+)([-+])(\d*)√\(?(\d+)\)?\)/.exec(c);
       if (n) return hit('exponents', { mode: 'clear', top: n[1], p: n[2], q: `${n[3] === '-' ? '-' : ''}${n[4] || 1}`, r: n[5] });
+      const back = /(\d+)\/\((\d*)√\(?(\d+)\)?([-+])(\d+)\)/.exec(c);
+      if (back) return hit('exponents', { mode: 'clear', top: back[1], p: `${back[4] === '-' ? '-' : ''}${back[5]}`, q: back[2] || '1', r: back[3] });
     }
     const one = /^([√∛])\(?(\d+(?:[a-z](?:\^\d+)?)*)\)?$/i.exec(c);
     if (one && (/simplify|radical/.test(s) || /[a-z]/i.test(one[2]))) return hit('exponents', { mode: 'root', c_root: one[1] === '√' ? '2' : '3', rad: one[2] });

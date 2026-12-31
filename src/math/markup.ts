@@ -210,7 +210,8 @@ const UPRIGHT = new Set([
 ]);
 
 export type MathNode =
-  | { k: 'text'; s: string }
+  /** `raw`: digits in quotes, like binary 11001, which never get a comma. */
+  | { k: 'text'; s: string; raw?: boolean }
   | { k: 'var'; s: string }
   | { k: 'op'; s: string }
   | { k: 'sub'; base: MathNode; sub: string }
@@ -241,7 +242,8 @@ export function parseMarkup(m: Markup): MathNode[] {
       if (c === '"') {
         const close = m.indexOf('"', i + 1);
         if (close > i) {
-          nodes.push({ k: 'text', s: m.slice(i + 1, close) });
+          const s = m.slice(i + 1, close);
+          nodes.push(/^\d+$/.test(s) ? { k: 'text', s, raw: true } : { k: 'text', s });
           i = close + 1;
           continue;
         }

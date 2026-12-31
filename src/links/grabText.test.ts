@@ -30,5 +30,7 @@ describe('picking up a value', () => {
   it('leaves sentences alone', () => {
     expect(canGrab(readGrab('Not enough to say'))).toBe(false);
     expect(canGrab(readGrab('y = 2x + 3'))).toBe(true);
+    expect(canGrab(readGrab('(x + y)(a + b)'))).toBe(true);
+    expect(canGrab(readGrab('Yes (it does)'))).toBe(false);
   });
 });

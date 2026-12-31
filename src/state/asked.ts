@@ -29,6 +29,7 @@ const SAID: [RegExp, RegExp][] = [
   [/^each outside/, /(?:an? |each )?exterior angles?/],
   [/^each inside/, /(?:an? |each )?interior angles?/],
   [/^sum inside$/, /sum of (?:the |all )*(?:interior )?angles/],
+  [/^new (?:vertex|corner)$/, /vertex|corner/],
   [/^shift$/, /(?:phase|horizontal) shift/],
   [/^vertex form$/, /(?:write|put|convert|change|rewrite)?.*vertex form.*/],
   [/^as parts$/, /<[^>]*>.*/],
