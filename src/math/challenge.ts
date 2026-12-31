@@ -1,6 +1,6 @@
 import { Rational } from './rational';
 import { fmtR, fmtTerms, type Markup } from './markup';
-import { parseAnswer } from './answers';
+import { parseAnswer, roundedOff } from './answers';
 import { solveSlopeFromPoints } from './slopeFromPoints';
 import { solveStandardToSlope } from './standardToSlope';
 import { fmtPlain } from './lessons';
@@ -133,7 +133,7 @@ export function checkChallenge(p: ChallengeProblem, answers: Record<string, stri
     if (!a) return { correct: false, fields: { m: { ok: false, note: 'Type a number, fraction, or "undefined".' } } };
     if (a.kind === 'undefined') return { correct: false, fields: { m: { ok: false, note: 'The x-values differ, so the slope exists.' } } };
     if (a.v.equals(res.m)) return { correct: true, fields: { m: { ok: true } } };
-    let note = 'Not yet. Rise over run, and keep the order consistent.';
+    let note = roundedOff(answers.m, res.m) ?? 'Not yet. Rise over run, and keep the order consistent.';
     if (!res.m.isZero() && a.v.equals(res.m.recip())) note = "That's run over rise. Flip it.";
     else if (!res.m.isZero() && a.v.equals(res.m.neg())) note = 'Right size, check the sign.';
     return { correct: false, fields: { m: { ok: false, note } } };
@@ -155,10 +155,12 @@ export function checkChallenge(p: ChallengeProblem, answers: Record<string, stri
     if (!res.m.isZero() && am.v.equals(res.m.neg())) fields.m.note = 'Sign flip: moving the x-term across the equals sign changes its sign.';
     else if (!res.m.isZero() && am.v.equals(res.m.recip().neg())) fields.m.note = "Upside down: y's coefficient goes on the bottom.";
     else if (am.v.equals(res.A)) fields.m.note = "That's A. Remember to divide by B.";
+    else fields.m.note = roundedOff(answers.m, res.m);
   }
   if (!bOk && ab && ab.kind === 'value') {
     if (ab.v.equals(res.C) && !res.B.isOne()) fields.b.note = `Divide C by ${fmtPlain(res.B)} too.`;
     else if (!res.b.isZero() && ab.v.equals(res.b.neg())) fields.b.note = 'Check the sign.';
+    else fields.b.note = roundedOff(answers.b, res.b);
   }
   return { correct: mOk && bOk, fields };
 }

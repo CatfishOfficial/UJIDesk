@@ -1,5 +1,6 @@
 import type { CheckResult, LessonDecision } from '../math/lessons';
 import type { LessonGuide } from '../math/teaching';
+import { answerText, asPercent } from '../math/answerText';
 import { readNumber } from '../math/surd';
 import { KHAN } from '../data/khan';
 import { nameMarkup } from '../math/formula/format';
@@ -13,14 +14,19 @@ type KinOk = Extract<KinResult, { ok: true }>;
  * within rounding of UJI's value (half a percent) counts.
  */
 
+/** "3.6" for an answer shown as 3.6 × 10⁶ N/C is right, and so is 3.6e6. */
+export function withScale(n: number, unit: string): number[] {
+  const m = /^×\s*10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/.exec(unit);
+  return m ? [n, n * 10 ** Number([...m[1]].map((c) => (c === '⁻' ? '-' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c))).join(''))] : [n];
+}
+
 /** A typed answer against the true value, in the answer's own unit. Accepts "35.3", "35.3 m", "3.53e1". */
 export function checkMeasured(raw: string, targets: number[]): CheckResult {
-  const cleaned = raw.trim().replace(/[−–]/g, '-').replace(/\s*[a-zA-Z°/²^]+[\w/^²]*\s*$/, '');
-  const r = readNumber(cleaned) ?? (Number.isFinite(Number(cleaned)) && cleaned ? { value: Number(cleaned) } : null);
+  const r = readNumber(answerText(raw));
   if (!r) return { ok: false, feedback: 'Type a number, like 35.3.' };
   for (const t of targets) {
-    const tol = Math.max(0.005 * Math.abs(t), 1e-9);
-    if (Math.abs(r.value - t) <= 1e-9 * Math.max(1, Math.abs(t))) return { ok: true };
+    const tol = 0.005 * Math.abs(t) || 1e-9;
+    if (Math.abs(r.value - t) <= (1e-9 * Math.abs(t) || 1e-9)) return { ok: true };
     if (Math.abs(r.value - t) <= tol) return { ok: true, feedback: 'Rounded is fine.' };
     if (t !== 0 && Math.abs(r.value + t) <= tol) return { ok: false, feedback: 'Right size, wrong sign. Which way is positive here?' };
   }
@@ -48,7 +54,7 @@ function numberStep(r: KinOk, name: string, teach: string, prompt: string, why: 
     hints: ['Put the known values into the formula, then use the calculator.', `It comes out to about ${a.text}.`],
     after: `${nameMarkup(name)} = ${a.markup}`,
     answer: String(n),
-    check: (raw) => checkMeasured(raw, [n, ...othersNumbers(a)]),
+    check: (raw) => checkMeasured(asPercent(raw, unit === '%' ? 'in %' : ''), [...withScale(n, unit), ...othersNumbers(a)]),
   };
 }
 

@@ -300,7 +300,9 @@ export function buildQuadLesson(r: Extract<QuadResult, { kind: 'ok' }>): LessonD
       hints: [want.length === 1 ? `${plainR(RB.neg())} ÷ ${2n * A}.` : `√${D} = ${squareFree(D).k}. Do the + and the − separately.`, 'Type both, separated by a comma.'],
       after: r.answer,
       check: (raw) => {
-        const got = (raw.replace(/[−–]/g, '-').match(/-?\d+(?:\.\d+)?(?:\/\d+)?/g) ?? []).map((t) => Rational.parse(t)).filter(Boolean) as Rational[];
+        // "x1 = 2, x2 = 3" names them, and ±3 is two answers.
+        const typed = raw.replace(/[−–]/g, '-').replace(/[a-z]_?\d?\s*=/gi, ' ').replace(/^\s*±\s*([\d./]+)\s*$/, '$1, -$1');
+        const got = (typed.match(/-?(?:\d+\.?\d*|\.\d+)(?:\/\d+)?/g) ?? []).map((t) => Rational.parse(t)).filter(Boolean) as Rational[];
         if (!got.length) return { ok: false, feedback: 'Type the solution(s), like 2, 3.' };
         const matches = want.every((w) => got.some((g) => g.equals(w))) && got.every((g) => want.some((w) => w.equals(g)));
         if (matches) return { ok: true };

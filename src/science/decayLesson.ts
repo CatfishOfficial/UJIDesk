@@ -1,3 +1,4 @@
+import { wholeAnswer } from '../math/answerText';
 import type { LessonDecision } from '../math/lessons';
 import { elementByZ } from './elements';
 import { DECAY, nuc, nucOf, particleOf, type DecayResult } from './decay';
@@ -7,7 +8,6 @@ import { calcFloat } from '../math/calcExpr';
 export function buildDecayLesson(r: Extract<DecayResult, { kind: 'ok' }>): LessonDecision[] {
   const { type, parent, daughter } = r;
   const p = DECAY[type].particle;
-  const int = (raw: string) => (/^\s*[−-]?\d+\s*$/.test(raw) ? Number(raw.replace('−', '-')) : NaN);
 
   // Neighbours for the "which element" choice, in a stable order.
   const options = [daughter.z - 1, daughter.z, daughter.z + 1, parent.z]
@@ -61,7 +61,7 @@ export function buildDecayLesson(r: Extract<DecayResult, { kind: 'ok' }>): Lesso
       hints: [`Subtract what the ${type === 'alpha' ? 'alpha particle' : 'particle'} carries away: ${parent.a} − ${p.a}.`],
       after: `A = ${daughter.a}`,
       check: (raw) => {
-        const v = int(raw);
+        const v = wholeAnswer(raw);
         if (Number.isNaN(v)) return { ok: false, feedback: 'Mass numbers are whole numbers.' };
         if (v === daughter.a) return { ok: true };
         if (v === parent.a + p.a) return { ok: false, feedback: 'The particle leaves, so its mass comes off. Subtract instead.' };
@@ -85,7 +85,7 @@ export function buildDecayLesson(r: Extract<DecayResult, { kind: 'ok' }>): Lesso
       ],
       after: `Z = ${daughter.z}`,
       check: (raw) => {
-        const v = int(raw);
+        const v = wholeAnswer(raw);
         if (Number.isNaN(v)) return { ok: false, feedback: 'Atomic numbers are whole numbers.' };
         if (v === daughter.z) return { ok: true };
         if (type === 'beta' && v === parent.z - 1) return { ok: false, feedback: 'Careful with the −1: Z + (−1) = ' + parent.z + ' means Z is one more, not one less.' };

@@ -1,3 +1,4 @@
+import { answerText } from './answerText';
 import { Rational } from './rational';
 import { fmtR, fmtRParen, type Markup } from './markup';
 import { checkNumber, parseNumberList, plainR, round } from './surd';
@@ -162,7 +163,7 @@ export function buildStatsLesson(r: Extract<StatsResult, { kind: 'ok' }>): Lesso
       check: (raw) => {
         const t = raw.trim().toLowerCase();
         if (/^(none|no mode|no|n\/a|-|—)$/.test(t)) return r.modes.length ? { ok: false, feedback: `Something does repeat: one value appears ${r.modeCount} times.` } : { ok: true };
-        const got = (raw.replace(/[−–]/g, '-').match(/-?\d*\.?\d+(?:\/\d+)?/g) ?? []).map((x) => Rational.parse(x)).filter(Boolean) as Rational[];
+        const got = (answerText(raw).match(/-?\d*\.?\d+(?:\/\d+)?/g) ?? []).map((x) => Rational.parse(x)).filter(Boolean) as Rational[];
         if (!got.length) return { ok: false, feedback: 'Type a number (or a few, for a tie), or “none”.' };
         if (!r.modes.length) return { ok: false, feedback: 'Every value shows up equally often, so there is no mode.' };
         const ok = got.length === r.modes.length && r.modes.every((m) => got.some((g) => g.equals(m)));

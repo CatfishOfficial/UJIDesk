@@ -146,6 +146,7 @@ vectors, conics, rational functions and the unit circle.
 | What | OK? |
 | --- | --- |
 | **Bugs:** every tool was fed odd input at many window sizes. The biggest find: "1 1/2" was read as 11/2 in about 800 boxes. It's 1.5 now. | |
+| **Right answers marked wrong:** practice refused "36 ft²", and physics lessons read "8.95 × 10²" as 8.95 and "7/2" as 7. Very small wrong answers could pass. Every lesson question (about 5,700) is now tested with its answer written a dozen ways. | |
 | Labels in pictures stay off each other, long box names wrap, and the calculator and timer fit small windows. | |
 | **Two new tools:** Fractions & factors, and Limits. | |
 | **Type or paste anywhere on the desk** and the type box opens with it. The answer shows while you type, and the box finds tools by name. | |
@@ -157,7 +158,7 @@ vectors, conics, rational functions and the unit circle.
 
 ## 10. Checks run
 
-- All 4,099 unit tests pass (they include odd input for every solver, and
+- All 4,135 unit tests pass (they include odd input for every solver, and
   checks that steps read tidily and calculator lines work out), and
   the 8 solver-consistency checks. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.

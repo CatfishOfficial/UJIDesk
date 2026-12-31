@@ -10,6 +10,7 @@ import type { Quantity, Series } from '../links/types';
 import type { Kind, Thing } from '../links/things';
 import { Rational, plainMath } from '../math/rational';
 import { plainNumber } from '../math/typed';
+import { answerText, asPercent } from '../math/answerText';
 import { checkNumber, readNumber } from '../math/surd';
 import { rng } from '../math/rng';
 import { fail, KitError } from './fail';
@@ -335,9 +336,10 @@ export const signs = (s: string): string =>
   s.replace(/(√\(|[+×·] |root of |^)([-−]\d[\d.,]*)(²|\^2)/g, (m, before: string, v: string, sq: string) => (before || /²|\^2/.test(s.slice(m.length)) ? `${before}(${v})${sq}` : m)).replace(/([+×·] )([-−]\d[\d.,]*)(?![\d²^])/g, '$1($2)');
 
 /** A question with a number for an answer. Rounded answers are fine to `places` decimals (2 by default). */
-export function askNum(a: AskBase & { answer: number; label?: string; places?: number; calc?: string; slip?: [number, string][] }): LessonDecision {
+export function askNum(a: AskBase & { answer: number; label?: string; places?: number; calc?: string; slip?: [number, string][]; /** 0 when the answer really can be as small as 1e-20, so it isn't taken for 0. */ noise?: number; /** 0 counts for a tiny answer, the way people write a p-value. */ zero?: boolean }): LessonDecision {
   const places = a.places ?? (Math.abs(a.answer) < 1 && a.answer !== 0 ? Math.min(6, 2 - Math.floor(Math.log10(Math.abs(a.answer)))) : 2);
-  const shown = np(a.answer);
+  const shown = npTo(a.answer, 4, a.noise);
+  const whole = exactly(a.answer, a.noise);
   return {
     id: a.id,
     teach: a.teach,
@@ -348,13 +350,19 @@ export function askNum(a: AskBase & { answer: number; label?: string; places?: n
     helper: 'calculator',
     // Nine digits are plenty to type.
     calc: a.calc && signs(a.calc.replace(/\d+\.\d{9,}/g, (d) => String(Number(Number(d).toPrecision(9))))),
-    hints: [a.hint ?? 'Work it out one piece at a time; the calculator is right there.', `It comes out to ${exactly(a.answer) ? '' : 'about '}${shown}.`],
+    hints: [a.hint ?? 'Work it out one piece at a time; the calculator is right there.', `It comes out to ${whole ? '' : 'about '}${shown}.`],
     after: a.after,
-    answer: exactly(a.answer) && !n(a.answer).includes('×') ? n(a.answer) : String(Number(a.answer.toPrecision(4))).replace('e+', 'e'),
-    check: (raw) => {
+    answer: whole && !shown.includes('×') ? n(a.answer, 4, a.noise) : String(Number(a.answer.toPrecision(4))).replace('e+', 'e'),
+    check: (typed) => {
+      const raw = asPercent(typed, a.prompt);
       const v = checkNumber(raw, a.answer, { places });
       if (v === 'invalid') return { ok: false, feedback: 'Type a number, like 4, -3.5 or 2/3.' };
-      const got = readNumber(raw)!.value;
+      const got = readNumber(answerText(raw))!.value;
+      if (got === 0 && a.zero && Math.abs(a.answer) < 5e-5) return { ok: true };
+      // As small as rounding error: that's 0, and it's shown as 0.
+      if (got === 0 && Math.abs(a.answer) <= (a.noise ?? 1e-12)) return { ok: true };
+      if (got === 0) return { ok: false, feedback: 'It’s small, but it isn’t 0.' };
+      if (Math.abs(a.answer) < 1e-4 && Math.abs(got - a.answer) > 0.05 * Math.abs(a.answer)) return { ok: false, feedback: Math.abs(got + a.answer) <= 0.005 * Math.abs(a.answer) ? 'Right size, but check the sign.' : 'Not quite. Check the power of ten.' };
       // Close enough is close enough: within half a percent of a rounded answer.
       if (v === 'exact' || v === 'rounded' || (!(Number.isInteger(a.answer) && Math.abs(a.answer) < 1e7) && Math.abs(got - a.answer) <= 0.005 * Math.abs(a.answer))) return { ok: true };
       // What the calculator shows for the line it was told to type (2 × 15.999 = 31.998) counts for a rounded 32.

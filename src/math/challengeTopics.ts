@@ -1,7 +1,8 @@
 import type { NewTopic } from './challengeNames';
 import { Rational } from './rational';
 import { fmtR, fmtSlopeIntercept, fmtTerms, type Markup } from './markup';
-import { parseAnswer } from './answers';
+import { parseAnswer, roundedOff } from './answers';
+import { answerUnit } from './answerText';
 import { checkNumber, plainR, round, type NumberVerdict } from './surd';
 import { fmtPoly, mulPoly, parsePoly, type Poly } from './poly';
 import { solvePointSlope } from './pointSlope';
@@ -67,7 +68,7 @@ function exactValue(raw: string, want: Rational, extra?: (v: Rational) => string
   const a = parseAnswer(raw);
   if (!a || a.kind !== 'value') return { ok: false, note: 'Type a number or fraction.' };
   if (a.v.equals(want)) return { ok: true };
-  return { ok: false, note: extra?.(a.v) ?? (a.v.equals(want.neg()) ? 'Right size, check the sign.' : undefined) };
+  return { ok: false, note: extra?.(a.v) ?? roundedOff(raw, want) ?? (a.v.equals(want.neg()) ? 'Right size, check the sign.' : undefined) };
 }
 
 // ─── Point-slope ────────────────────────────────────────────────────
@@ -201,7 +202,8 @@ const quadratic: TopicDef = {
     const ok1 = !!v1 && want.some((w) => w.equals(v1));
     const ok2 = !!v2 && want.some((w) => w.equals(v2)) && !(v1 && v2 && v1.equals(v2));
     const signNote = (v: Rational | null) => (v && want.some((w) => w.equals(v.neg())) ? 'Check the sign: it’s −b in the formula.' : undefined);
-    return { r1: { ok: ok1, note: ok1 ? undefined : signNote(v1) }, r2: { ok: ok2, note: ok2 ? undefined : v1 && v2 && v1.equals(v2) ? 'That’s the same one twice. The ± gives a second.' : signNote(v2) } };
+    const closeNote = (raw = '') => want.map((w) => roundedOff(raw, w)).find(Boolean);
+    return { r1: { ok: ok1, note: ok1 ? undefined : (signNote(v1) ?? closeNote(a.r1)) }, r2: { ok: ok2, note: ok2 ? undefined : v1 && v2 && v1.equals(v2) ? 'That’s the same one twice. The ± gives a second.' : (signNote(v2) ?? closeNote(a.r2)) } };
   },
   hints: (s) => {
     const r = quad(s);
@@ -253,11 +255,11 @@ const factoring: TopicDef = {
       // Fully factored means no common factor left inside a bracket.
       const r = solveFactoring(s.expr);
       const want = r.kind === 'factored' ? r.content : null;
-      const lead = /^\s*(-?\d+)/.exec((a.f ?? '').replace(/−/g, '-'))?.[1];
+      const lead = /^[\s=+]*(-?\d+)/.exec((a.f ?? '').replace(/−/g, '-'))?.[1];
       if (want && !want.abs().isOne() && (!lead || Math.abs(Number(lead)) !== Math.abs(Number(want.n)))) return { f: { ok: false, note: 'Equal, but a common factor is still hiding in a bracket. Take it out front.' } };
       return { f: { ok: true } };
     }
-    return { f: { ok: false, note: v === 'notFactored' ? 'That’s the same expression, just not factored yet.' : v === 'invalid' ? 'Type it with brackets, like (x + 2)(x + 3).' : 'Multiply it back out: it doesn’t match yet.' } };
+    return { f: { ok: false, note: v === 'equation' ? 'There’s no equation here, only the expression. Leave off the = 0.' : v === 'notFactored' ? 'That’s the same expression, just not factored yet.' : v === 'invalid' ? 'Type it with brackets, like (x + 2)(x + 3).' : 'Multiply it back out: it doesn’t match yet.' } };
   },
   hints: (s) => {
     const r = solveFactoring(s.expr);
@@ -353,6 +355,8 @@ const area: TopicDef = {
     const r = solveArea(s);
     if (r.kind !== 'ok') return {};
     const half = r.area.c.mul(R(2)).toNumber();
+    const typed = answerUnit(a.A ?? '');
+    if (s.unit && typed && typed !== s.unit && ['mm', 'cm', 'm', 'km', 'in', 'ft', 'yd'].includes(typed)) return { A: { ok: false, note: `This one is in ${s.unit}².` } };
     return { A: numeric(a.A ?? '', measureValue(r.area), 2, s.shape === 'triangle' && checkNumber(a.A ?? '', half) === 'exact' ? 'Don’t forget the ½.' : r.perimeter && checkNumber(a.A ?? '', measureValue(r.perimeter)) === 'exact' ? 'That’s the distance around. Area is the space inside.' : undefined) };
   },
   hints: (s) => {

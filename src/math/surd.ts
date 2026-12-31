@@ -1,6 +1,7 @@
 import { Rational, normalizeMinus, noCommas, plainMath } from './rational';
 import { fmtR, toPlain, type Markup } from './markup';
 import { evaluate, parseExpression } from './expression';
+import { answerText } from './answerText';
 
 /**
  * Exact square roots: c·√r with r square-free, so √50 shows as 5√2.
@@ -70,7 +71,9 @@ export function readNumber(raw: string): ReadNumber | null {
   if (!s) return null;
   const exact = Rational.parse(s);
   const dec = /^-?\d*\.(\d+)$/.exec(s);
-  if (exact) return { value: exact.toNumber(), exact, decimals: dec ? dec[1].length : /^-?\d+$/.test(s) ? 0 : null };
+  // 8.66e0 and 8.66 × 10^0 are as rounded as 8.66 is.
+  const sci = /^-?\d*\.?(\d*)(?:e|\*10\^\(?)([-+]?\d+)\)?$/.exec(s);
+  if (exact) return { value: exact.toNumber(), exact, decimals: sci ? Math.max(0, sci[1].length - Number(sci[2])) : dec ? dec[1].length : /^-?\d+$/.test(s) ? 0 : null };
   try {
     const v = evaluate(parseExpression(s.replace(/sqrt/g, '√').replace(/pi/g, 'π')));
     return Number.isFinite(v) ? { value: v, exact: null, decimals: null } : null;
@@ -87,9 +90,10 @@ export type NumberVerdict = 'exact' | 'rounded' | 'roundMore' | 'wrong' | 'inval
  * (at least one place for irrational answers, unless `places` says otherwise).
  */
 export function checkNumber(raw: string, target: number, opts: { places?: number } = {}): NumberVerdict {
-  const r = readNumber(raw);
+  const r = readNumber(answerText(raw));
   if (!r) return 'invalid';
-  const tol = 1e-9 * Math.max(1, Math.abs(target));
+  // Relative, so an answer like 1.6e-19 has to be that and not just something tiny.
+  const tol = 1e-9 * Math.abs(target) || 1e-12;
   if (Math.abs(r.value - target) <= tol) return 'exact';
   // 9.997 asked to two places is 10.00, and "10" says the same thing.
   if (opts.places != null && Math.abs(r.value - Number(target.toFixed(opts.places))) <= tol) return 'rounded';
@@ -97,6 +101,8 @@ export function checkNumber(raw: string, target: number, opts: { places?: number
     const half = 0.5 * 10 ** -r.decimals + tol;
     if (Math.abs(r.value - target) <= half) {
       const need = opts.places ?? 1;
+      // 0.05 does round to 0.1, but nobody should call that the answer.
+      if (r.decimals < need && Math.abs(r.value - target) > 0.05 * Math.abs(target)) return 'roundMore';
       return r.decimals >= Math.min(need, 1) || Number.isInteger(target) ? 'rounded' : 'roundMore';
     }
   }

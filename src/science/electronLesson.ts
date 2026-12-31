@@ -1,3 +1,4 @@
+import { wholeAnswer } from '../math/answerText';
 import type { LessonDecision } from '../math/lessons';
 import type { LessonGuide } from '../math/teaching';
 import { KHAN } from '../data/khan';
@@ -7,7 +8,6 @@ import { aufbau, cfgMarkup, formatSubs, outsideCore, speciesLabel, sup, type Ele
 type Ok = Extract<ElectronResult, { kind: 'ok' }>;
 
 const key = (s: { n: number; l: string }) => `${s.n}${s.l}`;
-const int = (raw: string) => (/^\s*\d+\s*$/.test(raw) ? Number(raw) : NaN);
 
 /** Lesson mode for electron configurations: one decision at a time, with targeted feedback. */
 export function buildElectronLesson(r: Ok): LessonDecision[] {
@@ -30,7 +30,7 @@ export function buildElectronLesson(r: Ok): LessonDecision[] {
     hints: [charge === 0 ? 'Look up the atomic number.' : `Atomic number ${el.z}, then ${charge > 0 ? 'take away' : 'add'} ${q}.`],
     after: `${electrons} "electrons"`,
     check: (raw) => {
-      const v = int(raw);
+      const v = wholeAnswer(raw);
       if (Number.isNaN(v)) return { ok: false, feedback: 'Electrons come in whole numbers.' };
       if (v === electrons) return { ok: true };
       if (charge !== 0 && v === el.z) return { ok: false, feedback: 'That’s the neutral atom. Now use the charge.' };
@@ -76,7 +76,7 @@ export function buildElectronLesson(r: Ok): LessonDecision[] {
     hints: [`Subtract: ${fillCount} − ${before}.`],
     after: cfgMarkup(`${key(last)}${sup(last.e)}`),
     check: (raw) => {
-      const v = int(raw);
+      const v = wholeAnswer(raw);
       if (Number.isNaN(v)) return { ok: false, feedback: 'A whole number of electrons.' };
       if (v === last.e) return { ok: true };
       const room = { s: 2, p: 6, d: 10, f: 14 }[last.l];

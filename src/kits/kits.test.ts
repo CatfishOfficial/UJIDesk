@@ -9,6 +9,7 @@ import { checkGuide } from './testing';
 import { TOOLS } from '../data/tools';
 import { MATH_TOPICS } from '../data/mathTopics';
 import type { LessonDecision } from '../math/lessons';
+import { takesEveryForm } from '../math/answerForms';
 
 /** Checks every kit goes through: its examples work, made-up problems work, and every lesson accepts its own answers. */
 
@@ -25,6 +26,7 @@ function checkAsks(asks: LessonDecision[], where: string) {
   for (const a of asks) {
     const got = a.check(a.answer);
     expect(got.ok, `${where}: "${a.prompt}" turns down its own answer ${a.answer}: ${got.ok ? '' : got.feedback}`).toBe(true);
+    takesEveryForm(a, where);
     if (a.input.kind === 'choice') {
       const labels = a.input.options.map((o) => o.label);
       expect(labels.length, `${where}: "${a.prompt}" needs something to choose between`).toBeGreaterThan(1);

@@ -12,6 +12,7 @@ import { buildTrigLesson, solveTrig } from './trig';
 import { buildStatsLesson, solveStats } from './stats';
 import { buildSeqLesson, solveSequence } from './sequences';
 import type { LessonDecision } from './lessons';
+import { takesEveryForm } from './answerForms';
 import { detectProblem } from './detect';
 import { NEW_TOPICS } from './challengeNames';
 import { TOPICS } from './challengeTopics';
@@ -28,6 +29,7 @@ const selfConsistent = (ds: LessonDecision[]) => {
   expect(ds.length).toBeGreaterThan(0);
   for (const d of ds) {
     expect(d.check(d.answer).ok, `${d.id} rejects its own answer ${d.answer}`).toBe(true);
+    takesEveryForm(d);
     // Every step teaches before it asks, and explains after.
     expect(d.teach?.trim(), `${d.id} has no teaching text`).toBeTruthy();
     expect(d.why?.trim(), `${d.id} has no why text`).toBeTruthy();

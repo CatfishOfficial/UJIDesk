@@ -10,7 +10,8 @@ import type { LessonGuide } from '../math/teaching';
 import type { KhanLink } from '../data/khan';
 import type { Quantity } from '../links/types';
 import { screenUnit, type RanProcedure } from '../links/sheet';
-import { checkMeasured } from './lesson';
+import { asPercent } from '../math/answerText';
+import { checkMeasured, withScale } from './lesson';
 import { readG } from './kinematics';
 
 /**
@@ -360,7 +361,7 @@ export function buildTopicLesson(r: TopicOk): LessonDecision[] {
       hints: ['Put the known values into the formula, then use the calculator.', `It comes out to about ${a.text}.`],
       after: `${nameMarkup(a.name)} = ${a.markup}`,
       answer: String(n),
-      check: (raw) => checkMeasured(raw, [n, ...othersNumbers(a)]),
+      check: (raw) => checkMeasured(asPercent(raw, unit === '%' ? 'in %' : ''), [...withScale(n, unit), ...othersNumbers(a)]),
     };
   });
 }

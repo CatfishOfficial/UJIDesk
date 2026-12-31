@@ -40,9 +40,9 @@ export const UPDATES: Update[] = [
       'Type or paste a problem anywhere on an empty bit of desk. The answer shows while you type.',
       'The box in your backpack finds tools by name too, even misspelled.',
       'It reads more everyday homework, like “15% of 80” or “momentum of a 2 kg ball at 3 m/s”.',
-      'New tools: Fractions & factors, and Limits.',
+      'New tools: Fractions & factors, and Limits. Right-click the desk to put any tool right there.',
       '“Fits these too” under an answer lists every tool that can use it. If nothing is left to type, it’s solved when it opens.',
-      'Right-click the desk to put a tool right there. Double-click it to type a problem.',
+      'Lessons and practice take your answer however you write it: 36 ft², = 36, 8.95 × 10^2 or 17/4.',
     ],
   },
   {

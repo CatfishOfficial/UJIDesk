@@ -213,11 +213,13 @@ function checkStep(poly: Poly, v: string): Step {
 }
 
 /** Expands a typed factored form and says whether it equals the target and actually looks factored. */
-export function checkFactoredAnswer(raw: string, target: Poly): 'right' | 'notFactored' | 'wrong' | 'invalid' {
-  const p = parsePoly(raw);
-  if (!p.ok || p.value.isEquation) return 'invalid';
+export function checkFactoredAnswer(raw: string, target: Poly): 'right' | 'notFactored' | 'wrong' | 'equation' | 'invalid' {
+  // Square brackets and a leading "=" change nothing.
+  const typed = raw.trim().replace(/^=/, '').replace(/\[/g, '(').replace(/\]/g, ')');
+  const p = parsePoly(typed);
+  if (!p.ok || p.value.isEquation) return p.ok && /=\s*0\s*$/.test(typed) ? 'equation' : 'invalid';
   if (!polyEquals(p.value.poly, target)) return 'wrong';
-  const s = raw.replace(/\s+/g, '');
+  const s = typed.replace(/\s+/g, '').replace(/^\+/, '');
   return /\)\s*\(|\)\^?2|\)²|^[-\d/.]*[a-z]?\^?\d*\(/i.test(s) ? 'right' : 'notFactored';
 }
 
