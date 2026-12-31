@@ -1,4 +1,5 @@
 import { ELEMENTS, type Element } from '../elements';
+import { wordTable } from '../../state/wordTable';
 
 /**
  * Chemical formulas: H2O, Ca(OH)2, CuSO4·5H2O. Symbols are case-sensitive
@@ -17,7 +18,7 @@ export interface Formula {
   text: string;
 }
 
-const BY_EXACT: Record<string, Element> = Object.fromEntries(ELEMENTS.map((e) => [e.symbol, e]));
+const BY_EXACT = wordTable<Element>(Object.fromEntries(ELEMENTS.map((e) => [e.symbol, e])));
 const SUB_IN: Record<string, string> = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
 const SUB_OUT = '₀₁₂₃₄₅₆₇₈₉';
 

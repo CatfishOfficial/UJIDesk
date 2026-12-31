@@ -1,10 +1,11 @@
 import { dimEq, parseUnit, type Unit } from '../math/formula/units';
+import { wordTable } from '../state/wordTable';
 
 /**
  * Units as linked windows write them. The formula engine doesn't know M
  * (molar), because in a formula M is usually a mass, so it's read here.
  */
-const ALSO: Record<string, string> = { M: 'mol/L', mM: 'mmol/L', 'µM': 'µmol/L', 'M⁻¹cm⁻¹': 'L/(mol·cm)', hr: 'h', years: 'yr' };
+const ALSO = wordTable<string>({ M: 'mol/L', mM: 'mmol/L', 'µM': 'µmol/L', 'M⁻¹cm⁻¹': 'L/(mol·cm)', hr: 'h', years: 'yr' });
 
 /** The same unit, as the Formula window writes it. */
 export const engineUnit = (text: string) => ALSO[text] ?? text;

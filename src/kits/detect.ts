@@ -3,6 +3,7 @@ import { formulaNamed, readEquation, readFormula } from './science/reaction';
 import type { DetectedProblem } from '../math/detect';
 import type { KitType } from './meta';
 import { dimEq, parseUnit } from '../math/formula/units';
+import { wordTable } from '../state/wordTable';
 
 /**
  * Recognizing typed problems that belong to a subject in src/kits, by the
@@ -69,7 +70,7 @@ export function detectKit(t: string): DetectedProblem | null {
 
 /** Every "number unit" in some text, in order: 3 µC, 20 cm, 2.5 × 10^-6 C. Units keep their capitals (mm isn't Mm). */
 const AMOUNT = /(?<![A-Za-z\d.])(-?\d[\d,]*(?:\.\d+)?|-?\.\d+)(?:\s*(?:[x×*·]\s*10\s*\^?\s*\(?(-?\d+)\)?|e(-?\d+)))?\s*-?\s*([a-zA-Zµ°ΩκÅ%][a-zA-Zµ°ΩÅ%]*(?:[·* ]?(?:\^|\*\*)?-?[²³\d](?![\d.]))?(?:\s*\/\s*\(?[a-zA-Zµ°Ω]+(?:\s?[·*]\s?[a-zA-Z°]+)?\)?(?:\^?-?[²³\d](?![\d.]))?)*)?/g;
-const WORD_UNITS: Record<string, string> = { microcoulomb: 'µC', nanocoulomb: 'nC', coulomb: 'C', microfarad: 'µF', nanofarad: 'nF', picofarad: 'pF', farad: 'F', volt: 'V', ohm: 'Ω', kiloohm: 'kΩ', kilohm: 'kΩ', amp: 'A', ampere: 'A', milliamp: 'mA', watt: 'W', kilowatt: 'kW', tesla: 'T', hertz: 'Hz', kilohertz: 'kHz', newton: 'N', joule: 'J', kilojoule: 'kJ', meter: 'm', metre: 'm', centimeter: 'cm', centimetre: 'cm', millimeter: 'mm', millimetre: 'mm', kilometer: 'km', kilometre: 'km', nanometer: 'nm', nanometre: 'nm', gram: 'g', kilogram: 'kg', milligram: 'mg', second: 's', sec: 's', minute: 'min', mins: 'min', hour: 'h', hr: 'h', hrs: 'h', liter: 'L', litre: 'L', milliliter: 'mL', millilitre: 'mL', mole: 'mol', kelvin: 'K', celsius: '°C', fahrenheit: '°F', degree: '°', deg: '°', atmosphere: 'atm', pascal: 'Pa', kilopascal: 'kPa', molar: 'M', turn: 'turns', loop: 'turns', year: 'yr', day: 'day', electronvolt: 'eV', percent: '%' };
+const WORD_UNITS = wordTable<string>({ microcoulomb: 'µC', nanocoulomb: 'nC', coulomb: 'C', microfarad: 'µF', nanofarad: 'nF', picofarad: 'pF', farad: 'F', volt: 'V', ohm: 'Ω', kiloohm: 'kΩ', kilohm: 'kΩ', amp: 'A', ampere: 'A', milliamp: 'mA', watt: 'W', kilowatt: 'kW', tesla: 'T', hertz: 'Hz', kilohertz: 'kHz', newton: 'N', joule: 'J', kilojoule: 'kJ', meter: 'm', metre: 'm', centimeter: 'cm', centimetre: 'cm', millimeter: 'mm', millimetre: 'mm', kilometer: 'km', kilometre: 'km', nanometer: 'nm', nanometre: 'nm', gram: 'g', kilogram: 'kg', milligram: 'mg', second: 's', sec: 's', minute: 'min', mins: 'min', hour: 'h', hr: 'h', hrs: 'h', liter: 'L', litre: 'L', milliliter: 'mL', millilitre: 'mL', mole: 'mol', kelvin: 'K', celsius: '°C', fahrenheit: '°F', degree: '°', deg: '°', atmosphere: 'atm', pascal: 'Pa', kilopascal: 'kPa', molar: 'M', turn: 'turns', loop: 'turns', year: 'yr', day: 'day', electronvolt: 'eV', percent: '%' });
 const unitName = (u: string) => {
   const v = u.replace(/[μ]/g, 'µ').replace(/^u(?=[CFAHTmsLV])/, 'µ').replace(/ohms?$/i, 'Ω').replace(/\s|\*\*|[()]/g, '').replace(/²/g, '^2').replace(/³/g, '^3').replace(/^([a-zA-Z]+)(\d)$/, '$1^$2').replace(/([a-zA-Z])(\d)$/, '$1^$2').replace(/\*/g, '·');
   return WORD_UNITS[v.toLowerCase()] ?? WORD_UNITS[v.toLowerCase().replace(/s$/, '')] ?? v;

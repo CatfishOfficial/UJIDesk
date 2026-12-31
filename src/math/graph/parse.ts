@@ -1,4 +1,5 @@
 import { mixedNumbers } from '../rational';
+import { wordTable } from '../../state/wordTable';
 /**
  * The graph's language: one line of the expression list in, a syntax tree out.
  *
@@ -60,13 +61,13 @@ export const BUILTINS = new Set([
 export const FIGURES = new Set(['segment', 'polygon', 'vector']);
 
 /** Other spellings students and other tools use. */
-const ALIASES: Record<string, string> = {
+const ALIASES = wordTable<string>({
   asin: 'arcsin', acos: 'arccos', atan: 'arctan', asec: 'arcsec', acsc: 'arccsc', acot: 'arccot',
   asinh: 'arcsinh', acosh: 'arccosh', atanh: 'arctanh',
   sgn: 'sign', stddev: 'stdev', avg: 'mean', ceiling: 'ceil',
-};
+});
 
-const GREEK: Record<string, string> = { theta: 'θ', phi: 'φ', alpha: 'α', beta: 'β', tau: 'τ', pi: 'π' };
+const GREEK = wordTable<string>({ theta: 'θ', phi: 'φ', alpha: 'α', beta: 'β', tau: 'τ', pi: 'π' });
 
 /** Words recognized inside a run of letters, longest first, so "cosh" beats "cos" and "pix" is π·x. */
 const INFINITY_WORDS = ['infinity', 'infty', 'inf'];

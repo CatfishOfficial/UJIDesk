@@ -13,6 +13,7 @@ import type { DeskEnv } from './env';
 import { namesTool } from './address';
 import { detectProblem } from '../math/detect';
 import { APP_SETTINGS, appSetting } from './appSettings';
+import { wordTable } from '../state/wordTable';
 
 /** UJI Core's confirmation passphrases: part of its personality, kept exactly. */
 export const TIER_PHRASES: Record<2 | 3 | 4, string> = {
@@ -38,14 +39,14 @@ export interface ConfigDef {
 }
 
 /** The terminal's own settings (config). */
-export const CONFIG: Record<string, ConfigDef> = {
+export const CONFIG = wordTable<ConfigDef>({
   color: { values: ['uji', 'green', 'amber', 'blue', 'purple'], def: 'uji', help: 'Terminal colors (green/amber/blue/purple are classic UJI Core)' },
   timestamps: { values: ['off', 'on'], def: 'off', help: 'Show the time beside each command' },
   confirmTimeout: { values: ['never', '30', '60', '120'], def: 'never', help: 'Seconds before an unanswered confirmation cancels' },
   maxLoop: { values: ['safe', 'freedom'], def: 'safe', help: `Most times loop can repeat (safe = 50, freedom = ${LOOP_HARD_CAP})` },
   angle: { values: ['deg', 'rad'], def: 'deg', help: 'Angles for calc' },
   glitter: { values: ['focus', 'lively', 'static'], def: 'focus', help: 'How slow things look: lively = matrix rain, purge fire and fireworks; static = a still label; focus = nothing over the output' },
-};
+});
 
 interface Saved {
   v: 1;
@@ -700,7 +701,7 @@ export function createEngine(opts: EngineOptions): Engine {
         if (want) {
           const c = lookup(want);
           if (!c) {
-            if (saved.aliases[want] !== undefined) return void ctx.print(`${want} is your alias for: ${saved.aliases[want]}`);
+            if (Object.hasOwn(saved.aliases, want)) return void ctx.print(`${want} is your alias for: ${saved.aliases[want]}`);
             ctx.print(`Unknown command: "${want}". Type "help" for a list.`, 'err');
             return 1;
           }
@@ -809,7 +810,7 @@ export function createEngine(opts: EngineOptions): Engine {
         }
         const eq = arg.indexOf('=');
         if (eq < 0) {
-          const v = saved.aliases[arg.toLowerCase()];
+          const v = Object.hasOwn(saved.aliases, arg.toLowerCase()) ? saved.aliases[arg.toLowerCase()] : undefined;
           if (v === undefined) return void ctx.print(`No alias named "${arg}".`, 'err');
           return void ctx.print(`alias ${arg}="${v}"`);
         }
@@ -837,7 +838,7 @@ export function createEngine(opts: EngineOptions): Engine {
       run(ctx) {
         const name = ctx.argv[0]?.toLowerCase();
         if (!name) return void ctx.print('Usage: unalias <name>', 'err');
-        if (saved.aliases[name] === undefined) {
+        if (!Object.hasOwn(saved.aliases, name)) {
           ctx.print(`No alias named "${name}".`, 'err');
           return 1;
         }

@@ -1,4 +1,5 @@
 import { BUILTINS, FIGURES, type Cmp, type Node } from './parse';
+import { wordTable } from '../../state/wordTable';
 
 /**
  * Turns a syntax tree into a closure tree: parse once, evaluate thousands of
@@ -43,7 +44,7 @@ export class GraphError extends Error {
 }
 
 export const SCOPE_VARS = new Set(['x', 'y', 't', 'θ', 'r']);
-export const CONSTANTS: Record<string, number> = { π: Math.PI, τ: 2 * Math.PI, e: Math.E, '∞': Infinity };
+export const CONSTANTS = wordTable<number>({ π: Math.PI, τ: 2 * Math.PI, e: Math.E, '∞': Infinity });
 
 interface Ctx {
   env: Env;
@@ -119,7 +120,7 @@ function perm(n: number, k: number): number {
 const TRIG_IN = new Set(['sin', 'cos', 'tan', 'sec', 'csc', 'cot']);
 const TRIG_OUT = new Set(['arcsin', 'arccos', 'arctan', 'arcsec', 'arccsc', 'arccot']);
 
-const UNARY: Record<string, (v: number) => number> = {
+const UNARY = wordTable<(v: number) => number>({
   sin: Math.sin,
   cos: Math.cos,
   tan: (v) => {
@@ -152,7 +153,7 @@ const UNARY: Record<string, (v: number) => number> = {
   floor: Math.floor,
   ceil: Math.ceil,
   sign: Math.sign,
-};
+});
 
 /** Functions that read a whole list and give one number. */
 const LIST_FNS = new Set(['mean', 'median', 'total', 'length', 'stdev']);

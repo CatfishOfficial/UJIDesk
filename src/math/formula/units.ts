@@ -1,3 +1,5 @@
+import { wordTable } from '../../state/wordTable';
+
 /**
  * Units for the formula engine: every quantity is a number in SI base units
  * plus its dimension, the powers of metre, kilogram, second, ampere, kelvin,
@@ -56,7 +58,7 @@ const POWER = dim(2, 1, -3);
 const CHARGE = dim(0, 0, 1, 1);
 const VOLTS = dim(2, 1, -3, -1);
 
-const UNITS: Record<string, UnitDef> = {};
+const UNITS = wordTable<UnitDef>({});
 const def = (names: string[], u: Omit<UnitDef, 'label'> & { label?: string }) => {
   for (const n of names) UNITS[n] = { ...u, label: u.label ?? names[0] };
 };

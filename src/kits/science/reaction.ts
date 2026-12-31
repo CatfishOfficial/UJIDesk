@@ -5,6 +5,7 @@ import { molarMass, parseFormula, subscript, type Formula } from '../../science/
 import { COMMON } from '../../science/chem/compounds';
 import { isMetal } from '../../science/chem/atoms';
 import { fail } from '../kit';
+import { wordTable } from '../../state/wordTable';
 
 /** Chemical equations: reading them however they're typed, balancing them, and saying what kind of reaction it is. */
 
@@ -21,11 +22,11 @@ export interface Species {
 }
 export interface Equation { left: Species[]; right: Species[] }
 
-const NAMES: Record<string, string> = {
+const NAMES = wordTable<string>({
   salt: 'NaCl', 'table salt': 'NaCl', 'baking soda': 'NaHCO3', octane: 'C8H18', butane: 'C4H10', pentane: 'C5H12', hexane: 'C6H14', benzene: 'C6H6', sucrose: 'C12H22O11', sugar: 'C12H22O11', rust: 'Fe2O3',
   oxygen: 'O2', hydrogen: 'H2', nitrogen: 'N2', chlorine: 'Cl2', fluorine: 'F2', bromine: 'Br2', iodine: 'I2', 'oxygen gas': 'O2', 'hydrogen gas': 'H2', 'nitrogen gas': 'N2',
   'sodium chloride': 'NaCl', 'sodium hydroxide': 'NaOH', 'potassium hydroxide': 'KOH', 'calcium hydroxide': 'Ca(OH)2', 'calcium carbonate': 'CaCO3', 'calcium chloride': 'CaCl2', 'potassium chloride': 'KCl', 'potassium chlorate': 'KClO3', 'silver nitrate': 'AgNO3', 'silver chloride': 'AgCl', 'copper(ii) sulfate': 'CuSO4', 'magnesium oxide': 'MgO', 'magnesium chloride': 'MgCl2', 'magnesium sulfate': 'MgSO4', 'aluminum oxide': 'Al2O3', 'aluminum sulfate': 'Al2(SO4)3', 'iron(iii) oxide': 'Fe2O3', 'iron(ii) oxide': 'FeO', 'sodium carbonate': 'Na2CO3', 'sodium bicarbonate': 'NaHCO3', 'sodium sulfate': 'Na2SO4', 'potassium nitrate': 'KNO3', 'ammonium nitrate': 'NH4NO3', 'potassium permanganate': 'KMnO4', 'hydrochloric acid': 'HCl', 'phosphoric acid': 'H3PO4', 'acetic acid': 'C2H4O2', ethylene: 'C2H4', acetylene: 'C2H2', 'lead(ii) nitrate': 'Pb(NO3)2', 'potassium iodide': 'KI', 'lead(ii) iodide': 'PbI2', 'barium chloride': 'BaCl2', 'barium sulfate': 'BaSO4', 'zinc chloride': 'ZnCl2', 'dry ice': 'CO2',
-};
+});
 for (const k of COMMON) NAMES[k.name.replace(/\s*\(.*$/, '')] ??= k.formula;
 for (const e of ELEMENTS) NAMES[e.name.toLowerCase()] ??= e.symbol;
 export const formulaNamed = (raw: string): string | null => NAMES[raw.trim().toLowerCase()] ?? null;

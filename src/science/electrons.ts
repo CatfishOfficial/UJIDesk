@@ -1,5 +1,6 @@
 import { CAPACITY, EXCEPTIONS, NOBLE_CORES, ORDER, elementByZ, findElement, type Element } from './elements';
 import type { Step } from '../math/steps';
+import { wordTable } from '../state/wordTable';
 
 /**
  * Electron configurations: Aufbau (Madelung) filling with the usual measured
@@ -102,7 +103,7 @@ export const unpairedIn = (subs: Subshell[]) => subs.reduce((t, s) => t + orbita
 /* ── Reading what was typed ───────────────────────── */
 
 const ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8 };
-const ANION_NAMES: Record<string, [string, number]> = {
+const ANION_NAMES = wordTable<[string, number]>({
   hydride: ['H', -1],
   fluoride: ['F', -1],
   chloride: ['Cl', -1],
@@ -114,7 +115,7 @@ const ANION_NAMES: Record<string, [string, number]> = {
   selenide: ['Se', -2],
   nitride: ['N', -3],
   phosphide: ['P', -3],
-};
+});
 
 /** Superscripts, true minus signs and carets → plain "Fe3+". */
 const plainCharge = (s: string) =>

@@ -1,5 +1,6 @@
 import type { Settings } from '../state/types';
 import { UI_FONTS, isUiFont, uiFontOf } from '../state/uiFont';
+import { wordTable } from '../state/wordTable';
 
 /**
  * The desk's own settings (the ones in Settings), as the terminal sees them:
@@ -20,7 +21,7 @@ const onOff = (raw: string, apply: (on: boolean) => Partial<Settings>, name: str
   raw === 'on' || raw === 'off' ? apply(raw === 'on') : `${name} is on or off.`;
 
 /** Named sizes for scale; a percent from 80% to 150% works too (sudoconfig goes further). */
-export const SCALE_NAMES: Record<string, number> = { small: 0.85, normal: 1, big: 1.25, giant: 1.5 };
+export const SCALE_NAMES = wordTable<number>({ small: 0.85, normal: 1, big: 1.25, giant: 1.5 });
 
 export function parseScale(raw: string): number | string {
   const v = raw.toLowerCase();

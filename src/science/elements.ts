@@ -1,3 +1,5 @@
+import { wordTable } from '../state/wordTable';
+
 /**
  * The periodic table: symbol, name, standard atomic weight, and category for
  * all 118 elements. Masses in brackets in most tables (no stable isotope) are
@@ -201,9 +203,9 @@ export const ELEMENTS: Element[] = RAW.map(([symbol, name, mass, category], i) =
   ...place(i + 1),
 }));
 
-export const BY_SYMBOL: Record<string, Element> = Object.fromEntries(ELEMENTS.map((e) => [e.symbol.toLowerCase(), e]));
+export const BY_SYMBOL = wordTable<Element>(Object.fromEntries(ELEMENTS.map((e) => [e.symbol.toLowerCase(), e])));
 
-const ALIASES: Record<string, string> = { aluminium: 'al', sulphur: 's', caesium: 'cs' };
+const ALIASES = wordTable<string>({ aluminium: 'al', sulphur: 's', caesium: 'cs' });
 
 /** Finds an element by symbol ("Po"), name ("polonium"), or atomic number ("84"). */
 export function findElement(raw: string): Element | null {

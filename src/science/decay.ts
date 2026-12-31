@@ -1,7 +1,8 @@
 import { ELEMENTS, elementByZ, findElement, type Element } from './elements';
 
-const ELEMENTS_BY_NAME: Record<string, Element> = Object.fromEntries(ELEMENTS.map((e) => [e.name.toLowerCase(), e]));
+const ELEMENTS_BY_NAME = wordTable<Element>(Object.fromEntries(ELEMENTS.map((e) => [e.name.toLowerCase(), e])));
 import type { Step } from '../math/steps';
+import { wordTable } from '../state/wordTable';
 
 /**
  * Basic nuclear decay: alpha, beta-minus and positron emission. Everything is
@@ -46,6 +47,7 @@ export function solveDecay(parentEl: Element, a: number, type: DecayType): Decay
   if (!Number.isInteger(a) || a < 1) return { kind: 'error', message: 'The mass number should be a whole number, like 210.', field: 'a' };
   if (a < z) return { kind: 'error', message: `A nucleus can't have fewer nucleons (${a}) than protons (${z}). Check the mass number.`, field: 'a' };
   if (a > 320) return { kind: 'error', message: 'That mass number is far heavier than any known nucleus.', field: 'a' };
+  if (!DECAY[type]) return { kind: 'error', message: 'Pick a kind of decay.' };
   const p = DECAY[type].particle;
   const da = a - p.a;
   const dz = z - p.z;

@@ -1,5 +1,6 @@
 import { BY_SYMBOL, elementByZ, findElement, type Element } from '../../science/elements';
 import { fail } from '../kit';
+import { wordTable } from '../../state/wordTable';
 
 /** Atoms by mass number, with the masses nuclear energy is worked out from. */
 
@@ -26,7 +27,7 @@ const SPECIAL: [RegExp, Nuclide][] = [
   [/^(?:e\+|β\+|positrons?)$/i, { name: 'β⁺', Z: 1, A: 0, el: null, mass: 2 * M_E }],
   [/^(?:γ|gamma)$/i, { name: 'γ', Z: 0, A: 0, el: null, mass: 0 }],
 ];
-const NICK: Record<string, string> = { d: 'H-2', t: 'H-3', deuterium: 'H-2', tritium: 'H-3', alpha: 'He-4', α: 'He-4' };
+const NICK = wordTable<string>({ d: 'H-2', t: 'H-3', deuterium: 'H-2', tritium: 'H-3', alpha: 'He-4', α: 'He-4' });
 
 /** "Fe-56", "56Fe", "uranium-235", "⁴He", "n". */
 export function readNuclide(raw: string, field?: string): Nuclide {

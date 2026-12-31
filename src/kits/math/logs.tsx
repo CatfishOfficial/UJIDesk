@@ -143,6 +143,7 @@ function inPower(i: Inputs): KitOk {
       isolated = null;
     } else {
       const u = undo(l, r, 'x', { both: true });
+      if (!u.steps.length && u.values.length) return fail(`That already says ${label}. Type one with x up in a power, like 3·2^x = 48.`, 'eq');
       const firstLog = u.steps.findIndex((s) => s.kind === 'log');
       u.steps.forEach((s, k) => add(s.title, s.eq, s.note, s.kind === 'log' ? 'eq' : firstLog >= 0 && k < firstLog ? 'base' : 'x'));
       if (!u.values.length) return none(steps, label, u.why ?? 'Nothing works.', l, r);

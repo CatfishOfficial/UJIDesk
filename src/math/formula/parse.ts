@@ -11,6 +11,7 @@
  * defined, and "ad" is a·d.
  */
 import { plainMath } from '../rational';
+import { wordTable } from '../../state/wordTable';
 
 export type Fn = 'sqrt' | 'cbrt' | 'abs' | 'sin' | 'cos' | 'tan' | 'asin' | 'acos' | 'atan' | 'ln' | 'log' | 'exp';
 
@@ -32,9 +33,9 @@ const FUNCTIONS: Record<string, Fn> = {
   asin: 'asin', acos: 'acos', atan: 'atan', arcsin: 'asin', arccos: 'acos', arctan: 'atan',
   ln: 'ln', log: 'log', exp: 'exp',
 };
-const GREEK: Record<string, string> = {
+const GREEK = wordTable<string>({
   alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', epsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', omega: 'ω', Omega: 'Ω',
-};
+});
 const SUPERS: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
 const SUBS: Record<string, string> = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ₓ': 'x', 'ᵢ': 'i', 'ₙ': 'n', 'ₖ': 'k' };
 const LETTER = /[A-Za-zα-ωΑ-Ω]/;

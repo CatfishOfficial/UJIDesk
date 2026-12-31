@@ -1,4 +1,5 @@
 import { isNone, parseUnit, type Dim, type Unit } from './units.js';
+import { wordTable } from '../../state/wordTable';
 
 /**
  * The unit to give an answer in when none was asked for: the units the givens
@@ -19,7 +20,7 @@ const TIME = 2;
 const SI_ATOM = ['m', 'kg', 's'];
 
 /** Speeds with their own names, read as the length and time they're made of. */
-const COMPOUND: Record<string, string[]> = { mph: ['mi', 'h'], kph: ['km', 'h'], kmh: ['km', 'h'], fps: ['ft', 's'] };
+const COMPOUND = wordTable<string[]>({ mph: ['mi', 'h'], kph: ['km', 'h'], kmh: ['km', 'h'], fps: ['ft', 's'] });
 
 const atomKind = (d: Dim): number | null => {
   const nonzero = d.map((x, i) => [x, i] as const).filter(([x]) => x !== 0);

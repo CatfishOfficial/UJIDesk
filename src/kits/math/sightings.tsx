@@ -7,6 +7,7 @@ import { askNum, askPick, choiceOf, eqn, fail, has, int, khan, n, np, num, pick,
 import { Typed, typed } from '../triPicture';
 import { DEG, plain } from './geo';
 import { ang, cosD, r4, sinD } from './triangle';
+import { wordTable } from '../../state/wordTable';
 
 /** Trig out in the world: looking up at a tree, two sightings of the same tower, and bearings on a map. */
 
@@ -235,7 +236,7 @@ function TwoPicture({ p }: { p: Picture }) {
 
 // ─── Bearings ──────────────────────────────────────────────────────────
 
-const POINTS: Record<string, number> = { N: 0, NNE: 22.5, NE: 45, ENE: 67.5, E: 90, ESE: 112.5, SE: 135, SSE: 157.5, S: 180, SSW: 202.5, SW: 225, WSW: 247.5, W: 270, WNW: 292.5, NW: 315, NNW: 337.5 };
+const POINTS = wordTable<number>({ N: 0, NNE: 22.5, NE: 45, ENE: 67.5, E: 90, ESE: 112.5, SE: 135, SSE: 157.5, S: 180, SSW: 202.5, SW: 225, WSW: 247.5, W: 270, WNW: 292.5, NW: 315, NNW: 337.5 });
 /** N 40° E, 040°, 310, due west or SW, as degrees clockwise from north. Null if it isn't one. */
 export function readBearing(raw: string): number | null {
   const s = raw.trim().toUpperCase().replace(/NORTH/g, 'N').replace(/SOUTH/g, 'S').replace(/EAST/g, 'E').replace(/WEST/g, 'W').replace(/DUE|DEGREES?|DEG|[°\s.,-]+(?!\d)|\s+/g, '');

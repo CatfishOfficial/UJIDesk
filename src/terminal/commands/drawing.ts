@@ -1,12 +1,13 @@
 import type { Command } from '../types';
 import type { DrawTool } from '../env';
+import { wordTable } from '../../state/wordTable';
 
 /** The whiteboard's pen, from the terminal: the same tools and inks as the drawing bar. */
 
 const TOOLS: DrawTool[] = ['pen', 'highlighter', 'line', 'rect', 'ellipse', 'eraser'];
-const TOOL_WORDS: Record<string, DrawTool> = { rectangle: 'rect', box: 'rect', circle: 'ellipse', oval: 'ellipse', marker: 'highlighter', highlight: 'highlighter', erase: 'eraser' };
+const TOOL_WORDS = wordTable<DrawTool>({ rectangle: 'rect', box: 'rect', circle: 'ellipse', oval: 'ellipse', marker: 'highlighter', highlight: 'highlighter', erase: 'eraser' });
 const INKS = ['graphite', 'periwinkle', 'green', 'coral'];
-const INK_WORDS: Record<string, string> = { black: 'graphite', grey: 'graphite', gray: 'graphite', pencil: 'graphite', blue: 'periwinkle', purple: 'periwinkle', red: 'coral', orange: 'coral' };
+const INK_WORDS = wordTable<string>({ black: 'graphite', grey: 'graphite', gray: 'graphite', pencil: 'graphite', blue: 'periwinkle', purple: 'periwinkle', red: 'coral', orange: 'coral' });
 
 export const drawingCommands: Command[] = [
   {

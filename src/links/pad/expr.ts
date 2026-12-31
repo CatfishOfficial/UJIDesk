@@ -1,5 +1,6 @@
 import type { Fn } from '../../math/formula/parse';
 import { parseUnit } from '../../math/formula/units';
+import { wordTable } from '../../state/wordTable';
 
 /**
  * The scratchpad's own little language: what goes between [ ] and { }.
@@ -69,13 +70,13 @@ export interface Known {
   isFn?: (word: string) => boolean;
 }
 
-const FUNCTIONS: Record<string, Fn> = {
+const FUNCTIONS = wordTable<Fn>({
   sqrt: 'sqrt', cbrt: 'cbrt', abs: 'abs', sin: 'sin', cos: 'cos', tan: 'tan',
   asin: 'asin', acos: 'acos', atan: 'atan', arcsin: 'asin', arccos: 'acos', arctan: 'atan',
   ln: 'ln', log: 'log', exp: 'exp',
-};
+});
 const ABOUT = new Set<string>(['unit', 'symbol', 'source', 'formula']);
-const CONSTANTS: Record<string, 'π' | 'e'> = { π: 'π', pi: 'π', e: 'e' };
+const CONSTANTS = wordTable<'π' | 'e'>({ π: 'π', pi: 'π', e: 'e' });
 /** Words a note can't use for a name of its own. */
 export const RESERVED = new Set([...Object.keys(FUNCTIONS), ...ABOUT, ...Object.keys(CONSTANTS), 'round', 'ans', 'if', 'and', 'or', 'not', 'near', 'true', 'false']);
 /** "and" is a word in the language only where math could go on. */

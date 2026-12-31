@@ -6,6 +6,7 @@ import type { Lewis } from '../chem/lewis';
 import type { Polarity } from '../chem/polarity';
 import { radiusOf, type Geometry, type Vec } from '../chem/vsepr';
 import { applyMat, dragTurn, fromYawPitch, orthonormalize, sideOf, turnBy, type Mat3 } from './turn';
+import { wordTable } from '../../state/wordTable';
 
 /**
  * A ball-and-stick model drawn on a canvas: drag to tumble it any way, flick
@@ -25,10 +26,10 @@ type RGB = [number, number, number];
  * from the periodic table's own category colours and lightened to solid
  * pastels, the same in light and dark themes.
  */
-const HUE: Record<string, string> = {
+const HUE = wordTable<string>({
   H: '#ececf2', C: '#7f7d8c', N: '#8fb2ee', O: '#ef8f7a', F: '#b9dca0', Cl: '#9fcf8f', Br: '#d39a7c', I: '#c3a2ea',
   S: '#efd06a', P: '#f4b26a', B: '#f0b8aa', Si: '#dcc4a4', Xe: '#78c4ba', Kr: '#78c4ba', Se: '#efb36a', As: '#c3a2ea', Na: '#b9a0ea', K: '#b9a0ea',
-};
+});
 const colorOf = (sym: string): RGB => hexRgb(HUE[sym] ?? '#ef9fc2')!;
 const WHITE: RGB = [255, 255, 255];
 const BLACK: RGB = [0, 0, 0];
