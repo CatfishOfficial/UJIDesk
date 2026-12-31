@@ -69,7 +69,7 @@ function medianView(r: MedianResult): Pick<Extract<SolvedView, { ok: true }>, 'c
   };
 }
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const r = solveCentroid(inputs);
   if (r.kind === 'error') return { ok: false, error: r.message, field: r.field };
   return {

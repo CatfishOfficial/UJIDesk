@@ -24,6 +24,7 @@ import { startAccount } from './state/account';
 import { startSync } from './state/sync';
 import { DEFAULT_ARRANGE } from './state/snap';
 import { handleUndoKey } from './state/undo';
+import { deskKey, listenOnDesk } from './state/deskKeys';
 import { openTerminal } from './terminal/session';
 import type { CSSProperties } from 'react';
 
@@ -43,12 +44,14 @@ const isTyping = (el: Element | null) => !!el && (el.matches('input, textarea, s
 
 /** ↑↑↓↓←→←→BA on the desk opens the Terminal: UJI Core's own way in. Never while typing in a box. */
 const KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
+/** How much of it has been pressed: near the end, its letters aren't the start of a problem. */
+let konamiAt = 0;
 function useKonami(onDone: () => void) {
   useEffect(() => {
     let at = 0;
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e.target as Element) || e.ctrlKey || e.metaKey || e.altKey) {
-        at = 0;
+        at = konamiAt = 0;
         return;
       }
       const k = e.key.toLowerCase();
@@ -61,6 +64,7 @@ function useKonami(onDone: () => void) {
           onDone();
         }
       } else at = k === KONAMI[0] ? 1 : 0;
+      konamiAt = at;
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -138,10 +142,14 @@ export default function App() {
         if (ui.backpackOpen) ui.setBackpack(false);
         else if (ui.drawMode) ui.setDrawMode(false);
         else if (ui.selectedSticker && !isTyping(document.activeElement)) ui.selectSticker(null);
-      }
+      } else if (konamiAt < KONAMI.length - 2) deskKey(e);
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const stop = listenOnDesk();
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      stop();
+    };
   }, []);
 
   return (

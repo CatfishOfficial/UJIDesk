@@ -8,7 +8,7 @@ import { guideArea } from '../../math/teaching';
 
 const EMPTY: Inputs = { shape: 'rectangle', unit: '', l: '', w: '', s: '', b: '', h: '', s1: '', s2: '', b1: '', b2: '', r: '', d: '' };
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const r = solveArea(inputs);
   if (r.kind === 'error') return { ok: false, error: r.message, field: r.field };
   const def = SHAPES.find((s) => s.id === r.shape)!;

@@ -29,7 +29,7 @@ function quantities(r: Extract<ReturnType<typeof solveTriangleAngles>, { kind: '
   return out;
 }
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const r = solveTriangleAngles(inputs);
   if (r.kind === 'error') return { ok: false, error: r.message, field: r.field };
   const T = r.v.join('');

@@ -8,7 +8,7 @@ import { coef, degree } from '../../math/poly';
 import { detectProblem } from '../../math/detect';
 import { guideLinearEq } from '../../math/teaching';
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const read = readLinearEq(inputs.eq ?? '');
   if (!read.ok) return { ok: false, error: read.error, field: 'eq' };
   const r = solveLinearEq(read.value);

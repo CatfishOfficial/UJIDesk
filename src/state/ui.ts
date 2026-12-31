@@ -35,6 +35,10 @@ interface UIState {
   arranging: boolean;
   /** The backpack's photo reader is open (the bag's camera button, or `import` in the terminal). */
   importOpen: boolean;
+  /** A photo waiting for the reader to open (pasted or dropped on the desk). An object URL; the reader frees it. */
+  importPhoto: string | null;
+  /** Words waiting for the "Type a problem" box: typed or pasted on the bare desk (state/deskKeys.ts). */
+  typed: string | null;
   /** The Australian Fish was clicked: the whole desk is upside down for a moment. */
   downUnder: boolean;
 
@@ -51,6 +55,11 @@ interface UIState {
   setGuides: (g: Guide[]) => void;
   setArranging: (on: boolean) => void;
   setImportOpen: (on: boolean) => void;
+  /** Opens the photo reader on this picture. */
+  importImage: (url: string) => void;
+  /** Opens the backpack with this in its box, ready for the rest. */
+  startTyping: (text: string) => void;
+  takeTyped: () => void;
   /** Turns the desk upside down for ms, then back. Again while it's over restarts the wait. */
   flipScreen: (ms: number) => void;
 }
@@ -72,8 +81,13 @@ export const useUI = create<UIState>()((set, get) => ({
   guides: [],
   arranging: false,
   importOpen: false,
+  importPhoto: null,
+  typed: null,
   downUnder: false,
-  setImportOpen: (on) => set({ importOpen: on }),
+  setImportOpen: (on) => set({ importOpen: on, importPhoto: null }),
+  importImage: (url) => set({ backpackOpen: true, backpackView: 'home', importOpen: true, importPhoto: url }),
+  startTyping: (text) => set({ backpackOpen: true, backpackView: 'home', typed: text }),
+  takeTyped: () => set({ typed: null }),
   flipScreen: (ms) => {
     window.clearTimeout(flipTimer);
     set({ downUnder: true });

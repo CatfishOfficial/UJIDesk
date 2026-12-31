@@ -12,7 +12,7 @@ import { dataList, meanAndSD } from '../../links/sets';
 
 const sampleSD = (x: number[]) => { const m = x.reduce((a, b) => a + b, 0) / x.length; return Math.sqrt(x.reduce((a, b) => a + (b - m) ** 2, 0) / (x.length - 1)); };
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const raw = (inputs.list ?? '').trim();
   if (!raw) return { ok: false, error: 'Type some numbers, separated by commas or spaces.', field: 'list' };
   const r = solveStats(raw);

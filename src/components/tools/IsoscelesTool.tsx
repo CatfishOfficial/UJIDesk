@@ -34,7 +34,7 @@ function wholeOf(sides: (number | undefined)[], angles: (number | undefined)[]) 
   return triangle(Object.fromEntries(Object.entries(parts).filter(([, v]) => v)));
 }
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const r = solveIsosceles(inputs);
   if (r.kind === 'error') return { ok: false, error: r.message, field: r.field };
   const { v } = r;

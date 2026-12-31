@@ -9,7 +9,7 @@ import { round } from '../../math/surd';
 import { detectProblem } from '../../math/detect';
 import { guideQuadratic } from '../../math/teaching';
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const q = readQuadratic(inputs.eq ?? '');
   if (!q.ok) return { ok: false, error: q.error, field: 'eq' };
   const r = solveQuadratic(q.value);

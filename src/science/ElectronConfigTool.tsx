@@ -23,7 +23,7 @@ function readSpecies(inputs: Inputs) {
   return { el: sp.el, charge, chargeRaw: raw };
 }
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   if (!(inputs.el ?? '').trim()) return { ok: false, error: 'Which atom or ion? Type a symbol, a name, an atomic number, or an ion like Fe3+.', field: 'el' };
   const { el, charge, chargeRaw } = readSpecies(inputs);
   if (!el) return { ok: false, error: `I don't know an element called "${inputs.el.trim()}". Try a symbol like Fe, a name like iron, or an ion like O2−.`, field: 'el' };

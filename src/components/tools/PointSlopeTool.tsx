@@ -37,7 +37,7 @@ function read(inputs: Inputs): { ok: true; value: PointSlopeInput } | { ok: fals
   return { ok: true, value: { x1: x1.r!, y1: y1.r!, m } };
 }
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const p = read(inputs);
   if (!p.ok) return { ok: false, error: p.error, field: p.field };
   const input = p.value;

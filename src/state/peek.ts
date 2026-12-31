@@ -1,0 +1,68 @@
+import type { SolvedView } from '../components/tools/problem/types';
+import { isKitType } from '../kits/meta';
+import { namePlain } from '../math/formula/format';
+import { plainInputs } from '../math/typed';
+import type { WindowType } from './types';
+
+type Inputs = Record<string, string>;
+type Solve = (inputs: Inputs) => { ok: boolean; answerPlain?: string };
+
+/** The solvers that aren't kits, each fetched the first time it's wanted. */
+const SOLVERS: Partial<Record<WindowType, () => Promise<(i: Inputs) => SolvedView>>> = {
+  standardToSlope: () => import('../components/tools/StandardToSlopeTool').then((m) => m.solve),
+  slopeFromPoints: () => import('../components/tools/SlopeFromPointsTool').then((m) => m.solve),
+  pointSlope: () => import('../components/tools/PointSlopeTool').then((m) => m.solve),
+  systems: () => import('../components/tools/SystemsTool').then((m) => m.solve),
+  linearEq: () => import('../components/tools/LinearEqTool').then((m) => m.solve),
+  quadratic: () => import('../components/tools/QuadraticTool').then((m) => m.solve),
+  factoring: () => import('../components/tools/FactoringTool').then((m) => m.solve),
+  pythag: () => import('../components/tools/PythagTool').then((m) => m.solve),
+  trig: () => import('../components/tools/TrigTool').then((m) => m.solve),
+  area: () => import('../components/tools/AreaTool').then((m) => m.solve),
+  triangleAngles: () => import('../components/tools/TriangleAnglesTool').then((m) => m.solve),
+  isosceles: () => import('../components/tools/IsoscelesTool').then((m) => m.solve),
+  midsegment: () => import('../components/tools/MidsegmentTool').then((m) => m.solve),
+  centroid: () => import('../components/tools/CentroidTool').then((m) => m.solve),
+  stats: () => import('../components/tools/StatsTool').then((m) => m.solve),
+  sequences: () => import('../components/tools/SequencesTool').then((m) => m.solve),
+  electronConfig: () => import('../science/ElectronConfigTool').then((m) => m.solve),
+  nuclearDecay: () => import('../science/NuclearDecayTool').then((m) => m.solve),
+  kinematics: () => import('../components/tools/KinematicsTool').then((m) => m.solve),
+};
+const MECHANICS = ['forces', 'energy', 'momentum', 'circular', 'rotation', 'oscillations', 'fluids'] as const;
+for (const t of MECHANICS) SOLVERS[t] = () => import('../components/tools/PhysicsTopicTool').then((m) => m.topicSolver(t));
+
+async function solverFor(type: WindowType): Promise<Solve | null> {
+  if (isKitType(type)) {
+    const [{ loadKit }, { isTopicKit, runKit }, { solveTopic }] = await Promise.all([import('../kits/load'), import('../kits/kit'), import('../physics/topic')]);
+    const kit = await loadKit(type);
+    if (!isTopicKit(kit)) return (i) => runKit(kit, i);
+    return (i) => {
+      const r = solveTopic(kit.topic, i);
+      return r.ok ? { ok: true, answerPlain: r.main.map((a) => `${namePlain(a.name)} = ${a.text}`).join(', ') } : { ok: false };
+    };
+  }
+  const load = SOLVERS[type];
+  if (!load) return null;
+  const solve = await load();
+  return (i) => solve(plainInputs(type, i));
+}
+
+/** Longer than this and it wouldn't fit under the box; the window shows it properly. */
+const FITS = 64;
+
+/**
+ * The answer a problem will get, before its window opens, for the line under
+ * the "Type a problem" box. Null when the solver can't work it out yet, or the
+ * answer is too long for one line. Never throws.
+ */
+export async function peekAnswer(type: WindowType, inputs: Inputs): Promise<string | null> {
+  try {
+    const solve = await solverFor(type);
+    const r = solve?.(inputs);
+    const said = r?.ok ? r.answerPlain?.trim() : '';
+    return said && said.length <= FITS && !said.includes('\n') ? said : null;
+  } catch {
+    return null;
+  }
+}

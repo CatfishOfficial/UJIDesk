@@ -1,23 +1,28 @@
-import { useMemo, useRef, useState } from 'react';
-import { CornerDownLeft } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { CornerDownLeft, LayoutGrid } from 'lucide-react';
 import { launchProblem } from '../../state/problems';
 import { quickRoute, runQuick } from '../../state/quickAnswer';
+import { peekAnswer } from '../../state/peek';
+import { SOLVER_TYPES, useWorkspace } from '../../state/store';
 import { useUI } from '../../state/ui';
 import { extractPoints, type DetectedProblem } from '../../math/detect';
-import { LayoutGrid } from 'lucide-react';
 import { PixelIcon } from '../ui/pixel-icons/PixelIcon';
 import { PixelFire } from '../ui/PixelFire';
 import { TOOL_ICONS } from '../ui/icons';
+import { searchItems } from '../ui/InventoryGrid';
+import { MATH_CATALOG } from '../../data/catalog';
 import { TOOLS } from '../../data/tools';
 import { UI_EXAMPLES } from '../../data/reader/tools';
 import type { WindowType } from '../../state/types';
 import { toPlain } from '../../math/markup';
 
-type ProblemTool = DetectedProblem['type'];
-const PINNED: ProblemTool[] = ['standardToSlope', 'slopeFromPoints'];
+/** What the row offers someone who hasn't solved anything yet. */
+const CLASSICS: WindowType[] = ['standardToSlope', 'slopeFromPoints'];
+/** The examples in UI_EXAMPLES.bag, each its own button. (They stay one line there: the photo reader ignores that line in a screenshot of UJI.) */
+const EXAMPLES = UI_EXAMPLES.bag.split(/, (?:or )?(?=[a-z])/i);
 
 const SHORT: Record<string, string> = {
-  standardToSlope: 'Standard → y = mx + b',
+  standardToSlope: 'Standard → y\u00A0=\u00A0mx\u00A0+\u00A0b',
   slopeFromPoints: 'Slope from two points',
   nuclearDecay: 'Nuclear decay',
   electronConfig: 'Electron configuration',
@@ -36,11 +41,20 @@ const SHORT: Record<string, string> = {
   stats: 'Mean, median, mode',
   sequences: 'Sequences & series',
 };
-export const shortName = (t: ProblemTool) => SHORT[t] ?? TOOLS[t].title;
+export const shortName = (t: DetectedProblem['type'] | WindowType) => SHORT[t] ?? TOOLS[t].title;
+
+const Icon = ({ type, size }: { type: WindowType; size: number }) => {
+  const I = TOOL_ICONS[type];
+  return <I size={size} />;
+};
+
+/** What was typed and not used yet: closing the bag to look at something doesn't lose it. */
+let draft = '';
 
 /**
  * "Just type it": always at the top of the backpack. The problem type is
- * detected from what's typed; students can also pick a tool. If that tool is
+ * detected from what's typed, and in Cheat mode the answer shows right away; a
+ * tool's name finds the tool. Students can also pick one. If that tool is
  * already open, the problem loads into it instead of opening another window.
  * A line with nothing left to solve (y = 3x + 9, y = sin(x)) goes on a graph.
  * When no tool fits, formulas UJI can work out open in the Formula window, and
@@ -48,30 +62,66 @@ export const shortName = (t: ProblemTool) => SHORT[t] ?? TOOLS[t].title;
  */
 export function QuickProblem({ onImport, paused }: { onImport: () => void; paused?: boolean }) {
   const setBackpack = useUI((s) => s.setBackpack);
-  const [text, setText] = useState('');
+  const typed = useUI((s) => s.typed);
+  const cheat = useWorkspace((s) => s.mode === 'cheat');
+  const recent = useWorkspace((s) => s.recent);
+  const [text, setText] = useState(() => useUI.getState().typed ?? draft);
   const [unsure, setUnsure] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const route = useMemo(() => quickRoute(text), [text]);
-  const graphText = route?.kind === 'graph';
-  const calc = route?.kind === 'calc' ? route.calc : null;
-  const formula = route?.kind === 'formula' ? route.formula : null;
-  const wordy = route?.kind === 'ask';
   const detected = route?.kind === 'tool' ? route.detected : null;
+  /** Tools the words are the name of, when they aren't a problem. */
+  const found = useMemo(() => (route || !/[a-z]{3}/i.test(text) || /=/.test(text) ? [] : searchItems(MATH_CATALOG, text).filter((c) => c.opens).slice(0, 3)), [route, text]);
+  useEffect(() => void (draft = text), [text]);
 
-  const launch = (type: WindowType, inputs?: Record<string, string>) => {
-    launchProblem(type, inputs);
+  // What was typed or pasted on the desk lands here, with the caret after it. An old draft is selected instead, so typing replaces it.
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (typed === null) {
+      if (draft && document.activeElement === el) el?.select();
+      return;
+    }
+    setText(typed);
+    setUnsure(false);
+    useUI.getState().takeTyped();
+    el?.focus();
+    requestAnimationFrame(() => el?.setSelectionRange(el.value.length, el.value.length));
+  }, [typed]);
+
+  // The answer, as soon as there is one. Lesson mode is for working it out, so it doesn't tell.
+  const [peek, setPeek] = useState<{ of: DetectedProblem; answer: string | null } | null>(null);
+  useEffect(() => {
+    if (!detected || !cheat || paused) return;
+    let live = true;
+    const t = window.setTimeout(() => void peekAnswer(detected.type, detected.inputs).then((answer) => live && setPeek({ of: detected, answer })), 90);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [detected, cheat, paused]);
+  const answer = cheat && detected && peek?.of === detected ? peek.answer : null;
+
+  const leave = () => {
+    draft = '';
     setText('');
     setBackpack(false);
   };
-
+  const launch = (type: WindowType, inputs?: Record<string, string>) => {
+    launchProblem(type, inputs);
+    leave();
+  };
   const go = () => {
     if (!route) return;
     runQuick(route);
-    setText('');
-    setBackpack(false);
+    leave();
+  };
+  const openFound = (c: (typeof found)[number]) => {
+    const ui = useUI.getState();
+    useWorkspace.getState().openWindow(c.opens!, { near: ui.focusedId ?? undefined, data: c.data });
+    leave();
   };
 
-  const pick = (type: ProblemTool) => {
+  const pick = (type: WindowType) => {
     const t = text.trim();
     if (!t) return launch(type);
     if (detected?.type === type) return launch(type, detected.inputs);
@@ -80,8 +130,101 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
     if (type === 'slopeFromPoints') return launch(type, extractPoints(t) ?? undefined);
     return launch(type);
   };
-  // The two classics stay put; a detected tool joins them so the row shows what Enter will do.
-  const shown: ProblemTool[] = detected && !PINNED.includes(detected.type) ? [detected.type, ...PINNED] : PINNED;
+
+  /** Where the typed line leads, first in the row. */
+  const match: { type: WindowType; label: string; title: string } | null = !route
+    ? null
+    : route.kind === 'tool'
+      ? { type: route.detected.type, label: shortName(route.detected.type), title: TOOLS[route.detected.type].description }
+      : route.kind === 'graph'
+        ? { type: 'graph', label: 'Graph it', title: 'Draw it on graph paper' }
+        : route.kind === 'calc'
+          ? { type: 'calculator', label: 'Calculator', title: TOOLS.calculator.description }
+          : route.kind === 'formula'
+            ? { type: 'formula', label: 'Formulas', title: TOOLS.formula.description }
+            : { type: 'terminal', label: 'Ask the AI', title: 'The AI reads the problem; UJI’s formula engine and tools do the math' };
+  // The last two solvers used are the likeliest next ones; the classics fill in until there are two.
+  const usual = useMemo(() => {
+    const used = recent.map((r) => r.type).filter((t) => (SOLVER_TYPES as string[]).includes(t));
+    return [...new Set([...used, ...CLASSICS])].slice(0, 2);
+  }, [recent]);
+  const rest = usual.filter((t) => t !== match?.type);
+
+  let hint: ReactNode;
+  if (paused) hint = <span className="muted">Solvers are taking a break until your practice set is done.</span>;
+  else if (route?.kind === 'graph')
+    hint = (
+      <span>
+        Nothing to solve: Enter <strong>graphs it</strong>
+      </span>
+    );
+  else if (route?.kind === 'tool')
+    hint = answer ? (
+      <span>
+        <strong className="quick-calc">{answer}</strong> · Enter shows how, in {shortName(route.detected.type)}
+      </span>
+    ) : (
+      <span>
+        Enter opens <strong>{shortName(route.detected.type)}</strong>
+      </span>
+    );
+  else if (route?.kind === 'calc')
+    hint = (
+      <span>
+        <strong className="quick-calc">
+          {route.calc.expr} = {route.calc.value}
+          {route.calc.exact && ` (exactly ${toPlain(route.calc.exact)})`}
+        </strong>{' '}
+        · Enter puts it on the calculator
+      </span>
+    );
+  else if (route?.kind === 'formula')
+    hint = route.formula.solved ? (
+      <span>
+        Enter works it out in <strong>Formulas</strong>: {route.formula.answer}
+      </span>
+    ) : (
+      <span>
+        Enter opens it in <strong>Formulas</strong>, to fill in the letters
+      </span>
+    );
+  else if (route?.kind === 'ask')
+    hint = (
+      <span>
+        Word problem: Enter asks the <strong>AI</strong>, and UJI does the math
+      </span>
+    );
+  else if (found.length)
+    hint = (
+      <span>
+        Enter opens <strong>{found[0].name}</strong>
+      </span>
+    );
+  else if (unsure) hint = <span className="hand quick-unsure">Not sure which tool that is. Pick one:</span>;
+  else
+    hint = (
+      <span className="muted">
+        Like{' '}
+        {EXAMPLES.map((e, i) => (
+          <span key={e}>
+            {i > 0 && (i === EXAMPLES.length - 1 ? ', or ' : ', ')}
+            <button
+              type="button"
+              className="quick-example"
+              title="Try this one"
+              onClick={() => {
+                setText(e);
+                inputRef.current?.focus();
+              }}
+            >
+              {e}
+            </button>
+          </span>
+        ))}
+        . Or pick a tool:
+      </span>
+    );
+  const hintIcon = paused ? null : (match?.type ?? found[0]?.opens ?? null);
 
   return (
     <section className={`quick ${paused ? 'is-paused' : ''}`} aria-label="Start a problem">
@@ -90,6 +233,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
         onSubmit={(e) => {
           e.preventDefault();
           if (route) go();
+          else if (found.length) openFound(found[0]);
           else if (text.trim()) setUnsure(true);
           else inputRef.current?.focus();
         }}
@@ -104,7 +248,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
           }}
           placeholder={paused ? 'Paused while you practice' : 'Type a problem…'}
           disabled={paused}
-          aria-label="Type a problem, like 3x + 4y = 12, x² − 5x + 6 = 0, or (2, 3) and (4, 7)"
+          aria-label="Type a problem, like 3x + 4y = 12, x² − 5x + 6 = 0, or (2, 3) and (4, 7), or the name of a tool"
           autoComplete="off"
           spellCheck={false}
           autoFocus={!paused}
@@ -118,131 +262,42 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
       </form>
 
       <p className="quick-hint" aria-live="polite">
-        {paused ? (
-          <span className="muted">Solvers are taking a break until your practice set is done.</span>
-        ) : graphText ? (
-          <>
-            {(() => {
-              const I = TOOL_ICONS.graph;
-              return <I size={16} />;
-            })()}
-            <span>
-              Nothing to solve: Enter <strong>graphs it</strong>
-            </span>
-          </>
-        ) : detected ? (
-          <>
-            {(() => {
-              const I = TOOL_ICONS[detected.type];
-              return <I size={16} />;
-            })()}
-            <span>
-              Enter opens <strong>{shortName(detected.type)}</strong>
-            </span>
-          </>
-        ) : calc ? (
-          <>
-            {(() => {
-              const I = TOOL_ICONS.calculator;
-              return <I size={16} />;
-            })()}
-            <span>
-              <strong className="quick-calc">
-                {calc.expr} = {calc.value}
-                {calc.exact && ` (exactly ${toPlain(calc.exact)})`}
-              </strong>{' '}
-              · Enter puts it on the calculator
-            </span>
-          </>
-        ) : formula ? (
-          <>
-            {(() => {
-              const I = TOOL_ICONS.formula;
-              return <I size={16} />;
-            })()}
-            {formula.solved ? (
-              <span>
-                Enter works it out in <strong>Formulas</strong>: {formula.answer}
-              </span>
-            ) : (
-              <span>
-                Enter opens it in <strong>Formulas</strong>, to fill in the letters
-              </span>
-            )}
-          </>
-        ) : wordy ? (
-          <>
-            {(() => {
-              const I = TOOL_ICONS.terminal;
-              return <I size={16} />;
-            })()}
-            <span>
-              Word problem: Enter asks the <strong>AI</strong>, and UJI does the math
-            </span>
-          </>
-        ) : unsure ? (
-          <span className="hand quick-unsure">Not sure which tool that is. Pick one:</span>
-        ) : (
-          <span className="muted">Like {UI_EXAMPLES.bag}. Or pick a tool:</span>
-        )}
+        {hintIcon && <Icon type={hintIcon} size={16} />}
+        {hint}
       </p>
 
       <div className="quick-tools">
-        {graphText && (
-          <button type="button" className="quick-tool is-match" disabled={paused} onClick={go} title="Draw it on graph paper">
-            {(() => {
-              const I = TOOL_ICONS.graph;
-              return <I size={26} />;
-            })()}
-            <span>Graph it</span>
+        {match && (
+          <button type="button" className="quick-tool is-match" disabled={paused} onClick={go} title={match.title}>
+            <Icon type={match.type} size={26} />
+            <span>{match.label}</span>
           </button>
         )}
-        {calc && (
-          <button type="button" className="quick-tool is-match" disabled={paused} onClick={go} title={TOOLS.calculator.description}>
-            {(() => {
-              const I = TOOL_ICONS.calculator;
-              return <I size={26} />;
-            })()}
-            <span>Calculator</span>
+        {found.length > 0
+          ? found.map((c, i) => (
+              <button key={c.id} type="button" className={`quick-tool ${i ? '' : 'is-match'}`} disabled={paused} onClick={() => openFound(c)} title={c.description}>
+                <Icon type={c.opens!} size={26} />
+                <span>{c.name}</span>
+              </button>
+            ))
+          : rest.map((t) => (
+              <button key={t} type="button" className="quick-tool" disabled={paused} onClick={() => pick(t)} title={TOOLS[t].description}>
+                <Icon type={t} size={26} />
+                <span>{shortName(t)}</span>
+              </button>
+            ))}
+        {found.length < 3 && (
+          <button type="button" className="quick-tool has-fire" onClick={() => launch('challenge')} title={TOOLS.challenge.description}>
+            <span className="fire-behind" aria-hidden="true">
+              <PixelFire phase={1} />
+              <PixelFire />
+              <PixelFire phase={2} flip />
+            </span>
+            <PixelIcon name="challenge" size={26} />
+            <span>Practice</span>
           </button>
         )}
-        {formula && (
-          <button type="button" className="quick-tool is-match" disabled={paused} onClick={go} title={TOOLS.formula.description}>
-            {(() => {
-              const I = TOOL_ICONS.formula;
-              return <I size={26} />;
-            })()}
-            <span>Formulas</span>
-          </button>
-        )}
-        {wordy && (
-          <button type="button" className="quick-tool is-match" disabled={paused} onClick={go} title="The AI reads the problem; UJI's formula engine and tools do the math">
-            {(() => {
-              const I = TOOL_ICONS.terminal;
-              return <I size={26} />;
-            })()}
-            <span>Ask the AI</span>
-          </button>
-        )}
-        {shown.map((t) => {
-          const I = TOOL_ICONS[t];
-          return (
-            <button key={t} type="button" className={`quick-tool ${detected?.type === t ? 'is-match' : ''}`} disabled={paused} onClick={() => pick(t)} title={TOOLS[t].description}>
-              <I size={26} />
-              <span>{shortName(t)}</span>
-            </button>
-          );
-        })}
-        <button type="button" className="quick-tool has-fire" onClick={() => launch('challenge')} title={TOOLS.challenge.description}>
-          <span className="fire-behind" aria-hidden="true">
-            <PixelFire phase={1} />
-            <PixelFire />
-            <PixelFire phase={2} flip />
-          </span>
-          <PixelIcon name="challenge" size={26} />
-          <span>Practice</span>
-        </button>
-        {shown.length + (graphText || calc || formula || wordy ? 1 : 0) < 3 && (
+        {(found.length > 0 || rest.length + (match ? 1 : 0) < 3) && (
           <button type="button" className="quick-tool is-more" onClick={() => setBackpack(true, 'catalog')} title="Every tool, searchable">
             <LayoutGrid size={20} aria-hidden="true" />
             <span>All tools</span>

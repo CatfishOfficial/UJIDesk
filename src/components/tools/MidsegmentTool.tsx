@@ -11,7 +11,7 @@ const EMPTY: Inputs = { ...MID_EMPTY };
 /** Sides and midpoints in reading order of the triangle's name: RS, ST, RT. */
 const ORDER = [2, 0, 1];
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const r = solveMidsegment(inputs);
   if (r.kind === 'error') return { ok: false, error: r.message, field: r.field };
   const n = r.names;

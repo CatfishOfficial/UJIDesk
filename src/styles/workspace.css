@@ -911,6 +911,28 @@
   font-size: 12px;
   color: var(--ink-2);
 }
+.quick-hint > .pixel-icon,
+.quick-hint > svg {
+  flex: none;
+}
+.quick-hint strong {
+  overflow-wrap: anywhere;
+}
+/* Examples you can press: they read as part of the sentence, with a dotted line under them. */
+.quick-example {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink-2);
+  text-decoration: underline dotted color-mix(in srgb, var(--ink-3) 70%, transparent);
+  text-underline-offset: 3px;
+}
+.quick-example:hover {
+  color: var(--accent-ink);
+  text-decoration-color: currentColor;
+}
 .quick-unsure {
   font-size: 17px;
   color: var(--coral);
@@ -1288,6 +1310,15 @@
 @container (max-width: 359px) {
   .inv-slots .inv-item.is-wide {
     grid-column: 1 / -1;
+  }
+}
+/* Four across a phone: every pixel goes to the name, so "Calculator" stays one word. */
+@container (max-width: 390px) {
+  .inv-slots .inv-item:not(.is-wide) {
+    padding-inline: 2px;
+  }
+  .inv-slots .inv-item:not(.is-wide) .inv-name {
+    font-size: 12px;
   }
 }
 .inv-item.is-wide .inv-name {
@@ -2530,27 +2561,26 @@ button.arcade-card.is-ready:hover {
   margin: 2px 0 2px;
 }
 
-/* ── BETA ONLY: tester feedback, the bag card and the Feedback window (see src/state/feedback.ts) ── */
-.bag-feedback {
+/* ── BETA ONLY: tester feedback, the bag's button and the Feedback window (see src/state/feedback.ts) ── */
+/* Feedback and What's new, side by side under the type box. */
+.bag-news {
+  display: flex;
+  gap: 8px;
   margin: 0 0 12px;
 }
-.bag-feedback-label {
-  font-size: 13.5px;
+.bag-news .bag-resume {
+  flex: 1;
+  justify-content: center;
+  gap: 7px;
+  margin: 0;
+  padding: 7px 8px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--ink);
-}
-
-/* The Home row into What's new, under the feedback card. */
-.bag-updates {
-  margin: -4px 0 12px;
-}
-.bag-updates-label {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--ink-2);
+}
+.bag-news .bag-resume:hover {
+  color: var(--ink);
 }
 .bag-updates-dot {
   flex: none;

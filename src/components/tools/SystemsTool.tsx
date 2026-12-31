@@ -9,7 +9,7 @@ import { fmtR, fmtTerms } from '../../math/markup';
 import { detectProblem } from '../../math/detect';
 import { guideSystem } from '../../math/teaching';
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   if (!(inputs.eq1 ?? '').trim()) return { ok: false, error: 'Type the first equation, like 2x + 3y = 12.', field: 'eq1' };
   if (!(inputs.eq2 ?? '').trim()) return { ok: false, error: 'Now the second equation, like x − y = 1.', field: 'eq2' };
   const r = solveSystem(inputs.eq1, inputs.eq2);

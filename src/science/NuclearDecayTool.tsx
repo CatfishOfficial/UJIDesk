@@ -27,7 +27,7 @@ function readParent(inputs: Inputs) {
   return { el, a };
 }
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const { el, a } = readParent(inputs);
   if (!(inputs.el ?? '').trim()) return { ok: false, error: 'Which element? Type a symbol, a name, or an atomic number.', field: 'el' };
   if (!el) return { ok: false, error: `I don't know an element called "${inputs.el.trim()}". Try a symbol like Po or a name like polonium.`, field: 'el' };

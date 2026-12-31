@@ -23,7 +23,7 @@ export const PYTHAG_SIZE: Record<PyMode, { w: number; h: number }> = {
   trap: { w: 440, h: 580 },
 };
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const mode = pyMode(inputs);
   const form = pyForm(inputs);
   if (mode !== 'one') {

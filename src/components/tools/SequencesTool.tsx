@@ -9,7 +9,7 @@ import { detectProblem } from '../../math/detect';
 import { guideSequence } from '../../math/teaching';
 import { dataList } from '../../links/sets';
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const raw = (inputs.terms ?? '').trim();
   if (!raw) return { ok: false, error: 'Type at least three terms, like 3, 7, 11.', field: 'terms' };
   const r = solveSequence(raw, inputs.n ?? '');

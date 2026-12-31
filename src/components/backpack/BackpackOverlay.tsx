@@ -113,6 +113,7 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
   // In the UI store, so the terminal's `import` can open it too.
   const importing = useUI((s) => s.importOpen);
   const setImporting = useUI((s) => s.setImportOpen);
+  const importPhoto = useUI((s) => s.importPhoto);
   const [nudged, setNudged] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const [panelH, setPanelH] = useState(0);
@@ -250,7 +251,9 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
 
         {importing && (
           <RecognitionDialog
+            key={importPhoto ?? 'new'}
             kind="any"
+            initialImage={importPhoto}
             onClose={() => setImporting(false)}
             onUse={(result) => {
               const target = result.structured ?? detectProblem(result.text);

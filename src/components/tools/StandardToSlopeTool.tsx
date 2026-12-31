@@ -10,7 +10,7 @@ import { guideStandard } from '../../math/teaching';
 import { LivePlot } from './figures';
 import { plotLineOf } from './problem/fields';
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const parsed = parseLinearEquation(inputs.eq ?? '');
   if (!parsed.ok) return { ok: false, error: parsed.error, field: 'eq' };
   const r = solveFromEquation(parsed.value);

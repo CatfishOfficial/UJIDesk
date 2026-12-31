@@ -10,7 +10,7 @@ import { LivePlot, lineThrough } from './figures';
 import { PointField, plotPoint } from './problem/fields';
 
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const parsed = parsePointsInput({ x1: inputs.x1 ?? '', y1: inputs.y1 ?? '', x2: inputs.x2 ?? '', y2: inputs.y2 ?? '' });
   if (!parsed.ok) return { ok: false, error: parsed.error, field: parsed.field };
   const p = parsed.value;

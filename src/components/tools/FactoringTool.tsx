@@ -11,7 +11,7 @@ import { detectProblem } from '../../math/detect';
 import { useWorkspace } from '../../state/store';
 import { guideFactoring } from '../../math/teaching';
 
-function solve(inputs: Inputs): SolvedView {
+export function solve(inputs: Inputs): SolvedView {
   const src = (inputs.expr ?? '').trim();
   if (!src) return { ok: false, error: 'Type an expression to factor, like x² + 5x + 6.', field: 'expr' };
   const r = solveFactoring(src);

@@ -223,14 +223,18 @@ export function RecognitionDialog({ kind, initialImage, onUse, onClose }: Props)
     run.current++;
     ctrl.current?.abort();
   };
-  useEffect(
-    () => () => {
+  const freeing = useRef(0);
+  useEffect(() => {
+    // While developing, React closes and reopens every window once: the photo has to survive that.
+    window.clearTimeout(freeing.current);
+    return () => {
       cancelRead();
       stopCamera();
-      for (const url of owned.current) URL.revokeObjectURL(url);
-    },
-    [],
-  );
+      freeing.current = window.setTimeout(() => {
+        for (const url of owned.current) URL.revokeObjectURL(url);
+      }, 0);
+    };
+  }, []);
   useEffect(() => {
     if (s.stage === 'source') firstRef.current?.focus();
   }, [s.stage]);

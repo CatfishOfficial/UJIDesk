@@ -13,7 +13,7 @@ import { dropLone, needsX, rightShape, rightWithX, type RightNames } from '../..
 
 const NAMES: RightNames = { parts: { angle: { key: 'angle', say: 'angle', sym: 'A' }, opp: { key: 'opp', say: 'opposite side', sym: 'opp' }, adj: { key: 'adj', say: 'adjacent side', sym: 'adj' }, hyp: { key: 'hyp', say: 'hypotenuse', sym: 'hyp' } } };
 
-function solve(typed: Inputs): SolvedView {
+export function solve(typed: Inputs): SolvedView {
   if (needsX(typed, NAMES)) return rightWithX(typed, NAMES);
   const inputs = dropLone(typed, ['angle', 'opp', 'adj', 'hyp']);
   const r = solveTrig(inputs);

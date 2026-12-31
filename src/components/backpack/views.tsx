@@ -76,31 +76,6 @@ export function HomeView({ compact, nudged, onImport }: { compact: boolean; nudg
 
   return (
     <>
-      {/* BETA ONLY: opens the Feedback window, first thing in the bag (see src/state/feedback.ts). */}
-      <button
-        type="button"
-        className="bag-resume bag-feedback"
-        onClick={() => {
-          openWindow('feedback');
-          setBackpack(false);
-        }}
-      >
-        <MessageSquareText size={16} />
-        <span className="bag-resume-text">
-          <span className="muted small">UJI is in beta</span>
-          <span className="bag-feedback-label">Send feedback or read what others said</span>
-        </span>
-        <ChevronRight size={15} />
-      </button>
-      <button type="button" className="bag-resume bag-updates" onClick={() => setBackpack(true, 'updates')}>
-        <Sparkles size={16} />
-        <span className="bag-resume-text">
-          <span className="muted small">What’s new · {updateDate(UPDATES[0].date)}</span>
-          <span className="bag-updates-label">{UPDATES[0].title}</span>
-        </span>
-        {updatesUnseen && <span className="bag-updates-dot" aria-label="New" />}
-        <ChevronRight size={15} />
-      </button>
       {!problemOpen && (
         <h2 className="bag-hello">
           {nudged ? (
@@ -129,6 +104,26 @@ export function HomeView({ compact, nudged, onImport }: { compact: boolean; nudg
           <ChevronRight size={15} />
         </button>
       )}
+      <div className="bag-news">
+        {/* BETA ONLY: opens the Feedback window (see src/state/feedback.ts). */}
+        <button
+          type="button"
+          className="bag-resume"
+          title="UJI is in beta: say what’s good, what’s broken, or read what others said"
+          onClick={() => {
+            openWindow('feedback');
+            setBackpack(false);
+          }}
+        >
+          <MessageSquareText size={15} />
+          <span>Send feedback</span>
+        </button>
+        <button type="button" className="bag-resume" title={`${updateDate(UPDATES[0].date)}: ${UPDATES[0].title}`} onClick={() => setBackpack(true, 'updates')}>
+          <Sparkles size={15} />
+          <span>What’s new</span>
+          {updatesUnseen && <span className="bag-updates-dot" role="img" aria-label="Something you haven’t seen" />}
+        </button>
+      </div>
       <div className="backpack-mode">
         <span className="backpack-mode-label">Help style</span>
         <ModeSwitch />

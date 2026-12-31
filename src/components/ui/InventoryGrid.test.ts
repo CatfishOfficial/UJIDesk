@@ -27,4 +27,14 @@ describe('the tool library', () => {
     expect(top('rate law')).toBe('kinetics');
     expect(searchItems(MATH_CATALOG, 'zebra')).toEqual([]);
   });
+  it('looks past small words and misspellings', () => {
+    expect(top('how do I solve quadratic problems?')).toBe('quadratic');
+    expect(top('quadradic')).toBe('quadratic');
+    expect(top('quadratic forumla')).toBe('quadratic');
+    expect(top('pythagoream therom')).toBe('pythag');
+    expect(top('logarithims')).toBe('logs');
+    expect(top('eletron configuration')).toBe('electronConfig');
+    expect(searchItems(MATH_CATALOG, 'how do I')).toEqual([]);
+    expect(searchItems(MATH_CATALOG, 'purple elephants')).toEqual([]);
+  });
 });

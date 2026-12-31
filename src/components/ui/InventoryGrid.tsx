@@ -49,12 +49,57 @@ interface Props {
   emptyText?: string;
 }
 
+/** Words around what's being looked for: "how do I factor a trinomial" is after "factor trinomial". */
+const FILLER = new Set('a an and by calculate calculator can do does find finding for from get help how i in is it make me my need of on problem problems solve solver solving the to tool use using want what whats with work you'.split(' '));
+
+/** How many letters to change, add, drop or swap to get from one word to the other. Stops counting past max. */
+function typos(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let older: number[] = [];
+  let last = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], older[j - 2] + 1);
+    }
+    older = last;
+    last = row;
+  }
+  return last[b.length];
+}
+
 /**
  * Every word has to match somewhere. Names count most, then keywords, then the
  * rest, so "acids" gives Acids & bases before anything that only mentions them.
+ * If that finds nothing, it tries again without the small words, and then with
+ * misspelled ones put right ("quadradic", "pythagoream").
  */
 export function searchItems<T extends InventoryItem>(items: T[], needle: string): T[] {
-  const words = needle.toLowerCase().split(/\s+/).filter(Boolean);
+  const typed = needle.toLowerCase().replace(/[?!.,"“”]+(?=\s|$)/g, '').split(/\s+/).filter(Boolean);
+  // "how do I" isn't about anything yet, even if those letters turn up in a description.
+  if (typed.length > 1 && typed.every((w) => FILLER.has(w))) return [];
+  const exact = searchWords(items, typed);
+  if (exact.length || !typed.length) return exact;
+  const words = typed.length > 1 ? typed.filter((w) => !FILLER.has(w)) : typed;
+  const without = words.length < typed.length ? searchWords(items, words) : [];
+  if (without.length) return without;
+  const known = [...new Set(items.flatMap((i) => [i.name, ...(i.keywords ?? [])].join(' ').toLowerCase().split(/[^a-z0-9]+/)))].filter((w) => w.length > 3);
+  const fixed = words.map((w) => {
+    if (w.length < 4 || known.some((k) => k.includes(w))) return w;
+    const max = w.length > 5 ? 2 : 1;
+    let best = w;
+    let by = max + 1;
+    for (const k of known) {
+      const d = typos(w, k, max);
+      if (d < by) [best, by] = [k, d];
+    }
+    return best;
+  });
+  return fixed.some((w, i) => w !== words[i]) ? searchWords(items, fixed) : [];
+}
+
+function searchWords<T extends InventoryItem>(items: T[], words: string[]): T[] {
   const scored: { item: T; score: number; at: number }[] = [];
   items.forEach((item, at) => {
     const name = item.name.toLowerCase();
@@ -258,8 +303,9 @@ export function InventoryGrid({
   );
 }
 
-/** Where a word too long for a slot may split: Transfor-mations. */
-const breakable = (name: string) => name.replace(/\b(\w{8,})(mations?)\b/g, '$1\u00AD$2');
+/** Where a word too long for a slot may split: Thermo-dynamics, not Thermodynami-cs. */
+const SPLITS = /(transfor(?=mation)|thermo(?=dynamics)|stoichio(?=metry)|concen(?=tration)|environ(?=mental)|distri(?=butions)|optimi(?=zation)|inter(?=ference)|micro(?=scopes)|earth(?=quakes)|electro(?=statics)|configu(?=ration))/gi;
+const breakable = (name: string) => name.replace(SPLITS, '$1\u00AD');
 
 function InventorySlot({
   item,
