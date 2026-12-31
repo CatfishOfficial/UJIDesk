@@ -105,7 +105,7 @@ sends is in `src/links`:
 | Tool | Takes → finds | Visual | Links | Status |
 |---|---|---|---|---|
 | **Logarithms** | Properties, change of base, exponential and log equations | Curve and its inverse | Graph, Calc | ✅ |
-| **Rational expressions & equations** | Simplify, add, solve, extraneous roots | Asymptotes and holes | Graph | ✅ |
+| **Rational expressions & equations** | Simplify, add, solve, extraneous roots, partial fractions | Asymptotes and holes | Graph | ✅ |
 | **Radical equations** | Solve, check for extraneous roots | Curves meeting | Graph | ✅ |
 | **Complex numbers** | Arithmetic, conjugates, modulus, polar form | Argand plane | Calc | ✅ |
 | **Polynomial roots** | Rational root theorem, synthetic division, all roots | Graph with roots | Graph, Factoring | ✅ |

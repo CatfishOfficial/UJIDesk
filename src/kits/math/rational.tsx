@@ -6,6 +6,8 @@ import { Plot } from '../figures';
 import { at, exact, graphText, read, show, type Node } from './expr';
 import { plain, R } from './geo';
 import { wholeBottom } from './like';
+import { splitMode } from './partial';
+import { factorInto } from './factorHigh';
 import { dividePoly } from './polynomials';
 import { realRoots, rootIs, type Root } from './roots';
 
@@ -346,10 +348,35 @@ const lin = (a: number) => `x${s(a)}`;
 const reads = (v: string): Markup | null => { try { return show(read(v.toLowerCase(), 'e')); } catch { return null; } };
 const readsEq = (v: string): Markup | null => { const p = v.split('='); const [a, b] = p.map(reads); return p.length === 2 && a && b ? `${a} = ${b}` : null; };
 const diff = (r: () => number, not: number[]): number => { for (;;) { const v = nz(r, -7, 7); if (!not.includes(v)) return v; } };
+/** One fraction to split up: read, reduced, and with whole numbers top and bottom. */
+export const SPLIT_HELP = {
+  readFraction: (raw: string) => {
+    if (raw.includes('=')) fail('Leave out the = here: just the fraction.', 'e');
+    const { src, v } = inOne(wholeBottom(raw), 'e');
+    const total = toFrac(read(src, 'e'), [], 'e');
+    if (degree(total.d) < 1) fail('There’s no letter on the bottom, so there’s nothing to split.', 'e');
+    const { top, bot } = reduce(total);
+    if (degree(polyOfFac(bot)) < 1) fail('The bottom cancels away completely, so there’s nothing to split.', 'e');
+    return { ...whole({ n: polyOfFac(top), d: polyOfFac(bot) }), v };
+  },
+  // Two quadratics stuck together, like x⁴ + 5x² + 4, come apart too.
+  factor: (p: Poly): Fac => {
+    const f = factor(p);
+    return f.fs.reduce((all: Fac, q) => { if (degree(q.p) < 3) return mulFac(all, { k: R(1), fs: [q] });
+      // Only even powers: x² stands in for x, and each piece found is a quadratic.
+      if (q.p.every((c, j) => j % 2 === 0 || c.isZero())) {
+        const half = factor(q.p.filter((_, j) => j % 2 === 0));
+        if (half.fs.every((x) => degree(x.p) === 1)) return mulFac(all, { k: R(1), fs: half.fs.map((x) => ({ p: [x.p[0], R(0), x.p[1]], t: x.t * q.t })) });
+      }
+      const got = factorInto(q.p); return mulFac(all, { k: got.front, fs: got.parts.map((x) => ({ p: x.q, t: x.times * q.t })) }); }, { k: f.k, fs: [] });
+  },
+  facM, dividePoly,
+};
 const kit: KitDef = {
   modes: [
     { id: 'simp', label: 'Simplify', title: 'Cancel, multiply, divide, add and subtract', fields: [{ kind: 'expr', key: 'e', label: 'Expression', wants: 'function', placeholder: '(x² − 9)/(x² + 5x + 6)', hint: 'One fraction, or several with + − × ÷ between them.', reads }], solve: simplifyOne, examples: [{ e: '(x² − 9)/(x² + 5x + 6)' }, { e: '3/(x + 1) + 2/(x − 2)' }, { e: '(x² − 4)/(x + 5) ÷ ((x + 2)/(x² + 5x))' }, { e: 'x/(x² − 1) − 1/(x + 1)' }], make: (r, cur): Inputs => { const a = diff(r, []); const b = diff(r, [a]); const c = diff(r, [a, b]); return { e: /[+−-]\s*\d*x?\//.test((cur.e ?? '').replace(/\([^()]*\)/g, '')) ? `${int(r, 1, 6)}/(${lin(a)}) ${pick(r, ['+', '−'])} ${int(r, 1, 6)}/(${lin(b)})` : `(${quad(a, b)})/(${quad(a, c)})` }; } },
     { id: 'solve', label: 'Solve', title: 'Equations with x on the bottom', fields: [{ kind: 'expr', key: 'eq', label: 'Equation', wants: 'equation', placeholder: '3/(x − 1) = 2/x + 1', reads: readsEq }], solve: solveEq, examples: [{ eq: '6/x + 1 = x' }, { eq: 'x/(x − 3) = 3/(x − 3) + 4' }, { eq: '2/(x + 1) + 3/(x − 1) = 7/(x² − 1)' }], make: (r): Inputs => { const [p, q] = [nz(r, -6, 6), nz(r, -6, 6)]; const a = diff(r, []); return r() < 0.5 ? { eq: `x${s(-(p + q))} = ${-p * q < 0 ? '−' : ''}${Math.abs(p * q)}/x` } : { eq: `${int(r, 2, 9)}/(${lin(a)}) = ${int(r, 2, 9)}/(${lin(diff(r, [a]))})` }; } },
+    splitMode(SPLIT_HELP),
     { id: 'graph', label: 'Asymptotes', title: 'Holes, asymptotes and intercepts', fields: [{ kind: 'expr', key: 'f', label: 'f(x) =', wants: 'function', placeholder: '(x² − 4)/(x² − x − 2)', reads }], solve: features, examples: [{ f: '(x² − 4)/(x² − x − 2)' }, { f: '(2x + 1)/(x − 3)' }, { f: '(x² + 1)/(x − 1)' }, { f: '5/(x² − 9)' }], make: (r): Inputs => { const a = diff(r, []); const b = diff(r, [a]); const c = diff(r, [a, b]); const k = pick(r, [1, 2, 3]); return { f: pick(r, [`(${quad(a, b)})/(${quad(a, c)})`, `(${k === 1 ? '' : k}x${s(b)})/(${lin(a)})`, `(${quad(b, c)})/(${lin(a)})`]) }; } },
   ],
   khan: [khan('unit', 'Rational functions', 'https://www.khanacademy.org/math/algebra2/x2ec2f6f830c9fb89:rational'), khan('unit', 'Rational equations and functions', 'https://www.khanacademy.org/math/algebra2/x2ec2f6f830c9fb89:rational-functions')],

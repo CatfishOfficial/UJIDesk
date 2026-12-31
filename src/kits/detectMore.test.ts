@@ -26,6 +26,8 @@ describe('algebra 2 to statistics, in one line', () => {
     ['phase shift of y = 2sin(x - pi/4)', /π\/4 right/],
     ['write y = 2x^2 - 12x + 7 in vertex form', /y = 2\(x − 3\)² − 11/],
     // The rest got nothing.
+    ['partial fractions (3x+5)/((x+1)(x+2))', /1\/\(x \+ 2\) \+ 2\/\(x \+ 1\)/],
+    ['split 1/(x^2-1) into partial fractions', /1\/\(2\(x − 1\)\)/],
     ['convert to standard form: y = 3(x-1)^2 + 4', /3x² − 6x \+ 7/],
     ['find the zeros of f(x) = x^2 - 9', /x = −3 or x = 3/],
     ['quadratic with roots 2 and -3', /x² \+ x − 6/],

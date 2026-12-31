@@ -34,6 +34,8 @@ export function moreMath(raw: string): DetectedProblem | null {
   }
 
   if ((m = line(String.raw`end\s+behaviou?r\s+(?:of|for)\s+(?:the\s+(?:function|polynomial|graph(?:\s+of)?)\s+)?${F}`).exec(s)) && new RegExp(`^${POLY}$`).test(bare(m[1]))) return hit('polynomials', { mode: 'roots', f: bare(m[1]) });
+  if ((m = line(String.raw`(?:(?:find|do)\s+(?:the\s+)?)?(?:partial\s+fractions?(?:\s+(?:decomposition|expansion))?)\s*(?:of|for|:)?\s*(.+)`).exec(s)) && /\/.*x/.test(m[1]) && !/[a-z]{2,}/.test(m[1])) return hit('rational', { mode: 'split', e: m[1].trim() });
+  if ((m = /^(?:split|decompose|write)\s+(.+?)\s+(?:up\s+)?(?:into|as|using|with)\s+(?:a\s+sum\s+of\s+)?partial\s+fractions$/.exec(s)) && /\/.*x/.test(m[1])) return hit('rational', { mode: 'split', e: m[1].trim() });
   // Genes on the X, written out: XHXh × XHY.
   if ((m = /\bX\^?\{?([A-Za-z])\}?X\^?\{?([A-Za-z])\}?\s*(?:x|×|and|with|crossed with)\s*X\^?\{?([A-Za-z])\}?Y\b/.exec(t)) && new Set([m[1], m[2], m[3]].map((l) => l.toLowerCase())).size === 1) {
     const small = [m[1], m[2]].filter((l) => l === l.toLowerCase()).length;

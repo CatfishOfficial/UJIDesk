@@ -163,6 +163,7 @@ vectors, conics, rational functions and the unit circle.
 | **π means radians.** sin(π/3) used to come out as 0.018 in the type box and the Formula tool, which read it as degrees. The calculator offers to switch. | |
 | **Short questions from algebra 2 to statistics** go to the right tool: remainders, vertex form, tests and intervals by their letters, chords, compositions, series. "t test mean 52 mu 50…" used to be averaged like a list. | |
 | **Net ionic tab** in Balancing equations: type `Pb(NO3)2 + KI`. It works out the products, what dissolves, and crosses out the ions that only watch. Checked on 4,900 random mixtures: atoms and charge always match. | |
+| **Partial fractions** (Rational expressions → Split up): `(3x+5)/((x+1)(x+2))`, repeated factors and quadratics too. | |
 | **Factoring with several letters** (Polynomials → Factor): `3x^2y + 6xy^2`, `x^2 - 4y^2`, `ax + ay + bx + by`. | |
 | **"graph …"** in the type box: `graph y = x^2 and y = 2x + 1`. Before tonight the word "graph" got nothing. | |
 | **Short science questions by their units**: "gravity between 1000 kg and 2000 kg 5 m apart", "mass of 10 cm^3 of gold". End a formula with `KE in kJ` to pick the unit. | |
@@ -180,7 +181,7 @@ vectors, conics, rational functions and the unit circle.
 
 ## 10. Checks run
 
-- All 4,771 unit tests pass (they include odd input for every solver, and
+- All 4,787 unit tests pass (they include odd input for every solver, and
   checks that steps read tidily and calculator lines work out), and
   the 8 solver-consistency checks. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.
