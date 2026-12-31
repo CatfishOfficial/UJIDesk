@@ -4,7 +4,7 @@ import { useWorkspace } from '../../state/store';
 import { useUI, type BagView } from '../../state/ui';
 import { PixelIcon, type PixelIconName } from '../ui/pixel-icons/PixelIcon';
 import { RecognitionDialog } from '../tools/problem/LaterRecognition';
-import { detectProblem } from '../../math/detect';
+import { readerNow, useQuickReader } from '../../state/quickReader';
 import { dropPhoto, keepPhoto } from '../../state/importPhoto';
 import { BUTTON, DEFAULT_POS, buttonXY } from './geometry';
 import type { EdgePosition } from '../../state/types';
@@ -98,6 +98,8 @@ function slammed(panel: HTMLElement | null) {
  * Closing it never touches what's on the board.
  */
 export function BackpackOverlay({ compact }: { compact: boolean }) {
+  // Fetched once the desk is up, so it's ready before anyone types.
+  useQuickReader();
   const open = useUI((s) => s.backpackOpen);
   const view = useUI((s) => s.backpackView);
   const setBackpack = useUI((s) => s.setBackpack);
@@ -256,11 +258,11 @@ export function BackpackOverlay({ compact }: { compact: boolean }) {
             initialImage={importPhoto}
             onClose={() => setImporting(false)}
             onUse={(result) => {
-              const target = result.structured ?? detectProblem(result.text);
+              const target = result.structured ?? readerNow()?.detectProblem(result.text);
               // Nothing recognizes it: the dialog stays open and asks which tool it's for.
               if (!target) return false;
               setImporting(false);
-              const id = openWindow(target.type, { data: { inputs: target.inputs, autoSolve: true } });
+              const id = openWindow(target.type, { data: { ...(target.type === 'bonding' ? { input: target.inputs.input } : {}), inputs: target.inputs, autoSolve: true } });
               // The photo goes with the problem; typed text leaves none behind.
               if (result.photo) keepPhoto(id, result.photo);
               else dropPhoto(id);

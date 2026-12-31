@@ -171,12 +171,13 @@ vectors, conics, rational functions and the unit circle.
 
 ## 10. Checks run
 
-- All 4,448 unit tests pass (they include odd input for every solver, and
+- All 4,451 unit tests pass (they include odd input for every solver, and
   checks that steps read tidily and calculator lines work out), and
   the 8 solver-consistency checks. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.
-- Production build works. The first file is 1,383 kB (488 kB compressed), down
-  from 2,079 kB (714 kB): every solver now loads when first opened. On a
+- Production build works. The first file is 1,132 kB (393 kB compressed), down
+  from 2,079 kB (714 kB): every solver now loads when first opened, and the rules
+  that read a typed problem load right after the desk appears. On a
   simulated slow laptop UJI opens in 0.95 s instead of 1.19 s.
 - Headless Chromium: Formula and Kinematics in light and dark, at default
   and minimum size, on Max and Lite. No console errors.

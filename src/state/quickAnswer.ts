@@ -88,3 +88,6 @@ export function runQuick(route: QuickRoute) {
     }
   }
 }
+
+// For whoever got here through quickReader.ts.
+export { detectProblem, extractPoints } from '../math/detect';

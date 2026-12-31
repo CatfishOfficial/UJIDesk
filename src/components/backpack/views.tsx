@@ -20,7 +20,7 @@ import { HandUnderline } from '../ui/HandDrawn';
 import { Pixel } from '../../data/pixel';
 import { windowLabel } from '../windows/windowLabel';
 import { QuickProblem, shortName } from './QuickProblem';
-import { quickRoute, runQuick } from '../../state/quickAnswer';
+import { readerNow, useQuickReader } from '../../state/quickReader';
 import { localPoint, windowAt } from '../StickerLayer';
 import { undoEntry } from '../../state/history';
 import { RollingNumber } from '../ui/controls/RollingNumber';
@@ -221,7 +221,7 @@ const LEAD = 'typed:';
 function quickLead(typed: string): InventoryItem | null {
   // Plain words are a search ("quadratic"). A problem has a number, an equals sign or a question in it.
   if (!/[\d=?²³√^]/.test(typed)) return null;
-  const route = quickRoute(typed);
+  const route = readerNow()?.quickRoute(typed);
   if (!route) return null;
   const as = (type: keyof typeof TOOL_ICONS, name: string, description: string): InventoryItem => {
     const I = TOOL_ICONS[type];
@@ -242,6 +242,8 @@ function quickLead(typed: string): InventoryItem | null {
 }
 
 export function CatalogView() {
+  // Drawn again when it arrives, so a problem typed straight away still gets its answer.
+  useQuickReader();
   const practicing = usePracticeLock();
   const openWindow = useWorkspace((s) => s.openWindow);
   const focusedId = useUI((s) => s.focusedId);
@@ -262,8 +264,9 @@ export function CatalogView() {
         label="Tool library"
         onActivate={(item) => {
           if (item.id.startsWith(LEAD)) {
-            const route = quickRoute(item.id.slice(LEAD.length));
-            if (route) runQuick(route);
+            const reader = readerNow();
+            const route = reader?.quickRoute(item.id.slice(LEAD.length));
+            if (route) reader?.runQuick(route);
             return setBackpack(false);
           }
           const c = MATH_CATALOG.find((x) => x.id === item.id)!;

@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CornerDownLeft, LayoutGrid } from 'lucide-react';
 import { launchProblem } from '../../state/problems';
-import { quickRoute, runQuick } from '../../state/quickAnswer';
+import { loadReader, useQuickReader } from '../../state/quickReader';
 import { imageIn, oneLine } from '../../state/deskKeys';
 import { peekAnswer } from '../../state/peek';
 import { SOLVER_TYPES, useWorkspace } from '../../state/store';
 import { useUI } from '../../state/ui';
-import { extractPoints, type DetectedProblem } from '../../math/detect';
+import type { DetectedProblem } from '../../math/detect';
 import { PixelIcon } from '../ui/pixel-icons/PixelIcon';
 import { PixelFire } from '../ui/PixelFire';
 import { TOOL_ICONS } from '../ui/icons';
@@ -69,7 +69,8 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
   const [text, setText] = useState(() => useUI.getState().typed ?? draft);
   const [unsure, setUnsure] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const route = useMemo(() => quickRoute(text), [text]);
+  const reader = useQuickReader();
+  const route = useMemo(() => reader?.quickRoute(text) ?? null, [reader, text]);
   const detected = route?.kind === 'tool' ? route.detected : null;
   /** Tools the words are the name of, when they aren't a problem. */
   const found = useMemo(() => (route || !/[a-z]{3}/i.test(text) || /=/.test(text) ? [] : searchItems(MATH_CATALOG, text).filter((c) => c.opens).slice(0, 3)), [route, text]);
@@ -134,7 +135,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
   };
   const go = () => {
     if (!route) return;
-    runQuick(route);
+    reader?.runQuick(route);
     leave();
   };
   const openFound = (c: (typeof found)[number]) => {
@@ -149,7 +150,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
     if (detected?.type === type) return launch(type, detected.inputs);
     // Hand over what was typed even if it doesn't parse yet; the tool explains what's wrong.
     if (type === 'standardToSlope') return launch(type, { eq: t });
-    if (type === 'slopeFromPoints') return launch(type, extractPoints(t) ?? undefined);
+    if (type === 'slopeFromPoints') return launch(type, reader?.extractPoints(t) ?? undefined);
     return launch(type);
   };
 
@@ -222,7 +223,22 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
         Enter opens <strong>{found[0].name}</strong>
       </span>
     );
-  else if (unsure) hint = <span className="hand quick-unsure">Not sure which tool that is. Pick one:</span>;
+  else if (unsure) hint = (
+      <span className="hand quick-unsure">
+        Not sure which tool that is. Pick one, or{' '}
+        <button
+          type="button"
+          className="quick-example"
+          onClick={() => {
+            reader?.runQuick({ kind: 'ask', question: text.trim().replace(/\s+/g, ' ') });
+            leave();
+          }}
+        >
+          ask the AI
+        </button>
+        :
+      </span>
+    );
   else
     hint = (
       <span className="muted">
@@ -255,6 +271,16 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
         onSubmit={(e) => {
           e.preventDefault();
           if (route) go();
+          // Enter pressed before the reader got here: it goes as soon as it does.
+          else if (!reader && text.trim())
+            void loadReader().then(
+              (m) => {
+                const r = m.quickRoute(text);
+                if (r) m.runQuick(r);
+                if (r) leave();
+              },
+              () => setUnsure(true),
+            );
           else if (found.length) openFound(found[0]);
           else if (text.trim()) setUnsure(true);
           else inputRef.current?.focus();
