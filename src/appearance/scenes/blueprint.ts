@@ -5,8 +5,8 @@ import { sheetOf } from '../effects/sheet';
 /* ─── Blueprint: blue paper, white lines, the sheet's frame and title block. The lines bend a little round the mouse. ─── */
 
 /** How far round the mouse the lines bend, and by how much at most, in screen pixels. */
-const REACH = 150;
-const BEND = 8;
+const REACH = 70;
+const BEND = 5;
 
 export const drafting: Scene = {
   unit: 1,
