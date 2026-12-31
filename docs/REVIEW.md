@@ -186,7 +186,7 @@ vectors, conics, rational functions and the unit circle.
 
 ## 10. Checks run
 
-- All 4,860 unit tests pass (they include odd input for every solver, and
+- All 4,877 unit tests pass (they include odd input for every solver, and
   checks that steps read tidily and calculator lines work out), and
   the 8 solver-consistency checks. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.

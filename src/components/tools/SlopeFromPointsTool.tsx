@@ -27,6 +27,7 @@ export function solve(inputs: Inputs): SolvedView {
     workHeader: `Slope of the line through ${label}`,
     label,
     decisions: (accepted: Record<string, string | undefined>) => buildSlopeLesson(p, r, accepted),
+    details: [{ label: 'Equation of the line', value: r.line }],
     graph: { text: toPlain(r.line), points },
     guide: guideSlope(p, r),
   };
@@ -35,7 +36,7 @@ export function solve(inputs: Inputs): SolvedView {
       ...base,
       answer: 'm is undefined',
       answerPlain: r.answerPlain,
-      caption: `Vertical line ${toPlain(r.line).replace(/-/g, '−')}. The run is 0, and you can't divide by zero.`,
+      caption: 'Vertical line. The run is 0, and you can\'t divide by zero.',
     };
   }
   const decimal = r.m.toDecimalString(4)?.replace('-', '−');
@@ -43,10 +44,7 @@ export function solve(inputs: Inputs): SolvedView {
     ...base,
     answer: r.answer,
     answerPlain: r.answerPlain,
-    caption: [
-      r.horizontal ? 'Horizontal line (zero rise).' : `Rise ${fmt(r.rise)} over run ${fmt(r.run)}${decimal ? `, about ${decimal.replace('≈ ', '')}` : ''}.`,
-      `Line: ${toPlain(r.line).replace(/-/g, '−')}`,
-    ].join(' '),
+    caption: r.horizontal ? 'Horizontal line (zero rise).' : `Rise ${fmt(r.rise)} over run ${fmt(r.run)}${decimal ? `, about ${decimal.replace('≈ ', '')}` : ''}.`,
   };
 }
 

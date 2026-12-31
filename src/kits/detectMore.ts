@@ -76,6 +76,9 @@ export function moreMath(raw: string): DetectedProblem | null {
   if ((m = line(String.raw`(?:probability|chances?|odds)\s+of\s+(?:rolling|getting)\s+(?:an?\s+)?(?:(sum|total)\s+of\s+)?(\d{1,2})(?:\s+(?:with|on|using)\s+(?:two|2|a pair of)\s+(dice))?`).exec(s)) && (m[1] || (m[3] && Number(m[2]) > 6)) && Number(m[2]) > 1 && Number(m[2]) < 13) return hit('probability', { mode: 'one', k: String(6 - Math.abs(7 - Number(m[2]))), n: '36' });
   if ((m = line(String.raw`(\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+what\s+(?:number\s+)?is\s+(\d+(?:\.\d+)?)`).exec(s))) return hit('percent', { mode: 'of', part: m[2], pct: m[1] });
   if ((m = line(String.raw`(?:what\s+)?(?:fraction|part)\s+(?:is\s+)?(\d+)\s+(?:out\s+)?of\s+(\d+)`).exec(s))) return hit('numbers', { mode: 'fractions', e: `${m[1]}/${m[2]}` });
+  if ((m = line(String.raw`(\d)(?:th|rd|nd)\s+root\s+of\s+(\d+(?:\.\d+)?)`).exec(s)) && Number(m[1]) > 3) return hit('exponents', { mode: 'power', base: m[2], exp: `1/${m[1]}` });
+  if ((m = line(String.raw`(?:5|five)[- ]number\s+summary\s*(?:of|for|:)?\s*(-?[\d.]+(?:[\s,]+-?[\d.]+){3,})`).exec(s))) return hit('spread', { mode: 'box', list: m[1].split(/[\s,]+/).join(', ') });
+  if ((m = line(String.raw`(?:(sales\s+tax|tax)|(discount))\s+(?:of\s+)?(\d+(?:\.\d+)?)\s*(?:%|percent)\s+(?:on|of)\s+(?:a\s+)?\$?(\d+(?:\.\d+)?)`).exec(s))) return hit('percent', { mode: 'price', price: m[4], ...(m[1] ? { tax: m[3] } : { off: m[3] }) });
   // Genes on the X, written out: XHXh × XHY.
   if ((m = /\bX\^?\{?([A-Za-z])\}?X\^?\{?([A-Za-z])\}?\s*(?:x|×|and|with|crossed with)\s*X\^?\{?([A-Za-z])\}?Y\b/.exec(t)) && new Set([m[1], m[2], m[3]].map((l) => l.toLowerCase())).size === 1) {
     const small = [m[1], m[2]].filter((l) => l === l.toLowerCase()).length;

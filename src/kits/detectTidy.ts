@@ -14,6 +14,24 @@ const CASED: [RegExp, string][] = [
 const CIRCUIT = /\b(?:power|current|voltage|resist\w*|volts?|amps?|ohms?|battery|circuit|bulb|watts?)\b|Ω/i;
 const SPEEDS = String.raw`(?:mph|km\/h|kph|kmh|m\/s|ft\/s|miles per hour|kilomet(?:er|re)s per hour|met(?:er|re)s per second)`;
 
+/** "Product of 6 and 7", "7 less than 20", "twice 18": two numbers and a word, written as a sum. */
+function plainSum(t: string): string {
+  const N = String.raw`(-?\d+(?:,\d{3})*(?:\.\d+)?(?:\/\d+)?)`;
+  const m = (body: string) => new RegExp(String.raw`^\s*(?:(?:what(?:'s|’s| is)|find|calculate|work out)\s+)?(?:the\s+)?${body}\s*\??\s*$`, 'i').exec(t)?.slice(1).map((x) => (x.includes('/') ? `(${x})` : x));
+  let g: string[] | undefined;
+  if ((g = m(`sum of ${N} (?:and|plus) ${N}`))) return `${g[0]} + ${g[1]}`;
+  if ((g = m(`(?:positive )?difference (?:between|of) ${N} and ${N}`))) return `${g[0]} - ${g[1]}`;
+  if ((g = m(`product of ${N} and ${N}`))) return `${g[0]} * ${g[1]}`;
+  if ((g = m(`quotient of ${N} and ${N}`))) return `${g[0]} / ${g[1]}`;
+  if ((g = m(`${N} (?:less|fewer) than ${N}`))) return `${g[1]} - ${g[0]}`;
+  if ((g = m(`${N} more than ${N}`))) return `${g[1]} + ${g[0]}`;
+  if ((g = m(`(?:twice|double) ${N}`))) return `2 * ${g[0]}`;
+  if ((g = m(`(?:triple|three times) ${N}`))) return `3 * ${g[0]}`;
+  if ((g = m(`square of ${N}`))) return `(${g[0]})^2`;
+  if ((g = m(`cube of ${N}`))) return `(${g[0]})^3`;
+  return t;
+}
+
 /** "al + o2 -> al2o3": capitals for each element, two-letter ones first unless they spell two common ones. */
 const TWO = new Set('he li be ne na mg al si cl ar ca sc ti cr mn fe ni cu zn ga ge as se br kr rb sr zr nb mo ag cd in sn sb te xe ba au hg pb bi pt'.split(' '));
 const ONE = new Set('h b c n o f p s k i'.split(' '));
@@ -41,6 +59,7 @@ export function tidy(raw: string): string {
   if (!raw || raw.length > 1200) return raw;
   let t = reaction(raw);
   for (const [re, to] of CASED) t = t.replace(re, to);
+  t = plainSum(t);
   // "Work 50 n 10 m": newtons, when the question is about pushing.
   if (/\b(?:work|force|push\w*|pull\w*|torque|friction|newtons?|weight|impulse|spring)\b/i.test(t) && !/[=^]/.test(t)) t = t.replace(/(?<=\d\s*)n\b(?!\s*[-+*\/(])/g, 'N');
   if (CIRCUIT.test(t) && !/=/.test(t)) t = t.replace(/(?<=\d\s?)v\b/g, 'V').replace(/(?<=\d\s?)a\b(?!\s+[a-z]{3})/g, 'A').replace(/(?<=\d\s?)w\b/g, 'W').replace(/(?<=\d\s?)ma\b/g, 'mA');

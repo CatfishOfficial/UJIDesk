@@ -183,6 +183,9 @@ const RULES: Rule[] = [
       // "How old is it if 25% is left": out of 100, 25 are left.
       const left = /(\d[\d.]*)\s*(?:%|percent)[^.?]*(?:left|remain|still)|(?:left|remain\w*)[^.?\d]*(\d[\d.]*)\s*(?:%|percent)/.exec(s);
       if (h && left && /how old|how long|when\b|age\b|how many|time/.test(s)) return hit('expModels', { mode: 'half', find: 't', h, N0: '100', N: left[1] ?? left[2] });
+      // "Until 1/8 is left": out of 8, 1 is left.
+      const part = /\b(\d+)\s*\/\s*(\d+)(?:\s+of\s+(?:it|the \w+))?\s+(?:is\s+)?(?:left|remains?|remaining)\b/.exec(s);
+      if (h && part && /how long|how old|when\b|time/.test(s)) return hit('expModels', { mode: 'half', find: 't', h, N0: part[2], N: part[1] });
       const time = /(?:after|in|for)\s+(\d[\d,.]*)\s*(?:s|sec|min|h|hour|day|week|month|year|yr)/.exec(s);
       // Two amounts: how long it took, or the half-life itself.
       const sizes = [...s.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(mg|kg|g|grams?|atoms)\b/g)].map((m) => [Number(clean(m[1])), m[2][0]] as const);

@@ -178,7 +178,7 @@ const CHANCE: Rule = (s) => {
   // One die.
   if (/\b(?:roll\w*|die|dice)\b/.test(s) && !/\d+\s+(?:dice|times)/.test(s)) {
     const k = /\beven\b|\bodd\b|\bprime\b/.test(s) ? 3 : /(?:greater|more|higher|bigger) than (\d)/.test(s) ? 6 - Number(/than (\d)/.exec(s)![1]) : /(?:less|lower|smaller) than (\d)/.test(s) ? Number(/than (\d)/.exec(s)![1]) - 1 : /\b(?:a|an|the number)\s+(?:[1-6]|one|three|four|five|six)\b/.test(s) ? 1 : 0;
-    return k > 0 ? hit('probability', { mode: 'one', k: String(k), n: '6' }) : null;
+    return k > 0 && k < 6 ? hit('probability', { mode: 'one', k: String(/\bnot\b|n't\b/.test(s) ? 6 - k : k), n: '6' }) : null;
   }
   // "3 red and 5 blue marbles … picking a red one"
   const kinds = [...s.matchAll(/(\d+)\s+([a-z]+)(?=\s*(?:,|and\b|marbles?|balls?|socks?|cand\w+|tiles?|cards?|pens?|beads?|chips?|counters?|sweets?|girls?|boys?|[.?]))/g)].map((m) => [Number(m[1]), m[2].replace(/s$/, '')] as const);

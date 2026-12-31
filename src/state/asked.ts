@@ -31,6 +31,7 @@ const SAID: [RegExp, RegExp][] = [
   [/^sum inside$/, /sum of (?:the |all )*(?:interior )?angles/],
   [/^new (?:vertex|corner)$/, /vertex|corner/],
   [/^the √ sign means$/, /(?:simplify\s+)?(?:sqrt|√|square root(?: of)?)\s*\(?\s*(?:-|negative).*/],
+  [/^equation of the line$/, /(?:a |the )?line (?:through|between|joining|that (?:goes|passes) through|passing through).*/],
   [/^shift$/, /(?:phase|horizontal) shift/],
   [/^vertex form$/, /(?:write|put|convert|change|rewrite)?.*vertex form.*/],
   [/^as parts$/, /<[^>]*>.*/],
