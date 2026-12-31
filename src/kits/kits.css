@@ -370,6 +370,12 @@
 .sci-try-name { display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 9px; font: 17px var(--font-math); color: var(--ink); }
 .sci-try-name b { color: var(--accent-ink); font-weight: 600; min-width: 1ch; text-align: right; }
 .sci-try-arrow { font-size: 18px; color: var(--ink-3); padding: 0 2px; }
+.sci-ions { display: grid; gap: 4px; text-align: center; }
+.sci-ions-side { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; max-width: 100%; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 7%, var(--surface-2)); font: 16px var(--font-math); color: var(--ink); }
+.sci-ions-side small { flex-basis: 100%; text-align: center; font: 12px var(--font-ui, inherit); color: var(--ink-3); }
+.sci-ions-side > span { padding: 3px 9px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); }
+.sci-ions-side > .is-out { color: var(--ink-3); text-decoration: line-through; border-style: dashed; }
+.sci-ions-side > .is-made { background: color-mix(in srgb, var(--green) 16%, var(--surface)); }
 .sci-try-atoms { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
 .sci-try-atoms > span { padding: 2px 9px; border-radius: 99px; background: color-mix(in srgb, var(--coral) 13%, var(--surface)); }
 .sci-try-atoms > span.is-even { background: color-mix(in srgb, var(--green) 16%, var(--surface)); }

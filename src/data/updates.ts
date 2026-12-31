@@ -20,6 +20,17 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-31-f',
+    date: '2026-12-31',
+    title: 'Net ionic equations',
+    items: [
+      'Balancing equations has a Net ionic tab. Type what you’re mixing, like AgNO3 + NaCl, and it finds the products, what dissolves, and which ions only watch.',
+      'Ask “is PbI2 soluble in water” or “what happens when you mix vinegar and baking soda”.',
+      'End a typed formula with the unit you want: “KE = 1/2 m v^2, m = 2 kg, v = 30 m/s, KE in kJ”.',
+      'Short physics and chemistry questions work too, like “how long does it take a ball to fall 20 m”.',
+    ],
+  },
+  {
     id: '2026-12-31-e',
     date: '2026-12-31',
     title: 'Best-fit lines, and range',

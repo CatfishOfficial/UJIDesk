@@ -64,6 +64,11 @@ export function tidy(raw: string): string {
     .replace(/^((?:what(?:'s| is)|find|evaluate|calculate)\s+)?(?:the\s+)?(?:square root|sqrt) (?:of\s+)?(\d+(?:\.\d+)?)\s*\??$/i, 'sqrt($2)')
     .replace(/^(.+?),?\s+(?:simplified|in simplest (?:radical )?form)\s*\??$/i, (_a, e: string) => `simplify ${e.replace(/^(?:what(?:'s| is)|write)\s+/i, '')}`);
 
+  // "Sin of 30 plus cos of 60", and the quadratic formula handed only its letters.
+  t = t.replace(/\b(sin|cos|tan)\s+of\s+(?=\d)/gi, '$1 ');
+  const abc = /^(?:use\s+|solve\s+(?:with|using)\s+)?(?:the\s+)?(quadratic formula|discriminant)\s*(?:with|for|of|when|if|where|:)?\s*(?:a\s*=\s*)?(-?\d+(?:\.\d+)?)\s*,?\s*(?:and\s+)?(?:b\s*=\s*)?(-?\d+(?:\.\d+)?)\s*,?\s*(?:and\s+)?(?:c\s*=\s*)?(-?\d+(?:\.\d+)?)\s*$/i.exec(t.replace(/[−–]/g, '-'));
+  if (abc && Number(abc[2])) t = `${/disc/i.test(abc[1]) ? 'discriminant of ' : ''}${abc[2]}x^2 ${abc[3].startsWith('-') ? '-' : '+'} ${abc[3].replace('-', '')}x ${abc[4].startsWith('-') ? '-' : '+'} ${abc[4].replace('-', '')} = 0`;
+
   // "Derivative of t^2": the tools write their one letter as x.
   const calc = /^((?:(?:find|what(?:'s| is)|calculate|evaluate)\s+)?(?:the\s+)?(?:(?:first|second|third)\s+)?(?:anti-?)?(?:derivative|integral)\s+of\s+)([-+\d\s.*/^()²³]*([a-wz])[-+\d\s.*/^()²³a-wz]*)$/.exec(t);
   if (calc && calc[3] !== 'e' && !/[a-z]{2}/.test(calc[2]) && new Set(calc[2].match(/[a-z]/g)).size === 1) t = calc[1] + calc[2].replaceAll(calc[3], 'x');

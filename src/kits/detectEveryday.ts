@@ -40,7 +40,7 @@ const MECHANICS: Rule = (s, raw) => {
   const list = amounts(easier(raw));
   const [m, v, a, F, d, t, E] = [MASS, SPEED, ACCEL, FORCE, LENGTH, TIME, ENERGY].map((u) => of(list, u));
   if (TWO.test(s) || m.length > 1) return null;
-  if (/momentum/.test(s)) {
+  if (/momentum/.test(s) && v.length < 2) {
     const p = list.filter((x) => /^kg·?m\/s$/.test(x.u.replace(/\s/g, '')));
     const got = { ...box('m', m[0]), ...box('v', v[0]), ...(p[0] ? { p: p[0].v } : {}) };
     return count(got) === 2 ? hit('momentum', { mode: 'p', find: !got.p ? 'p' : 'm' in got ? 'v' : 'm', ...got }) : null;

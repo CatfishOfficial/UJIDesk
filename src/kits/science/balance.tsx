@@ -4,6 +4,7 @@ import type { Element } from '../../science/elements';
 import { askNum, askPick, cap, khan, pick, stepList, type Inputs, type KitDef, type KitOk } from '../kit';
 import { MathGrid } from '../figures';
 import { nameOf, Reaction, shareReaction } from './chem';
+import { NET } from './netIonicMode';
 import { balance, countOf, elementsIn, inspect, KIND, kindOf, readEquation, show, totalOf, write, type Equation, type Species } from './reaction';
 
 /** Balancing equations, and what kind of reaction each one is. */
@@ -108,6 +109,7 @@ const kit: KitDef = {
       examples: [{ eq: 'Fe + O2 -> Fe2O3' }, { eq: 'C3H8 + O2 -> CO2 + H2O' }, { eq: 'Pb(NO3)2 + KI -> PbI2 + KNO3' }, { eq: 'MnO4^- + Fe^2+ + H^+ -> Mn^2+ + Fe^3+ + H2O' }],
       make: (r) => ({ eq: pick(r, EQS) }), live: (i) => <TryIt eq={i.eq ?? ''} />,
     },
+    NET,
   ],
   khan: [khan('unit', 'Chemical reactions and stoichiometry', 'https://www.khanacademy.org/science/chemistry/chemical-reactions-stoichiometry')],
 };

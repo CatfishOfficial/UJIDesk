@@ -7,6 +7,7 @@ import type { DetectedProblem } from '../math/detect';
 import { amounts, canConvert, type Amount } from './detect';
 import { moreFormula } from './detectMore';
 import { scienceFormula } from './detectScience';
+import { unitFormula } from './detectUnits';
 import type { Inputs } from './kit';
 import { easier } from './units';
 
@@ -111,7 +112,7 @@ const AXES: [RegExp, RegExp][] = [[/\bright\b|\beast\b|\bforwards?\b/, /\bleft\b
 /** Short questions one formula answers, written out as lines for the Formula window. */
 export function shortFormula(raw: string): string | null {
   const s = raw.toLowerCase().replace(/(\d),(?=\d{3})/g, '$1').replace(/[−–]/g, '-').trim();
-  const plainly = moreFormula(raw) ?? scienceFormula(raw);
+  const plainly = moreFormula(raw) ?? scienceFormula(raw) ?? unitFormula(raw);
   if (plainly) return plainly;
   const l = amounts(easier(raw));
   const only = (n: number) => l.length === n;

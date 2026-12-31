@@ -77,6 +77,18 @@ export function moreMath(raw: string): DetectedProblem | null {
   if ((m = /^(?:add\s+|subtract\s+|find\s+|what(?:'s| is)\s+)?<\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*>\s*(\+|-|plus|minus|and)\s*<\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*>$/.exec(s)) && (m[3] !== 'and' || /^add/.test(s))) return hit('vectors', { mode: 'add', c_op: /^(?:-|minus)$/.test(m[3]) ? '-' : '+', vs: `(${m[1]}, ${m[2]}), (${m[4]}, ${m[5]})` });
   if ((m = line(String.raw`unit\s+vector\s+(?:of|for|in\s+the\s+direction\s+of)\s+[<(]\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*[>)]`).exec(s))) return hit('vectors', { mode: 'parts', c_from: 'xy', x: m[1], y: m[2] });
 
+  // One die: every side, one chance in six each.
+  if (/^(?:find\s+|what(?:'s| is)\s+)?(?:the\s+)?expected value\s+(?:of|for|when)\s+(?:rolling\s+)?(?:a|one)\s+(?:fair\s+)?(?:(?:six|6)[- ]sided\s+)?(?:die|dice)(?:\s+roll)?$/.test(s)) return hit('distributions', { mode: 'ev', xs: '1, 2, 3, 4, 5, 6', ps: '1/6, 1/6, 1/6, 1/6, 1/6, 1/6' });
+  // Pascal's row n is what (x + 1)ⁿ opens into.
+  if ((m = /^(?:what(?:'s| is)\s+|find\s+|write\s+)?(?:the\s+)?(?:row\s+(\d{1,2})|(\d{1,2})(?:st|nd|rd|th)\s+row)\s+(?:of|in)\s+pascal'?s?'?\s+triangle$/.exec(s)) && Number(m[1] ?? m[2]) > 1 && Number(m[1] ?? m[2]) < 13) return hit('counting', { mode: 'binom', base: 'x+1', pow: m[1] ?? m[2] });
+  // Boyle, Charles and the combined law by their letters.
+  if (/\bp_?1\b|\bv_?1\b/.test(s) && !/[mc]_?1\s*(?:=|v)/.test(s)) {
+    const letters = ['p1', 'v1', 't1', 'p2', 'v2', 't2'].map((k) => [k, new RegExp(String.raw`\b${k[0]}_?${k[1]}\s*=\s*(\d*\.?\d+)\s*(atm|kpa|mmhg|torr|bar|ml|l|k|°?c)?(?![a-z\d])`).exec(s)] as const).filter(([, v]) => v);
+    const U: Record<string, string> = { atm: 'atm', kpa: 'kPa', mmhg: 'mmHg', torr: 'torr', bar: 'bar', ml: 'mL', l: 'L', k: 'K', c: '°C', '°c': '°C' };
+    const has = (k: string) => letters.some(([n]) => n === k);
+    if ((letters.length === 3 || letters.length === 5) && ['p', 'v', 't'].filter((k) => has(`${k}1`) !== has(`${k}2`)).length === 1 && (s.replace(/[pvt]_?[12]/g, ' ').match(/\d*\.?\d+/g) ?? []).length === letters.length) return hit('gases', { mode: 'change', ...Object.fromEntries(letters.flatMap(([k, v]) => [[k.toUpperCase(), v![1]], [`${k.toUpperCase()}U`, U[v![2]] ?? { p: 'atm', v: 'L', t: 'K' }[k[0]]!]])) });
+  }
+
   // Statistics by its letters.
   const [mean, sd, size] = [labelled(s, 'mean|x̄|xbar|x-bar|average'), labelled(s, 'sd|s\\.d\\.|standard deviation|st\\.? ?dev|stdev|s|σ|sigma'), labelled(s, 'n|sample size|sample of|sample')];
   const known = /σ|sigma|population (?:sd|standard)|\bz[- ]?(?:test|interval)/.test(s) ? 'o' : 's';
@@ -112,6 +124,11 @@ export function moreFormula(raw: string): string | null {
   const P = String.raw`(\d+(?:\.\d+)?)`;
   const one = (re: string) => line(re).exec(s);
   let m: RegExpExecArray | null;
+  // Is this point on that line? Both sides, with the point put in.
+  m = /^is\s+\(?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)?\s+(?:a\s+solution\s+(?:to|of)|on\s+the\s+line)\s+([-+\d\s.xy*/]+)=([-+\d\s.xy*/]+)$/.exec(s);
+  if (m && /x/.test(s) && /y/.test(s)) return `left = ${m[3].trim()}\nright = ${m[4].trim()}\nx = ${m[1]}\ny = ${m[2]}`;
+  m = one(String.raw`(?:probability|chance)s?\s+of\s+(?:rolling|getting)\s+(two|three|2|3|4|four)\s+([1-6]|sixes|ones|fives|fours|threes|twos)(?:'?s)?\s+(?:in\s+a\s+row|with\s+(?:two|three|2|3|4|four)\s+dice)`);
+  if (m) return `P = (1/6)^n\nn = ${{ two: 2, three: 3, four: 4 }[m[1]] ?? m[1]}`;
   m = one(String.raw`perimeter\s+of\s+(?:a\s+|the\s+)?triangle\s+(?:with\s+)?(?:sides?\s+)?(?:of\s+|lengths\s+)?${P}\s*,?\s*(?:and\s+)?${P}\s*,?\s*(?:and\s+)?${P}`);
   if (m) return `P = a + b + c\na = ${m[1]}\nb = ${m[2]}\nc = ${m[3]}`;
   m = one(String.raw`(?:poisson)\s+(?:distribution\s+)?(?:with\s+)?(?:lambda|λ|mean)\s*(?:=|is|of)?\s*${P}\s*,?\s*(?:and\s+)?(?:find\s+)?(?:p\s*\(\s*)?[xk]\s*(?:=|is)?\s*(\d{1,2})\s*\)?`);

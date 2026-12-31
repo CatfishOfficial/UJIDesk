@@ -75,7 +75,7 @@ describe('every example, used in every tool it goes with', () => {
         filled++;
         for (const [k, f] of Object.entries(p.fills)) {
           const v = (p.inputs as Inputs)[k];
-          if (!v || /NaN|undefined|Infinity/.test(v) || (f.unit && !linkUnit(f.unit))) wrong.push(`${s.type}.${s.mode} → ${t}: ${k} = ${v} ${f.unit ?? ''}`);
+          if (!v || /NaN(?!O)|undefined|Infinity/.test(v) || (f.unit && !linkUnit(f.unit))) wrong.push(`${s.type}.${s.mode} → ${t}: ${k} = ${v} ${f.unit ?? ''}`);
         }
       }
     expect(wrong).toEqual([]);

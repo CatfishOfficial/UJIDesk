@@ -1,4 +1,5 @@
 import { compute } from './calcCompute';
+import { parseUnit } from './formula/units';
 import { EMPTY_SHEET, runSheet, type FormulaSheet } from './formula/sheet';
 import { namePlain } from './formula/format';
 
@@ -22,7 +23,7 @@ export interface TypedFormula {
 }
 
 /** A name, then "=": where a new piece starts after a comma or "and" ("F = m a, m = 5 kg and a = 2 m/s^2"). */
-const NEXT_PIECE = /\s*(?:,|;)?\s*\b(?:and|with|where|if|when)\b\s*(?=[A-Za-zα-ωΑ-Ω][\w₀-₉]*\s*=)|\s*[,;]\s*(?=[A-Za-zα-ωΑ-Ω][\w₀-₉]*\s*=)|\s*;\s*/g;
+const NEXT_PIECE = /\s*(?:,|;)?\s*\b(?:and|with|where|if|when)\b\s*(?=[A-Za-zα-ωΑ-Ω][\w₀-₉]*\s*=)|\s*[,;]\s*(?=[A-Za-zα-ωΑ-Ω][\w₀-₉]*\s*=)|\s*;\s*|\s*,\s*(?=(?:(?:find|give|show)\s+)?[A-Za-zΑ-ω]\w{0,5}\s+in\s+\S+\s*$)/g;
 const LEAD = /^(?:solve|work out|calculate|compute|find)\s*:?\s+(?=.*=)/i;
 
 /** The one-line box's text as formula lines, one piece per line. */
@@ -38,7 +39,16 @@ export function formulaLines(text: string): string {
 export function typedFormula(text: string): TypedFormula | null {
   const t = text.trim();
   if (!t.includes('=') || t.length > 400) return null;
-  const sheet: FormulaSheet = { ...EMPTY_SHEET, lines: formulaLines(t) };
+  // "…, KE in kJ": the unit to answer in, not a line of its own.
+  const values: FormulaSheet['values'] = {};
+  const lines = formulaLines(t).split('\n').filter((l) => {
+    const m = /^\s*(?:(?:find|give|show)\s+)?([A-Za-zΑ-ω]\w{0,5})\s+in\s+(\S+)\s*$/.exec(l);
+    if (!m) return true;
+    try { parseUnit(m[2]); } catch { return true; }
+    values[m[1]] = { value: '', unit: m[2] };
+    return false;
+  });
+  const sheet: FormulaSheet = { ...EMPTY_SHEET, lines: lines.join('\n'), values, find: Object.keys(values) };
   let run: ReturnType<typeof runSheet>;
   try {
     run = runSheet(sheet);

@@ -35,6 +35,10 @@ const SAID: [RegExp, RegExp][] = [
   [/^remainder$/, /remainder|is .+ a factor of .+/],
   [/^divided$/, /remainder(?: when .*)?|.*with (?:a |the )?remainder|\d+ mod(?:ulo)? \d+/],
   [/^correlation r$/, /(?:the )?correlation(?: coefficient)?|r[- ]value/],
+  [/^balanced equation$/, /products?(?: of)?|(?:predict |write )?(?:the )?products.*/],
+  [/^complete ionic equation$/, /(?:write )?(?:the )?(?:complete|total|full|overall) ionic(?: equation)?|(?<!net )ionic equation/],
+  [/^precipitate$/, /.*precipitate.*/],
+  [/^spectator ions$/, /.*spectator.*/],
   [/^\[h⁺\]$/, /\[?h\+\]?(?: concentration)?|hydrogen ion concentration/],
   [/^\[oh⁻\]$/, /\[?oh-\]?(?: concentration)?|hydroxide(?: ion)? concentration/],
 ];

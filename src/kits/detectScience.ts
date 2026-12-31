@@ -2,6 +2,7 @@ import type { DetectedProblem } from '../math/detect';
 import { findElement } from '../science/elements';
 import { parseFormula } from '../science/chem/formula';
 import type { Inputs } from './kit';
+import { look, netIonic, readMix } from './science/netIonic';
 import { formulaNamed } from './science/reaction';
 
 /**
@@ -42,10 +43,37 @@ const PARENT = String.raw`(?:(hetero|homo)zygous(?:\s+(dominant|recessive))?|(sh
 const CROSS = new RegExp(String.raw`^(?:do\s+a\s+|make\s+a\s+)?(?:cross|punnett(?: square)?|mate|breed)(?:\s+(?:between|for|of|a|an|two))*\s+${PARENT}(?:\s+(?:with|and|x|×|by)\s+(?:an?\s+)?${PARENT})?$`);
 const ISOTOPE: Record<string, string> = { He: '4', Li: '7', Be: '9', C: '12', N: '14', O: '16', Fe: '56', U: '238' };
 
+const MIX_WORDS = /\bnet\s+ionic\b|^mix(?:ing)?\s|\b(?:(?:net|complete|total|full|overall)\s+)?ionic\s+equations?\b|\bspectator\s+ions?\b|\bprecipitates?\b|\b(?:predict|what(?:'s| are| is)?)\s+(?:the\s+)?products?\b|^products?\s+of\b|\bhappens\s+(?:when|if)\b/;
+/** The two things being mixed (or the whole reaction, or one salt to look up), or null. */
+function mixture(t: string, s: string): string | null {
+  if (/\d\s*(?:g|grams?|ml|l|m|mol|moles?|%|°)\b|ksp|electroly|combust|burn/.test(s)) return null;
+  const one = /^(?:is|does|will)\s+(.+?)\s+(?:soluble|insoluble|dissolve|a precipitate)(?:\s+in\s+water)?$|^(?:solubility\s+of|soluble\s+or\s+insoluble:?)\s+(.+?)(?:\s+in\s+water)?$|^(.+?)\s+(?:soluble|soluble or insoluble)$/i.exec(t.replace(/\?+$/, ''));
+  const salt = one && compound(one[1] ?? one[2] ?? one[3]);
+  if (salt) return works(salt) ? salt : null;
+  const bare = /^[A-Z][A-Za-z\d()]*\s*\+\s*[A-Z][A-Za-z\d()]*$|^[a-z]{4,}(?:\([iv]+\))? [a-z]{4,}\s*\+\s*[a-z]{4,}(?:\([iv]+\))? [a-z]{4,}$/i.test(t) && /[A-Z].*\+.*[A-Z]|[a-z]{4,} [a-z]{4,}/.test(t);
+  if (!bare && !MIX_WORDS.test(s) && !/\b(?:do|does|will)\b.*\breact\b/.test(s)) return null;
+  const body = t.replace(/[?.]+$/, '').replace(/\s+(?:make|form|produce)s?\s+a\s+precipitate$/i, '')
+    .replace(/^.*?\b(?:net\s+ionic(?:\s+equations?)?|ionic\s+equations?|spectator\s+ions?|products?|precipitates?(?:\s+(?:forms?|is formed|will form))?|happens)\b\s*(?:are\s+|is\s+)?(?:for|of|in|from|when|if|:)?\s*(?:the\s+)?(?:reaction\s+)?(?:(?:of|between)\s+)?(?:you\s+)?(?:mix(?:ing)?\s+|add\s+|combine\s+)?/i, '')
+    .replace(/^(?:do|does|will|mix|mixing)\s+/i, '')
+    .replace(/\s+(?:(?:are|is)\s+)?(?:mix(?:ed)?|combined?|added(?: together)?|reacts?|(?:make|form)s?\s+a\s+precipitate|net ionic(?: equation)?|(?:solutions?\s+)?(?:react|are mixed))\s*$/i, '');
+  const [before, after] = body.split(/\s*(?:-+>|→|=+>)\s*/);
+  const parts = before.split(/\s*\+\s*|\s+(?:and|with|mixed with|added to|reacts? with|plus)\s+/i).map((x) => x.replace(/^(?:aqueous\s+|solid\s+|solutions?\s+of\s+)/i, '').replace(/\s+solution$/i, '').trim());
+  if (parts.length !== 2 || !parts.every(Boolean)) return null;
+  const mix = `${parts.join(' + ')}${after ? ` -> ${after}` : ''}`;
+  return works(mix) ? mix : null;
+}
+const works = (mix: string): boolean => {
+  try { const { left, right } = readMix(mix); if (left.length === 1) { look(left[0]); return true; } netIonic(left, right); return true; } catch { return false; }
+};
+
 export function scienceShort(raw: string): DetectedProblem | null {
   const t = raw.trim().replace(/[−–]/g, '-');
   const s = t.toLowerCase();
   if (s.length > 160) return null;
+
+  // What two solutions really do: "net ionic equation for AgNO3 + NaCl", "does PbI2 dissolve in water".
+  const mixed = mixture(t, s);
+  if (mixed) return hit('balance', { mode: 'net', mix: mixed });
 
   if (!/empirical|molar mass|\d\s*%|percent/.test(s)) for (const re of NAMING) {
     const m = re.exec(t);

@@ -985,6 +985,9 @@ const RULES: Rule[] = [
   (s, _b, _v, raw) => {
     if (!/capacit/.test(s) || /time constant|\brc\b|\d\s*(?:k?Ω|k?ω|k?ohm)/.test(s)) return null;
     const caps = amounts(raw).filter((a) => ['µF', 'nF', 'pF', 'F'].includes(a.u));
+    // "Three 6 µF capacitors": the same one, three times.
+    const same = /\b(two|2|three|3|four|4)\s+(?:identical\s+|equal\s+)?\d/.exec(s)?.[1];
+    if (same && caps.length === 1) while (caps.length < ({ two: 2, three: 3, four: 4 }[same] ?? Number(same))) caps.push(caps[0]);
     if (/series|parallel/.test(s) && !/plate/.test(s) && caps.length > 1) {
       const got: Inputs = {};
       caps.slice(0, 4).forEach((a, j) => { got[`C${j + 1}`] = a.v; got[`C${j + 1}U`] = a.u; });
@@ -1132,7 +1135,7 @@ const RULES: Rule[] = [
       if (f.got.fn && !f.got.L && !f.got.vs && !f.got.va && !/long|length/.test(s)) return null;
       return f.got.L || f.got.fn ? hit('waves', { mode: 'stand', find: f.got.L ? (f.got.fn && kind === 'string' ? 'vs' : 'fn') : 'L', c_in: kind, n, ...f.got }) : null;
     }
-    if (/string|rope|wire/.test(s) && /tension/.test(s) && /wave|speed/.test(s)) { const f = fill(raw, { FT: ['N'], m: ['g', 'kg'], L: ['m', 'cm'], v: ['m/s'] }); return hit('waves', { mode: 'string', find: finding(f, ['v', 'FT', 'm']), ...f.got }); }
+    if (/string|rope|wire/.test(s) && /tension/.test(s) && /wave|speed/.test(s) && !/\dk?g\s*\/\s*m\b|\sk?g\s*\/\s*m\b/.test(s)) { const f = fill(raw, { FT: ['N'], m: ['g', 'kg'], L: ['m', 'cm'], v: ['m/s'] }); return hit('waves', { mode: 'string', find: finding(f, ['v', 'FT', 'm']), ...f.got }); }
     if (/wave|frequency|light|radio|sound/.test(s) && !/photon|energy|electron|circuit|period of|pendulum|spring/.test(s)) {
       const f = fill(raw, { f: F, v: ['m/s', 'km/s'], lam: ['nm', 'm', 'cm', 'mm', 'km'] });
       if (f.missing.length > 2 || (!f.got.f && !f.got.lam) || !/wavelength|frequency|speed|wave/.test(s)) return null;
@@ -1569,7 +1572,7 @@ const RULES: Rule[] = [
     }
     if (/\bhydrate|anhydrous/.test(s)) { const g = [...s.matchAll(/(\d[\d.]*)\s*(?:g|grams)\b/g)].map((m) => Number(m[1])); const f = formulasIn(raw)[0]?.replace(/[·.*].*$/, ''); if (f && g.length === 2) return hit('composition', { mode: 'hydrate', salt: f, wet: String(Math.max(...g)), dry: String(Math.min(...g)) }); }
     const way = (t: string) => (/mole(?!c)|\bmol\b/.test(t) ? 'mol' : /particle|molecule|atom|formula unit/.test(t) ? 'part' : /lit(?:er|re)|\bl\b|volume/.test(t) ? 'L' : /gram|mass|weigh|\bg\b/.test(t) ? 'g' : '');
-    if (/\bmoles?\b|\bmol\b|molecules|\bstp\b|atoms/.test(s) && !/\batm\b|kpa|molar|\bm\b|pressure|gas law|entropy|expand|work/.test(s)) {
+    if (/\bmoles?\b|\bmol\b|molecules|\bstp\b|atoms/.test(s) && !/molal|\batm\b|kpa|molar|\bm\b|pressure|gas law|entropy|expand|work/.test(s)) {
       const m = /(\d[\d,.]*(?:\s*(?:[x×*]\s*10\s*\^?\s*|e)\d+)?)\s*(grams?|g|moles?|mol|molecules|atoms|particles|liters?|litres?|l)\b/i.exec(s);
       const f = formulasIn(raw)[0] ?? [...s.matchAll(/\bof ([a-z]+)\b/g)].map((q) => findElement(q[1])).find((e) => e && e.name.length > 2 && !/^[a-z]{1,2}$/.test(e.name))?.symbol;
       const to = m ? way(`${s.slice(0, m.index)} ${s.slice(m.index + m[0].length)}`.replace(/\bstp\b/g, '')) : '';

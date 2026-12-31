@@ -400,7 +400,7 @@ const NUMBERS: Story = (s0, raw, list) => {
 
 /** "In a population, q² = 0.09": the share that's aa, or the allele itself. */
 const GENES: Story = (s) => {
-  if (!/population|allele|hardy|genotype/.test(s)) return null;
+  if (!/population|allele|hardy|genotype|heterozygotes|carriers/.test(s)) return null;
   const m = /\b([pq])\s*(\^\s*2|²)?\s*(?:=|is)\s*(0?\.\d+)/.exec(s);
   if (!m) return null;
   return hit('hardyWeinberg', { mode: 'freq', ...(!m[2] ? { c_know: m[1], x: m[3] } : m[1] === 'q' ? { c_know: 'aff', x: m[3] } : { c_know: 'p', x: String(Number(Math.sqrt(Number(m[3])).toPrecision(8))) }) });

@@ -9,7 +9,7 @@ import { guideKeys } from '../components/tools/calc/guide';
 
 /** The math in every step reads the way a person would write it: no "− −3", no x²², no numbers gone missing. */
 const kits = await Promise.all(KITS.map(async (meta) => ({ type: meta.type, kit: await loadKit(meta.type) })));
-const UGLY = /[+-] [-−]|--|NaN|Infinity|\[object|\$\{|\d[eE][+-]\d/;
+const UGLY = /[+-] [-−]|--|NaN(?!O)|Infinity|\[object|\$\{|\d[eE][+-]\d/;
 /** A power of a power needs brackets: (x²)², not x²². */
 const STACKED = /\^(?:\{[^{}]*\}|\w)\^/;
 

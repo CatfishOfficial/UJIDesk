@@ -188,6 +188,7 @@ sends is in `src/links`:
 | **Moles** | Grams ↔ moles ↔ particles ↔ litres at STP | Mole map | Periodic table, Calc | ✅ |
 | **Composition & formulas** | Percent composition, empirical and molecular formula, hydrates | Pie chart | Bonding | ✅ |
 | **Balancing equations** | Balance any equation; reaction type | Atom counts on both sides | Stoichiometry | ✅ |
+| **Net ionic equations** | Predict the products, solubility rules, complete and net ionic equations, spectators, activity series (a tab in Balancing equations) | Every ion before and after, spectators crossed out | Balancing, Stoichiometry | ✅ |
 | **Stoichiometry** | Mass to mass, limiting reagent, theoretical and percent yield | Before and after particle view | Balancing, Calc | ✅ |
 | **Gas laws** | Boyle, Charles, Gay-Lussac, combined, ideal, Dalton, Graham | Piston and particles | Graph | ✅ |
 | **Solutions** | Molarity, dilution (M₁V₁ = M₂V₂), molality, colligative properties | Beakers | Calc | ✅ |

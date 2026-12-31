@@ -87,6 +87,12 @@ export async function peekAnswer(type: WindowType, inputs: Inputs, question = ''
     const r = solve?.(inputs);
     const range = r?.ok && /\bdomain\s*(?:and|&)\s*(?:the\s+)?range\b|\brange\s*(?:and|&)\s*(?:the\s+)?domain\b/i.test(question) && r.details?.find((d) => d.label === 'Range');
     const said = range ? `${r!.answerPlain}, and ${toPlain(range.value)}` : r?.ok ? (askedFor(question, r.details) ?? partAsked(question, r.answerPlain) ?? r.answerPlain?.trim()) : '';
+    // Six roots don't fit on the line: the real ones do.
+    if (said && said.length > FITS && type === 'polynomials' && /\di?\b.*i\b/.test(said)) {
+      const all = said.split(/,\s+/);
+      const real = all.filter((r1) => !/i\b/.test(r1));
+      if (real.length && real.length < all.length) return `${real.join(', ')}, and ${all.length - real.length} complex`;
+    }
     return said && said.length <= FITS && !said.includes('\n') ? said : null;
   } catch {
     return null;
