@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useWorkspace } from './state/store';
+import { isPracticeRunning, useWorkspace } from './state/store';
 import { useUI } from './state/ui';
 import { useApplyTheme } from './state/theme';
 import { useApplyUIScale } from './state/uiScale';
@@ -19,6 +19,7 @@ import { StickerLayer } from './components/StickerLayer';
 import { InkLayer, DrawingSurface } from './components/drawing/DrawingLayer';
 import { GuideLayer } from './components/windows/GuideLayer';
 import { BoardMenu } from './components/BoardMenu';
+import { DeskHint } from './components/DeskHint';
 import { AuthDialog } from './components/account/AuthDialog';
 import { startAccount } from './state/account';
 import { startSync } from './state/sync';
@@ -177,6 +178,7 @@ export default function App() {
             useUI.getState().selectSticker(null);
             useUI.getState().setFocused(null);
           }}
+          onDoubleClick={() => !compact && !isPracticeRunning(useWorkspace.getState().windows) && useUI.getState().startTyping('')}
           onContextMenu={(e) => {
             // Phones show one window at a time, so there's nothing to arrange there.
             if (compact) return;
@@ -184,6 +186,7 @@ export default function App() {
             setBoardMenu({ x: e.clientX, y: e.clientY });
           }}
         />
+        <DeskHint compact={compact} />
         <InkLayer />
         <StickerLayer />
         <main className="desk" aria-label="Whiteboard">

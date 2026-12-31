@@ -48,6 +48,15 @@ async function solverFor(type: WindowType): Promise<Solve | null> {
   return (i) => solve(plainInputs(type, i));
 }
 
+/** Whether these inputs are a whole problem, ready to solve. Never throws. */
+export async function canSolve(type: WindowType, inputs: Inputs): Promise<boolean> {
+  try {
+    return !!(await solverFor(type))?.(inputs).ok;
+  } catch {
+    return false;
+  }
+}
+
 /** Longer than this and it wouldn't fit under the box; the window shows it properly. */
 const FITS = 64;
 

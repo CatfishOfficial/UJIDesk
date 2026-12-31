@@ -96,6 +96,14 @@ export function ContextMenu({ x, y, label, onClose, children, className = '' }: 
     g.classList.add('is-on');
   };
 
+  // Items can come and go while it's open ("More that fit"): the highlight mustn't stay behind on what took their place.
+  useLayoutEffect(() => {
+    const g = glide.current;
+    if (!g?.classList.contains('is-on')) return;
+    const under = [...(ref.current?.querySelectorAll<HTMLElement>('.ctx-item') ?? [])].some((i) => i.offsetTop === g.offsetTop && i.getAttribute('aria-disabled') !== 'true');
+    if (!under) g.classList.remove('is-on');
+  }, [children]);
+
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) onClose();

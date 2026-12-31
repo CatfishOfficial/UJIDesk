@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Plus } from 'lucide-react';
 import type { WindowType } from '../state/types';
-import { useWorkspace } from '../state/store';
+import { SOLVER_TYPES, useWorkspace } from '../state/store';
 import { useUI } from '../state/ui';
 import { TOOLS } from '../data/tools';
 import { TOOL_ICONS } from '../components/ui/icons';
@@ -9,9 +9,10 @@ import { ContextMenu, MenuItem, MenuLabel, MenuSeparator } from '../components/u
 import { useFeed } from './feed';
 import { linkWindows } from './links';
 import { linkFlow } from './fx';
-import { goesWith } from './ports';
+import { canLink, goesWith } from './ports';
 import { thingsIn } from './offers';
 import type { FillPlan } from './fill';
+import { canSolve } from '../state/peek';
 
 const StickyIcon = TOOL_ICONS.sticky;
 
@@ -31,7 +32,13 @@ export async function plansFor(from: string, types: WindowType[]): Promise<Parti
   };
   const offers = feed.quantities.map((q) => ({ ...q, from, title: feed.title }));
   const plans = await Promise.all(types.map((t) => (t === 'simulation' ? scenePlan() : planFill(t, from, offers, thingsIn(feed), fromType)).catch(() => null)));
+  await Promise.all(types.map((t, i) => readyToSolve(t, plans[i])));
   return Object.fromEntries(types.flatMap((t, i) => (plans[i] ? [[t, plans[i]]] : [])));
+}
+
+/** Notes on a plan whether it leaves nothing to type. */
+async function readyToSolve(type: WindowType, plan: FillPlan | null) {
+  if (plan?.full === 1 && !plan.data) plan.ready = await canSolve(type, plan.inputs);
 }
 
 /** The tools that would get something: filled in, or at least offered as a chip. The rest would open empty. */
@@ -46,6 +53,18 @@ export async function usefulFor(from: string, types: WindowType[]): Promise<Wind
   return types.filter((_, i) => useful[i]);
 }
 
+/** Every other solver this window's answer fits in, for "More that fit". */
+async function moreFor(from: string, listed: WindowType[]): Promise<{ type: WindowType; plan: FillPlan }[]> {
+  const feed = useFeed.getState().feeds[from];
+  const type = useWorkspace.getState().windows[from]?.type;
+  if (!feed || !type) return [];
+  const { alsoFits } = await import('./fill');
+  const offers = feed.quantities.map((q) => ({ ...q, from, title: feed.title }));
+  const found = await alsoFits(from, offers, thingsIn(feed), type, SOLVER_TYPES.filter((t) => t !== type && !listed.includes(t) && canLink(type, t)));
+  await Promise.all(found.map((f) => readyToSolve(f.type, f.plan)));
+  return found;
+}
+
 /** How long a click waits to find out which tools to list. After that they all are. */
 const WAIT = 600;
 
@@ -54,7 +73,8 @@ const isLookingAt = (d: Record<string, unknown>) => !!d.q || (Array.isArray(d.se
 
 /**
  * Opens a tool linked to this window with what fits already filled in, for the
- * student to check and solve. An empty window of that tool is used if there is
+ * student to check and solve. When that's the whole problem, Cheat mode solves
+ * it right away. An empty window of that tool is used if there is
  * one. A window with work in it never is.
  */
 export function openIn(from: string, type: WindowType, plan?: FillPlan) {
@@ -68,7 +88,7 @@ export function openIn(from: string, type: WindowType, plan?: FillPlan) {
     linkFlow(from, id);
     return id;
   }
-  const data: Record<string, unknown> = plan?.data ? { ...TOOLS[type].initialData(), ...plan.data } : plan ? { inputs: { ...(TOOLS[type].initialData().inputs as object | undefined), ...plan.inputs }, fills: plan.fills } : {};
+  const data: Record<string, unknown> = plan?.data ? { ...TOOLS[type].initialData(), ...plan.data } : plan ? { inputs: { ...(TOOLS[type].initialData().inputs as object | undefined), ...plan.inputs }, fills: plan.fills, ...(plan.ready && ws.mode === 'cheat' ? { autoSolve: true } : {}) } : {};
   const empty = Object.values(ws.windows)
     .filter((w) => w.type === type && w.id !== from && !TOOLS[type].hasContent(w.data) && !(plan?.data && isLookingAt(w.data)))
     .sort((a, b) => b.z - a.z)[0];
@@ -95,18 +115,35 @@ export function UseIn({ winId, type, look = 'tool', note }: { winId: string; typ
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [plans, setPlans] = useState<Partial<Record<WindowType, FillPlan>>>({});
   const [listed, setListed] = useState<WindowType[]>([]);
+  const [more, setMore] = useState<'ask' | 'looking' | WindowType[]>('ask');
   const solved = useWorkspace((s) => s.windows[winId]?.data.solved);
   const types = goesWith(type, solved);
   // Worked out when the menu opens, not on every solve.
   useEffect(() => {
     if (!menu) return;
     let live = true;
-    void plansFor(winId, types).then((p) => live && setPlans(p));
+    void plansFor(winId, types).then((p) => live && setPlans((old) => ({ ...old, ...p })));
     return () => {
       live = false;
     };
   }, [menu, winId, type]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!types.length && !note) return null;
+  const lookFurther = (shown: WindowType[]) => {
+    setMore('looking');
+    void moreFor(winId, shown).then(
+      (found) => {
+        setPlans((p) => ({ ...p, ...Object.fromEntries(found.map((f) => [f.type, f.plan])) }));
+        setMore(found.map((f) => f.type));
+      },
+      () => setMore([]),
+    );
+  };
+  const choose = (t: WindowType) => {
+    setMenu(null);
+    // Clicked before the plans were ready: wait for this one.
+    if (plans[t]) openIn(winId, t, plans[t]);
+    else void plansFor(winId, [t]).then((p) => !p[t]?.no && openIn(winId, t, p[t]));
+  };
   return (
     <>
       <button
@@ -117,8 +154,12 @@ export function UseIn({ winId, type, look = 'tool', note }: { winId: string; typ
           // Settled before it opens, so nothing moves under the pointer.
           const late = new Promise<WindowType[]>((done) => window.setTimeout(() => done(types), WAIT));
           void Promise.race([usefulFor(winId, types).catch(() => types), late]).then((useful) => {
-            setListed(useful.length || note ? useful : types);
+            setPlans({});
+            setListed(useful);
             setMenu({ x: r.left, y: r.bottom + 4 });
+            // None of its usual partners can take this one: go straight to whatever can.
+            if (useful.length) setMore('ask');
+            else lookFurther(useful);
           });
         }}
         aria-haspopup="menu"
@@ -132,17 +173,22 @@ export function UseIn({ winId, type, look = 'tool', note }: { winId: string; typ
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} label="Use this in" onClose={() => setMenu(null)}>
           <MenuLabel>Use this in</MenuLabel>
-          <PartnerItems
-            types={listed}
-            plans={plans}
-            onPick={(t) => {
-              setMenu(null);
-              // Clicked before the plans were ready: wait for this one.
-              if (plans[t]) openIn(winId, t, plans[t]);
-              else void plansFor(winId, [t]).then((p) => !p[t]?.no && openIn(winId, t, p[t]));
-            }}
-          />
-          {note && listed.length > 0 && <MenuSeparator />}
+          <PartnerItems types={listed} plans={plans} onPick={choose} />
+          {more === 'ask' ? (
+            <MenuItem icon={<Plus size={14} />} onSelect={() => lookFurther(listed)}>
+              More that fit
+            </MenuItem>
+          ) : more === 'looking' ? (
+            <MenuItem disabled>Looking through every tool…</MenuItem>
+          ) : more.length ? (
+            <>
+              {listed.length > 0 && <MenuLabel>Fits these too</MenuLabel>}
+              <PartnerItems types={more} plans={plans} onPick={choose} />
+            </>
+          ) : (
+            <MenuItem disabled>{listed.length ? 'Nothing else fits this one' : 'No other tool takes this answer'}</MenuItem>
+          )}
+          {note && <MenuSeparator />}
           {note && (
             <MenuItem
               icon={<StickyIcon size={14} />}

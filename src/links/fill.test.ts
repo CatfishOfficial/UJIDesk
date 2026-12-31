@@ -4,7 +4,8 @@ import type { WindowType } from '../state/types';
 import { TOOLS } from '../data/tools';
 import { useWorkspace } from '../state/store';
 import { undo } from '../state/history';
-import { hasUseFor, planFill } from './fill';
+import { alsoFits, hasUseFor, planFill } from './fill';
+import { SOLVER_TYPES } from '../state/store';
 import { thingsOf } from './equations';
 import { thingsIn, type Offer } from './offers';
 import { GOES_WITH } from './partners';
@@ -109,6 +110,30 @@ describe('"Use this in…"', () => {
     undo({ win: id });
     expect(ws().windows[id]).toBeUndefined();
     expect(linksOf(d)).toEqual([]);
+  });
+  it('solves right away when nothing is left to type, unless it’s Lesson mode', () => {
+    const d = ws().openWindow('distance');
+    const auto = (t: WindowType, ready?: boolean) => {
+      const id = openIn(d, t, { ...plan, ready });
+      return ws().windows[id].data.autoSolve;
+    };
+    ws().setMode('cheat');
+    expect(auto('slopeFromPoints', true)).toBe(true);
+    expect(auto('pointSlope')).toBeFalsy();
+    ws().setMode('lesson');
+    expect(auto('slopeFromPoints', true)).toBeFalsy();
+    ws().setMode('cheat');
+  });
+  it('finds every other tool a triangle or a reaction fits in, best first', async () => {
+    const more = async (type: WindowType, mode?: string) => {
+      const e = (await everyExample()).find((x) => x.type === type && (!mode || x.mode === mode))!;
+      const things = thingsIn({ ...e.view, things: thingsOf(e.view, e.inputs) } as never);
+      return (await alsoFits('w1', sharedQuantities(e.view, e.inputs).map((x) => ({ ...x, from: 'w1', title: '' })), things, type, SOLVER_TYPES.filter((t) => t !== type))).map((m) => m.type);
+    };
+    expect(await more('lawSines')).toEqual(expect.arrayContaining(['anyTriangle', 'lawCosines', 'triArea', 'area']));
+    expect(await more('redox', 'who')).toEqual(expect.arrayContaining(['balance', 'thermochem']));
+    // One shared letter in another subject isn't a reason: a percent slope is no humidity.
+    expect(await more('maps', 'contour')).not.toContain('weather');
   });
   it('uses an empty window, and never one with work in it', () => {
     const d = ws().openWindow('distance');

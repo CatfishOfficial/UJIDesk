@@ -8,6 +8,7 @@ import { setsFor, setWorks } from './sets';
 import { chemOffers, isChemWindow } from '../science/share';
 import { namePlain } from '../math/formula/format';
 import { isKitType } from '../kits/meta';
+import { shelfOf } from '../data/shelves';
 
 /**
  * Filling a tool from another tool's answer ("Use this in…"): which tab, and
@@ -50,6 +51,12 @@ export interface FillPlan {
   data?: Record<string, unknown>;
   /** It can't be used there, and `says` is why. */
   no?: boolean;
+  /** How much of the tab it fills, 0 to 1. At 1 it can be solved as it is. */
+  full?: number;
+  /** Solves as it is, with nothing left to type (links/UseIn.tsx works this out). */
+  ready?: boolean;
+  /** What it was filled with: whole shapes and equations say more than numbers with the same letter. */
+  by?: 'numbers' | 'points' | 'things';
 }
 
 const LETTER = /(?:^|\s)([A-Za-zα-ωΔΩ∠][A-Za-z]?[₀-₉ₐ-ₜ′]*)$/;
@@ -241,7 +248,7 @@ export async function planFill(type: WindowType, from: string, offers: Offer[], 
   const prefer = PREFER[`${fromType}>${type}`];
   // A whole triangle or vector comes first: it's what the two tools have in common.
   const set = setsFor(type, given).find((s) => !solve || setWorks(solve, { ...empty, mode: s.mode }, s));
-  if (set) return { inputs: { ...empty, ...(set.mode ? { mode: set.mode } : {}), ...set.inputs }, fills: {}, says: set.say.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()) };
+  if (set) return { inputs: { ...empty, ...(set.mode ? { mode: set.mode } : {}), ...set.inputs }, fills: {}, says: set.say.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()), full: 1, by: 'things' };
   const things = prefer?.first ? [...given].sort((a, b) => Number(b.key === prefer.first) - Number(a.key === prefer.first)) : given;
   const tries = forms
     .map((f) => fillForm(f, offers, things, from, (key, text, so) => !solve || canUse(solve, { ...empty, ...so }, key, text)))
@@ -259,7 +266,38 @@ export async function planFill(type: WindowType, from: string, offers: Offer[], 
     if (!bad) break;
     got = got.filter((g) => g !== bad);
   }
-  return got.length ? { inputs: build(), fills: Object.fromEntries(got.map((g) => [g.box.key, g.fill])), says: got.slice(0, 3).map((g) => g.name).join(', ') + (got.length > 3 ? '…' : '') } : null;
+  const needed = best.form.boxes.filter((b) => !b.optional);
+  const full = needed.length ? needed.filter((b) => got.some((g) => g.box === b)).length / (needed.length - (best.form.leaveOne ? 1 : 0) || 1) : 1;
+  const kinds = got.map((g) => g.box.kind).filter(Boolean);
+  return got.length ? { full: Math.min(1, full), by: !kinds.length ? 'numbers' : kinds.every((k) => k === 'point' || k === 'points') ? 'points' : 'things', inputs: build(), fills: Object.fromEntries(got.map((g) => [g.box.key, g.fill])), says: got.slice(0, 3).map((g) => g.name).join(', ') + (got.length > 3 ? '…' : '') } : null;
+}
+
+/** The most a menu lists beyond a tool's own partners. */
+const MORE = 7;
+
+/**
+ * Every other solver this answer clearly belongs in, best first: ones it fills completely, then ones from the
+ * same part of the bag. At least half the boxes have to be filled, or it isn't much of a head start. Numbers
+ * need two letters in common and the same subject: one m isn't a reason to go from a ramp to a melting ice cube.
+ */
+export async function alsoFits(from: string, offers: Offer[], given: Thing[], fromType: WindowType, among: WindowType[]): Promise<{ type: WindowType; plan: FillPlan }[]> {
+  const here = shelfOf(fromType);
+  const found: { type: WindowType; plan: FillPlan; score: number }[] = [];
+  // A few at a time: the first look loads every solver, and the desk should stay smooth meanwhile.
+  for (let i = 0; i < among.length; i += 10) {
+    await Promise.all(
+      among.slice(i, i + 10).map(async (type) => {
+        const plan = await planFill(type, from, offers, given, fromType).catch(() => null);
+        if (!plan || plan.no || (plan.full ?? 0) < 0.5) return;
+        const there = shelfOf(type);
+        if (plan.by !== 'things' && there?.subject !== here?.subject) return;
+        if (plan.by === 'numbers' && Object.keys(plan.fills).length < 2) return;
+        found.push({ type, plan, score: 3 * (plan.full ?? 0) + (there?.shelf === here?.shelf ? 2 : there?.subject === here?.subject ? 1 : 0) + 0.2 * Math.min(4, Object.keys(plan.fills).length || 4) });
+      }),
+    );
+    await new Promise((r) => setTimeout(r));
+  }
+  return found.sort((a, b) => b.score - a.score || among.indexOf(a.type) - among.indexOf(b.type)).slice(0, MORE);
 }
 
 /**

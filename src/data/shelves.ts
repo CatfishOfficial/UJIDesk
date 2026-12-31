@@ -39,6 +39,9 @@ export const SHELVES: { subject: string; shelf: string; ids: string }[] = [
 
 const PLACE = new Map(SHELVES.flatMap(({ subject, shelf, ids }) => ids.split(' ').map((id) => [id, { subject, shelf }] as const)).map(([id, p], at) => [id, { ...p, at }]));
 
+/** The shelf a tool is on. */
+export const shelfOf = (id: string) => PLACE.get(id);
+
 /** Puts tools on their shelves, in order. One that isn't listed goes last (and fails shelves.test.ts). */
 export function shelve<T extends { id: string }>(items: T[]): (T & { subject: string; category: string })[] {
   const at = (id: string) => PLACE.get(id)?.at ?? Infinity;
