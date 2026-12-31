@@ -287,7 +287,8 @@ function DropStage({ r }: { r: TopicOk }) {
   const m = r.si.m;
   const perKg = !finite(m);
   const mass = perKg ? 1 : m;
-  const total = mass * g * h + 0.5 * mass * v0 * v0;
+  // A mass of 0 has no energy; the bars stay empty.
+  const total = mass * g * h + 0.5 * mass * v0 * v0 || 1;
   const H = 200;
   const top = 18;
   const ground = 176;

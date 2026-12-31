@@ -1,12 +1,16 @@
 import { useId, useMemo, type ReactNode, type RefObject } from 'react';
 import { niceStep } from '../components/tools/figures';
 import { MathView, grouped } from '../components/ui/MathView';
-import { np } from './kit';
+import { np, npTo } from './kit';
 
 /** Pictures shared by the kits. Colours come from the theme, so light, dark and every look work. */
 
 export type Tone = 'accent' | 'coral' | 'green' | 'ink';
-const tick = (v: number) => grouped(np(Number(v.toPrecision(10))));
+/** A number on an axis, with enough figures to tell it from the next one, `step` away. */
+export const tick = (v: number, step = 0) => {
+  const figures = step && v ? Math.min(12, Math.max(4, Math.floor(Math.log10(Math.abs(v)) + 1e-9) - Math.floor(Math.log10(step) + 1e-9) + 1)) : 4;
+  return grouped(npTo(Number(v.toPrecision(12)), figures, step ? 0 : undefined));
+};
 
 // ─── Number line ───────────────────────────────────────────────────────
 
@@ -44,7 +48,7 @@ export function NumberLine({ spans, dots, label }: NumberLineProps) {
           <line x1={X(t)} y1={y - 4} x2={X(t)} y2={y + 4} className="fig-axis" />
           {!dots.some((d) => Math.abs(X(d.x) - X(t)) < 13 && Math.abs(d.x - t) > 1e-9) && (
             <text x={X(t)} y={y + 19} textAnchor="middle" className="fig-tick-label kit-numline-tick">
-              {tick(t)}
+              {tick(t, step)}
             </text>
           )}
         </g>
@@ -283,14 +287,14 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
         .filter((t) => numbers && (t !== 0 || !yAxis) && (tx.length < 7 || Math.round(t / stepX) % 2 === 0) && X(t) > 16 && X(t) < w - 12 && !covered(X(t) - 9, axisY + 2, 18) && !points.some((p) => p.label && Math.abs(X(p.x) - X(t)) < 14 && Math.abs(Y(p.y) - axisY) < 3))
         .map((t) => (
           <text key={`tx${t}`} x={X(t)} y={Math.min(axisY + 10, h - 1)} textAnchor="middle" className="fig-tick-label">
-            {tick(t)}
+            {tick(t, stepX)}
           </text>
         ))}
       {ty
         .filter((t) => yAxis && t !== 0 && Y(t) > (yName ? 32 : 12) && Y(t) < h - 8 && !covered(axisX < 34 ? axisX + 4 : axisX - 27, Y(t) - 5, 24) && !points.some((p) => p.label && Math.abs(X(p.x) - axisX) < 44 && Math.abs(Y(p.y) - Y(t)) < 15))
         .map((t) => (
           <text key={`ty${t}`} x={axisX < 34 ? axisX + 4 : axisX - 3} y={Y(t) + 3} textAnchor={axisX < 34 ? 'start' : 'end'} className="fig-tick-label">
-            {tick(t)}
+            {tick(t, stepY)}
           </text>
         ))}
       {vlines.map((l, i) => l.label && (

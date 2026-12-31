@@ -29,6 +29,7 @@ export const UPDATES: Update[] = [
       'Hold Shift while you drag to keep the two linked. You’ll see a cord when it will stay tied.',
       'Two answers, like x = 3 or x = −2, pick up one at a time. A calculator’s answer works too.',
       'Drag onto a window that’s partly covered and wait a moment: it comes to the front.',
+      'Fixed: very small numbers like 9.11e-31 no longer turn into 0, and long answers aren’t cut off in small windows.',
     ],
   },
   {

@@ -300,7 +300,9 @@ export const exactly = (v: number, noise?: number) => {
 /** "= 5" or "≈ 3.142". */
 export const eqn = (v: number, noise?: number) => `${exactly(v, noise) ? '=' : '≈'} ${n(v, 4, noise)}`;
 /** The same number as plain text, with a real minus sign and superscripts. */
-export const np = (v: number) => n(v).replace(/ × 10\^\{(-?\d+)\}/, (_, e: string) => ` × 10${[...e].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)] ?? '⁻').join('')}`).replace(/^-/, '−').replace(/"/g, '');
+export const np = (v: number) => npTo(v);
+/** The same, to as many figures as you say. (On its own, so `list.map(np)` stays safe.) */
+export const npTo = (v: number, sig?: number, noise?: number) => n(v, sig, noise).replace(/ × 10\^\{(-?\d+)\}/, (_, e: string) => ` × 10${[...e].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)] ?? '⁻').join('')}`).replace(/^-/, '−').replace(/"/g, '');
 /** A negative number in brackets, for putting into a formula. */
 export const pn = (v: number) => (v < 0 ? `(${n(v)})` : n(v));
 

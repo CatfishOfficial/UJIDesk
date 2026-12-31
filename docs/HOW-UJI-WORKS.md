@@ -508,6 +508,10 @@ the shared `ProblemShell` (`components/tools/problem/ProblemShell.tsx`):
     box offers it in its own unit, and Ctrl+V converts too.
   - A calculator's answer sits over its text box after "=", so it can be picked
     up too. Typing or editing turns it back into math.
+  - An answer is matched to a number its window shares (`heldBy`) by size and
+    kind of unit, never by size alone, so 7.5 cm can't turn into 7.5 km.
+    `sameAmount` in `links/units.ts` is the test. It has no fixed allowance, so
+    a mass of 9.11e-31 kg isn't mistaken for 0.
   - None of it works while a Challenge is running.
 - **A link for one value** (`linkForValue` in `links/links.ts`): linking one box
   links its two windows, but only that way. The window giving the value lists

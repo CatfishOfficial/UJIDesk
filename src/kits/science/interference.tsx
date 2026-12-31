@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { Ctx, PMode, TopicOk } from '../../physics/topic';
-import { khan, type TopicKit } from '../kit';
+import { khan, np, type TopicKit } from '../kit';
 import { Plot } from '../figures';
 import { box, colorName, finite, lightColor, notZero, Scene, T } from './sci';
 
@@ -38,7 +38,7 @@ const modes: PMode[] = [
     want: ['d'], out: { d: 'µm' }, labels: { d: 'Gap between lines d' }, main: (c) => [c.find === 'th' ? 'θ' : c.find === 'N' ? 'N' : 'λ'],
     equations: ['d = 1/N', 'd*sin(θ) = m*λ'],
     check: (c) => order(c) ?? notZero(['lam', 'The wavelength'], ['N', 'The number of lines'], ['m', 'The order'], ['th', 'The angle'])(c) ?? over(c, c.si('m') ?? 1, c.si('N') ? 1 / c.si('N')! : null) ?? ((c.si('th') ?? 0) >= Math.PI / 2 ? { error: 'The angle has to be under 90°.', field: 'th' } : null),
-    verdict: (s) => [light(s), `The highest order you could see is ${Math.floor(s.d / s.λ + 1e-9)}.`].filter(Boolean).join(' '),
+    verdict: (s) => [light(s), `The highest order you could see is ${np(Math.floor(s.d / s.λ + 1e-9))}.`].filter(Boolean).join(' '),
     assumptions: () => ['Light hits the grating straight on.'],
     teach: { d: { teach: 'Lines per mm tells you the gap: 1 mm ÷ the number of lines.', why: '$d = 1 / N$.' }, θ: { teach: 'Neighboring slits must be a whole number of waves apart: $d sin θ = m λ$.', why: 'Divide by d, then sin⁻¹.' } },
     guide: () => ({ goal: 'Find where a grating sends each color.', idea: 'More slits make sharper lines, because every slit has to agree. Each color goes its own way, so a grating splits light into a **spectrum**.', plan: ['Gap d = 1 ÷ lines per meter.', '$sin θ = m λ / d$.', 'sin⁻¹.'], watch: ['500 lines per mm is 500,000 per meter.'], check: 'Violet bends least, red most. (Opposite to a prism!)' }),

@@ -238,10 +238,11 @@ function kirchhoff(i: Inputs): KitOk {
   const E2 = choiceOf(FLIP, i) === 'flip' ? -E2raw : E2raw;
   // E1 = (R1 + R3)·I1 + R3·I2, and E2 = R3·I1 + (R2 + R3)·I2.
   const [a, b, d] = [R1 + R3, R3, R2 + R3];
-  const D = a * d - b * b;
+  // Multiplied out, so a huge R3 doesn't swallow the other two.
+  const D = R1 * R2 + R3 * (R1 + R2);
   const z = (v: number) => (Math.abs(v) < 1e-12 * Math.max(Math.abs(E1), Math.abs(E2)) ? 0 : v);
-  const [I1, I2] = [z((E1 * d - b * E2) / D), z((a * E2 - b * E1) / D)];
-  const I3 = z(I1 + I2);
+  const [I1, I2] = [z((E1 * R2 + R3 * (E1 - E2)) / D), z((E2 * R1 + R3 * (E2 - E1)) / D)];
+  const I3 = (E1 * R2 + E2 * R1) / D;
   const { steps, add } = stepList();
   const L1: Markup = `${n(E1)} = ${n(a)}I_1 + ${n(b)}I_2`;
   const L2: Markup = `${n(E2)} = ${n(b)}I_1 + ${n(d)}I_2`;

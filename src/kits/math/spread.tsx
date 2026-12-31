@@ -3,6 +3,7 @@ import type { Rational } from '../../math/rational';
 import { parseNumberList } from '../../math/surd';
 import { askNum, askPick, choiceOf, eqn, fail, int, khan, n, np, stepList, text, type Inputs, type KitDef, type KitField, type KitOk } from '../kit';
 import { niceStep } from '../../components/tools/figures';
+import { tick } from '../figures';
 import { R, neatR, plain } from './geo';
 import { dataList, meanAndSD } from '../../links/sets';
 import type { Thing } from '../../links/things';
@@ -50,7 +51,7 @@ function BoxPlot({ f, out, fences }: { f: ReturnType<typeof fiveNumbers>; out: R
   return (
     <svg className="fig kit-numline" viewBox={`0 0 ${W} 122`} role="img" aria-label={`Box plot from ${np(lo)} to ${np(hi)}`}>
       <line x1={8} x2={W - 8} y1={100} y2={100} className="fig-axis" />
-      {ticks.map((t) => <g key={t}><line x1={X(t)} x2={X(t)} y1={100} y2={104} className="fig-axis" /><text x={X(t)} y={115} textAnchor="middle" className="fig-tick">{np(Number(t.toPrecision(8)))}</text></g>)}
+      {ticks.map((t) => <g key={t}><line x1={X(t)} x2={X(t)} y1={100} y2={104} className="fig-axis" /><text x={X(t)} y={115} textAnchor="middle" className="fig-tick">{tick(t, step)}</text></g>)}
       <path d={`M${X(a)},48 H${X(q1)} M${X(q3)},48 H${X(b)} M${X(a)},38 V58 M${X(b)},38 V58`} className="fig-line" />
       <rect x={X(q1)} y={30} width={Math.max(1, X(q3) - X(q1))} height={36} rx={3} className="fig-shape" />
       <line x1={X(m)} x2={X(m)} y1={30} y2={66} className="fig-median" />

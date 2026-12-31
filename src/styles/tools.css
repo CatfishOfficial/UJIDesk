@@ -527,6 +527,19 @@ p.problem-error {
   display: none;
   font-size: 12px;
 }
+/* In a small window a long answer gets the whole width, and its tools go under it. */
+@container problem (max-width: 440px) {
+  .result-head {
+    flex-wrap: wrap;
+  }
+  .result-answer {
+    flex: 1 1 auto;
+    max-width: calc(100% + 12px);
+  }
+  .result-tools {
+    margin-left: auto;
+  }
+}
 @container problem (min-width: 520px) {
   .rt-label {
     display: inline;
