@@ -64,6 +64,16 @@ export function tidy(raw: string): string {
     .replace(/^((?:what(?:'s| is)|find|evaluate|calculate)\s+)?(?:the\s+)?(?:square root|sqrt) (?:of\s+)?(\d+(?:\.\d+)?)\s*\??$/i, 'sqrt($2)')
     .replace(/^(.+?),?\s+(?:simplified|in simplest (?:radical )?form)\s*\??$/i, (_a, e: string) => `simplify ${e.replace(/^(?:what(?:'s| is)|write)\s+/i, '')}`);
 
+  // Things people word their own way.
+  const commas = (list: string) => list.trim().replace(/\s*,\s*|\s+/g, ', ');
+  t = t.replace(/^(?:what(?:'s| is| comes)\s+)?(?:the\s+)?next\s+(?:number|term)?s?\s*(?:in\s+(?:the\s+|this\s+)?(?:sequence|pattern|series|list))?\s*:?\s*((?:-?\d+(?:\.\d+)?(?:\s*,\s*|\s+)){2,}-?\d+(?:\.\d+)?)\s*,?\s*(?:\.{3}|…)?\s*\??$/i, (_a, l: string) => `next term of ${commas(l)}`)
+    .replace(/^((?:find\s+|what(?:'s| is)\s+)?(?:the\s+)?sum\s+of\s+(?:the\s+)?first\s+\d+\s+terms\s+of\s+)((?:-?\d+(?:\.\d+)?\s+){2,}-?\d+(?:\.\d+)?)\s*(?:\.{3}|…)?\s*\??$/i, (_a, lead: string, l: string) => `${lead}${commas(l)}`)
+    .replace(/^((?:find\s+|what(?:'s| is)\s+)?(?:the\s+)?sum\s+(?:of|from)\s+)(\d+)\s+(?:to|through)\s+(\d+)\s*\??$/i, 'sum of the numbers from $2 to $3')
+    .replace(/^scientific\s+notation\s+(?:of\s+|for\s+)?(-?[\d.,]+)$/i, '$1 in scientific notation')
+    .replace(/^(?:what(?:'s| is)\s+(?:a\s+)?)?tip\s+(\d+(?:\.\d+)?)\s*%\s+(?:on|of|for)\s+(?:an?\s+)?\$?(\d+(?:\.\d+)?)(?:\s+bill)?$/i, '$1% tip on $$$2')
+    .replace(/^(?:find\s+)?(?:the\s+)?(?:point\s+of\s+)?intersection\s+(?:point\s+)?(?:of|between|for)\s+(?:the\s+lines\s+)?(.+=.+?)\s+(?:and|with|,)\s+(.+=.+)$/i, '$1 and $2')
+    .replace(/^factor\s+(?:out\s+)?(?:the\s+)?(?:gcf|greatest common factor)\s+(?:of|from|out of)\s+/i, 'factor ');
+
   // "Sin of 30 plus cos of 60", and the quadratic formula handed only its letters.
   t = t.replace(/\b(sin|cos|tan)\s+of\s+(?=\d)/gi, '$1 ');
   const abc = /^(?:use\s+|solve\s+(?:with|using)\s+)?(?:the\s+)?(quadratic formula|discriminant)\s*(?:with|for|of|when|if|where|:)?\s*(?:a\s*=\s*)?(-?\d+(?:\.\d+)?)\s*,?\s*(?:and\s+)?(?:b\s*=\s*)?(-?\d+(?:\.\d+)?)\s*,?\s*(?:and\s+)?(?:c\s*=\s*)?(-?\d+(?:\.\d+)?)\s*$/i.exec(t.replace(/[−–]/g, '-'));

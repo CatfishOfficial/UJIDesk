@@ -302,7 +302,9 @@ export function parseMarkup(m: Markup): MathNode[] {
         while (j < m.length && /[A-Za-z]/.test(m[j])) j++;
         const word = m.slice(i, j);
         // Short unknown words are products of variables (ab, bh); real words stay upright.
-        const isVar = word.length === 1 || (word.length <= 3 && !UPRIGHT.has(word));
+        // "by" in ax + by is b times y; in "3 by 4" it has something on both sides and no sign.
+        const product = word === 'by' && (/(?:^|[-+=(·×*/]\s*|\d)$/.test(m.slice(0, i)) || /^\s*(?:$|[-+=)·×*/^])/.test(m.slice(j)));
+        const isVar = word.length === 1 || product || (word.length <= 3 && !UPRIGHT.has(word));
         nodes.push(isVar ? { k: 'var', s: word } : { k: 'text', s: word });
         i = j;
         continue;

@@ -178,7 +178,7 @@ export function QuickProblem({ onImport, paused }: { onImport: () => void; pause
   else if (route?.kind === 'graph')
     hint = (
       <span>
-        Nothing to solve: Enter <strong>graphs it</strong>
+        Enter <strong>graphs {route.eq.includes('\n') ? 'them' : 'it'}</strong>
       </span>
     );
   else if (route?.kind === 'tool')

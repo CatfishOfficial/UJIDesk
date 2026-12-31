@@ -91,10 +91,11 @@ export function readParts(raw: string): Part[] {
     else return fail(at >= src.length ? 'The line stops in the middle of a term.' : `UJI didn’t expect “${src[at]}” there.`, 'e');
     if (src[at] === '^') {
       at++;
-      const p = /^\(?(\d+)\)?/.exec(src.slice(at));
+      // A bracket only closes the power if it opened it: in 3(x + y²) it belongs to the 3.
+      const p = /^(?:\((\d+)\)|(\d+))/.exec(src.slice(at));
       if (!p) fail('Powers need to be whole numbers here.', 'e');
       at += p![0].length;
-      const e = Number(p![1]);
+      const e = Number(p![1] ?? p![2]);
       if (e > 12) fail('Powers up to 12 only.', 'e');
       powered = e !== 1;
       const base = list;

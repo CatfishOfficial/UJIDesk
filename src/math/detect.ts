@@ -781,6 +781,12 @@ function detectOne(text: string): DetectedProblem | null {
     const seq = solveSequence(t, '');
     return seq.kind === 'error' && !solvePattern(t, '') ? { type: 'stats', inputs: { list: t } } : { type: 'sequences', inputs: { terms: t, n: '' } };
   }
+  // Four of them only when they step evenly: 2, 4, 8, 16 is a pattern, and 1, 2, 5, −5 could be two points.
+  if (list.ok && list.values.length === 4 && !/[()a-z]/i.test(t)) {
+    const v = list.values.map(Number);
+    const even = v.slice(1).every((x, j) => Math.abs(x - v[j] - (v[1] - v[0])) < 1e-9) || (v.every((x) => x) && v.slice(1).every((x, j) => Math.abs(x / v[j] - v[1] / v[0]) < 1e-9));
+    if (even && v[0] !== v[1]) return { type: 'sequences', inputs: { terms: v.join(', '), n: '' } };
+  }
   const plainOnes = detectEveryday(t);
   if (plainOnes) return plainOnes;
   // Four numbers are two points when they're written as points, or something says so.

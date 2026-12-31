@@ -1,5 +1,5 @@
 import { detectProblem, type DetectedProblem } from '../math/detect';
-import { graphInstead } from '../math/graph/quickGraph';
+import { askedToGraph, graphInstead } from '../math/graph/quickGraph';
 import { everydayFormula } from '../kits/detectEveryday';
 import { tidy } from '../kits/detectTidy';
 import { looksLikeWordProblem, quickCalc, typedFormula, type QuickCalc, type TypedFormula } from '../math/quickRoute';
@@ -15,6 +15,7 @@ import { useUI } from './ui';
  * always do the same thing.
  */
 export type QuickRoute =
+  /** One curve a line. */
   | { kind: 'graph'; eq: string }
   | { kind: 'tool'; detected: DetectedProblem }
   | { kind: 'calc'; calc: QuickCalc }
@@ -25,6 +26,8 @@ export function quickRoute(typed: string): QuickRoute | null {
   if (!typed.trim()) return null;
   // Hurried typing, written out properly. The AI still gets the words as typed.
   const text = tidy(typed);
+  const drawn = askedToGraph(text);
+  if (drawn) return { kind: 'graph', eq: drawn };
   const detected = detectProblem(text);
   const eq = graphInstead(text, detected);
   if (eq) return { kind: 'graph', eq };
@@ -43,7 +46,7 @@ export function runQuick(route: QuickRoute) {
   switch (route.kind) {
     case 'graph': {
       // Onto the front graph (or a new one), which gets the keyboard.
-      sendToGraph('', route.eq);
+      for (const eq of route.eq.split('\n')) sendToGraph('', eq);
       const g = Object.values(useWorkspace.getState().windows)
         .filter((w) => w.type === 'graph')
         .sort((a, b) => b.z - a.z)[0];

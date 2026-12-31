@@ -2,6 +2,8 @@ import { toPlain, type Markup } from '../../math/markup';
 import { coef, degree, evalPoly, evalPolyExact, fmtPoly, gcdBig, lcmDenominators, mulPoly, parsePoly, polyEquals, trimPoly, type Poly } from '../../math/poly';
 import { Rational } from '../../math/rational';
 import { askNum, askPick, fail, int, nz, pick, stepList, text, type Inputs, type KitMode, type KitOk, type Rng } from '../kit';
+import { factorLetters } from './factorLetters';
+import { line, readParts } from './like';
 import { splitQuartic } from './roots';
 
 /** Factoring anything past a quadratic: cubes, grouping, quadratics in disguise, and tidy roots to divide out. */
@@ -116,8 +118,12 @@ const write = (front: Rational, zeros: number, parts: { q: Poly; times: number }
   return `${f}${z}${parts.map((x) => `${alone ? fmtPoly(x.q, v) : `(${fmtPoly(x.q, v)})`}${x.times > 1 ? `^${x.times}` : ''}`).join('')}` || '1';
 };
 
+const manyLetters = (raw: string) => new Set(raw.match(/[a-z]/gi)).size > 1 && !/=/.test(raw);
+
 function factor(i: Inputs): KitOk {
-  const got = parsePoly(text(i, 'f', 'Type the polynomial first.'));
+  const raw = text(i, 'f', 'Type the polynomial first.');
+  if (manyLetters(raw)) return factorLetters(raw, factorInto);
+  const got = parsePoly(raw);
   if (!got.ok) return fail(got.error, 'f');
   if (got.value.isEquation && got.value.right.some((c) => !c.isZero())) return fail('Get 0 on one side first, or leave out the = to just factor it.', 'f');
   const v = got.value.variable;
@@ -173,10 +179,16 @@ const MADE: ((r: Rng) => string)[] = [
   (r) => { const [a, b] = [int(r, 1, 3), int(r, 1, 4)]; return a === b ? `x⁴${s(-(b ** 4))}` : `x⁴${s(-(a * a + b * b), 'x²')}${s(a * a * b * b)}`; },
   (r) => { const [a, b, c] = [nz(r, -3, 3), nz(r, -4, 4), nz(r, -5, 5)]; return `x³${s(-(a + b + c), 'x²')}${s(a * b + a * c + b * c, 'x')}${s(-a * b * c)}`; },
 ];
+const TWO_LETTERS: ((r: Rng) => string)[] = [
+  (r) => { const k = int(r, 2, 6); const [a, b] = [int(r, 1, 5), nz(r, -5, 5)]; return `${k * a}x²y${s(k * b, 'xy²')}`; },
+  (r) => { const [a, b] = [int(r, 1, 6), int(r, 2, 7)]; return `${lead(a * a, 'x²')} − ${b * b}y²`; },
+  (r) => { const [a, b] = [nz(r, -6, 6), nz(r, -6, 6)]; return a + b ? `x²${s(a + b, 'xy')}${s(a * b, 'y²')}` : `x² − ${a * a}y²`; },
+  (r) => { const [a, b] = [int(r, 2, 6), nz(r, -7, 7)]; return `xy${s(a, 'x')}${s(b, 'y')}${s(a * b)}`; },
+];
 const ORDER = [/^\S*x³ [−+] \d+$/, /^\S*x³.*x².*x(?!²)/, /x⁴/];
 export const FACTOR: KitMode = {
-  id: 'factor', label: 'Factor', title: 'Cubes, four terms and higher powers', solve: factor,
-  fields: [{ kind: 'expr', key: 'f', label: 'Polynomial', wants: 'function', placeholder: 'x³ − 8', hint: 'Any power up to 12.', reads: (raw) => { const p = parsePoly(raw); return p.ok ? fmtPoly(p.value.poly, p.value.variable) : null; } }],
-  examples: [{ f: 'x³ − 8' }, { f: '27x³ + 64' }, { f: 'x³ + 2x² − 9x − 18' }, { f: 'x⁴ − 5x² + 4' }, { f: '2x⁴ − 32' }, { f: 'x³ − 7x + 6' }],
-  make: (r, cur) => { const k = ORDER.findIndex((re) => re.test(cur.f ?? '')); return { f: (k < 0 ? pick(r, MADE) : MADE[k])(r) }; },
+  id: 'factor', label: 'Factor', title: 'Cubes, four terms, higher powers and more letters', solve: factor,
+  fields: [{ kind: 'expr', key: 'f', label: 'Polynomial', wants: 'function', placeholder: 'x³ − 8', hint: 'Any power up to 12, and more than one letter is fine.', reads: (raw) => { if (manyLetters(raw)) { try { return line(readParts(raw).flatMap((q) => q.list)); } catch { return null; } } const p = parsePoly(raw); return p.ok ? fmtPoly(p.value.poly, p.value.variable) : null; } }],
+  examples: [{ f: 'x³ − 8' }, { f: '27x³ + 64' }, { f: 'x³ + 2x² − 9x − 18' }, { f: 'x⁴ − 5x² + 4' }, { f: '2x⁴ − 32' }, { f: 'x³ − 7x + 6' }, { f: '6x²y + 9xy²' }, { f: 'x² − 4y²' }],
+  make: (r, cur) => { if (manyLetters(cur.f ?? '')) return { f: pick(r, TWO_LETTERS)(r) }; const k = ORDER.findIndex((re) => re.test(cur.f ?? '')); return { f: (k < 0 ? pick(r, MADE) : MADE[k])(r) }; },
 };

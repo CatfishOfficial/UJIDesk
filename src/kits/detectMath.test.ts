@@ -81,10 +81,10 @@ describe('everyday questions that weren’t recognised', () => {
     ['number of electrons in 5 C', /3\.12 × 10¹⁹$/],
     ['center of (x-2)^2 + (y+1)^2 = 9', /center \(2, −1\), r = 3$/],
     ['2x + 3y - z = 1, x - y + z = 4, x + y + z = 6', /^x = 1, y = 1, z = 4$/],
-    ['next number 2, 6, 18, 54', /Next: 162/],
+    ['next number 2, 6, 18, 54', /Next term: 162/],
     ['next term 1, 4, 9, 16', /Next term: 25/],
     ['10th term of 1, 4, 9, 16', /a10 = 100/],
-    ['next number 1, 1, 2, 3, 5, 8', /Next: 13/],
+    ['next number 1, 1, 2, 3, 5, 8', /Next term: 13/],
     ['y = 2x + 1 x = 3', /= 7$/],
     ['probability of flipping 3 heads in a row', /^P = 0\.125$/],
   ])('%s', async (q, want) => { expect(await says(q)).toMatch(want); });

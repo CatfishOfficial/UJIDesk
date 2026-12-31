@@ -63,6 +63,14 @@ describe('science in one line, told apart by its units', () => {
     ['expected value of a die roll', /3\.5/],
     ['row 5 of pascals triangle', /10x³/],
     ['is (3,1) a solution to x + 2y = 5', /left = 5/],
+    ['next number 2 4 8 16', /Next term: 32/],
+    ['sum of 1 to 100', /5050/],
+    ['sum of first 20 terms of 3 7 11', /820/],
+    ['scientific notation 0.00032', /3\.2 × 10⁻⁴/],
+    ['tip 18% on 45.60', /\$53\.81/],
+    ['intersection of y = 2x + 1 and y = -x + 4', /\(1, 3\)/],
+    ['factor out the gcf of 12x^3 + 18x^2', /6x²\(2x \+ 3\)/],
+    ['factor 3x^2y + 6xy^2', /3xy\(x \+ 2y\)/],
     ['x^6 = 64', /x = −2, x = 2, and 4 complex/],
   ])('%s', async (q, out) => expect(await says(q)).toMatch(out));
 

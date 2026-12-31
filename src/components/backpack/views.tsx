@@ -231,7 +231,7 @@ function quickLead(typed: string): InventoryItem | null {
     case 'tool':
       return as(route.detected.type, `Solve it in ${shortName(route.detected.type)}`, 'Opens with your problem filled in.');
     case 'graph':
-      return as('graph', 'Graph it', 'Nothing to solve here, so it goes on graph paper.');
+      return as('graph', 'Graph it', 'Draws it on graph paper.');
     case 'calc':
       return as('calculator', `${route.calc.expr} = ${route.calc.value}`, 'Puts it on the calculator.');
     case 'formula':

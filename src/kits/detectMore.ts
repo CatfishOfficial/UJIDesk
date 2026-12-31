@@ -1,5 +1,6 @@
 import type { DetectedProblem } from '../math/detect';
 import type { Inputs } from './kit';
+import { readParts } from './math/like';
 
 /**
  * Algebra 2, precalculus, calculus and statistics asked in one short line:
@@ -25,6 +26,12 @@ export function moreMath(raw: string): DetectedProblem | null {
   const s = t.toLowerCase().replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
   if (s.length > 160) return null;
   let m: RegExpExecArray | null;
+
+  // Factoring with more than one letter in it.
+  if ((m = /^factor(?:i[sz]e)?\s+(?:completely\s*:?\s+|fully\s+)?(.+?)(?:\s+(?:completely|fully))?$/i.exec(t)) && !/[=<>,|]/.test(m[1])) {
+    const e = m[1];
+    if (new Set(e.match(/[a-z]/gi)).size > 1 && !/[a-z]{5,}|\d\s+[a-z]{2,}|[a-z]{2,}\s+[a-z]{2,}|sin|cos|tan|log|sqrt/i.test(e)) try { if (readParts(e).flatMap((p) => p.list).length > 1) return hit('polynomials', { mode: 'factor', f: e.trim() }); } catch { /* not this kind */ }
+  }
 
   // Polynomials: zeros, remainders, and building one from its zeros.
   if ((m = line(String.raw`(?:all\s+)?(?:the\s+)?(?:real\s+|rational\s+)?(?:zeroe?s|roots|x[- ]intercepts)\s+(?:of|for)\s+(?:the\s+(?:function|polynomial|equation)\s+)?${F}`).exec(s)) && math(m[1])) {

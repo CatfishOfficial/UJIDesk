@@ -19,6 +19,27 @@ export function graphInstead(text: string, detected: DetectedProblem | null): st
   return t;
 }
 
+/**
+ * "Graph y = x² − 4", "sketch the line 2x + 3y = 6", "plot x^2 and 2x + 1": they
+ * said graph, so it's graphed, whatever a solver could have done with it. One
+ * curve a line. Null when it didn't start that way, or there's nothing to draw.
+ */
+export function askedToGraph(text: string): string | null {
+  const t = text.trim().replace(/[−–]/g, '-').replace(/[?.]+$/, '');
+  const m = /^(?:please\s+)?(?:(?:can you\s+)?(?:graph|plot|sketch|draw)|(?:the\s+|show\s+(?:me\s+)?the\s+)?graph\s+of)\s*:?\s+(?:me\s+)?(?:the\s+)?(?:(?:graph|line|parabola|function|equation|curve|inequality|circle|ellipse|hyperbola|system|lines|functions|equations)s?\s+)?(?:of\s+)?(?:the\s+)?(?:(?:line|function|equation|parabola)\s+)?(.+)$/i.exec(t);
+  if (!m) return null;
+  const draws = (one: string): string | null => {
+    const eq = /[=<>≤≥]/.test(one) ? one : /x/.test(one) && !/[a-z]{3,}/i.test(one.replace(/sqrt|cbrt|abs|sin|cos|tan|sec|csc|cot|arc|log|ln|exp|floor|ceil/gi, '')) ? `y = ${one}` : null;
+    if (!eq || !/[xy]|\br\b|θ|theta/.test(eq)) return null;
+    const r = runProgram([{ id: 'q', text: eq }], { deg: false })[0];
+    return r && r.status === 'ok' && r.plots.length && !r.missing?.length ? eq : null;
+  };
+  const whole = draws(m[1].trim());
+  if (whole) return whole;
+  const parts = m[1].split(/\s+and\s+|\s*;\s*|\s*,\s*(?:and\s+)?/).map((p) => draws(p.trim()));
+  return parts.length > 1 && parts.length < 6 && parts.every(Boolean) ? parts.join('\n') : null;
+}
+
 const NUM = String.raw`\d*\.?\d+(?:\/\d+)?`;
 const X_TERM = new RegExp(`^[+-]?(?:${NUM})?x(?:\\/\\d+)?$`);
 const C_TERM = new RegExp(`^[+-]?${NUM}$`);

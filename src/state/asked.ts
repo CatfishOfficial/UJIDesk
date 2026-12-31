@@ -39,6 +39,8 @@ const SAID: [RegExp, RegExp][] = [
   [/^complete ionic equation$/, /(?:write )?(?:the )?(?:complete|total|full|overall) ionic(?: equation)?|(?<!net )ionic equation/],
   [/^precipitate$/, /.*precipitate.*/],
   [/^spectator ions$/, /.*spectator.*/],
+  [/^next term$/, /(?:the )?next (?:number|term|one)s?(?: (?:in|of).*)?|what comes next.*/],
+  [/^sum of (?:the )?(?:first )?\d+/, /sum of (?:the )?(?:first \d+|numbers from|integers from|\d+ to|terms).*/],
   [/^\[h⁺\]$/, /\[?h\+\]?(?: concentration)?|hydrogen ion concentration/],
   [/^\[oh⁻\]$/, /\[?oh-\]?(?: concentration)?|hydroxide(?: ion)? concentration/],
 ];

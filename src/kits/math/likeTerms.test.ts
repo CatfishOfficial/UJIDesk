@@ -21,6 +21,8 @@ describe('simplify', () => {
     ['2(x+3) - 4x', '−2x + 6'], ['7 - 2(x - 4) + 3(x+1)', 'x + 18'], ['3a + 2b - a + 5b', '2a + 7b'], ['-(3x - 2) + 5', '−3x + 7'],
     ['(x+2)(x+3)', 'x² + 5x + 6'], ['(x+1)^2 - x^2', '2x + 1'], ['1/2(4x - 6)', '2x − 3'], ['(4x + 8)/2', '2x + 4'], ['x(x - 1) - x^2', '−x'], ['3x - 3x', '0'],
     ['2[3 - (x - 1)]', '−2x + 8'], ['ab + ba', '2ab'], ['5x + 3', '5x + 3'], ['0.5(4x - 6) + 1.5x', '(7/2)x − 3'],
+    // A bracket that ends in a power.
+    ['3(2x + x^2) + 4x', '3x² + 10x'], ['-(6x^2 + 3xy + 2y^2)', '−6x² − 3xy − 2y²'], ['x^(2) + 1', 'x² + 1'],
   ])('%s', (e, want) => expect(simplify(e)).toBe(want));
 
   it.each([['6x/3x', /brackets/], ['2(x+3', /other half/], ['x + 3)', /too many/], ['x/(x+1)', /Rational/], ['3x = 6', /equation/], ['sin(x) + 2', /sin/], ['5 +', /stops/], ['4/0x', /0/]])('says what’s wrong with %s', (e, why) => expect(simplify(e)).toMatch(why));
