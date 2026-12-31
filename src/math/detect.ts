@@ -7,6 +7,7 @@ import { solveSequence } from './sequences';
 import { readLinearEq } from './linearEq';
 import type { KitType } from '../kits/meta';
 import { detectKit } from '../kits/detect';
+import { detectEveryday } from '../kits/detectEveryday';
 
 export type ProblemType =
   | 'nuclearDecay'
@@ -60,7 +61,7 @@ function after(text: string, label: RegExp): string {
 
 /** Two equations side by side: "2x + 3y = 12, x − y = 1" or "y = 2x and y = −x + 3". */
 function splitSystem(t: string): [string, string] | null {
-  const parts = t.split(/\s*(?:[;\n]|,(?![^(]*\))|\band\b)\s*/i).map((p) => p.trim()).filter(Boolean);
+  const parts = t.replace(/^\s*(?:please\s+)?(?:solve|find)?\s*(?:the\s+|this\s+)?(?:system|simultaneous equations?)?\s*(?:of\s+(?:linear\s+)?equations?)?\s*(?:for\s+x\s+and\s+y)?\s*:?\s+(?=\S.*=)/i, '').replace(/[?.]\s*$/, '').split(/\s*(?:[;\n]|,(?![^(]*\))|\band\b)\s*/i).map((p) => p.trim()).filter(Boolean);
   if (parts.length !== 2 || !parts.every((p) => p.includes('='))) return null;
   if (!parts.every((p) => parseLinearEquation(p).ok)) return null;
   return [parts[0], parts[1]];
@@ -639,15 +640,16 @@ export function detectProblem(text: string): DetectedProblem | null {
   if (cen) return { type: 'centroid', inputs: cen };
 
   // Lists: statistics by keyword, sequences by keyword or a trailing "…".
-  if (/\b(mean|median|mode|average)\b/.test(s)) {
+  if (/\b(mean|median|mode|average)\b|\brange\s+(?:of|for)\b/.test(s) && !/domain|function|f\s*\(/.test(s)) {
     const l = parseNumberList(t.replace(/^[^\d−-]*/, '').replace(/[a-z]+/gi, ' '));
     if (l.ok && l.values.length >= 2) return { type: 'stats', inputs: { list: l.values.map(String).join(', ') } };
   }
   const nth = /(\d+)(?:st|nd|rd|th)\s+term|term\s+(?:number\s+)?(\d+)|\bn\s*=\s*(\d+)|\ba_?(\d+)\b/.exec(s);
   if (/sequence|series|next term|nth term|common (difference|ratio)|\d+(st|nd|rd|th)\s+term/.test(s) || /(\.\.\.|…)/.test(t)) {
-    const body = t.replace(nth?.[0] ?? '\u0000', ' ').replace(/[a-z]+/gi, ' ');
+    const first = /(?:first|sum of(?: the)?)\s+(\d+)\s+terms?/i.exec(t);
+    const body = t.replace(nth?.[0] ?? '\u0000', ' ').replace(first?.[0] ?? '\u0000', ' ').replace(/[a-z]+/gi, ' ');
     const l = parseNumberList(body);
-    if (l.ok && l.values.length >= 3) return { type: 'sequences', inputs: { terms: l.values.map(String).join(', '), n: nth ? nth[1] ?? nth[2] ?? nth[3] ?? nth[4] : '' } };
+    if (l.ok && l.values.length >= 3) return { type: 'sequences', inputs: { terms: l.values.map(String).join(', '), n: nth ? nth[1] ?? nth[2] ?? nth[3] ?? nth[4] : first?.[1] ?? '' } };
   }
 
   // Before the right-triangle and area checks: these mention angles, degrees and perimeters too.
@@ -697,7 +699,7 @@ export function detectProblem(text: string): DetectedProblem | null {
       if (pts) return { type: 'slopeFromPoints', inputs: pts };
     }
     const lin = parseLinearEquation(t);
-    return lin.ok ? { type: 'standardToSlope', inputs: { eq: t } } : null;
+    return lin.ok ? { type: 'standardToSlope', inputs: { eq: t } } : detectEveryday(t);
   }
 
   // A long list of plain numbers: a sequence if it follows a pattern, otherwise statistics.
@@ -706,6 +708,10 @@ export function detectProblem(text: string): DetectedProblem | null {
     const seq = solveSequence(t, '');
     return seq.kind === 'error' ? { type: 'stats', inputs: { list: t } } : { type: 'sequences', inputs: { terms: t, n: '' } };
   }
+  const plainOnes = detectEveryday(t);
+  if (plainOnes) return plainOnes;
+  // Four numbers are two points when they're written as points, or something says so.
+  if ((t.match(/\([^()]*,[^()]*\)/g)?.length ?? 0) < 2 && !/\bslope\b|\bpoints?\b|\bline\b|\brise\b|gradient|steep/.test(s) && /[a-z]{2,}|[+×÷*^=|[\]{}]|\d\s*\/\s*\d.*[-−]/i.test(t)) return null;
   const pts = extractPoints(t);
   return pts ? { type: 'slopeFromPoints', inputs: pts } : null;
 }

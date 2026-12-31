@@ -28,6 +28,7 @@ export type KitType =
   | 'solids'
   | 'distance'
   | 'angles'
+  | 'numbers'
   | 'percent'
   | 'spread'
   | 'counting'
@@ -66,6 +67,7 @@ export type KitType =
   | 'popGrowth'
   | 'dna'
   | 'dating'
+  | 'limits'
   | 'derivatives'
   | 'integrals'
   | 'riemann'
@@ -159,6 +161,7 @@ export const KITS: KitMeta[] = [
   kit('distance', 'Distance & midpoint', 'How far apart two points are, the point halfway, and splitting a line in a ratio.', 'Pythagoras, on a grid.', 'distance midpoint', 'distance formula, midpoint, endpoint, partition, ratio, segment, coordinates, two points'),
   kit('angles', 'Angles', 'Parallel lines, complementary and supplementary pairs, and the angles of any polygon.', 'Either they match or they add up.', 'angles polygons parallel', 'angle, parallel lines, transversal, corresponding, alternate interior, alternate exterior, same-side interior, vertical angles, supplementary, complementary, polygon, interior angle, exterior angle, regular polygon, hexagon, octagon'),
   // Numbers, statistics and probability
+  kit('numbers', 'Fractions & factors', 'Fractions with every step, GCF and LCM, prime factors, and rounding.', 'Pizza math, minus the pizza.', 'fractions fraction gcf lcm primes round', 'fraction, mixed number, improper fraction, simplify, reduce, lowest terms, common denominator, add fractions, divide fractions, decimal to fraction, greatest common factor, gcf, gcd, hcf, least common multiple, lcm, lcd, prime factorization, factor tree, factors, is it prime, rounding, round, nearest tenth, place value'),
   kit('percent', 'Ratios & percent', 'Percents, percent change, discounts and tax, proportions and unit rates.', '100% of the time, it works.', 'percent ratio proportion unitrate', 'percent, percentage, percent change, increase, decrease, discount, sale, tax, tip, markup, proportion, ratio, cross multiply, unit rate, better buy, per one'),
   kit('spread', 'Spread & box plots', 'Quartiles, IQR, outliers and standard deviation, with a box plot.', 'The average doesn’t tell the whole story.', 'spread boxplot stdev iqr', 'standard deviation, variance, box plot, box and whisker, five number summary, quartile, iqr, interquartile range, outlier, spread, sample, population', { topic: 'data' }),
   kit('counting', 'Counting', 'Permutations, combinations, arranging letters, and the binomial theorem.', 'How many ways? This many ways.', 'counting permutations combinations binomialtheorem', 'permutation, combination, npr, ncr, choose, factorial, counting principle, arrangements, pascal’s triangle, binomial theorem, binomial expansion, order matters'),
@@ -203,6 +206,7 @@ export const KITS: KitMeta[] = [
   kit('waterPotential', 'Water potential', 'Solute and pressure potential, which way water moves, and the potato lab.', 'Ψ is said “sigh”.', 'waterpotential osmosis tonicity', 'water potential, osmosis, solute potential, pressure potential, turgor, hypotonic, hypertonic, isotonic, plasmolysis, icrt, bars, potato lab, tonicity'),
   kit('dilution', 'Dilutions & counts', 'Serial dilutions, colonies on a plate, and cells in a counting chamber.', 'One germ, two germs…', 'serial cfu hemocytometer', 'serial dilution, dilution factor, cfu, colony forming units, plate count, colonies, bacteria, hemocytometer, cell count, microbiology'),
   kit('dating', 'Radiometric dating', 'How old a rock or a bone is, from what’s left of a radioactive element.', 'It’s not that kind of dating.', 'dating carbondating radiocarbon', 'radiometric dating, carbon dating, radiocarbon, carbon-14, half-life, age of a rock, parent, daughter, potassium-argon, uranium-lead, fossils, geology'),
+  kit('limits', 'Limits', 'What a function heads for: plugging in, factoring, conjugates, L’Hôpital, one side at a time, and infinity.', 'Getting very, very close and never arriving.', 'limits limit lim', 'limit, limits, lim, approaches, one-sided limit, left-hand limit, right-hand limit, l’hopital, lhopital, l’hospital, indeterminate, 0/0, infinity, continuity, hole, conjugate, end behavior'),
   kit('derivatives', 'Derivatives', 'Every rule with steps, tangent and normal lines, the limit definition, and implicit.', 'It’s all downhill from here. Or uphill.', 'derivative differentiate tangent implicit', 'derivative, differentiate, f prime, dy/dx, power rule, product rule, quotient rule, chain rule, tangent line, normal line, limit definition, first principles, implicit differentiation, slope of a curve, second derivative'),
   kit('integrals', 'Integrals', 'Antiderivatives with steps, areas, and the fundamental theorem.', 'Don’t forget the + C.', 'integral integrate antiderivative', 'integral, integrate, antiderivative, indefinite integral, definite integral, area under a curve, u-substitution, integration by parts, partial fractions, fundamental theorem of calculus, average value, initial condition'),
   kit('riemann', 'Riemann sums', 'Left, right, midpoint, trapezoid and Simpson, from a function or a table.', 'Slice, slice, slice.', 'riemann trapezoid simpson', 'riemann sum, left sum, right sum, midpoint sum, trapezoidal rule, simpson’s rule, approximate area, rectangles, numerical integration'),

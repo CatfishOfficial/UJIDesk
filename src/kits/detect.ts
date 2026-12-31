@@ -110,6 +110,20 @@ const WORDS = /[a-z]{4,}/i;
 const ruleLike = (v: string) => /x/.test(v) && !/\[/.test(v) && !/[a-z]{2,}/i.test(v.replace(/sqrt|cbrt|abs|sin|cos|tan|log|ln/gi, ' '));
 
 const RULES: Rule[] = [
+  // Limits, before anything sees the > in "x -> 2".
+  (s, _b, _v, raw) => {
+    if (!/\blim(?:it)?\b|\blim_/.test(s) || /definition|central limit|limiting|sequence|converge/.test(s)) return null;
+    const TO = String.raw`\(?\{?\s*x\s*(?:-+>|→|⟶|approaches|goes to|tends to|to)\s*([-−+]?\s*(?:∞|inf(?:inity)?\b|[\dπ.][\dπ./]*|pi(?:\/\d+)?|e\b))\s*(\^?[+-](?=[\s)}]))?\s*\}?\)?`;
+    const t = raw.replace(/negative infinity|minus infinity/gi, '-∞').replace(/(?:positive )?infinity/gi, '∞').replace(/[?.]\s*$/, '').replace(/−/g, '-');
+    const sideOf = (mark?: string) => (/from the left|left[- ]hand|from below/.test(s) || mark?.includes('-') ? 'left' : /from the right|right[- ]hand|from above/.test(s) || mark?.includes('+') ? 'right' : 'both');
+    const cut = (v: string) => v.replace(/^\s*(?:the\s+)?(?:function\s+)?(?:of\s+|:)?\s*/i, '').replace(/^(?:f\s*\(x\)|y)\s*=\s*/i, '').replace(/[,\s]*(?:from the (?:left|right|both sides)|as)\s*$/i, '').trim();
+    const lead = new RegExp(`\\blim(?:it)?\\s*_?\\s*(?:as\\s+)?${TO}\\s*(?:from the (?:left|right)\\s*)?(?:of\\s+)?(.+)$`, 'i').exec(t);
+    const tail = new RegExp(`\\blim(?:it)?\\s+(?:of\\s+)?(.+?)[,\\s]+(?:as|when|where)\\s+${TO}`, 'i').exec(t);
+    const got = lead ? { a: lead[1], mark: lead[2], f: cut(lead[3]) } : tail ? { a: tail[2], mark: tail[3], f: cut(tail[1]) } : null;
+    if (!got || /[a-wyz]{4,}/i.test(got.f.replace(/sqrt|arc|sin|cos|tan|sec|csc|cot|exp|log|ln/gi, ''))) return null;
+    return hit('limits', { mode: 'limit', f: got.f, a: got.a.replace(/\s/g, '').replace(/pi/i, 'π').replace(/^\+/, ''), c_side: sideOf(got.mark) });
+  },
+
   // Absolute value: bars around something with a letter.
   (_, body, vars) => (/\|[^|]*[a-z][^|]*\|/i.test(body) && /[=<>≤≥]/.test(body) && vars.length === 1 && !WORDS.test(body) ? hit('absValue', { abs: body }) : null),
 
@@ -150,7 +164,7 @@ const RULES: Rule[] = [
     if (one && (/simplify|radical/.test(s) || /[a-z]/i.test(one[2]))) return hit('exponents', { mode: 'root', c_root: one[1] === '√' ? '2' : '3', rad: one[2] });
     if (/^[-+]?\d*√\(?\d+\)?([-+]\d*√\(?\d+\)?)+$/.test(c)) return hit('exponents', { mode: 'sum', sum: body });
     // Only powers, products and quotients of letters: no sums anywhere.
-    if (/\^/.test(c) && /[a-z]/i.test(c) && /[*/·()]/.test(c) && /^[-\da-z^*/·()]+$/i.test(c) && !/[a-z0-9)]-/i.test(c.replace(/\^\(?-/g, '^')) && !WORDS.test(c)) return hit('exponents', { mode: 'rules', mono: body });
+    if (/\^/.test(c) && /[a-z]/i.test(c) && !/^d\/d|^dy/i.test(c) && /[*/·()]/.test(c) && /^[-\da-z^*/·()]+$/i.test(c) && !/[a-z0-9)]-/i.test(c.replace(/\^\(?-/g, '^')) && !WORDS.test(c)) return hit('exponents', { mode: 'rules', mono: body });
     return null;
   },
 
@@ -164,7 +178,7 @@ const RULES: Rule[] = [
     }
     if (/doubl(e|ing)( time)?/.test(s) && percent(s)) return hit('expModels', { mode: 'double', find: 'T', r: percent(s) });
     const years = near(s, null, /years?|yrs?/);
-    if (/compound|interest/.test(s) && percent(s)) {
+    if (/compound|interest/.test(s) && percent(s) && !/simple interest/.test(s)) {
       if (/continuous/.test(s)) return hit('expModels', { mode: 'continuous', find: 'A', P: money(s)[0] ?? '', r: percent(s), t: years });
       const every = /month/.test(s) ? '12' : /quarter/.test(s) ? '4' : /semi|twice/.test(s) ? '2' : /week/.test(s) ? '52' : /dail|day/.test(s) ? '365' : '1';
       return hit('expModels', { mode: 'compound', find: 'A', P: money(s)[0] ?? '', r: percent(s), t: years, c_n: every });
@@ -214,7 +228,7 @@ const RULES: Rule[] = [
 
   // Matrices typed as [1 2; 3 4], and the unit circle.
   (s) => {
-    const ms = [...s.matchAll(/\[\s*([-\d./\s,;]+)\]/g)].map((m) => m[1].split(';').map((r) => r.trim().split(/[\s,]+/)));
+    const ms = [...s.replace(/\[\s*(\[[-\d./\s,]+\](?:\s*,?\s*\[[-\d./\s,]+\])+)\s*\]/g, (_, m: string) => `[${m.replace(/\]\s*,?\s*\[/g, '; ').replace(/[[\]]/g, '')}]`).matchAll(/\[\s*([-\d./\s,;]+)\]/g)].map((m) => m[1].split(';').map((r) => r.trim().split(/[\s,]+/)));
     const size = (m: string[][]) => `${m.length}x${m[0].length}`;
     const str = (m: string[][]) => m.map((r) => r.join(' ')).join('; ');
     if (ms.length && ms[0].length > 1 && ms.every((m) => m.every((r) => r.length === m[0].length))) {
@@ -244,7 +258,7 @@ const RULES: Rule[] = [
     return null;
   },
   (s, body, vars) => {
-    const under = /\/\s*(\([^()]*[a-z][^()]*\)|\d*\s*[a-z](?![a-z]))/i;
+    const under = /\/\s*(\([^()]*[a-z][^()]*\)|\d*[a-z](?![a-z]))/i;
     const f = body.replace(/^(all\s+)?(the\s+)?(vertical\s+|horizontal\s+|slant\s+)?(asymptotes?|holes?)\s*(and\s+\w+\s*)?(of|for|in)\s+/i, '').replace(/^(f\s*\(x\)|y)\s*=\s*/i, '');
     if (/asymptote|\bholes?\b/.test(s) && under.test(f) && !WORDS.test(f)) return hit('rational', { mode: 'graph', f });
     if (!under.test(body) || vars.length !== 1 || WORDS.test(body) || REL.test(body)) return null;
@@ -261,7 +275,7 @@ const RULES: Rule[] = [
     const product = /^\(([^()]+)\)\s*[*·×]?\s*\(([^()]+)\)$/.exec(body);
     if (product && /expand|multiply|foil/.test(s)) return hit('polynomials', { mode: 'multiply', p: product[1].trim(), q: product[2].trim() });
     const square = /^\(([^()]+)\)\s*(?:\^2|²)$/.exec(body);
-    if (square && /expand|multiply|foil/.test(s)) return hit('polynomials', { mode: 'multiply', p: square[1].trim(), q: square[1].trim() });
+    if (square && /[a-z]/i.test(square[1]) && /[-+]/.test(square[1].slice(1)) && !/factor|solve|=/.test(s)) return hit('polynomials', { mode: 'multiply', p: square[1].trim(), q: square[1].trim() });
     const f = body.replace(/^(all\s+)?(the\s+)?(real\s+)?(roots|zeros|zeroes)\s+of\s+/i, '').replace(/^(f|p|g)\(x\)\s*=\s*/i, '');
     if (/(\^[3-9]|³|⁴|⁵)/.test(f) && (/roots?\b|zeroe?s\b/.test(s) || /=\s*0$/.test(f)) && !WORDS.test(f)) return hit('polynomials', { mode: 'roots', f });
     return null;

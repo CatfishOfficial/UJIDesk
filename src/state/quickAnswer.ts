@@ -1,5 +1,6 @@
 import { detectProblem, type DetectedProblem } from '../math/detect';
 import { graphInstead } from '../math/graph/quickGraph';
+import { everydayFormula } from '../kits/detectEveryday';
 import { looksLikeWordProblem, quickCalc, typedFormula, type QuickCalc, type TypedFormula } from '../math/quickRoute';
 import { sendToGraph } from '../components/tools/bridge';
 import { openTerminal, terminal } from '../terminal/session';
@@ -27,7 +28,7 @@ export function quickRoute(text: string): QuickRoute | null {
   if (detected) return { kind: 'tool', detected };
   const calc = quickCalc(text);
   if (calc) return { kind: 'calc', calc };
-  const formula = typedFormula(text);
+  const formula = typedFormula(text) ?? typedFormula(everydayFormula(text) ?? '');
   if (formula) return { kind: 'formula', formula };
   if (looksLikeWordProblem(text)) return { kind: 'ask', question: text.trim().replace(/\s+/g, ' ') };
   return null;

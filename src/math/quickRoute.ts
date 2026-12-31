@@ -87,7 +87,10 @@ export interface QuickCalc {
 
 /** Arithmetic the calculator can do, worked out. Null for anything else, or a sum with no real answer. */
 export function quickCalc(text: string, angle: 'deg' | 'rad' = 'deg'): QuickCalc | null {
-  const bare = text.trim().replace(CALC_LEAD, '').replace(/\s*[?=]\s*$/, '').trim();
+  const typed = text.trim().replace(CALC_LEAD, '').replace(/\s*[?=]\s*$/, '').trim();
+  // cos(60°): the ° says which kind of angle, so it's never read as radians.
+  const bare = /°/.test(typed) ? typed.replace(/\s*°/g, '') : typed;
+  if (bare !== typed) angle = 'deg';
   if (!bare || !ARITHMETIC.test(bare) || !/\d/.test(bare) || !HAS_OP.test(bare)) return null;
   // 1,000 is a thousand; any other comma ("3, 7, 11") makes it a list, not a sum.
   const plain = bare.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');

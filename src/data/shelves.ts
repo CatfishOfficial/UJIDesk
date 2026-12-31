@@ -14,7 +14,7 @@ export const SHELVES: { subject: string; shelf: string; ids: string }[] = [
   {
     subject: 'Math',
     shelf: 'Algebra',
-    ids: 'equations linearEq systems quadratic factoring inequality absValue literal lines standardToSlope slopeFromPoints pointSlope wordProblems percent variation exponents polynomials functions',
+    ids: 'equations linearEq systems quadratic factoring inequality absValue literal lines standardToSlope slopeFromPoints pointSlope wordProblems numbers percent variation exponents polynomials functions',
   },
   { subject: 'Math', shelf: 'Algebra 2', ids: 'expModels logs radicalEq rational nonlinear transforms piecewise conics sequences complex matrices' },
   {
@@ -24,7 +24,7 @@ export const SHELVES: { subject: string; shelf: string; ids: string }[] = [
   },
   { subject: 'Math', shelf: 'Trigonometry', ids: 'rightTrig trig trigRatios sightings triangleLaws anyTriangle lawSines lawCosines triArea unitCircle sinusoid trigEq polar' },
   { subject: 'Math', shelf: 'Statistics', ids: 'data stats spread probability counting distributions sampling confidence hypothesis chiSquare' },
-  { subject: 'Calculus', shelf: 'Calculus', ids: 'derivatives motionCalc relatedRates optimization integrals riemann areaVolume diffEq series' },
+  { subject: 'Calculus', shelf: 'Calculus', ids: 'limits derivatives motionCalc relatedRates optimization integrals riemann areaVolume diffEq series' },
   { subject: 'Physics', shelf: 'Motion & forces', ids: 'simulation kinematics vectors forces energy momentum circular rotation oscillations fluids' },
   { subject: 'Physics', shelf: 'Electricity & magnetism', ids: 'electrostatics capacitors circuits rc magnetism induction' },
   { subject: 'Physics', shelf: 'Waves & light', ids: 'waves sound optics interference' },

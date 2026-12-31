@@ -232,6 +232,15 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
     c.line(9, 1, 3, 14, 'r');
     c.line(10, 1, 4, 14, 'R');
   },
+  numbers: (c) => {
+    // A pizza with one slice pulled out.
+    c.stamp(['....yyyy....', '..yyyyyyyy..', '.yyyyyyyyyy.', '.yyyyyyyyyy.', 'yyyyyyyyyyyy', 'yyyyyyyyyyyy', 'yyyyyyyyyyyy', 'yyyyyyyyyyyy', '.yyyyyyyyyy.', '.yyyyyyyyyy.', '..yyyyyyyy..', '....yyyy....'], 1, 3);
+    c.rect(7, 2, 13, 8, '.');
+    c.stamp(['yyyy..', 'yyyyy.', 'yyyyyy', 'yyyyyy', 'yyyyyy'], 9, 1);
+    for (const [x, y] of [[4, 6], [3, 10], [7, 11], [11, 4], [10, 11]]) { c.rect(x, y, x + 1, y + 1, 'r'); c.px(x + 1, y + 1, 'R'); }
+    c.hline(5, 8, 14, 'Y');
+    c.hline(9, 14, 5, 'Y');
+  },
   percent: (c) => {
     // A price tag with a percent sign.
     c.stamp(['....yyyyyy', '...yyyyyyy', '..yyyyyyyy', '.yyyyyyyyy', '.yyyyyyyyy', '..yyyyyyyy', '...yyyyyyy', '....yyyyyy'], 3, 4);
@@ -619,6 +628,14 @@ export const KIT_ICONS: Record<KitType, (c: Canvas) => void> = {
   dating: (c) => {
     // A spiral fossil in a rock.
     c.stamp(['....oooooo....', '..oOOOOOOOOo..', '.oOyyyyyyyOOo.', 'oOyyoooooyyOOo', 'oOyooyyyooyyOo', 'oOyoyyyyyoyyOo', 'oOyoyyoyyoyyOo', 'oOyoyyoooyyyOo', 'oOyooyyyyyyOOo', 'oOyyoooyyyOOOo', '.oOyyyyyyOOOo.', '..oOOOOOOOOo..', '....oooooo....'], 1, 1);
+  },
+  limits: (c) => {
+    // A curve heading for a hole it never fills.
+    c.vline(2, 1, 14, 'd');
+    c.hline(2, 15, 13, 'd');
+    for (const [x, y] of [[3, 12], [4, 11], [5, 10], [6, 8], [7, 7], [12, 4], [13, 3], [14, 3]]) { c.px(x, y, 'b'); c.px(x, y + 1, 'B'); }
+    c.rect(8, 4, 11, 7, 'r');
+    c.rect(9, 5, 10, 6, 'w');
   },
   derivatives: (c) => {
     // A hill with a line touching it.
