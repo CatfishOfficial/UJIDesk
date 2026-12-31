@@ -32,14 +32,16 @@ interface Saved {
 }
 const FRESH: Saved = { open: false, at: 0, verdicts: {}, samples: [] };
 
+/** A tab left open through the change of rounds still holds the last round's answers. */
+const lastRound = (s: Saved) => s.at > NEW_LOOKS.length || Object.keys(s.verdicts).some((id) => !NEW_LOOKS.some((l) => l.id === id));
+/** Starts over, but remembers the look to put back at the end. */
+const startOver = ({ open, before, samples }: Saved): Saved => ({ ...FRESH, open, before, samples });
+
 function load(): Saved {
   try {
     const now = localStorage.getItem(KEY);
-    if (now) return { ...FRESH, ...JSON.parse(now) };
-    // Round 1 still open: start over, but remember the look to put back at the end.
-    const { open, before, samples } = { ...FRESH, ...JSON.parse(localStorage.getItem(ROUND_1) ?? '{}') } as Saved;
-    if (open) wear(0);
-    return { ...FRESH, open, before, samples };
+    const s: Saved = { ...FRESH, ...JSON.parse(now ?? localStorage.getItem(ROUND_1) ?? '{}') };
+    return !now || lastRound(s) ? startOver(s) : s;
   } catch {
     return FRESH;
   }
@@ -74,6 +76,10 @@ export default function LookReview() {
   const toast = useUI((u) => u.toast);
 
   useEffect(() => {
+    if (lastRound(s)) {
+      if (s.open) wear(0);
+      return setS(startOver(s));
+    }
     try {
       localStorage.setItem(KEY, JSON.stringify(s));
     } catch {
@@ -82,6 +88,7 @@ export default function LookReview() {
   }, [s]);
 
   useEffect(() => {
+    if (s.open) wear(s.at);
     const start = () => {
       const was = load();
       if (was.open) return;
