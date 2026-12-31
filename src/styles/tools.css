@@ -5499,9 +5499,37 @@ p.problem-error {
   min-width: 0;
 }
 .num-field .field-label {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.num-field-under {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kin-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px 12px;
+}
+/* A long name wraps instead of being cut off, and the boxes beside it stay level: names, boxes and
+   chips each share a row across the grid. */
+@supports (grid-template-rows: subgrid) {
+  .num-grid,
+  .kin-fields {
+    row-gap: 0;
+    margin-bottom: -10px;
+  }
+  :is(.num-grid, .kin-fields) > .num-field {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 10px;
+  }
+  :is(.num-grid, .kin-fields) > .num-field > .field-label {
+    align-self: end;
+  }
 }
 .num-field-opt {
   font-weight: 500;
@@ -7851,11 +7879,6 @@ line.fig-tick {
 }
 .fig-water {
   fill: color-mix(in srgb, var(--accent) 9%, transparent);
-}
-.kin-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px 12px;
 }
 .unit-field-box {
   display: flex;

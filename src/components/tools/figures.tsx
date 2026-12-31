@@ -1,3 +1,4 @@
+import { useTidyLabels } from './tidyLabels';
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { Rational } from '../../math/rational';
@@ -369,7 +370,8 @@ export function ShapeFigure({ shape, labels, edits }: { shape: ShapeKind; labels
           <line x1={150} y1={26} x2={150} y2={118} className="fig-dash" />
           <polyline points="150,108 160,108 160,118" className="fig-mark" />
           <Tag x={130} y={131} label={L('b')} />
-          <Tag x={156} y={74} label={L('h')} anchor="start" />
+          {/* Low and to the left of its line, clear of both slanted sides' boxes. */}
+          <Tag x={144} y={94} label={L('h')} anchor="end" />
           {has('s1') && <Tag x={92} y={66} label={L('s1')} anchor="end" />}
           {has('s2') && <Tag x={188} y={66} label={L('s2')} anchor="start" />}
         </>
@@ -542,6 +544,7 @@ export function TermStrip({ terms, op, next, skip }: { terms: string[]; op?: str
 
 /** A small coordinate grid with labelled points, for slope problems. */
 export function PointPlot({ points, note }: { points: [number, number][]; note?: string }) {
+  const tidy = useTidyLabels();
   const W = 240;
   const H = 170;
   const xs = [0, ...points.map((p) => p[0])];
@@ -569,7 +572,7 @@ export function PointPlot({ points, note }: { points: [number, number][]; note?:
   for (let t = Math.ceil(y0 / step) * step; t <= y1 && gridY.length < 200; t += step) gridY.push(t);
   const fmt = (v: number) => (Number.isInteger(v) ? String(v) : round(v, 2)).replace('-', '−');
   return (
-    <svg className="fig fig-plot" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Points ${points.map((p) => `(${fmt(p[0])}, ${fmt(p[1])})`).join(' and ')}`}>
+    <svg ref={tidy} className="fig fig-plot" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Points ${points.map((p) => `(${fmt(p[0])}, ${fmt(p[1])})`).join(' and ')}`}>
       {grid.map((t) => (
         <line key={`x${t}`} x1={X(t)} y1={12} x2={X(t)} y2={H - 12} className="fig-grid" />
       ))}
@@ -637,6 +640,7 @@ export function plotWindow(points: [number, number][], lines: PlotLine[]) {
  */
 export function LinePlot({ points = [], lines = [], label }: { points?: [number, number][]; lines?: PlotLine[]; label: string }) {
   // useId has colons, which don't belong in a url(#…) reference.
+  const tidy = useTidyLabels();
   const clip = `plot${useId().replace(/[^\w-]/g, '')}`;
   const W = 260;
   const H = 150;
@@ -671,7 +675,7 @@ export function LinePlot({ points = [], lines = [], label }: { points?: [number,
   const axisY = Math.min(Math.max(Y(0), P), H - P);
   const axisX = Math.min(Math.max(X(0), P), W - P);
   return (
-    <svg className="fig fig-plot fig-live" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+    <svg ref={tidy} className="fig fig-plot fig-live" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
       <defs>
         <clipPath id={clip}>
           <rect x={P} y={P} width={W - 2 * P} height={H - 2 * P} />
@@ -802,6 +806,10 @@ export function MidsegmentFigure({
   const H = 190;
   // Dimension lines sit outside the triangle, so leave them room.
   const PAD = sideLabels.some(Boolean) ? 44 : 26;
+  // A value like 5x − 4 is wide, so on a slanted side it needs more room to stay off the midpoint's letter.
+  const shownOf = (l: Label) => (l.edit ? l.edit.value || l.edit.placeholder || '?' : l.text);
+  const halfOf = (l: Label) => Math.max(1.5, shownOf(l).length) * 3.8 + 7;
+  const PADX = Math.max(PAD, ...sideLabels.map((l) => (l ? 30 + halfOf(l) : 0)));
   const rad = (d: number) => (d * Math.PI) / 180;
   // Corner 0 and 1 on a level base, corner 2 above (law of sines for its distance from corner 0).
   const b = Math.sin(rad(angles[1])) / Math.sin(rad(angles[2]));
@@ -812,7 +820,7 @@ export function MidsegmentFigure({
   ];
   const xs = raw.map((p) => p[0]);
   const ys = raw.map((p) => p[1]);
-  const scale = Math.min((W - 2 * PAD) / (Math.max(...xs) - Math.min(...xs)), (H - 2 * PAD) / (Math.max(...ys) - Math.min(...ys)));
+  const scale = Math.min((W - 2 * PADX) / (Math.max(...xs) - Math.min(...xs)), (H - 2 * PAD) / (Math.max(...ys) - Math.min(...ys)));
   const ox = (W - (Math.max(...xs) - Math.min(...xs)) * scale) / 2 - Math.min(...xs) * scale;
   const oy = (H - (Math.max(...ys) - Math.min(...ys)) * scale) / 2 - Math.min(...ys) * scale;
   const P = raw.map(([x, y]) => [ox + x * scale, oy + y * scale] as Pt2);
@@ -900,11 +908,11 @@ export function MidsegmentFigure({
         const d = unit2(sub2(P[c], P[a]));
         let nrm: Pt2 = [-d[1], d[0]];
         if ((M[i][0] - G[0]) * nrm[0] + (M[i][1] - G[1]) * nrm[1] < 0) nrm = [-nrm[0], -nrm[1]];
-        const A = along(P[a], nrm, 30);
-        const C = along(P[c], nrm, 30);
+        const out = Math.max(30, 16 + 8 * Math.abs(nrm[0]) + 18 * Math.abs(nrm[1]) + halfOf(l) * Math.abs(nrm[0]));
+        const A = along(P[a], nrm, out);
+        const C = along(P[c], nrm, out);
         const mid: Pt2 = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2];
-        const shown = l.edit ? l.edit.value || l.edit.placeholder || '?' : l.text;
-        const half = Math.min(Math.hypot(C[0] - A[0], C[1] - A[1]) / 2 - 8, shown.length * 3.8 + 7);
+        const half = Math.min(Math.hypot(C[0] - A[0], C[1] - A[1]) / 2 - 8, halfOf(l));
         const g1 = along(mid, [-d[0], -d[1]], half);
         const g2 = along(mid, d, half);
         const tick = (p: Pt2) => <line x1={p[0] - nrm[0] * 5} y1={p[1] - nrm[1] * 5} x2={p[0] + nrm[0] * 5} y2={p[1] + nrm[1] * 5} className="fig-dim" />;
@@ -1148,6 +1156,7 @@ export function CentroidPlot({
   /** The point being found: the centroid, or a corner. */
   ask?: 'g' | number;
 }) {
+  const tidy = useTidyLabels();
   const W = 290;
   const H = 210;
   const PAD = 30;
@@ -1191,7 +1200,7 @@ export function CentroidPlot({
   };
   const what = full ? `Triangle ${v.join('')} with its medians${centroid ? ` meeting at ${g}` : ''}` : 'A grid with the points typed so far';
   return (
-    <svg className="fig fig-plot fig-cen" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={what}>
+    <svg ref={tidy} className="fig fig-plot fig-cen" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={what}>
       {lines(x0, x1).map((t) => (
         <line key={`x${t}`} x1={X(t)} y1={4} x2={X(t)} y2={H - 4} className={t === 0 ? 'fig-axis' : 'fig-grid'} />
       ))}

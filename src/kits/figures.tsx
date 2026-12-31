@@ -1,6 +1,7 @@
 import { useId, useMemo, type ReactNode, type RefObject } from 'react';
 import { niceStep } from '../components/tools/figures';
 import { MathView, grouped } from '../components/ui/MathView';
+import { useTidyLabels } from '../components/tools/tidyLabels';
 import { np, npTo } from './kit';
 
 /** Pictures shared by the kits. Colours come from the theme, so light, dark and every look work. */
@@ -113,6 +114,7 @@ const SAMPLES = 220;
 export function Plot({ label, x, y, curves = [], paths = [], points = [], shade = [], bars = [], vlines = [], hlines = [], arrows = [], yAxis = true, numbers = true, square, w = 320, h = 200, xName, yName, children }: PlotProps) {
   // Anything that isn't a real place (1/0) just isn't drawn.
   [points, vlines, hlines] = [points.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y)), vlines.filter((l) => Number.isFinite(l.x)), hlines.filter((l) => Number.isFinite(l.y))];
+  const tidy = useTidyLabels();
   const clip = `kp${useId().replace(/[^\w-]/g, '')}`;
   const P = 10;
   let [x0, x1] = x;
@@ -245,7 +247,7 @@ export function Plot({ label, x, y, curves = [], paths = [], points = [], shade 
   // A tick's number stays off when a point's label is already there.
   const covered = (x: number, y: number, wide: number) => placed.some(({ p, box }) => p.label && x < box[2] && x + wide > box[0] && y < box[3] && y + 9 > box[1]);
   return (
-    <svg className="fig kit-plot" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
+    <svg ref={tidy} className="fig kit-plot" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
       <defs>
         <clipPath id={clip}>
           <rect x={P} y={P} width={w - 2 * P} height={h - 2 * P} rx={3} />

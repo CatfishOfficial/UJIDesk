@@ -1,4 +1,5 @@
-import { useId, useRef, type ReactNode } from 'react';
+import { useTidyLabels } from '../tidyLabels';
+import { useId, type ReactNode } from 'react';
 import { tickText, ticksOver } from '../figures';
 import { ArrowDefs, DragHandle, PhysicsStage, Vec, fmtTime } from './PhysicsStage';
 import { useSolver } from '../problem/solverContext';
@@ -48,7 +49,7 @@ function VecKey({ id, x, y, items }: { id: string; x: number; y: number; items: 
 /** A ball flying its path, with its velocity and the velocity's parts; drag the launch arrow to change the angle. */
 export function ProjectileStage({ si, fmt, range, top }: { si: Record<string, number>; fmt: Fmt; range: string; top: string }) {
   const id = useId().replace(/:/g, '');
-  const svg = useRef<SVGSVGElement>(null);
+  const svg = useTidyLabels(key(si) + fmt.unit);
   const solver = useSolver();
   const { v_x: vx, v_y: vy, g, T } = si;
   const y0 = si.y_0 ?? 0;
@@ -121,10 +122,10 @@ export function ProjectileStage({ si, fmt, range, top }: { si: Record<string, nu
                 {tickText(v, yt)}
               </text>
             ))}
-            <text x={W - right + 4} y={H - 4} textAnchor="end" className="fig-tick">
+            <text x={W - right + 4} y={H - 4} textAnchor="end" className="fig-tick is-name">
               distance ({fmt.unit})
             </text>
-            <text x={4} y={12} className="fig-tick">
+            <text x={4} y={12} className="fig-tick is-name">
               height ({fmt.unit})
             </text>
             <line x1={X(peak.x)} y1={Y(peak.y)} x2={X(peak.x)} y2={Y(0)} className="fig-guide" />
@@ -132,7 +133,8 @@ export function ProjectileStage({ si, fmt, range, top }: { si: Record<string, nu
             <path d={path(t, 40)} className="fig-path" />
             <circle cx={launch.x} cy={launch.y} r={3} className="fig-dot" />
             <circle cx={X(vx * T)} cy={Y(0)} r={3} className="fig-dot" />
-            <text x={X(peak.x)} y={Math.max(12, Y(peak.y) - 7)} textAnchor="middle" className="fig-label">
+            {/* Highest right at the start: beside the axis's name, not on it. */}
+            <text x={X(peak.x) < 92 && Y(peak.y) < 40 ? 64 : X(peak.x)} y={Math.max(12, Y(peak.y) - (X(peak.x) < 92 ? 12 : 7))} textAnchor={X(peak.x) < 92 && Y(peak.y) < 40 ? 'start' : 'middle'} className="fig-label">
               H = {top}
             </text>
             <text x={Math.min(X(vx * T), W - right)} y={Y(0) - 6} textAnchor="end" className="fig-label">
@@ -147,7 +149,7 @@ export function ProjectileStage({ si, fmt, range, top }: { si: Record<string, nu
             {solver && (
               <>
                 <line x1={launch.x} y1={launch.y} x2={tip.x} y2={tip.y} className="pstage-launch" />
-                <text x={tip.x + 9} y={tip.y + 4} className="fig-tick">
+                <text x={tip.x + 9} y={tip.y + 4} className="fig-tick is-name">
                   {deg}°
                 </text>
                 <DragHandle

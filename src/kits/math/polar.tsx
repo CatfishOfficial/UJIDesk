@@ -1,3 +1,4 @@
+import { useTidyLabels } from '../../components/tools/tidyLabels';
 import { useState } from 'react';
 import type { Markup } from '../../math/markup';
 import { fmtR } from '../../math/markup';
@@ -17,13 +18,14 @@ const eq = (v: number) => (num1(v).exact ? '=' : '≈');
 
 /** Rings and spokes, with whatever goes on top. */
 function Grid({ r, children, label, w = 260 }: { r: number; children: (P: (x: number, y: number) => [number, number]) => React.ReactNode; label: string; w?: number }) {
+  const tidy = useTidyLabels();
   const c = w / 2;
   const k = (c - 20) / r;
   const step = [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500].find((s) => r / s <= 5) ?? r / 4;
   const rings = Array.from({ length: Math.floor(r / step + 1e-9) }, (_, j) => (j + 1) * step);
   const P = (x: number, y: number): [number, number] => [c + x * k, c - y * k];
   return (
-    <svg className="fig polar" viewBox={`0 0 ${w} ${w}`} role="img" aria-label={label}>
+    <svg ref={tidy} className="fig polar" viewBox={`0 0 ${w} ${w}`} role="img" aria-label={label}>
       {rings.map((q) => <circle key={q} cx={c} cy={c} r={q * k} className="fig-grid" fill="none" />)}
       {Array.from({ length: 12 }, (_, j) => { const a = (j * Math.PI) / 6; return <line key={j} x1={c} y1={c} x2={c + Math.cos(a) * r * k} y2={c - Math.sin(a) * r * k} className={j % 3 === 0 ? 'fig-axis' : 'fig-grid'} />; })}
       {rings.filter((_, j) => rings.length < 5 || j % 2 === 1).map((q) => <text key={q} x={c + q * k} y={c + 11} textAnchor="middle" className="fig-tick-label">{np(q)}</text>)}

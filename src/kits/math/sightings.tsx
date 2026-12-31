@@ -1,3 +1,4 @@
+import { useTidyLabels } from '../../components/tools/tidyLabels';
 import { rightTriangle, vector } from '../../links/sets';
 import { Fig, Tag, type Label } from '../../components/tools/figures';
 import { figEdit } from '../../components/tools/problem/fields';
@@ -302,6 +303,7 @@ function trip(i: Inputs): KitOk {
 
 /** The trip as a map, north up. */
 function Trip({ b1, b2, d1, d2, labels }: { b1: number; b2: number; d1: number; d2: number; labels: [string, string, string] }) {
+  const tidy = useTidyLabels();
   const [W, H] = [300, 210];
   const go = ([x, y]: [number, number], b: number, d: number): [number, number] => [x + d * sinD(b), y - d * cosD(b)];
   const raw = [[0, 0] as [number, number]];
@@ -323,7 +325,7 @@ function Trip({ b1, b2, d1, d2, labels }: { b1: number; b2: number; d1: number; 
   };
   const north = ([x, y]: number[], b: number) => { const e = [x + 17 * sinD(b), y - 17 * cosD(b)]; return <g><path d={`M${x},${y} V${y - 34} M${x - 3},${y - 29} L${x},${y - 34} L${x + 3},${y - 29}`} className="sight-dim" /><path d={`M${x},${y - 17} A17,17 0 ${b > 180 ? 1 : 0} 1 ${e[0]},${e[1]}`} className="fig-arc" /><text x={x} y={y - 38} textAnchor="middle" className="fig-key">N</text></g>; };
   return (
-    <svg className="fig kit-tri" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The trip on a map, north at the top">
+    <svg ref={tidy} className="fig kit-tri" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The trip on a map, north at the top">
       <path d={`M${P[0]} L${P[1]} L${P[2]} Z`} className="fig-shape sight-trip" />
       {north(P[0], b1)}
       {north(P[1], b2)}
