@@ -167,6 +167,7 @@ vectors, conics, rational functions and the unit circle.
 | **Perpendicular bisector** used to answer with the plain slope between the points. Now it gives the line. | |
 | **Radians in Arcs:** "radius 5 angle 2 radians" was read as 2 degrees. The Angle box now takes `2 rad` and `π/3` too. | |
 | **Loans and interest** go to the cent. `monthly payment 20000 loan 6% 5 years` works in the type box. | |
+| **Three more wrong answers fixed:** the diagonal of a square with side 5, the orbital period of Earth (it goes around the sun), and `sqrt(-4)`, which now says 2i. | |
 | **Partial fractions** (Rational expressions → Split up): `(3x+5)/((x+1)(x+2))`, repeated factors and quadratics too. | |
 | **Factoring with several letters** (Polynomials → Factor): `3x^2y + 6xy^2`, `x^2 - 4y^2`, `ax + ay + bx + by`. | |
 | **"graph …"** in the type box: `graph y = x^2 and y = 2x + 1`. Before tonight the word "graph" got nothing. | |
@@ -185,7 +186,7 @@ vectors, conics, rational functions and the unit circle.
 
 ## 10. Checks run
 
-- All 4,840 unit tests pass (they include odd input for every solver, and
+- All 4,860 unit tests pass (they include odd input for every solver, and
   checks that steps read tidily and calculator lines work out), and
   the 8 solver-consistency checks. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.

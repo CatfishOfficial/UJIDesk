@@ -61,6 +61,21 @@ export function moreMath(raw: string): DetectedProblem | null {
     return dx.isZero() ? null : hit('distance', { x1: p[0][0].toString(), y1: p[0][1].toString(), x2: p[1][0].toString(), y2: p[1][1].toString() });
   }
   if ((m = line(String.raw`(\d+(?:\.\d+)?)\s*(?:%|percent)\s+(?:off|discount\s+on)\s+(?:of\s+)?\$?(\d+(?:\.\d+)?)`).exec(s))) return hit('percent', { mode: 'price', price: m[2], off: m[1], tax: '' });
+  // A planet goes around the sun, so that's what's in the middle, not the planet.
+  if ((m = /\b(?:orbital\s+)?period\s+of\s+(?:the\s+)?(?:planet\s+)?(?:mercury|venus|earth|mars|jupiter|saturn|uranus|neptune|pluto)\b(?!'s)/.exec(s)) && !/satellite|moon|altitude|above|rotat|\bkg\b/.test(s)) {
+    const far = /(\d*\.?\d+(?:e\d+|\s*(?:x|×|\*)\s*10\s*\^\s*\d+)?)\s*(km|m|au|million km)\b/.exec(s.slice(m.index + m[0].length));
+    if (far) {
+      const v = Number(far[1].replace(/\s*(?:x|×|\*)\s*10\s*\^\s*/, 'e'));
+      const a = v / { au: 1, m: 1.495978707e11, km: 1.495978707e8, 'million km': 149.5978707 }[far[2]]!;
+      if (a > 0.01) return hit('sky', { mode: 'kepler', a: String(Number(a.toPrecision(4))) });
+    }
+  }
+  if ((m = /^solve\s+(?:the\s+|a\s+)?triangle\s*:?\s*(?:with\s+)?(?:sides?\s*(?:of\s+)?)?(\d+(?:\.\d+)?)\s*,?\s*(?:and\s+)?(\d+(?:\.\d+)?)\s*,?\s*(?:and\s+)?(\d+(?:\.\d+)?)$/.exec(s))) return hit('lawCosines', { mode: 'angle', a: m[1], b: m[2], c: m[3] });
+  if ((m = line(String.raw`sum\s+of\s+(?:the\s+|an?\s+)?(?:first\s+(\d+)\s+terms\s+of\s+)?(?:the\s+|an?\s+)?(?:arithmetic|geometric)\s+(?:series|sequence|progression)\s*:?\s*(-?[\d.]*\d(?:\s*[,+\s]\s*-?[\d.]*\d){2,}?)\s*[,+]?\s*(?:\.{2,}|…)?\s*(?:,|for|to|with)?\s*(?:the\s+)?(?:first\s+)?(?:(\d+)\s+terms)?`).exec(s)) && (m[1] ?? m[3])) return hit('sequences', { terms: m[2].split(/[,+\s]+/).join(', '), n: m[1] ?? m[3] });
+  // A sum on two dice, or a number one die can't show.
+  if ((m = line(String.raw`(?:probability|chances?|odds)\s+of\s+(?:rolling|getting)\s+(?:an?\s+)?(?:(sum|total)\s+of\s+)?(\d{1,2})(?:\s+(?:with|on|using)\s+(?:two|2|a pair of)\s+(dice))?`).exec(s)) && (m[1] || (m[3] && Number(m[2]) > 6)) && Number(m[2]) > 1 && Number(m[2]) < 13) return hit('probability', { mode: 'one', k: String(6 - Math.abs(7 - Number(m[2]))), n: '36' });
+  if ((m = line(String.raw`(\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+what\s+(?:number\s+)?is\s+(\d+(?:\.\d+)?)`).exec(s))) return hit('percent', { mode: 'of', part: m[2], pct: m[1] });
+  if ((m = line(String.raw`(?:what\s+)?(?:fraction|part)\s+(?:is\s+)?(\d+)\s+(?:out\s+)?of\s+(\d+)`).exec(s))) return hit('numbers', { mode: 'fractions', e: `${m[1]}/${m[2]}` });
   // Genes on the X, written out: XHXh × XHY.
   if ((m = /\bX\^?\{?([A-Za-z])\}?X\^?\{?([A-Za-z])\}?\s*(?:x|×|and|with|crossed with)\s*X\^?\{?([A-Za-z])\}?Y\b/.exec(t)) && new Set([m[1], m[2], m[3]].map((l) => l.toLowerCase())).size === 1) {
     const small = [m[1], m[2]].filter((l) => l === l.toLowerCase()).length;
@@ -183,6 +198,13 @@ export function moreFormula(raw: string): string | null {
   if (m) return `P = a + b + c\na = ${m[1]}\nb = ${m[2]}\nc = ${m[3]}`;
   m = one(String.raw`(?:net\s+)?force\s+(?:of|on|for|if|when|with|needed\s+for)?\s*(?:a\s+)?mass\s*(?:of|=|is)?\s*${P}\s*(k?g)?\s*,?\s*(?:and\s+)?accel(?:eration)?\s*(?:of|=|is)?\s*${P}\s*(?:m\/s(?:\^2|²|\/s))?`);
   if (m) return `F = m a\nm = ${m[1]} ${m[2] ?? 'kg'}\na = ${m[3]} m/s^2`;
+  m = one(String.raw`(height|radius)\s+(?:of|for)\s+(?:a\s+|the\s+)?(cylinder|cone)\s+(?:with\s+|if\s+(?:the\s+)?|whose\s+)?(?:a\s+)?(?:volume\s*(?:of|=|is)?\s*${P}\s*,?\s*(?:and\s+)?(?:a\s+)?(radius|height)\s*(?:of|=|is)?\s*${P}|(radius|height)\s*(?:of|=|is)?\s*${P}\s*,?\s*(?:and\s+)?(?:a\s+)?volume\s*(?:of|=|is)?\s*${P})`);
+  if (m && m[1] !== (m[4] ?? m[6])) {
+    const [V, other, k] = [m[3] ?? m[8], m[5] ?? m[7], m[2] === 'cone' ? '3 ' : ''];
+    return m[1] === 'height' ? `h = ${k}V / (π r^2)\nV = ${V}\nr = ${other}` : `r = sqrt(${k}V / (π h))\nV = ${V}\nh = ${other}`;
+  }
+  m = one(String.raw`(?:force\s+(?:to|needed\s+to|required\s+to)\s+(?:stretch|compress)\s+(?:a\s+|the\s+)?spring)\s*,?\s*(?:with\s+|of\s+)?(?:a\s+)?(?:k|spring constant|constant)\s*(?:=|of|is)?\s*${P}\s*(?:n\/m)?\s*,?\s*(?:by\s+)?${P}\s*(m|cm|mm)`);
+  if (m) return `F = k x\nk = ${m[1]} N/m\nx = ${m[2]} ${m[3]}`;
   // Paying a loan back, the same amount each month.
   const pay = /\bmonthly\s+payments?\b/.test(s) && !/down payment|\bdown\b|how (?:long|many)|total|extra|balloon|fee/.test(s) && [/(\d+(?:\.\d+)?)\s*(?:%|percent)/.exec(s), /(\d+(?:\.\d+)?)[- ]*(years?|yrs?|months?|mos?)\b/.exec(s)];
   if (pay && pay[0] && pay[1]) {

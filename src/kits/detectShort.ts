@@ -163,7 +163,7 @@ export function shortFormula(raw: string): string | null {
   // Useful out, over what went in.
   if (/efficien/.test(s) && !/engine|carnot/.test(s) && only(2)) {
     const two = joules.length === 2 ? joules : of(l, ['W', 'kW']);
-    if (two.length === 2 && two[0].u === two[1].u && /input|put in|uses?|used|supplied|takes?|given|total/.test(s) && /output|out\b|useful|work|gives?|lifts?|delivers?/.test(s)) {
+    if (two.length === 2 && two[0].u === two[1].u && /input|put in|\d\s*k?[jw]\s+in\b|uses?|used|supplied|takes?|given|total/.test(s) && /output|out\b|useful|work|gives?|lifts?|delivers?/.test(s)) {
       const [a, b] = two.map((x) => Number(x.v));
       return `e = W_out / W_in * 100\nW_out = ${Math.min(a, b)} ${two[0].u}\nW_in = ${Math.max(a, b)} ${two[0].u}`;
     }

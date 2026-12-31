@@ -30,6 +30,7 @@ const SAID: [RegExp, RegExp][] = [
   [/^each inside/, /(?:an? |each )?interior angles?/],
   [/^sum inside$/, /sum of (?:the |all )*(?:interior )?angles/],
   [/^new (?:vertex|corner)$/, /vertex|corner/],
+  [/^the √ sign means$/, /(?:simplify\s+)?(?:sqrt|√|square root(?: of)?)\s*\(?\s*(?:-|negative).*/],
   [/^shift$/, /(?:phase|horizontal) shift/],
   [/^vertex form$/, /(?:write|put|convert|change|rewrite)?.*vertex form.*/],
   [/^as parts$/, /<[^>]*>.*/],

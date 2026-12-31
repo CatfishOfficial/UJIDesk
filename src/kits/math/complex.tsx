@@ -193,6 +193,8 @@ function rootsOf(i: Inputs): KitOk {
   const label = `${k === 2 ? 'Square' : k === 3 ? 'Cube' : `${k}th`} roots of ${plain(cm(z))}`;
   return {
     ok: true, answer, answerPlain: plain(answer), answerSize: 'lg', steps, label,
+    // √(−4) is one number, 2i. Both of them square to −4, but the sign only means the first.
+    details: k === 2 && b === 0 && a < 0 ? [{ label: 'The √ sign means', value: `√{${cm(z)}} = ${f(all[0])}` }] : undefined,
     quantities: [{ key: 'size', label: 'Size of every root', symbol: 'r', value: s }, { key: 'deg', label: 'Angle of the first root', symbol: 'θ', value: all[0], unit: '°', dim: 'angle' }],
     graph: { text: circleText(0, 0, s * s), points: all.map((d): [number, number] => [s * Math.cos((d * Math.PI) / 180), s * Math.sin((d * Math.PI) / 180)]), around: [[-s, -s], [s, s]] },
     figure: <Plane label={`The ${k} roots, evenly spread round a circle`} circle={s} zs={all.map((d, j) => ({ z: [s * Math.cos((d * Math.PI) / 180), s * Math.sin((d * Math.PI) / 180)], name: j < 6 ? `${j + 1}` : '', tone: j ? 'accent' : 'coral' }))} />,

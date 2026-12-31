@@ -399,7 +399,7 @@ const RULES: Rule[] = [
       if (r && t) return hit('circles', { mode: 'arc', c_find: 'arc', r, t });
     }
     const shape = /\b(cylinder|cone|sphere|ball|pyramid|triangular prism|rectangular prism|box|cube)\b/.exec(s)?.[1];
-    if (shape && /volume|surface area/.test(s) && !/\b(?:least|smallest|biggest|largest|maxim\w*|minimi\w*|corners?|how fast|rate|expand\w*|melt\w*)\b/.test(s)) {
+    if (shape && /volume|surface area/.test(s) && !/^(?:(?:find|what(?:'s| is))\s+)?(?:the\s+)?(?:height|radius)\s+(?:of|for)\s+(?:a\s+|the\s+)?(?:cylinder|cone)\b/.test(s) && !/\b(?:least|smallest|biggest|largest|maxim\w*|minimi\w*|corners?|how fast|rate|expand\w*|melt\w*)\b/.test(s)) {
       const r = near(s, /radius/, null) || (near(s, /diameter/, null) && String(Number(near(s, /diameter/, null)) / 2)) || (/\br\s*=?\s*(\d+(?:\.\d+)?)/.exec(s)?.[1] ?? '');
       const h = near(s, /height|tall|high/, /(?:cm|m|in|ft)?\s*(?:tall|high)/) || (/\bh\s*=?\s*(\d+(?:\.\d+)?)/.exec(s)?.[1] ?? '');
       if (shape === 'cylinder' || shape === 'cone') return hit('solids', { mode: 'vol', c_shape: shape === 'cone' ? 'cone' : 'cyl', r, h });

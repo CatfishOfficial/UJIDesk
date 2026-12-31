@@ -11,7 +11,7 @@ import { easier } from './units';
  * or a twist in the wording, and it's left for something that can really read it.
  */
 
-const KINDS: [string, string][] = [['len', 'm'], ['mass', 'kg'], ['time', 's'], ['speed', 'm/s'], ['acc', 'm/s^2'], ['force', 'N'], ['energy', 'J'], ['watt', 'W'], ['freq', 'Hz'], ['amp', 'A'], ['volt', 'V'], ['ohm', 'Ω'], ['vol', 'm^3'], ['mol', 'mol']];
+const KINDS: [string, string][] = [['len', 'm'], ['mass', 'kg'], ['time', 's'], ['speed', 'm/s'], ['acc', 'm/s^2'], ['force', 'N'], ['energy', 'J'], ['watt', 'W'], ['freq', 'Hz'], ['amp', 'A'], ['volt', 'V'], ['ohm', 'Ω'], ['vol', 'm^3'], ['mol', 'mol'], ['charge', 'C']];
 function kindOf(u: string): string {
   if (/^(?:rad\/s|rpm)$/.test(u)) return 'spin';
   try { const d = parseUnit(u).dim; return u ? KINDS.find(([, x]) => dimEq(d, parseUnit(x).dim))?.[0] ?? '' : ''; } catch { return ''; }
@@ -55,6 +55,9 @@ const ROWS: Row[] = [
   // Megahertz and up is radio or light, unless it says otherwise.
   ['freq', /^(?!.*\b(?:sound|ultrasound|water|string|rope|tone|speed)\b).*\bwavelength\b/, ([f]) => (/^[MGTP]Hz$/.test(f.u) ? `λ = c / f\nc = 299792458 m/s\nf = ${f.q}` : null)],
   ['force len', /^(?:what(?:'s| is)\s+|find\s+|calculate\s+)?(?:the\s+)?work\b(?!.*\b(?:spring|stretch\w*|compress\w*)\b)/, ([F, d]) => `W = F d\nF = ${F.q}\nd = ${d.q}`],
+  ['charge time', /\bcurrent\b/, ([q, t]) => `I = Q / t\nQ = ${q.q}\nt = ${t.q}`],
+  ['speed acc', /\b(?:stopping|braking)\s+distance\b|\bhow far\b.*\bstop\b/, ([v, a]) => `d = v^2 / (2 a)\nv = ${v.q}\na = ${a.q}`],
+  ['force', /^(?:what(?:'s| is)\s+|find\s+)?(?:the\s+)?mass\s+of\b/, ([W]) => `m = W / g\nW = ${W.q}\n${G}`],
   ['amp time', /\bcharge\b/, ([i, t]) => `Q = I t\nI = ${i.q}\nt = ${t.q}`],
   ['len', /\b(?:electric |electrostatic |coulomb )?(?:force|repulsion|attraction)\b.*\bbetween\s+(?:two\s+)?(?:electrons|protons|an?\s+(?:electron|proton)\s+and\s+an?\s+(?:electron|proton))/, ([r]) => `F = k e^2 / r^2\nk = 8.988e9 N*m^2/C^2\ne = 1.602e-19 C\nr = ${r.q}`],
   ['mass', /\bvolume\b.*\bof\b/, ([m], s) => { const d = stuff(s); return d ? `V = m / ρ\nm = ${m.q}\nρ = ${d} g/mL\nV in ${/^k|^lb/.test(m.u) ? 'L' : 'mL'}` : null; }],
