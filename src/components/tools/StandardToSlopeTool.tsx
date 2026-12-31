@@ -6,6 +6,7 @@ import { solveFromEquation } from '../../math/standardToSlope';
 import { parseLinearEquation, toStandard } from '../../math/linear';
 import { buildStandardLesson } from '../../math/lessons';
 import { fmtR, fmtTerms, toPlain } from '../../math/markup';
+import { Rational } from '../../math/rational';
 import { guideStandard } from '../../math/teaching';
 import { LivePlot } from './figures';
 import { plotLineOf } from './problem/fields';
@@ -38,7 +39,7 @@ export function solve(inputs: Inputs): SolvedView {
     answer: r.answer,
     answerPlain: r.answerPlain,
     caption: `${r.horizontal ? 'Horizontal line. ' : ''}Slope m = ${r.m.toString().replace('-', '−')}, y-intercept b = ${r.b.toString().replace('-', '−')}`,
-    details: [{ label: 'Crosses the y-axis', value: `(0, ${fmtR(r.b)})` }, ...(r.m.isZero() ? [] : [{ label: 'Crosses the x-axis', value: `(${fmtR(r.b.neg().div(r.m))}, 0)` }])],
+    details: [{ label: 'Crosses the y-axis', value: `(0, ${fmtR(r.b)})` }, ...(r.m.isZero() ? [] : [{ label: 'Crosses the x-axis', value: `(${fmtR(r.b.neg().div(r.m))}, 0)` }]), { label: 'Parallel lines have slope', value: fmtR(r.m) }, { label: 'Perpendicular lines have slope', value: r.m.isZero() ? '"undefined (vertical)"' : fmtR(Rational.of(-1).div(r.m)) }],
     quantities: [{ key: 'm', label: 'Slope', symbol: 'm', value: r.m.toNumber() }, { key: 'b', label: 'y-intercept', symbol: 'b', value: r.b.toNumber() }],
     graph: { text: r.answerPlain },
   };

@@ -50,6 +50,7 @@ export function tidy(raw: string): string {
   t = t.replace(/(?<![\d.])((?:\d+(?:\.\d+)?\s*,\s*)*\d+(?:\.\d+)?\s*,?\s*(?:and|&)\s*)(\d+(?:\.\d+)?)\s*(k?ohms?|kΩ|Ω|MΩ|µF|nF|pF)(?![a-zA-Z])/gi, (_all, lead: string, last: string, u: string) => `${lead.replace(/\d+(?:\.\d+)?/g, (d) => `${d} ${u}`)}${last} ${u}`);
 
   // Trig, logs and roots in words.
+  t = t.replace(/\b(?:inverse|arc) ?(sine|cosine|tangent)\s+(?:of\s+)?\(?(-?\d*\.?\d+(?:\/\d+)?)\)?/gi, (_a, f: string, v: string) => `arc${f.slice(0, 3).toLowerCase()}(${v})`);
   t = t.replace(/\b(sine|cosine|tangent)\s+of\s+(?=-?\d)/gi, (_a, f: string) => `${f.slice(0, 3).toLowerCase()} `)
     .replace(/\b(sin|cos|tan|sec|csc|cot)\s+(?:of\s+)?\(?(-?\d+(?:\.\d+)?)\)?\s*(?:degrees?|deg)\b/gi, (_a, f: string, d: string) => `${f.toLowerCase()}(${d}°)`)
     .replace(/\b(sin|cos|tan|sec|csc|cot)\s+of\s+(-?\d+(?:\.\d+)?)(?=\s*(?:\?|$))/gi, (_a, f: string, d: string) => `${f.toLowerCase()}(${d})`)
@@ -57,6 +58,18 @@ export function tidy(raw: string): string {
     .replace(/^((?:what(?:'s| is)|find|evaluate|calculate)\s+)?(?:the\s+)?cube root (?:of\s+)?(\d+(?:\.\d+)?)\s*\??$/i, 'cbrt($2)')
     .replace(/^((?:what(?:'s| is)|find|evaluate|calculate)\s+)?(?:the\s+)?(?:square root|sqrt) (?:of\s+)?(\d+(?:\.\d+)?)\s*\??$/i, 'sqrt($2)')
     .replace(/^(.+?),?\s+(?:simplified|in simplest (?:radical )?form)\s*\??$/i, (_a, e: string) => `simplify ${e.replace(/^(?:what(?:'s| is)|write)\s+/i, '')}`);
+
+  // "Derivative of t^2": the tools write their one letter as x.
+  const calc = /^((?:(?:find|what(?:'s| is)|calculate|evaluate)\s+)?(?:the\s+)?(?:(?:first|second|third)\s+)?(?:anti-?)?(?:derivative|integral)\s+of\s+)([-+\d\s.*/^()²³]*([a-wz])[-+\d\s.*/^()²³a-wz]*)$/.exec(t);
+  if (calc && calc[3] !== 'e' && !/[a-z]{2}/.test(calc[2]) && new Set(calc[2].match(/[a-z]/g)).size === 1) t = calc[1] + calc[2].replaceAll(calc[3], 'x');
+  // "… with respect to x" when x is the only letter there is.
+  t = t.replace(/^((?=.*(?:deriv|differentiate|integra)).*?)\s*,?\s+with respect to ([a-z])\s*\??$/i, (all, e: string, v: string) => (new RegExp(`\\b\\d*${v}\\b|${v}\\^`).test(e) && !new RegExp(`\\b\\d*[^\\W\\d${v}](?:\\^|\\b)`).test(e.replace(/\b(?:a|the|of|find|derivative|integral)\b/gi, ' ')) ? e : all));
+
+  // "dH = -100 kJ", with the triangle left out, and a temperature with no unit beside it.
+  if (/\bd[HSG]\s*=/.test(t)) t = t.replace(/\bd([HSG])\s*=/g, 'Δ$1 =').replace(/\bT\s*=\s*(\d+(?:\.\d+)?)(?![\d.]|\s*(?:K|C|°))/g, 'T = $1 K');
+  t = t.replace(/(?<![\d.])(\d+(?:\.\d+)?)\s+and\s+(\d+(?:\.\d+)?)\s*(k?Hz)\b/g, '$1 $3 and $2 $3');
+  // "F = ma m = 5 a = 3": commas between the pieces.
+  if ((t.match(/=/g) ?? []).length > 1 && /^[A-Za-z]\w?\s*=\s*[^=]*[A-Za-z]/.test(t) && !/,|;|\n/.test(t)) t = t.replace(/(?<=[\w)²³])(?<![-+*/]\s*\d*\.?\d+)\s+(?=[A-Za-z]\w?\s*=\s*-?[\d.])/g, ', ');
 
   // Weather reports leave the ° off.
   if (/wind ?chill|heat index|dew ?point|relative humidity|wet[- ]bulb/i.test(t)) t = t.replace(/(-?\d+(?:\.\d+)?)\s*([FC])\b/gi, (_a, d: string, u: string) => `${d}°${u.toUpperCase()}`);

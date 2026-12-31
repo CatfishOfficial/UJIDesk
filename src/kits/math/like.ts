@@ -167,3 +167,11 @@ export function canSimplify(raw: string, asked: boolean): boolean {
     return (parts.some((p) => p.opens) || join(all).some((g) => g.of.length > 1)) && /[+\-−(]/.test(raw);
   } catch { return false; }
 }
+
+/**
+ * "6x^2/2x" by the letter of the law is (6x²/2)·x, but nobody writing it means
+ * that: 2x is one thing, so it goes underneath whole. Only when there's a letter
+ * on top; "1/2x" is left as it was typed.
+ */
+export const wholeBottom = (t: string) =>
+  t.replace(/([\w^²³]*[a-z][\w^²³]*|\))(\s*\/\s*)(\d+(?:[a-z](?:\^-?\d+|[²³])?)+|[a-z](?:\^-?\d+|[²³])?(?:[a-z](?:\^-?\d+|[²³])?)+)(?![\w(^²³])/gi, (all, top: string, slash: string, low: string) => (/[a-z]{4,}/i.test(low) || /sqrt|sin|cos|tan|log|ln/i.test(top + low) ? all : `${top}${slash}(${low})`));

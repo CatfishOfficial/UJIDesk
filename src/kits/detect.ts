@@ -81,7 +81,7 @@ const unitName = (u: string) => {
   const v = u.replace(/[μ]/g, 'µ').replace(/^u(?=[CFAHTmsLV])/, 'µ').replace(/ohms?$/i, 'Ω').replace(/\s|\*\*|[()]/g, '').replace(/²/g, '^2').replace(/³/g, '^3').replace(/^([a-zA-Z]+)(\d)$/, '$1^$2').replace(/([a-zA-Z])(\d)$/, '$1^$2').replace(/\*/g, '·');
   return WORD_UNITS[v.toLowerCase()] ?? WORD_UNITS[v.toLowerCase().replace(/s$/, '')] ?? v;
 };
-const canConvert = (a: string, b: string) => {
+export const canConvert = (a: string, b: string) => {
   try { return a !== b && dimEq(parseUnit(a).dim, parseUnit(b).dim); } catch { return false; }
 };
 export interface Amount { v: string; u: string; at: number; end: number }
@@ -170,7 +170,7 @@ const RULES: Rule[] = [
     if (one && (/simplify|radical/.test(s) || /[a-z]/i.test(one[2]))) return hit('exponents', { mode: 'root', c_root: one[1] === '√' ? '2' : '3', rad: one[2] });
     if (/^[-+]?\d*√\(?\d+\)?([-+]\d*√\(?\d+\)?)+$/.test(c)) return hit('exponents', { mode: 'sum', sum: body });
     // Only powers, products and quotients of letters: no sums anywhere.
-    if (/\^/.test(c) && /[a-z]/i.test(c) && !/^d\/d|^dy/i.test(c) && /[*/·()]/.test(c) && /^[-\da-z^*/·()]+$/i.test(c) && !/[a-z0-9)]-/i.test(c.replace(/\^\(?-/g, '^')) && !WORDS.test(c)) return hit('exponents', { mode: 'rules', mono: body });
+    if (/\^/.test(c) && /[a-z]/i.test(c) && !/\d[x×]10\^|sin|cos|tan|log|ln/i.test(c) && !/^d\/d|^dy/i.test(c) && /[*/·()]/.test(c) && /^[-\da-z^*/·()]+$/i.test(c) && !/[a-z0-9)]-/i.test(c.replace(/\^\(?-/g, '^')) && !WORDS.test(c)) return hit('exponents', { mode: 'rules', mono: body });
     return null;
   },
 
@@ -193,7 +193,7 @@ const RULES: Rule[] = [
     }
     if (/doubl(e|ing)( time)?/.test(s) && percent(s)) return hit('expModels', { mode: 'double', find: 'T', r: percent(s) });
     const years = near(s, null, /years?|yrs?/);
-    if (/\bcompound(?:ed|ing)\b|compound interest|\binterest\b/.test(s) && percent(s) && !/simple interest/.test(s)) {
+    if (/\bcompound(?:ed|ing)\b|compound interest|\binterest\b/.test(s) && percent(s) && !/\bsimple\b/.test(s)) {
       // "How long until $1,000 is $2,000": the time is what's missing.
       const goal = money(s)[1] && /how long|how many years|when will|what year/.test(s) ? { find: 't', A: money(s)[1], P: money(s)[0], r: percent(s) } : null;
       if (/continuous/.test(s)) return hit('expModels', goal ? { mode: 'continuous', ...goal } : { mode: 'continuous', find: 'A', P: money(s)[0] ?? '', r: percent(s), t: years });
@@ -370,6 +370,8 @@ const RULES: Rule[] = [
       const m = /^(\d*)x\^2([-+]\d*\.?\d*x)?\+(\d*)y\^2/.exec(c)!;
       if (m[1] === m[3]) return hit('circles', { mode: 'eq', c_from: 'eq', eq: c });
     }
+    const around = /\b(?:cent(?:er|re)|radius)\b/.test(s) && /(\(\s*x\s*[-+]\s*[\d./]+\s*\)|x)\s*(?:\^\s*2|²)\s*\+\s*(\(\s*y\s*[-+]\s*[\d./]+\s*\)|y)\s*(?:\^\s*2|²)\s*=\s*[\d./]+/.exec(s);
+    if (around) return hit('circles', { mode: 'eq', c_from: 'eq', eq: around[0] });
     return null;
   },
 
@@ -1347,7 +1349,7 @@ const RULES: Rule[] = [
       const cut = def ?? x0;
       const f = tidy(cut ? d[1].slice(0, cut.index) : d[1]);
       const bare = f.replace(/^\[(.*)\]$/, '$1');
-      if (ok(bare) && /x/i.test(bare)) return hit('derivatives', def ? { mode: 'def', f: bare } : { mode: 'rules', ...nth, f: bare, a: x0?.[1].replace(/pi/i, 'π') ?? '' });
+      if (ok(bare) && (/x/i.test(bare) || /^-?(?:\d+(?:\.\d+)?|pi|π|e)$/i.test(bare))) return hit('derivatives', def ? { mode: 'def', f: bare } : { mode: 'rules', ...nth, f: bare, a: x0?.[1].replace(/pi/i, 'π') ?? '' });
     }
     // "f(x) = 3x² + 1, find f′(2)" and "x³ derivative": the function comes first.
     const after = /^(?:if\s+|given\s+|let\s+)?(?:[fgh]\s*\(\s*x\s*\)|y)\s*=\s*(.+?)\s*[,;.:]?\s+(?:then\s+)?(?:find|what(?:'s| is)|calculate|compute|determine|evaluate)?\s*(?:the\s+)?(?:(?:(?:first|second|third|2nd|3rd)\s+)?derivative|[fgh](?:['′]{1,3}|″|‴)\s*\(\s*(?:x|(-?[\d./]+))\s*\)|y['′]{1,2}|dy\s*\/\s*dx)(?:\s+at\s+x\s*=\s*(-?[\d./π]+))?\s*[.?]?$/i.exec(t) ?? /^(.*x.*?)['’]?s?\s+(?:(?:first|second|third|2nd|3rd)\s+)?derivative\s*\??$/i.exec(t);
@@ -1401,6 +1403,8 @@ const RULES: Rule[] = [
       if (runs.length > 1 && /mutat|chang|become|instead|original|→|->|\bto\b/.test(s)) return hit('dna', { mode: 'mutate', c_s: kind, s1: runs[0].trim(), s2: runs[1].trim() });
       // Only the copy is asked for, not the protein.
       if (/complement|other strand|opposite strand|transcri|\bmrna\b|replicat/.test(s) && !/amino|protein|transl|codon|polypeptide|anticodon/.test(s) && !(kind === 'mrna' && /mrna/.test(s))) return hit('dna', { mode: 'copy', c_s: kind, c_to: /transcri|\bm?rna\b/.test(s) && kind !== 'mrna' ? 'mrna' : 'dna', s: runs[0].trim() });
+      // How much of it is G and C is a count, not a protein.
+      if (/\bgc\b/.test(s)) return null;
       return hit('dna', { mode: 'protein', c_s: kind, s: runs[0].trim() });
     }
     const b = /(\d[\d.]*)\s*(?:%|percent)\s*(?:of [^.?]*? )?(?:is |are )?(adenine|thymine|guanine|cytosine)/.exec(s) ?? /(adenine|thymine|guanine|cytosine)\s*(?:is|makes up|:|=)?\s*(\d[\d.]*)\s*(?:%|percent)/.exec(s);

@@ -3,6 +3,7 @@ import type { Element } from '../../science/elements';
 import { ELEMENTS } from '../../science/elements';
 import { molarMass, parseFormula, subscript, type Formula } from '../../science/chem/formula';
 import { COMMON } from '../../science/chem/compounds';
+import { formulaFor } from '../../science/chem/nomenclature';
 import { isMetal } from '../../science/chem/atoms';
 import { fail } from '../fail';
 import { wordTable } from '../../state/wordTable';
@@ -29,7 +30,7 @@ const NAMES = wordTable<string>({
 });
 for (const k of COMMON) NAMES[k.name.replace(/\s*\(.*$/, '')] ??= k.formula;
 for (const e of ELEMENTS) NAMES[e.name.toLowerCase()] ??= e.symbol;
-export const formulaNamed = (raw: string): string | null => NAMES[raw.trim().toLowerCase()] ?? null;
+export const formulaNamed = (raw: string): string | null => NAMES[raw.trim().toLowerCase()] ?? (/[a-z]{3}.* /i.test(raw.trim()) ? formulaFor(raw) : null);
 
 const SUBS = '₀₁₂₃₄₅₆₇₈₉';
 const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';

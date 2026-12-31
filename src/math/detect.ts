@@ -1,3 +1,6 @@
+import { solvePattern } from './sequencePatterns';
+import { scienceShort } from '../kits/detectScience';
+import { mathShort } from '../kits/detectMath';
 import { parseLinearEquation } from './linear';
 import { parseDecayType, parseNuclide } from '../science/decay';
 import { readElectronProblem } from '../science/electrons';
@@ -18,6 +21,7 @@ import { detectStory } from '../kits/detectStory';
 export type ProblemType =
   | 'nuclearDecay'
   | 'electronConfig'
+  | 'bonding'
   | 'standardToSlope'
   | 'slopeFromPoints'
   | 'pointSlope'
@@ -562,7 +566,7 @@ function detectIsosceles(t: string): Record<string, string> | null {
 function detectPointSlope(t: string): Record<string, string> | null {
   const s = t.toLowerCase().replace(/[−–]/g, '-');
   // "Point-slope", or the equation of a line through two points (just its slope is slopeFromPoints).
-  const named = /point[\s-]*slope|\bequation\b/.test(s);
+  const named = /point[\s-]*slope|\bequation\b|\bintercepts?\b/.test(s);
   const slope = /(?:slope|\bm)\s*(?:is|of|=|:)?\s*(-?\d*\.?\d+(?:\/\d+)?|undefined)/.exec(s);
   const pts = [...s.matchAll(/\(\s*(-?\d*\.?\d+(?:\/\d+)?)\s*,\s*(-?\d*\.?\d+(?:\/\d+)?)\s*\)/g)];
   if (slope && pts.length === 1) return { mode: 'slope', x1: pts[0][1], y1: pts[0][2], m: slope[1], x2: '', y2: '' };
@@ -639,6 +643,10 @@ function detectOne(text: string): DetectedProblem | null {
   if (!t) return null;
   const s = t.toLowerCase();
 
+  // Exact shapes that would be read as something else further down.
+  const plainly = mathShort(t) ?? scienceShort(t);
+  if (plainly) return plainly;
+
   // Short word problems first: they need every number their story calls for.
   const story = detectStory(t);
   if (story) return story;
@@ -673,7 +681,7 @@ function detectOne(text: string): DetectedProblem | null {
   if (cen) return { type: 'centroid', inputs: cen };
 
   // Lists: statistics by keyword, sequences by keyword or a trailing "…".
-  if (/\b(mean|median|mode|average)\b|\brange\s+(?:of|for)\b/.test(s) && !/\bz[- ]?score|standard deviation (?:is|of|=)?\s*\d/.test(s) && !/domain|function|f\s*\(/.test(s)) {
+  if (/\b(mean|median|mode|average)\b|\brange\s+(?:of|for)\b/.test(s) && !/\bz[- ]?score|standard deviation (?:is|of|=)?\s*\d/.test(s) && !/domain|function|f\s*\(|average\s+(?:speed|velocity|rate|acceleration|force|power|atomic)/.test(s)) {
     const l = parseNumberList(t.replace(/^[^\d−-]*/, '').replace(/[a-z]+/gi, ' '));
     if (l.ok && l.values.length >= 2) return { type: 'stats', inputs: { list: l.values.map(String).join(', ') } };
   }
@@ -702,7 +710,7 @@ function detectOne(text: string): DetectedProblem | null {
   const py = detectPythag(t);
   if (py) return { type: 'pythag', inputs: py };
   // Flat shapes only: a cylinder's volume or a sphere's surface area mentions a radius too.
-  if (/\b(area|perimeter|circumference)\b|radius|diameter/.test(s) && !/\b(volume|surface area|cylinders?|cones?|spheres?|prisms?|pyramids?|cubes?|cuboids?|centripetal|curve|orbit|speed|velocity|twice|half|more than|less than|longer|shorter|wider|times|same|doubles?|doubled|triples?|tripled|changes?|increase[sd]?|decrease[sd]?)\b/.test(s)) {
+  if (/\b(area|perimeter|circumference)\b|radius|diameter/.test(s) && !/\b(volume|surface area|cylinders?|cones?|spheres?|prisms?|pyramids?|cubes?|cuboids?|centripetal|pressure|torque|semi-?circles?|quarter[- ]circles?|annulus|ring|curve|orbit|speed|velocity|twice|half|more than|less than|longer|shorter|wider|times|same|doubles?|doubled|triples?|tripled|changes?|increase[sd]?|decrease[sd]?)\b/.test(s)) {
     // Three sides, a square by its diagonal, or the area already known: none of them is a base and a height.
     const other = (/triangle/.test(s) && /\bsides\b/.test(s) && !/base|height/.test(s)) || (/square/.test(s) && /diagonal/.test(s)) || (/equilateral|isosceles/.test(s) && !/base|height/.test(s)) || knowsArea(s);
     const a = other ? null : detectArea(t);
@@ -724,15 +732,21 @@ function detectOne(text: string): DetectedProblem | null {
 
   // Polynomials: "factor …" or a bare quadratic expression factors; an equation solves.
   const wantsFactor = /\bfactor/.test(s);
+  const whole = /^(?:find\s+|list\s+|what\s+are\s+)?(?:all\s+)?(?:the\s+)?(?:of\s+the\s+)?factor(?:s\s+of|ise|ize)?\s+(\d+)$/.exec(s);
+  if (whole) return { type: 'numbers', inputs: { mode: 'factors', list: whole[1] } };
   const polySrc = t.replace(/\b(factor|factorise|factorize|completely|fully|solve|for x|roots?|zeros?|of|the|using|quadratic|formula)\b|:/gi, ' ').trim();
   const p = parsePoly(polySrc);
-  if (p.ok && degree(p.value.poly) >= 2) {
+  // "Factor 24x + 36": only a number to take out.
+  if (wantsFactor && p.ok && !p.value.isEquation && degree(p.value.poly) === 1) return { type: 'polynomials', inputs: { mode: 'factor', f: polySrc } };
+  if (p.ok && degree(p.value.poly) >= 2 && !(p.value.variable === 'e' && !wantsFactor && !p.value.isEquation)) {
     // Past a quadratic (once any shared x is out), Polynomials has the patterns.
     const low = p.value.poly.findIndex((c) => !c.isZero());
     if ((wantsFactor || !p.value.isEquation) && degree(p.value.poly) - Math.max(0, low) > 2) return { type: 'polynomials', inputs: { mode: 'factor', f: polySrc } };
     // "Zeros of x² − 5x + 6" wants the numbers, not the brackets.
     if (!wantsFactor && !p.value.isEquation && /\b(?:zeroe?s|roots?|solutions?)\s+(?:of|for)\b|\bsolve\b/.test(s)) return { type: 'quadratic', inputs: { eq: `${polySrc} = 0` } };
     if (wantsFactor || !p.value.isEquation) return { type: 'factoring', inputs: { expr: polySrc } };
+    // x⁴ = 16 has two real answers, so it can't be undone with one root.
+    if (degree(p.value.poly) > 2 && degree(p.value.poly) % 2 === 0) return { type: 'polynomials', inputs: { mode: 'roots', f: polySrc } };
     if (degree(p.value.poly) === 2) return { type: 'quadratic', inputs: { eq: polySrc } };
   }
 
@@ -761,7 +775,7 @@ function detectOne(text: string): DetectedProblem | null {
   const list = parseNumberList(t);
   if (list.ok && list.values.length >= 5 && !/[()]/.test(t)) {
     const seq = solveSequence(t, '');
-    return seq.kind === 'error' ? { type: 'stats', inputs: { list: t } } : { type: 'sequences', inputs: { terms: t, n: '' } };
+    return seq.kind === 'error' && !solvePattern(t, '') ? { type: 'stats', inputs: { list: t } } : { type: 'sequences', inputs: { terms: t, n: '' } };
   }
   const plainOnes = detectEveryday(t);
   if (plainOnes) return plainOnes;

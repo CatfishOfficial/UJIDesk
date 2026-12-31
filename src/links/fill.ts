@@ -98,8 +98,8 @@ async function olderAlgebra(type: WindowType): Promise<{ forms: Form[]; empty: I
     return one('list', 'Numbers', 'list', (t) => solveStats(t).kind !== 'error');
   }
   if (type === 'sequences') {
-    const { solveSequence } = await import('../math/sequences');
-    return one('terms', 'Terms', 'list', (t) => solveSequence(t, '').kind !== 'error');
+    const [{ solveSequence }, { solvePattern }] = await Promise.all([import('../math/sequences'), import('../math/sequencePatterns')]);
+    return one('terms', 'Terms', 'list', (t) => solveSequence(t, '').kind !== 'error' || !!solvePattern(t, ''));
   }
   if (type === 'standardToSlope') {
     const [{ parseLinearEquation }, { solveFromEquation }] = await Promise.all([import('../math/linear'), import('../math/standardToSlope')]);

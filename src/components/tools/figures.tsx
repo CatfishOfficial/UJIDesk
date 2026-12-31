@@ -523,19 +523,19 @@ export function tickText(v: number, ticks: number[]): string {
  * in. Without `op` the steps stay hidden (for practice); `skip` puts a gap
  * before the last box, for "term n = ?".
  */
-export function TermStrip({ terms, op, next, skip }: { terms: string[]; op?: string; next: string; skip?: boolean }) {
+export function TermStrip({ terms, op, next, skip }: { terms: string[]; op?: string | string[]; next: string; skip?: boolean }) {
   const shown = terms.length > 6 ? [...terms.slice(0, 5), '…'] : terms;
-  const sep = (key: string) => (op ? <span className="term-op">{op}</span> : <span key={key} className="term-op is-comma">,</span>);
+  const sep = (key: string, j: number) => (op ? <span className="term-op">{typeof op === 'string' ? op : op[j]}</span> : <span key={key} className="term-op is-comma">,</span>);
   return (
     <div className="term-strip" aria-label={`Terms ${terms.join(', ')}, then ${next}`}>
       {shown.map((t, i) => (
         <span key={i} className="term-wrap">
-          {i > 0 && t !== '…' && sep(`s${i}`)}
+          {i > 0 && t !== '…' && sep(`s${i}`, i - 1)}
           <span className={`term ${t === '…' ? 'is-gap' : ''}`}>{t}</span>
         </span>
       ))}
       <span className="term-wrap">
-        {skip ? <span className="term-op is-skip">…</span> : sep('last')}
+        {skip ? <span className="term-op is-skip">…</span> : sep('last', terms.length - 1)}
         <span className="term is-next">{next}</span>
       </span>
     </div>

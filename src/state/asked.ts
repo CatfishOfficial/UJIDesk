@@ -10,13 +10,25 @@ import { toPlain, type Markup } from '../math/markup';
 const SAID: [RegExp, RegExp][] = [
   [/^crosses the y-axis$/, /y[- ]?int(?:ercept)?s?/],
   [/^crosses the x-axis$/, /x[- ]?int(?:ercept)?s?/],
+  [/^parallel lines/, /(?:the )?(?:slope|gradient) of (?:a |the |any |every )?lines? (?:that (?:is|are) )?parallel|parallel slope/],
+  [/^perpendicular lines/, /(?:the )?(?:slope|gradient) of (?:a |the |any |every )?lines? (?:that (?:is|are) )?perpendicular|perpendicular slope/],
+  [/^all its factors$/, /(?:all )?(?:the )?factors of \d+$/],
+  [/^size \(modulus\)$/, /(?:modulus|absolute value|magnitude)|(?<=^)\|[^|]*i\s*\|$/],
+  [/^inflection points$/, /(?:points? of inflection|inflection points?)/],
+  [/^protons$/, /protons|atomic number/],
+  [/^formula$/, /(?:chemical |molecular )?formula/],
+  [/^name$/, /(?:chemical |iupac |systematic )?name/],
+  [/^shape$/, /shape|(?:molecular |electron )?geometry|vsepr(?: shape| structure)?|.+ (?:shape|geometry)$/],
+  [/^polarity$/, /polarity|is .+ (?:non-?)?polar\b.*/],
+  [/^bonding$/, /bond(?:ing)? type|type of bond(?:ing|s)?|is .+ (?:ionic|covalent|molecular)\b.*/],
+  [/^bond angle$/, /bond angles?|.+ bond angles?$/],
   [/^outer shell/, /(?:number of )?(?:valence|outer(?:most)?)(?: shell)? electrons?/],
   [/^it’s 0 when$/, /(?:zeroe?s|roots?)/],
   [/^as a decimal$/, /(?!)/],
   [/^\[h⁺\]$/, /\[?h\+\]?(?: concentration)?|hydrogen ion concentration/],
   [/^\[oh⁻\]$/, /\[?oh-\]?(?: concentration)?|hydroxide(?: ion)? concentration/],
 ];
-const LEAD = String.raw`(?:^|\b(?:what(?:'s|’s|s| is| are| does)?|find|calculate|determine|compute|give|get|state|how many|how much)\s+)(?:the\s+)?(?:exact value of\s+)?`;
+const LEAD = String.raw`(?:^|\b(?:what(?:'s|’s|s| is| are| does)?|find|calculate|determine|compute|give|get|state|how many|how much|number of)\s+)(?:the\s+)?(?:exact value of\s+)?`;
 const safe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function askedFor(question: string, rows: { label: string; value: Markup }[] | undefined): string | null {
@@ -28,7 +40,7 @@ export function askedFor(question: string, rows: { label: string; value: Markup 
     const label = row.label.toLowerCase();
     const names = SAID.find(([re]) => re.test(label))?.[1].source ?? safe(label);
     // "Radius" isn't asked for in "circumference if the radius is 4".
-    const m = new RegExp(`${LEAD}(${names})(?![\\w-])(?!\\s*(?:is|=|:)\\s*-?\\d)`).exec(q);
+    const m = new RegExp(`${LEAD}(${names})(?![\\w-])(?!\\s*(?:is|=|:)\\s*-?\\d)(?<!\\bpo?h(?=\\s*\\d))`).exec(q);
     if (m && (!best || m.index < best.at || (m.index === best.at && m[1].length > best.long))) best = { at: m.index, long: m[1].length, row };
   }
   if (!best) return null;

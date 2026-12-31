@@ -155,6 +155,9 @@ vectors, conics, rational functions and the unit circle.
 | **The answer under the type box says what was asked:** "vertex of…" gives the vertex, not the whole parabola. | |
 | **Made-up units:** "area of a circle with **diameter** 10" came out in m², because UJI saw "meter" inside "diameter". Perimeter did it too. | |
 | **The type box grows** to show a long problem, and you can paste a screenshot right into it. | |
+| **Wrong answers found by reading 500 typed questions one by one**, now right: simple interest was worked as compound; the y-intercept of a parabola came out as (0, 0); a sodium ion had 11 electrons; the area of a semicircle was the whole circle; a square's diagonal came out as its half; x⁴ = 16 lost −2; 6x²/2x was 3x³; a very thin acid was called "Basic"; an average speed over two parts of a trip was a plain average. | |
+| **Naming compounds, both ways** ("name CuSO4", "formula of calcium phosphate"). Every metal with every common ion was turned into a formula and back, over 2,000 of them. Every tool that takes a formula takes a name too. | |
+| **Sequences** knows patterns whose gaps grow (1, 4, 9, 16) and ones that add the last two (1, 1, 2, 3, 5). | |
 | **Copied answers:** 1/(2√5) lost its brackets as plain text, so it meant something else when dragged into another box. | |
 | **Equation solvers:** about 500,000 random equations were solved and each answer put back in. Absolute values with bars anywhere, logs with e left in the answer, and quartics that factor work now. √(−x) no longer turns into √x. | |
 | Labels in pictures stay off each other, long box names wrap, and the calculator and timer fit small windows. | |
@@ -168,7 +171,7 @@ vectors, conics, rational functions and the unit circle.
 
 ## 10. Checks run
 
-- All 4,304 unit tests pass (they include odd input for every solver, and
+- All 4,448 unit tests pass (they include odd input for every solver, and
   checks that steps read tidily and calculator lines work out), and
   the 8 solver-consistency checks. Both type checks (`tsc -b`, `tsc -p api`) are clean.
 - `npm run eval:reader -- --dry`: all 90 cases check out.

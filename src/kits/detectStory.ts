@@ -291,7 +291,7 @@ const CHANCE: Story = (raw0) => {
   }
   // The same thing every time: "3 heads in a row", "rolling a 6 twice in a row".
   const COUNT: Record<string, string> = { twice: '2', two: '2', three: '3', four: '4', five: '5', six: '6' };
-  if (/in a row|consecutive|both times|every time/.test(s) && /probab|chance|likely|odds/.test(s) && !/at least|biased|weighted|unfair|given|children|kids|\bnot\b|without/.test(s)) {
+  if (/in a row|consecutive|both times|every time/.test(s) && /probab|chance|likely|odds/.test(s) && !/at least|biased|weighted|unfair|given|children|kids|\bnot\b|without|\bthen\b|followed by|\bafter\b|\bin\s+\d+\s+(?:flips|tosses|rolls|tries)|(?:heads.*tails|tails.*heads)/.test(s)) {
     const k = /(?:(\d+)|(twice|two|three|four|five|six))\s+(?:times\s+)?(?:(?:heads?|tails?|six(?:es)?|\d+s)\s+)?(?:in a row|consecutive)/.exec(s) ?? /(?:(\d+)|(two|three|four|five|six))\s+consecutive/.exec(s);
     const times = k && (k[1] ?? COUNT[k[2]]);
     const face = /\b(?:heads?|tails?)\b/.test(s) ? '0.5' : /\b(?:die|dice|roll\w*)\b/.test(s) && /(?:\ba|\ban|\bthe number)\s+(?:[1-6]|one|two|three|four|five|six)\b|six(?:es)?\b/.test(s) && !/sum|even|odd|greater|less|sided/.test(s) ? '1/6' : '';

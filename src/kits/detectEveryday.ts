@@ -242,12 +242,13 @@ const UNIT_WORD = /^(?:mm|cm|km|in|ft|yd|mi|m)$/;
 /** Everyday problems with no tool of their own, as lines for the Formula window. */
 export function everydayFormula(raw: string): string | null {
   const s = raw.toLowerCase().replace(/(\d),(?=\d{3})/g, '$1');
-  if (/simple interest/.test(s)) {
+  if (/\bsimple\b/.test(s) && /interest|loan|borrow|invest|deposit/.test(s)) {
     const P = /\$\s?(\d+(?:\.\d+)?)/.exec(s)?.[1];
     const r = near(s, null, /%|percent/);
     const months = near(s, null, /months?/);
     const t = near(s, null, /years?|yrs?/) || (months && String(Number((Number(months) / 12).toPrecision(10))));
-    return P && r && t ? `I = P r t\nP = ${P}\nr = ${Number((Number(r) / 100).toPrecision(10))}\nt = ${t}` : null;
+    const all = /\btotal\b|\bowe|pay back|repay|\bbalance\b|altogether|in the account|\bworth\b/.test(s) && !/total interest|interest in total/.test(s);
+    return P && r && t ? `${all ? 'A = P + P r t' : 'I = P r t'}\nP = ${P}\nr = ${Number((Number(r) / 100).toPrecision(10))}\nt = ${t}` : null;
   }
   // "Evaluate 2a + 3b when a = 4 and b = -1": the letters are all given.
   const plug = /^\s*(?:(?:please\s+)?(?:evaluate|simplify|find|calculate|compute|what(?:'s| is))\s+)?(?:the\s+value\s+of\s+)?([^=]+?)\s*,?\s+(?:when|if|for|at|where|given(?:\s+that)?)\s+((?:[a-z]\s*=\s*-?\d+(?:\.\d+)?(?:\/\d+)?\s*(?:,\s*(?:and\s+)?|and\s+)?)+)\s*[?.]?\s*$/i.exec(raw.replace(/[−–]/g, '-'));

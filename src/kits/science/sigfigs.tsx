@@ -34,7 +34,7 @@ function link(a: Piece, b: Piece): { top: string; bottom: string; k: number } {
   const r = a.u.factor / b.u.factor;
   return r >= 1 || Math.abs(1 / r - Math.round(1 / r)) > 1e-9 * (1 / r) ? { top: `${n(r, 7)} "${b.name}"`, bottom: `1 "${a.name}"`, k: r } : { top: `1 "${b.name}"`, bottom: `${n(1 / r, 7)} "${a.name}"`, k: r };
 }
-const TARGETS = ['m', 'cm', 'mm', 'km', 'in', 'ft', 'mi', 'kg', 'g', 'mg', 'lb', 's', 'min', 'h', 'day', 'm/s', 'km/h', 'mph', 'ft/s', 'm^2', 'cm^2', 'ft^2', 'm^3', 'L', 'mL', 'cm^3', 'kg/m^3', 'g/cm^3', 'J', 'kJ', 'cal', 'kcal', 'eV', 'kWh', 'Pa', 'kPa', 'atm', 'mmHg', 'W', 'kW', 'hp', 'K', '°C', '°F', 'N', 'lbf'];
+const TARGETS = ['m', 'cm', 'mm', 'km', 'in', 'ft', 'yd', 'mi', 'kg', 'g', 'mg', 'lb', 'oz', 's', 'min', 'h', 'day', 'week', 'yr', 'm/s', 'km/h', 'mph', 'ft/s', 'm^2', 'cm^2', 'ft^2', 'm^3', 'L', 'mL', 'cm^3', 'gal', 'qt', 'pint', 'cup', 'kg/m^3', 'g/cm^3', 'J', 'kJ', 'cal', 'kcal', 'eV', 'kWh', 'Pa', 'kPa', 'atm', 'mmHg', 'W', 'kW', 'hp', 'K', '°C', '°F', 'N', 'lbf'];
 function convert(i: Inputs): KitOk {
   const v = num(i, 'v', 'the amount');
   const [a, b] = [text(i, 'from', 'What unit is it in? Like km/h.'), text(i, 'to', 'What unit do you want? Like m/s.')];

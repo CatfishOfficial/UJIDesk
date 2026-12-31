@@ -4,6 +4,8 @@ import { useWindowData, useWorkspace } from '../state/store';
 import { Seg } from '../components/tools/problem/fields';
 import { analyze, type Analysis } from './chem/analyze';
 import { subscript } from './chem/formula';
+import { single } from './chem/vsepr';
+import { howNamed } from './chem/nomenclature';
 import { enOf } from './chem/atoms';
 import { CovalentLewis, IonicLewis } from './bonding/LewisDiagram';
 import { MoleculeCanvas } from './bonding/MoleculeCanvas';
@@ -83,13 +85,13 @@ export function BondingTool({ winId }: { winId: string }) {
           update({ input: draft, charge: undefined });
         }}
       >
-        <input className="field field-math" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="H2O, NaCl, or elements: C, H, O" aria-label="A formula, or elements separated by commas" spellCheck={false} autoComplete="off" />
+        <input className="field field-math" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="H2O, calcium phosphate, or C, H, O" aria-label="A formula, a name, or elements separated by commas" spellCheck={false} autoComplete="off" />
       </form>
       <ChemChips winId={winId} type="bonding" shows={{ input: d.input ?? '' }} onPick={(data) => go(String(data.input))} />
 
       {!(d.input ?? '').trim() ? (
         <div className="bond-empty">
-          <p className="muted small">Type a formula to see how its atoms bond, or pick elements in the periodic table and press Bond. Try one:</p>
+          <p className="muted small">Type a formula or a name to see how its atoms bond, or pick elements in the periodic table and press Bond. Try one:</p>
           <div className="bond-chips">
             {EXAMPLES.map((x) => (
               <button key={x} type="button" className="chip-btn" onClick={() => go(x)}>
@@ -156,6 +158,7 @@ export function BondingTool({ winId }: { winId: string }) {
 function Result({ a, winId, charge, dipoles, onCharge, onDipoles }: { a: Exclude<Analysis, { kind: 'elements' | 'error' }>; winId: string; charge?: number; dipoles: boolean; onCharge: (c: number) => void; onDipoles: (v: boolean) => void }) {
   void winId;
   const kind = a.kind === 'facts' ? a.bond : a.kind;
+  const naming = howNamed(a.formula.text);
   return (
     <>
       <div className="bond-head">
@@ -193,6 +196,18 @@ function Result({ a, winId, charge, dipoles, onCharge, onDipoles }: { a: Exclude
       {a.kind === 'covalent' && <Covalent a={a} dipoles={dipoles} onDipoles={onDipoles} />}
 
       {a.kind === 'facts' && <p className="bond-why small">{a.why}</p>}
+      {a.kind !== 'ionic' && naming.length > 0 && (
+        <>
+          <p className="bond-why small">
+            <b>How the name works</b>
+          </p>
+          <ol className="bond-steps small">
+            {naming.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+        </>
+      )}
 
       <details className="bond-comp">
         <summary className="small">Composition by mass</summary>
@@ -247,7 +262,7 @@ function Covalent({ a, dipoles, onDipoles }: { a: Extract<Analysis, { kind: 'cov
           {geometry.shapes.length === 1 && geometry.shapes[0].angle && <span className="muted"> · {geometry.shapes[0].angle}</span>}
           {geometry.shapes.length === 1 && geometry.shapes[0].lonePairs > 0 && (
             <div className="muted small">
-              {geometry.shapes[0].bonded} bonds and {geometry.shapes[0].lonePairs} lone pair{geometry.shapes[0].lonePairs === 1 ? '' : 's'} on {lewis.atoms[geometry.shapes[0].atom].el.symbol}: the electrons are arranged {geometry.shapes[0].electronGeometry}, the atoms {geometry.shapes[0].name}.
+              {geometry.shapes[0].bonded} bonds and {single(lewis, geometry.shapes[0].atom) ? '1 lone electron' : `${geometry.shapes[0].lonePairs} lone pair${geometry.shapes[0].lonePairs === 1 ? '' : 's'}`} on {lewis.atoms[geometry.shapes[0].atom].el.symbol}: the electrons are arranged {geometry.shapes[0].electronGeometry}, the atoms {geometry.shapes[0].name}.
             </div>
           )}
         </dd>

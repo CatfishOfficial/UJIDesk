@@ -20,6 +20,19 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-31-d',
+    date: '2026-12-31',
+    title: 'Names and formulas',
+    items: [
+      'Type “name CuSO4” or “formula of calcium phosphate”. Bonding shows how the charges build the name.',
+      'Any tool that wants a formula takes a name now: molar mass of iron(III) nitrate.',
+      'Ask for the shape of CH4, or whether water is polar.',
+      'Sequences finds patterns like 1, 4, 9, 16 and 1, 1, 2, 3, 5.',
+      'Lines lists the slope of every parallel and perpendicular line.',
+      'Rearrange anything in one line: solve d = rt for t.',
+    ],
+  },
+  {
     id: '2026-12-31-c',
     date: '2026-12-31',
     title: 'Simplify, and type in a hurry',

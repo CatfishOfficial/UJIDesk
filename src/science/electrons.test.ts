@@ -89,7 +89,9 @@ describe('electron configurations', () => {
     expect(sp('iron(III)')).toEqual(['Fe', 3]);
     expect(sp('oxide')).toEqual(['O', -2]);
     expect(sp('26')).toEqual(['Fe', null]);
-    expect(sp('sodium ion')).toEqual(['Na', null]);
+    expect(sp('sodium ion')).toEqual(['Na', 1]);
+    // Iron makes two, so there's nothing to say.
+    expect(sp('iron ion')).toEqual(['Fe', null]);
   });
 
   it('reads whole problems and routes them from the backpack', () => {

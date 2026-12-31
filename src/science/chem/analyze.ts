@@ -1,9 +1,10 @@
 import { findElement, type Element } from '../elements';
 import { isMetal, usualBonds } from './atoms';
-import { knownName, molecularName, suggest, type Known } from './compounds';
+import { formulaCalled, knownName, molecularName, suggest, type Known } from './compounds';
 import { atomCount, composition, formulaOf, molarMass, parseFormula, subscript, type Formula } from './formula';
 import { ionicCompound, isIonicPair, type IonicResult } from './ionic';
 import { lewisOf, type Lewis } from './lewis';
+import { formulaFor, nameOf } from './nomenclature';
 import { polarityOf, type Polarity } from './polarity';
 import { geometryOf, type Geometry } from './vsepr';
 
@@ -63,12 +64,12 @@ export function guessFor(els: Element[], charge?: number): string | null {
 }
 
 function facts(f: Formula): Facts {
-  return { formula: f, pretty: subscript(f.text), name: knownName(f), mass: molarMass(f), composition: composition(f) };
+  return { formula: f, pretty: subscript(f.text), name: knownName(f) ?? nameOf(f.text), mass: molarMass(f), composition: composition(f) };
 }
 
 export function analyze(input: string, opts: { charge?: number } = {}): Analysis {
   const raw = input.trim();
-  if (!raw) return { kind: 'error', message: 'Type a formula, like H2O or NaCl, or some elements, like Na, Cl.' };
+  if (!raw) return { kind: 'error', message: 'Type a formula or a name, like H2O or calcium phosphate, or some elements, like Na, Cl.' };
   // A list of elements (commas, "and", "+", or names): suggest what they make.
   if (/[,+&]|\band\b/i.test(raw) || /^[a-z]{3,}(\s+[a-z]{3,})*$/i.test(raw)) {
     const els = readElements(raw);
@@ -78,6 +79,9 @@ export function analyze(input: string, opts: { charge?: number } = {}): Analysis
   if (!p.ok) {
     const one = findElement(raw);
     if (one) return { kind: 'elements', elements: [one], suggestions: suggest([one]), guess: guessFor([one]) };
+    // A name: "calcium phosphate", "water".
+    const named = formulaCalled(raw) ?? formulaFor(raw);
+    if (named) return analyze(named, opts);
     return { kind: 'error', message: p.error };
   }
   const f = p.formula;
@@ -96,10 +100,10 @@ export function analyze(input: string, opts: { charge?: number } = {}): Analysis
       if ('error' in r) return { ...base, kind: 'facts', bond: 'ionic', why: r.error };
       return { ...base, name: base.name ?? r.name, kind: 'ionic', ionic: r };
     }
-    return { ...base, kind: 'facts', bond: 'ionic', why: 'It’s ionic, with a polyatomic ion (a group of atoms with a charge, like OH⁻ or CO₃²⁻). The dot diagrams here are for ionic compounds of two elements, like NaCl or Al₂O₃.' };
+    return { ...base, kind: 'facts', bond: 'ionic', why: 'It’s ionic, with a polyatomic ion (a group of atoms with a charge, like OH⁻ or CO₃²⁻).' };
   }
   if (/ammonium/.test(base.name ?? ''))
-    return { ...base, kind: 'facts', bond: 'ionic', why: 'It’s ionic: the ammonium ion (NH₄⁺) and an anion. The dot diagrams here are for ionic compounds of two elements.' };
+    return { ...base, kind: 'facts', bond: 'ionic', why: 'It’s ionic: the ammonium ion (NH₄⁺) and a negative one.' };
   const lewis = lewisOf(f);
   if ('error' in lewis) return { ...base, name: base.name ?? molecularName(f), kind: 'facts', bond: 'covalent', why: lewis.error };
   const geometry = geometryOf(lewis);

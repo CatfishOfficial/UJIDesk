@@ -117,6 +117,9 @@ const ANION_NAMES = wordTable<[string, number]>({
   phosphide: ['P', -3],
 });
 
+/** The charge an element always takes: "a sodium ion" is Na⁺. Iron, copper and the like take more than one, so they aren't here. */
+const USUAL: Record<string, number> = { Li: 1, Na: 1, K: 1, Rb: 1, Cs: 1, Fr: 1, Ag: 1, Be: 2, Mg: 2, Ca: 2, Sr: 2, Ba: 2, Ra: 2, Zn: 2, Cd: 2, Al: 3, Sc: 3, F: -1, Cl: -1, Br: -1, I: -1, O: -2, S: -2, Se: -2, N: -3, P: -3 };
+
 /** Superscripts, true minus signs and carets → plain "Fe3+". */
 const plainCharge = (s: string) =>
   s
@@ -142,6 +145,7 @@ export function parseCharge(raw: string): number | null {
  * "Cl⁻", "iron(III)", "oxide". `charge` is null when none is written.
  */
 export function parseSpecies(raw: string): { el: Element | null; charge: number | null } {
+  const ion = /\sion$/i.test(plainCharge(raw).trim());
   let s = plainCharge(raw).trim().replace(/\s+(ion|atom)$/i, '').trim();
   if (!s) return { el: null, charge: null };
   const named = ANION_NAMES[s.toLowerCase()];
@@ -153,7 +157,8 @@ export function parseSpecies(raw: string): { el: Element | null; charge: number 
   const before = /^([A-Za-z]+|\d{1,3})\s*([+-])\s*(\d+)$/.exec(s);
   if (before) return { el: findElement(before[1]), charge: (before[2] === '-' ? -1 : 1) * Number(before[3]) };
   s = s.replace(/^(element|atomic number|z\s*=)\s*/i, '');
-  return { el: findElement(s), charge: null };
+  const el = findElement(s);
+  return { el, charge: ion && el ? USUAL[el.symbol] ?? null : null };
 }
 
 /** "Fe³⁺", "O²⁻", "Na⁺", "Cl⁻", or "Fe". */
@@ -366,6 +371,12 @@ export function readElectronProblem(text: string): { el: string; charge: string;
   // Whole-text first ("iron(III)"), then each token: names before symbols, the last symbol wins.
   for (const cand of [body, ...tokens.filter((t) => t.length > 2), ...[...tokens].reverse()]) {
     const sp = parseSpecies(cand);
+    // "An iron ion" could be Fe²⁺ or Fe³⁺: nothing to guess from.
+    if (sp.el && sp.charge === null && /\bions?\b/i.test(body) && !/[+-]|[⁺⁻]|\(/.test(body)) {
+      const usual = USUAL[sp.el.symbol];
+      if (!usual) return null;
+      return { el: sp.el.symbol, charge: `${Math.abs(usual)}${usual > 0 ? '+' : '-'}`, form: short ? 'short' : 'long' };
+    }
     if (sp.el && (cand.length > 2 || /^[A-Z][a-z]?(\d*[+\-−⁺⁻]|[⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻])?$/.test(cand) || /^\d+$/.test(cand))) {
       const c = sp.charge ?? 0;
       return { el: sp.el.symbol, charge: c === 0 ? '' : `${Math.abs(c)}${c > 0 ? '+' : '-'}`, form: short ? 'short' : 'long' };

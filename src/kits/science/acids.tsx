@@ -33,6 +33,9 @@ function Scale({ pH }: { pH: number }) {
 // ─── pH ────────────────────────────────────────────────────────────────
 
 const HAVE = [{ id: 'pH', label: 'pH' }, { id: 'pOH', label: 'pOH' }, { id: 'H', label: '[H⁺]' }, { id: 'OH', label: '[OH⁻]' }, { id: 'acid', label: 'a strong acid' }, { id: 'base', label: 'a strong base' }];
+/** A strong acid (or base) this thin has fewer ions than the water does, so the water's count too: x(x − c) = 10⁻¹⁴. */
+const withWater = (c: number) => (c < 1e-6 ? (c + Math.sqrt(c * c + 4e-14)) / 2 : c);
+
 function ph(i: Inputs): KitOk {
   const from = i.c_have || 'pH';
   const v = num(i, 'x', from === 'pH' || from === 'pOH' ? `the ${from}` : 'the concentration', from === 'pH' || from === 'pOH' ? { min: -2, max: 16 } : { above: 0, max: 100 });
@@ -42,16 +45,18 @@ function ph(i: Inputs): KitOk {
   let H: number;
   let pH: number;
   const c14: Markup = 'pH + pOH = 14';
-  if (from === 'pH') { pH = v; H = 10 ** -v; } else if (from === 'pOH') { pH = 14 - v; H = 10 ** -pH; } else if (from === 'H') { H = v; pH = -lg(v); } else if (from === 'acid') { H = v * k; pH = -lg(H); } else { const oh = v * k; pH = 14 + lg(oh); H = 10 ** -pH; }
-  const OH = 1e-14 / H;
+  if (from === 'pH') { pH = v; H = 10 ** -v; } else if (from === 'pOH') { pH = 14 - v; H = 10 ** -pH; } else if (from === 'H') { H = v; pH = -lg(v); } else if (from === 'acid') { H = withWater(v * k); pH = -lg(H); } else { pH = 14 + lg(withWater(v * k)); H = 10 ** -pH; }
+  const faint = (from === 'acid' || from === 'base') && v * k < 1e-6;
+  const OH = from === 'OH' ? v : from === 'base' ? withWater(v * k) : 1e-14 / H;
   const pOH = 14 - pH;
-  if (from === 'acid') add('A strong acid splits completely', `"[H⁺]" = ${k > 1 ? `${k} · ` : ''}${n(v)} ${k > 1 ? `= ${n(H)} ` : ''}"M"`, k > 1 ? `Each one gives ${k} H⁺.` : 'Every one gives up its H⁺.', 'c');
-  if (from === 'base') add('A strong base splits completely', `"[OH⁻]" = ${k > 1 ? `${k} · ` : ''}${n(v)} ${k > 1 ? `= ${n(OH)} ` : ''}"M"`, k > 1 ? `Each one gives ${k} OH⁻.` : 'Every one gives up its OH⁻.', 'c');
+  if (from === 'acid') add('A strong acid splits completely', `"[H⁺]" = ${k > 1 ? `${k} · ` : ''}${n(v)} ${k > 1 ? `= ${n(v * k)} ` : ''}"M"`, k > 1 ? `Each one gives ${k} H⁺.` : 'Every one gives up its H⁺.', 'c');
+  if (from === 'base') add('A strong base splits completely', `"[OH⁻]" = ${k > 1 ? `${k} · ` : ''}${n(v)} ${k > 1 ? `= ${n(v * k)} ` : ''}"M"`, k > 1 ? `Each one gives ${k} OH⁻.` : 'Every one gives up its OH⁻.', 'c');
+  if (faint) add('Water’s own ions count too', `x(x - ${n(v * k)}) = 1.0 × 10^{-14}, x = ${n(from === 'acid' ? H : OH)} "M"`, `Pure water already has 1.0 × 10⁻⁷ M of ${from === 'acid' ? 'H⁺' : 'OH⁻'}. This is so little that you can’t skip the water’s share.`);
   if ((from === 'acid' || from === 'base') && k > 1) asks.push(askNum({ id: 'c', teach: 'Strong acids and bases split up **completely** in water, so the concentration comes straight from the formula.', prompt: `What’s ${from === 'acid' ? '[H⁺]' : '[OH⁻]'}?`, answer: v * k, why: `Each one gives ${k}.`, after: `${n(v * k)} "M"` }));
   if (from === 'OH' || from === 'base') {
-    add('pOH', `"pOH" = -log(${n(from === 'OH' ? v : v * k)}) ${eqn(pOH)}`, undefined, 'one');
+    add('pOH', `"pOH" = -log(${n(OH)}) ${eqn(pOH)}`, undefined, 'one');
     add('Then pH', `"pH" = 14 - ${n(p2(pOH))} ≈ ${n(p2(pH))}`, 'At 25 °C they always add to 14.', 'two');
-    asks.push(askNum({ id: 'one', teach: 'The **p** means “negative log of”. It turns tiny numbers into friendly ones.', prompt: 'What’s the pOH?', context: `-log(${n(from === 'OH' ? v : v * k)})`, answer: pOH, calc: `-log(${from === 'OH' ? v : v * k})`, why: '−log of [OH⁻].', after: `"pOH" ≈ ${n(p2(pOH))}` }), askNum({ id: 'two', teach: 'pH and pOH add up to 14.', prompt: 'So what’s the pH?', answer: pH, why: '14 minus the pOH.', after: `"pH" ≈ ${n(p2(pH))}` }));
+    asks.push(askNum({ id: 'one', teach: 'The **p** means “negative log of”. It turns tiny numbers into friendly ones.', prompt: 'What’s the pOH?', context: `-log(${n(OH)})`, answer: pOH, calc: `-log(${OH})`, why: '−log of [OH⁻].', after: `"pOH" ≈ ${n(p2(pOH))}` }), askNum({ id: 'two', teach: 'pH and pOH add up to 14.', prompt: 'So what’s the pH?', answer: pH, why: '14 minus the pOH.', after: `"pH" ≈ ${n(p2(pH))}` }));
   } else if (from === 'H' || from === 'acid') {
     add('pH is −log of [H⁺]', `"pH" = -log(${n(H)}) ≈ ${n(p2(pH))}`, undefined, 'one');
     add('pOH', `14 - ${n(p2(pH))} = ${n(p2(pOH))}`, undefined, 'two');
@@ -68,7 +73,7 @@ function ph(i: Inputs): KitOk {
   const answer: Markup = asked ? `"[H⁺]" ${eqn(H)} "M"` : `"pH" ${Math.abs(pH - p2(pH)) < 1e-9 ? '=' : '≈'} ${n(p2(pH))}`;
   const [nv, name] = near(pH);
   return {
-    ok: true, answer, answerPlain: plain(answer), steps, label: `pH ${np(p2(pH))}`, caption: `${kind}${Math.abs(nv - pH) < 0.7 ? `, about like ${name}` : ''}.${(from === 'acid' || from === 'base') && v * k < 1e-6 ? ' This weak, water’s own ions matter too, so the real pH is closer to 7.' : ''}`,
+    ok: true, answer, answerPlain: plain(answer), steps, label: `pH ${np(p2(pH))}`, caption: `${kind}${Math.abs(nv - pH) < 0.7 ? `, about like ${name}` : ''}.${faint ? ` A ${from === 'acid' ? 'strong acid' : 'strong base'} this thin barely moves the water.` : ''}`,
     details: [{ label: 'pH', value: n(p2(pH)) }, { label: 'pOH', value: n(p2(pOH)) }, { label: '[H⁺]', value: `${n(H)} "M"` }, { label: '[OH⁻]', value: `${n(OH)} "M"` }].filter((d) => !(asked ? d.label === '[H⁺]' : d.label === 'pH')),
     figure: <Scale pH={pH} />, quantities: [{ key: 'pH', label: 'pH', symbol: 'pH', value: pH }, { key: 'H', label: 'H⁺ concentration', symbol: '[H⁺]', value: H, unit: 'M' }], asks,
     guide: { goal: 'Go between pH, pOH and concentrations.', idea: 'pH counts **powers of ten**. One step down on the scale means ten times more H⁺. So pH 3 is a hundred times more acidic than pH 5.', plan: ['$pH = -log[H⁺]$, and $[H⁺] = 10^{-pH}$.', '$pH + pOH = 14$.', '[H⁺] × [OH⁻] = 1.0 × 10⁻¹⁴.'], watch: ['Low pH means **more** H⁺.', 'Bases give you OH⁻, so go through pOH.'], check: `Below 7 is acidic, above 7 is basic. This one’s ${kind.toLowerCase()}.` },

@@ -5,6 +5,7 @@ import { askNum, askPick, fail, int, khan, np, nz, pick, stepList, text, type In
 import { Plot } from '../figures';
 import { at, exact, graphText, read, show, type Node } from './expr';
 import { plain, R } from './geo';
+import { wholeBottom } from './like';
 import { dividePoly } from './polynomials';
 import { realRoots, rootIs, type Root } from './roots';
 
@@ -140,7 +141,7 @@ function openM(n: Poly, d: Poly): Markup {
 // ─── Simplify ──────────────────────────────────────────────────────────
 
 function simplifyOne(i: Inputs): KitOk {
-  const raw = text(i, 'e', 'Type a fraction with x in it, like (x² − 9)/(x² + 5x + 6).');
+  const raw = wholeBottom(text(i, 'e', 'Type a fraction with x in it, like (x² − 9)/(x² + 5x + 6).'));
   if (raw.includes('=')) fail('That’s an equation: use the Solve tab.', 'e');
   const { src, v } = inOne(raw, 'e');
   const e = read(src, 'e');

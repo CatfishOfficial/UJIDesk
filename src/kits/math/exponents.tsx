@@ -3,6 +3,7 @@ import { fmtR, toPlain, type Markup } from '../../math/markup';
 import { squareFree } from '../../math/surd';
 import { askNum, askPick, choiceOf, eqn, fail, has, int, khan, n, pick, rat, stepList, text, type Inputs, type KitDef, type KitField, type KitOk, frac } from '../kit';
 import { powR, root } from './expr';
+import { wholeBottom } from './like';
 import { Flip } from '../toys';
 import { Face } from '../Face';
 
@@ -251,7 +252,7 @@ const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? a : gcd(b, a % b));
 
 /** Reads products, quotients and powers of single terms: "(2x^3y)^2 · x^-1 / (4xy^2)". */
 function rules(i: Inputs): KitOk {
-  const src = text(i, 'mono', 'Type something to simplify, like (2x^3)^2 · x^4.');
+  const src = wholeBottom(text(i, 'mono', 'Type something to simplify, like (2x^3)^2 · x^4.'));
   const s = src
     .replace(/[−–]/g, '-')
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (m) => `^(${[...m].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).map((d) => (d < 0 ? '-' : d)).join('')})`)

@@ -82,6 +82,9 @@ def(['V', 'volt', 'volts'], { factor: 1, dim: VOLTS, prefix: true, label: 'V' })
 def(['Ω', 'ohm', 'ohms'], { factor: 1, dim: dim(2, 1, -3, -2), prefix: true, label: 'Ω' });
 def(['L', 'l', 'liter', 'liters', 'litre', 'litres'], { factor: 1e-3, dim: dim(3), prefix: true, label: 'L' });
 def(['gal', 'gallon', 'gallons'], { factor: 3.785411784e-3, dim: dim(3), label: 'gal' });
+def(['qt', 'quart', 'quarts'], { factor: 9.46352946e-4, dim: dim(3), label: 'qt' });
+def(['pint', 'pints'], { factor: 4.73176473e-4, dim: dim(3), label: 'pint' });
+def(['cup', 'cups'], { factor: 2.365882365e-4, dim: dim(3), label: 'cup' });
 def(['eV'], { factor: 1.602176634e-19, dim: ENERGY, prefix: true, label: 'eV' });
 // Electricity and magnetism. H (henry) lists its prefixes, so "pH" never reads as picohenry.
 const TESLA = dim(0, 1, -2, -1);
@@ -98,6 +101,7 @@ def(['µH', 'μH', 'uH'], { factor: 1e-6, dim: HENRY, label: 'µH' });
 def(['min', 'mins', 'minute', 'minutes'], { factor: 60, dim: TIME, label: 'min' });
 def(['h', 'hr', 'hrs', 'hour', 'hours'], { factor: 3600, dim: TIME, label: 'h' });
 def(['day', 'days'], { factor: 86400, dim: TIME, label: 'day' });
+def(['wk', 'week', 'weeks'], { factor: 7 * 86400, dim: TIME, label: 'week' });
 def(['yr', 'year', 'years'], { factor: 365.25 * 86400, dim: TIME, label: 'yr' });
 def(['in', 'inch', 'inches'], { factor: 0.0254, dim: LENGTH, label: 'in' });
 def(['ft', 'foot', 'feet'], { factor: 0.3048, dim: LENGTH, label: 'ft' });
@@ -105,6 +109,7 @@ def(['yd', 'yard', 'yards'], { factor: 0.9144, dim: LENGTH, label: 'yd' });
 def(['mi', 'mile', 'miles'], { factor: 1609.344, dim: LENGTH, label: 'mi' });
 def(['mph'], { factor: 1609.344 / 3600, dim: dim(1, 0, -1), label: 'mph' });
 def(['lb', 'lbs', 'pound', 'pounds'], { factor: 0.45359237, dim: MASS, label: 'lb' });
+def(['oz', 'ounce', 'ounces'], { factor: 0.028349523125, dim: MASS, label: 'oz' });
 def(['lbf'], { factor: 4.4482216152605, dim: FORCE, label: 'lbf' });
 def(['atm'], { factor: 101325, dim: dim(-1, 1, -2), label: 'atm' });
 def(['bar'], { factor: 1e5, dim: dim(-1, 1, -2), label: 'bar' });

@@ -27,6 +27,19 @@ const SOLVERS: Partial<Record<WindowType, () => Promise<(i: Inputs) => SolvedVie
   stats: () => import('../components/tools/StatsTool').then((m) => m.solve),
   sequences: () => import('../components/tools/SequencesTool').then((m) => m.solve),
   electronConfig: () => import('../science/ElectronConfigTool').then((m) => m.solve),
+  bonding: () => import('../science/chem/analyze').then(({ analyze }) => (i) => {
+    const a = analyze(i.input ?? '');
+    if (a.kind === 'error' || a.kind === 'elements') return { ok: false, error: '' };
+    const only = a.kind === 'covalent' && a.geometry.shapes.length === 1 ? a.geometry.shapes[0] : null;
+    return {
+      ok: true, answer: a.pretty, answerPlain: a.name ? `${a.pretty}, ${a.name}` : a.pretty, steps: [], label: a.pretty, workHeader: '', decisions: () => [],
+      details: [
+        { label: 'Formula', value: a.pretty }, ...(a.name ? [{ label: 'Name', value: a.name }] : []), { label: 'Bonding', value: a.kind === 'facts' ? a.bond : a.kind },
+        ...(a.kind === 'covalent' ? [{ label: 'Shape', value: a.geometry.summary }, { label: 'Polarity', value: a.polarity.polar ? 'polar' : 'nonpolar' }] : []),
+        ...(only?.angle ? [{ label: 'Bond angle', value: only.angle.replace(/ \(.*/, '') }] : []),
+      ],
+    } as unknown as SolvedView;
+  }),
   nuclearDecay: () => import('../science/NuclearDecayTool').then((m) => m.solve),
   kinematics: () => import('../components/tools/KinematicsTool').then((m) => m.solve),
 };

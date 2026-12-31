@@ -71,6 +71,8 @@ export function solve(inputs: Inputs): SolvedView {
     details: [
       { label: 'Slope-intercept', value: r.slopeIntercept },
       { label: 'Standard form', value: r.standard },
+      { label: 'Crosses the y-axis', value: `(0, ${fmtR(r.b)})` },
+      ...(r.m.isZero() ? [] : [{ label: 'Crosses the x-axis', value: `(${fmtR(r.b.neg().div(r.m))}, 0)` }]),
     ],
     quantities: [{ key: 'm', label: 'Slope', symbol: 'm', value: r.m.toNumber() }, { key: 'b', label: 'y-intercept', symbol: 'b', value: r.b.toNumber() }, { key: 'x1', label: 'x₁', symbol: 'x₁', value: points[0][0] }, { key: 'y1', label: 'y₁', symbol: 'y₁', value: points[0][1] }],
     graph: { text: toPlain(r.slopeIntercept), points },

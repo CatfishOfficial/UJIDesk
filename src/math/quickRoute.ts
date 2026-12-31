@@ -104,7 +104,7 @@ export function quickCalc(text: string, angle: 'deg' | 'rad' = 'deg'): QuickCalc
   const plainly = /[a-z]/i.test(typed) ? written(typed) : typed;
   const bare = /°/.test(plainly) ? plainly.replace(/\s*°/g, '') : plainly;
   if (/°/.test(typed)) angle = 'deg';
-  if (!bare || !ARITHMETIC.test(bare) || !/\d/.test(bare) || !HAS_OP.test(bare)) return null;
+  if (!bare || !ARITHMETIC.test(bare) || !/\d|π|(?<![a-z])(?:e|pi)(?![a-z])/i.test(bare) || !HAS_OP.test(bare)) return null;
   // 1,000 is a thousand; any other comma ("3, 7, 11") makes it a list, not a sum.
   const plain = bare.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
   if (plain.includes(',')) return null;

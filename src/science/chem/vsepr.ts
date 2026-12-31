@@ -148,6 +148,9 @@ export function shapeOf(domains: number, lonePairs: number): ShapeInfo {
   return SHAPES[domains]?.[lonePairs] ?? { name: `${domains} domains`, angle: '' };
 }
 
+/** One electron on its own, the way N in NO₂ has. */
+export const single = (l: Lewis, i: number) => l.atoms[i].lone === 1;
+
 export function geometryOf(l: Lewis): Geometry {
   const n = l.atoms.length;
   const dom = l.atoms.map((_, i) => domainsOf(l, i));
@@ -205,7 +208,7 @@ export function geometryOf(l: Lewis): Geometry {
     if (d.bonded.length < 2) return [];
     const total = d.bonded.length + d.lonePairs;
     const s = shapeOf(total, d.lonePairs);
-    return [{ atom: i, domains: total, bonded: d.bonded.length, lonePairs: d.lonePairs, electronGeometry: shapeOf(total, 0).name, name: s.name, angle: s.angle }];
+    return [{ atom: i, domains: total, bonded: d.bonded.length, lonePairs: d.lonePairs, electronGeometry: shapeOf(total, 0).name, name: s.name, angle: single(l, i) && total === 3 ? 'about 134° (a single electron pushes less than a pair, so the bonds open wider)' : s.angle }];
   });
   let summary: string;
   if (n === 2) summary = 'linear (two atoms always make a straight line)';

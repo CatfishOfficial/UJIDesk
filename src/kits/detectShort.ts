@@ -4,7 +4,8 @@ import { molarMass } from '../science/chem/formula';
 import { formulaNamed, readFormula } from './science/reaction';
 import { parseLinearEquation } from '../math/linear';
 import type { DetectedProblem } from '../math/detect';
-import { amounts, type Amount } from './detect';
+import { amounts, canConvert, type Amount } from './detect';
+import { scienceFormula } from './detectScience';
 import type { Inputs } from './kit';
 import { easier } from './units';
 
@@ -31,9 +32,12 @@ export function shortTool(t: string): DetectedProblem | null {
   const s = t.toLowerCase().replace(/[−–]/g, '-');
 
   // "Slope of y = -3x + 7", "x intercept of 2x + 3y = 12".
-  if (/\b(?:slope|gradient|intercepts?)\b/.test(s) && !/parallel|perpendicular|through|pass|point|parabola|tangent|between/.test(s)) {
+  if (/\b(?:slope|gradient|intercepts?)\b/.test(s) && !/through|pass|point|tangent|between|equation of/.test(s)) {
+    // A curve crosses too: put 0 in for x, or solve for 0.
+    const curve = /\b([xy])[- ]?intercepts?\s+(?:of|for)\s+(?:the\s+)?(?:(?:parabola|graph|curve|function|quadratic|equation)\s+(?:of\s+)?)?(?:y|f\s*\(x\))\s*=\s*([^=]*x[^=]*)$/.exec(s);
+    if (curve && /[\^²³√(]|sqrt|abs/.test(curve[2])) return curve[1] === 'y' ? hit('functions', { mode: 'eval', f: curve[2].trim(), a: '0' }) : /^(?=.*x\s*(?:\^\s*2(?!\d)|²))[-+\d\s.*/()x^²]+$/.test(curve[2]) && !/x\s*(?:\^\s*[^2\s]|³)/.test(curve[2]) ? hit('quadratic', { eq: `${curve[2].trim()} = 0` }) : null;
     const eq = /(-?[\dxy.][\dxy\s.*/()+-]*=\s*[\dxy\s.*/()+-]*[\dxy)])/.exec(s.replace(/\b(?:x|y)[- ]?intercepts?\b/g, ' '));
-    if (eq && /x|y/.test(eq[1]) && parseLinearEquation(eq[1]).ok) return hit('standardToSlope', { eq: eq[1].trim() });
+    if (eq && /x|y/.test(eq[1]) && /^[\s?.]*$/.test(s.replace(/\b(?:x|y)[- ]?intercepts?\b/g, ' ').slice(eq.index + eq[0].length)) && parseLinearEquation(eq[1]).ok) return hit('standardToSlope', { eq: eq[1].trim() });
   }
   // "Is (2, 5) on the line y = 2x + 1": put the x in and see.
   const on = /^(?:is|does)\s+(?:the\s+)?(?:point\s+)?\(\s*(-?[\d./]+)\s*,\s*-?[\d./]+\s*\)\s+(?:on|a solution (?:to|of)|lie on|satisfy)\s+(?:the\s+)?(?:line|graph|curve|parabola|equation)?\s*(?:of\s+)?y\s*=\s*([^=]*x[^=]*)$/.exec(s);
@@ -49,8 +53,9 @@ export function shortTool(t: string): DetectedProblem | null {
   // "How many seconds in a day".
   const inOne = /^how many\s+([a-z]+?)\s+(?:are\s+)?(?:there\s+)?in\s+(?:an?|one|1)\s+([a-z]+)$/.exec(s);
   if (inOne) {
-    const time = (w: string) => TIMES[w.replace(/s$/, '')];
-    if (time(inOne[1]) && time(inOne[2])) return hit('sigfigs', { mode: 'conv', v: '1', from: time(inOne[2]), to: time(inOne[1]) });
+    const name = (w: string) => TIMES[w.replace(/s$/, '')] ?? w;
+    const [from, to] = [name(inOne[2]), name(inOne[1])];
+    if (canConvert(from, to)) return hit('sigfigs', { mode: 'conv', v: '1', from, to });
   }
 
   // "Convert 5 ft 6 in to cm": all in inches first.
@@ -71,7 +76,7 @@ export function shortTool(t: string): DetectedProblem | null {
   // Atoms and ions.
   if (/\b(?:valence|outer(?:most)?)\s+electrons?|how many (?:protons|electrons)|number of (?:protons|electrons)|atomic number/.test(s) && !/decay|move|flow|current|charge|coulomb|transfer|lost|gain|level|-\s?\d{1,3}\b|isotope/.test(s)) {
     const bare = t.replace(/\b(?:how many|number of|what(?:'s| is)|find|valence|outer(?:most)?|protons?|electrons?|atomic number|does|do|are|there|have|has|in|of|an?|the|atoms?|ions?|for)\b/gi, ' ').replace(/\?/g, ' ').replace(/\s+/g, ' ').trim();
-    const e = bare && !/\s/.test(bare.replace(/\s*ion$/i, '')) ? readElectronProblem(bare) : null;
+    const e = bare && !/\s/.test(bare) ? readElectronProblem(/\bions?\b/.test(s) && !/[+-]\s*$/.test(bare) ? `${bare} ion` : bare) : null;
     if (e) return hit('electronConfig', { ...e });
   }
 
@@ -103,6 +108,8 @@ const AXES: [RegExp, RegExp][] = [[/\bright\b|\beast\b|\bforwards?\b/, /\bleft\b
 /** Short questions one formula answers, written out as lines for the Formula window. */
 export function shortFormula(raw: string): string | null {
   const s = raw.toLowerCase().replace(/(\d),(?=\d{3})/g, '$1').replace(/[−–]/g, '-').trim();
+  const science = scienceFormula(raw);
+  if (science) return science;
   const l = amounts(easier(raw));
   const only = (n: number) => l.length === n;
   const [f, len, area, sec, mass, joules] = [of(l, FORCE), of(l, LENGTH), of(l, AREA), of(l, TIME), of(l, MASS), of(l, ENERGY)];
@@ -116,6 +123,14 @@ export function shortFormula(raw: string): string | null {
       return way[0] === way[1] ? `F = F_1 + F_2${lines}` : Number(f[0].v) >= Number(f[1].v) ? `F = F_1 - F_2${lines}` : `F = F_2 - F_1${lines}`;
     }
   }
+  // Half a circle: the curved edge, and the flat one under it.
+  const half = /^(?:what(?:'s| is)\s+|find\s+|calculate\s+)?(?:the\s+)?(area|perimeter)\s+(?:of|for)\s+a\s+semi-?circle\b/.exec(s);
+  if (half && l.length === 1 && /radius|diameter/.test(s)) {
+    const r = `r = ${/diameter/.test(s) ? Number(l[0].v) / 2 : l[0].v}${l[0].u ? ` ${l[0].u}` : ''}`;
+    return half[1] === 'area' ? `A = π r^2 / 2\n${r}` : `P = π r + 2 r\n${r}`;
+  }
+  const flips = /^(?:what(?:'s| is)\s+|find\s+)?(?:the\s+)?(?:probability|chance|odds)\s+of\s+(?:flipping|getting|tossing)\s+(\d+)\s+(?:heads|tails)(?:\s+in\s+a\s+row)?$/.exec(s);
+  if (flips) return `P = (1/2)^n\nn = ${flips[1]}`;
   // "Protons, neutrons and electrons in Na-23".
   const atom = /protons?/.test(s) && /neutrons?/.test(s) && !/mass of|charge of|bind|decay|react|fission/.test(s) && /\b([A-Za-z]{1,13})\s?-\s?(\d{1,3})\b/.exec(raw);
   const el = atom && findElement(atom[1]);
@@ -133,7 +148,14 @@ export function shortFormula(raw: string): string | null {
   if (/buoyan(?:t|cy)/.test(s) && /water|\bsea|ocean/.test(s) && room.length === 1 && only(1)) return `F = ρ V g\nρ = ${/\bsea|ocean|salt/.test(s) ? 1025 : 1000} kg/m^3\n${put('V', room[0])}\ng = 9.8 m/s^2`;
   const [farad, volt] = [of(l, ['F', 'mF', 'µF', 'nF', 'pF']), of(l, ['V', 'kV', 'mV'])];
   if (/\benergy\b|\bstored?\b/.test(s) && farad.length === 1 && volt.length === 1 && only(2) && !/charge/.test(s)) return `U = C V^2 / 2\n${put('C', farad[0])}\n${put('V', volt[0])}`;
-  const world = /escape (?:velocity|speed)/.test(s) && only(0) && Object.keys(WORLDS).filter((w) => new RegExp(`\\b${w}\\b`).test(s));
+  if (/\bcharge\b/.test(s) && farad.length === 1 && volt.length === 1 && only(2) && !/energy|time|after/.test(s)) return `Q = C V\n${put('C', farad[0])}\n${put('V', volt[0])}`;
+  // How many electrons make up some charge, or go by in a current.
+  if (/(?:how many|number of) electrons|electrons (?:that )?(?:flow|pass|move)/.test(s) && !/\bmol|energy|volt/.test(s)) {
+    const [q, amp] = [of(l, ['C', 'mC', 'µC', 'nC']), of(l, ['A', 'mA'])];
+    if (q.length === 1 && only(1)) return `N = q / e\n${put('q', q[0])}\ne = 1.602e-19 C`;
+    if (amp.length === 1 && sec.length === 1 && only(2)) return `N = I t / e\n${put('I', amp[0])}\n${put('t', sec[0])}\ne = 1.602e-19 C`;
+  }
+  const world = /escape (?:velocity|speed)/.test(s) && !/twice|half|double|triple|times|planet/.test(s) && only(0) && Object.keys(WORLDS).filter((w) => new RegExp(`\\b${w}\\b`).test(s));
   if (world && world.length === 1) return `v = sqrt(2 G M / r)\nG = 6.674e-11 N*m^2/kg^2\nM = ${WORLDS[world[0]][0]} kg\nr = ${WORLDS[world[0]][1]} m`;
   // Useful out, over what went in.
   if (/efficien/.test(s) && !/engine|carnot/.test(s) && only(2)) {

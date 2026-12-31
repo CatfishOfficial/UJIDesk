@@ -150,7 +150,7 @@ export function solveSequence(rawTerms: string, rawN: string): SeqResult {
   const quad = d2.length > 0 && d2.every((x) => x.equals(d2[0]));
   return {
     kind: 'error',
-    message: `That's neither arithmetic nor geometric: the differences are ${diffs.slice(0, 4).map(plainR).join(', ')}${ratios ? ` and the ratios are ${ratios.slice(0, 3).map(plainR).join(', ')}` : ''}.${quad ? ' The differences grow steadily, so it may be a quadratic sequence.' : ''}`,
+    message: `That's neither arithmetic nor geometric: the differences are ${diffs.slice(0, 4).map(plainR).join(', ')}${ratios ? ` and the ratios are ${ratios.slice(0, 3).map(plainR).join(', ')}` : ''}.${quad && d2.length < 2 ? ' One more term would show whether the differences grow steadily.' : ''}`,
     field: 'terms',
   };
 }

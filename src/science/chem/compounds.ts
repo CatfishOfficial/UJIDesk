@@ -131,6 +131,12 @@ export function knownName(f: Formula): string | null {
   return PARSED.find((p) => p.key === k)?.name ?? null;
 }
 
+/** The formula of a familiar compound, by its name or its nickname: "ammonia", "baking soda". */
+export function formulaCalled(name: string): string | null {
+  const s = name.trim().toLowerCase();
+  return COMMON.find((k) => k.name.split(' (')[0] === s || new RegExp(`\\((?:.*, )?${s.replace(/[^a-z ]/g, '')}\\)$`).test(k.name))?.formula ?? null;
+}
+
 /** Familiar compounds made of exactly these elements (no others), most familiar first. */
 export function suggest(els: Element[]): Known[] {
   const want = new Set(els.map((e) => e.symbol));
